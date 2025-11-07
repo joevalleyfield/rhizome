@@ -1,0 +1,61 @@
+Rhizome — Dual License Notice
+=============================
+
+Copyright (c) 2025 Tim Myers
+
+Rhizome contains both software source code and non-code artifacts
+(specifications, documentation, diagrams, and other creative assets).
+Each category is licensed separately as follows:
+
+───────────────────────────────────────────────────────────────────────────────
+1. Software Source Code
+───────────────────────────────────────────────────────────────────────────────
+All files containing executable code (for example: .py, .js, .ts, .sh)
+are licensed under the MIT License:
+
+    MIT License
+    Permission is hereby granted, free of charge, to any person obtaining
+    a copy of this software and associated documentation files (the "Software"),
+    to deal in the Software without restriction, including without limitation
+    the rights to use, copy, modify, merge, publish, distribute, sublicense,
+    and/or sell copies of the Software, and to permit persons to whom the
+    Software is furnished to do so, subject to the following conditions:
+
+    The above copyright notice and this permission notice shall be included
+    in all copies or substantial portions of the Software.
+
+    THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+    IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+    FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL
+    THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+    LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
+    FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+    DEALINGS IN THE SOFTWARE.
+
+───────────────────────────────────────────────────────────────────────────────
+2. Non-Code Artifacts and Assets
+───────────────────────────────────────────────────────────────────────────────
+All other materials in this repository—including but not limited to text
+documentation, markdown files, schemas, specifications, and diagrams—are
+dedicated to the public domain under the Creative Commons Zero v1.0 Universal
+(CC0 1.0) license.
+
+You may copy, modify, distribute, and perform the work, even for commercial
+purposes, without asking permission.
+
+    https://creativecommons.org/publicdomain/zero/1.0/
+
+───────────────────────────────────────────────────────────────────────────────
+3. Attribution
+───────────────────────────────────────────────────────────────────────────────
+Attribution is appreciated but not required. If you build upon this work,
+a mention of "Rhizome" and a link to the original repository helps others
+trace its lineage.
+
+───────────────────────────────────────────────────────────────────────────────
+4. Summary
+───────────────────────────────────────────────────────────────────────────────
+    • Code  → MIT License  
+    • Docs & assets → CC0 1.0 Universal  
+
+Use freely. Build boldly.
