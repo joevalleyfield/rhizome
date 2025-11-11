@@ -1,0 +1,58 @@
+# Repository Guidelines
+
+## Project Structure & Module Organization
+
+Rhizome is currently schema-forward: canonical docs live at `README.md` and
+`schema/ARCHITECTURE.md`. Add new protocol or policy specs alongside the
+architecture file so reviewers can diff them together. When code starts landing,
+place deterministic graph logic in `src/` (mirrored by `tests/`), isolate
+experimental viewers or notebooks under `experiments/`, and keep any generated
+assets or exports in `artifacts/` to avoid polluting the root. Reference files
+in discussions using their relative paths (for example,
+`schema/event-stream.md`) so agents and humans share the same anchor.
+
+## Build, Test, and Development Commands
+
+Use fast feedback loops even while the codebase is mostly documentation. Run
+`npx markdownlint README.md schema/**/*.md` before sending a PR to catch style
+regressions. Prototype code should ship with a thin CLI—prefer
+`python -m tools.replay` or `node tools/graph-cli.mjs` style entry points so
+they can be executed without global installs. Once reducers and the reasoning
+bus emerge, wire up a `make check` target that chains `markdownlint`, unit
+tests, and any schema validators for reproducibility.
+
+## Coding Style & Naming Conventions
+
+Target Python 3.11+ for backend utilities and TypeScript/ESM for any viewers.
+Use four-space indentation in Python, two spaces in TS/JSON. Modules should be
+snake_case (`event_bus.py`), while exported classes use PascalCase
+(`ReasoningBus`). Events, nodes, and policies should use past-tense verbs
+(`event_created`) to stay consistent with the log. Run `ruff format` on Python
+when available and `eslint . --ext .ts,.tsx` for frontend experiments; include
+config files alongside the code that relies on them.
+
+## Testing Guidelines
+
+Mirror each module in `tests/` using the same relative path (`src/bus/replay.py`
+→ `tests/bus/test_replay.py`). Favor property-based tests for reducers to ensure
+event replay stays deterministic, and include golden JSONL fixtures under
+`tests/data/`. Execute `pytest` (or `bun test` for TypeScript utilities) before
+publishing. If a feature manipulates the event log, add a replay scenario that
+demonstrates round-trip integrity and document it in `schema/`.
+
+## Commit & Pull Request Guidelines
+
+Follow the short, imperative commit style already used in the repo
+(`Add schema skeleton`, `Document reasoning bus`). Reference issues with
+`Refs #42` in the body when relevant. Each pull request should describe the
+motivation, the files touched, and any schema migrations or compatibility notes.
+Attach screenshots or short terminal transcripts for CLI-facing changes, and
+call out follow-up work explicitly so other agents can queue behind you.
+
+## Security & Configuration Tips
+
+Do not check secrets into the repo; load API keys for local models via a
+`.env.local` that is ignored by Git. When proposing new storage backends,
+describe the trust boundary, encryption expectations, and retention policy
+inside the corresponding schema document so downstream deployments can audit the
+change.
