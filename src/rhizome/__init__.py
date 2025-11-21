@@ -1,8 +1,9 @@
 """Rhizome core Python package.
 
 This package implements the deterministic core pieces described in
-`schema/ARCHITECTURE.md`. The first concrete module is the event log
-(Reasoning Bus) used for Schema v0 events.
+ `schema/ARCHITECTURE.md`. Early modules focus on the event log (Reasoning
+Bus), Schema v0 node handling, and minimal graph representations.
 """
 
-__all__ = ["event_log"]
+__all__ = ["event_log", "nodes"]
+
