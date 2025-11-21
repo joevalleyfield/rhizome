@@ -1,0 +1,315 @@
+# Event Schema v0
+
+This document specifies the canonical representation of **Events** in Rhizome
+for Schema v0. Events are the sole way to mutate canonical graph state: they are
+appended to an ordered, hash-chained log and replayed to derive the Backbone
+Graph.
+
+The design goal is:
+
+- deterministic replay across implementations, and
+- a minimal set of event types that can express node, edge, and policy changes
+  without embedding business logic in the event format itself.
+
+---
+
+## 1. Event Envelope
+
+Every event in the log conforms to a common envelope. Events MAY be stored as
+newline-delimited JSON (`.jsonl`) or YAML documents; fields and semantics are
+identical.
+
+```yaml
+id: <uuid-v4-string>
+ts: <timestamp> # event timestamp
+
+type: <EventType> # logical event type
+actor: <string?> # human or agent identifier
+context: <ContextRef?> # optional bundle/session reference
+
+prev: <hex-string?> # hash of previous event in log
+hash: <hex-string?> # hash of this event (envelope + payload)
+
+payload: <EventPayload> # type-specific body
+```
+
+Canonical key order is:
+
+```text
+id
+ts
+type
+actor
+context
+prev
+hash
+payload
+```
+
+### 1.1 `id`
+
+- REQUIRED.
+- Globally unique identifier for this event (UUID v4, lowercase string).
+
+### 1.2 `ts`
+
+- REQUIRED.
+- ISO 8601 timestamp in UTC indicating when the event was created.
+
+### 1.3 `type`
+
+- REQUIRED.
+- Enumerated logical type; see Section 2.
+
+### 1.4 `actor`
+
+- OPTIONAL.
+- String identifier for the human, process, or agent that emitted the event.
+
+### 1.5 `context`
+
+- OPTIONAL.
+- Reference to a higher-level bundle, session, or notebook cell execution (exact
+  structure is intentionally loose in v0 and MAY be just a string).
+
+### 1.6 `prev` and `hash`
+
+Hash fields support a simple hash-chained log.
+
+- `prev` – OPTIONAL for the first event in a log, REQUIRED otherwise. Contains
+  the hex-encoded hash of the previous event.
+- `hash` – REQUIRED. Hex-encoded digest of this event's canonical serialization
+  (envelope + payload), using an implementation-defined algorithm (SHA-256
+  RECOMMENDED).
+
+Validators MAY recompute `hash` and `prev` to ensure log integrity.
+
+### 1.7 `payload`
+
+- REQUIRED.
+- An object whose shape depends on `type`.
+
+---
+
+## 2. Event Types
+
+Schema v0 defines a small set of core event types. Implementations MAY support
+additional experimental types, but reducers MUST ignore unknown types rather
+than failing replay.
+
+```text
+node_created
+node_updated
+node_deleted
+
+edge_created
+edge_deleted
+
+meta_attached
+meta_detached
+```
+
+Additional policy or bundle-level event types MAY be added in later schema
+versions.
+
+### 2.1 `node_created`
+
+Introduces a new node into the Backbone Graph.
+
+```yaml
+type: node_created
+payload:
+  node: <Node>
+```
+
+- `node` – REQUIRED. Complete node document conforming to `schema/node.md`.
+- Reducers MUST fail if `node.id` already exists.
+
+### 2.2 `node_updated`
+
+Changes an existing node. Schema v0 models updates as whole-node replacement.
+
+```yaml
+type: node_updated
+payload:
+  prior_id: <uuid-v4-string> # id of node being updated
+  node: <Node> # full replacement node
+```
+
+- `prior_id` – REQUIRED. Must match the `id` of the node to be updated.
+- `node` – REQUIRED. Full replacement node; `node.id` MUST equal `prior_id`.
+
+Reducers MAY implement this as "latest-write wins" while keeping previous
+materializations for auditing.
+
+### 2.3 `node_deleted`
+
+Logically removes a node from active graph state.
+
+```yaml
+type: node_deleted
+payload:
+  id: <uuid-v4-string>
+```
+
+- `id` – REQUIRED. Identifier of the node to remove.
+- Reducers MAY choose ablation strategies (e.g. tombstone vs. hard delete) but
+  MUST ensure that subsequent replay yields consistent state.
+
+### 2.4 `edge_created`
+
+Adds an edge to the graph.
+
+```yaml
+type: edge_created
+payload:
+  edge: <Edge>
+```
+
+- `edge` – REQUIRED. Edge record conforming to `schema/edge.md`.
+- Reducers MUST enforce the semantic DAG constraint for `type: semantic` edges
+  and MUST ensure `from` and `to` reference existing nodes.
+
+### 2.5 `edge_deleted`
+
+Removes an edge from the graph.
+
+```yaml
+type: edge_deleted
+payload:
+  id: <uuid-v4-string>
+```
+
+- `id` – REQUIRED. Identifier of the edge to remove.
+
+### 2.6 `meta_attached`
+
+Associates additional metadata with an existing node or edge without changing
+its core semantics.
+
+```yaml
+type: meta_attached
+payload:
+  target_type: node | edge
+  target_id: <uuid-v4-string>
+  meta: <object>
+```
+
+- `target_type` – REQUIRED. Either `node` or `edge`.
+- `target_id` – REQUIRED. Target node or edge identifier.
+- `meta` – REQUIRED. Arbitrary metadata object; reducers MAY merge this into
+  existing `meta` sections.
+
+### 2.7 `meta_detached`
+
+Removes or prunes previously attached metadata.
+
+```yaml
+type: meta_detached
+payload:
+  target_type: node | edge
+  target_id: <uuid-v4-string>
+  keys: <string[]?>
+```
+
+- `keys` – OPTIONAL. If provided, indicates which metadata keys to remove. If
+  omitted, reducers MAY clear all auxiliary metadata for the target.
+
+---
+
+## 3. Log Semantics
+
+### 3.1 Ordering
+
+Events are totally ordered by log position. Reducers MUST process events in log
+order. Timestamps (`ts`) are advisory; they do not define ordering.
+
+### 3.2 Idempotency
+
+Replaying the same event log from the beginning MUST yield the same final graph
+state, assuming a fixed reducer implementation.
+
+- Implementations SHOULD treat events as immutable.
+- If a duplicate `id` appears with a different payload, reducers SHOULD treat
+  this as an error.
+
+### 3.3 Hash Chaining
+
+When `prev` and `hash` are used, validators MAY:
+
+- recompute each event's hash over the canonical serialization of the event, and
+- ensure each event's `prev` matches the previous event's `hash`.
+
+This enables tamper-evident logs but is not required for all deployments in
+Schema v0.
+
+---
+
+## 4. Example Event Sequence
+
+The following JSONL fragment shows a minimal flow that creates the
+`compute_velocity` node and then annotates it.
+
+```jsonl
+{"id": "b0b66747-15f9-4bc4-b0f8-0d7e9ece7f10",
+ "ts": "2025-11-17T17:24:00Z",
+ "type": "node_created",
+ "actor": "user:tim",
+ "context": "session:demo",
+ "prev": null,
+ "hash": "…",
+ "payload": {
+   "node": {
+     "type": "definition",
+     "id": "e63f5c4f-6ba3-4c7b-ac91-1f27f1eadd55",
+     "name": "compute_velocity",
+     "semantic": {
+       "inputs": [
+         {"name": "position", "type": "float"},
+         {"name": "time", "type": "float"}
+       ],
+       "outputs": [
+         {"name": "velocity", "type": "float"}
+       ],
+       "edges": []
+     },
+     "body": {
+       "format": "python",
+       "content": "def compute_velocity(position, time):\n    return position / time\n"
+     },
+     "meta": {
+       "tags": ["physics", "demo"],
+       "created": "2025-11-17T17:24:00Z",
+       "modified": "2025-11-17T17:24:00Z"
+     }
+   }
+ }}
+
+{"id": "7f6c8e69-b14d-4d43-ae71-3f1f7c1c6e22",
+ "ts": "2025-11-17T17:25:30Z",
+ "type": "meta_attached",
+ "actor": "user:tim",
+ "context": "session:demo",
+ "prev": "…",
+ "hash": "…",
+ "payload": {
+   "target_type": "node",
+   "target_id": "e63f5c4f-6ba3-4c7b-ac91-1f27f1eadd55",
+   "meta": {"review_status": "draft"}
+ }}
+```
+
+---
+
+## 5. Future Work
+
+Future schema versions are expected to:
+
+- refine the set of event types (e.g. introduce explicit `bundle_created` or
+  `policy_updated` events),
+- standardize the hash algorithm and canonical serialization rules, and
+- add guidance for partial-node patches as an alternative to whole-node
+  replacement.
+
+Schema v0 intentionally keeps the event vocabulary small so the first
+implementations of the reasoning bus and reducers can stabilize quickly.

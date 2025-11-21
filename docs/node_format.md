@@ -1,8 +1,8 @@
 # Node format
 
 This document defines the canonical on-disk representation of a Rhizome node.
-Node files are deterministic, stable across round-trips, and serve as the
-atomic units of the Backbone Graph.
+Node files are deterministic, stable across round-trips, and serve as the atomic
+units of the Backbone Graph.
 
 ```text
 type: definition | instance | annotation

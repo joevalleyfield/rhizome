@@ -19,12 +19,13 @@ Storage / Policy Layer
 ```
 
 **Flow:**  
-Modality → structured primitive → event → replay → graph → persisted snapshot/log.
+Modality → structured primitive → event → replay → graph → persisted
+snapshot/log.
 
 The system behaves like a merge of a notebook, a semantic graph, and a DVCS:  
 free-form interaction, strict reduction, deterministic state.
 
-## 2. Core Layers**
+## 2. Core Layers\*\*
 
 ### 2.1 Input Modalities
 
@@ -35,13 +36,13 @@ They produce unstructured input only—no semantics yet.
 
 A lightweight front-end interpreter:
 
-- grounding and intent classification  
-- entity reference resolution  
-- optional micro-summarization (context smoothing)  
-- early error detection  
+- grounding and intent classification
+- entity reference resolution
+- optional micro-summarization (context smoothing)
+- early error detection
 - converts user input → **interaction primitives**
 
-It does *not* mutate graph state directly.
+It does _not_ mutate graph state directly.
 
 ### 2.3 Interaction Primitives
 
@@ -56,11 +57,11 @@ This is the strict API boundary for all modification.
 
 The append-only event log:
 
-- ordered  
-- validated  
-- hash-chained  
-- replayable  
-- subscribable  
+- ordered
+- validated
+- hash-chained
+- replayable
+- subscribable
 
 Functions:
 
@@ -76,15 +77,17 @@ The authoritative state derived from event replay.
 
 Rhizome defines three first-class entities:
 
-- **Definition Node** – canonical unit of knowledge (conceptual, structural, executable)  
-- **Instance Node** – particular application of a definition (call-site, composition, structural use)  
-- **Annotation Node** – commentary, metadata, layout, or narrative  
+- **Definition Node** – canonical unit of knowledge (conceptual, structural,
+  executable)
+- **Instance Node** – particular application of a definition (call-site,
+  composition, structural use)
+- **Annotation Node** – commentary, metadata, layout, or narrative
 
 Graph edges are **typed**:
 
-- `semantic` — forms a DAG  
-- `annotation` — can be cyclic  
-- `layout` — UI/view-only, can be cyclic  
+- `semantic` — forms a DAG
+- `annotation` — can be cyclic
+- `layout` — UI/view-only, can be cyclic
 - `meta` — provenance edges, optional cycles
 
 **Semantic DAG constraint:**  
@@ -92,7 +95,8 @@ The semantic subgraph must remain acyclic.
 Other layers may cycle freely.
 
 **Canonical Node Format:**  
-Each node is a standalone file (YAML/JSON), deterministic in structure and serialization.  
+Each node is a standalone file (YAML/JSON), deterministic in structure and
+serialization.  
 `body.content` is free-form Markdown/code; semantics live outside it.
 
 Reducers operate only over explicit structure, not heuristics.
@@ -101,18 +105,18 @@ Reducers operate only over explicit structure, not heuristics.
 
 Backend abstraction for:
 
-- event log  
-- canonical node files  
-- graph snapshots  
-- metadata caches  
+- event log
+- canonical node files
+- graph snapshots
+- metadata caches
 
 Policy profiles govern:
 
-- visibility / scoping  
-- signature and integrity mode  
-- destructive-edit behavior (ablation)  
-- retention / pruning  
-- encryption and redaction  
+- visibility / scoping
+- signature and integrity mode
+- destructive-edit behavior (ablation)
+- retention / pruning
+- encryption and redaction
 
 Policy changes **do not** alter core semantics—only surface behavior.
 
@@ -120,14 +124,14 @@ Policy changes **do not** alter core semantics—only surface behavior.
 
 ## 3. Supporting Components
 
-| Component           | Role                                                      |
-| ------------------- | --------------------------------------------------------- |
-| **Schema Registry** | Versioned specs for Node, Edge, Event, Bundle, Context    |
-| **Validator**       | Ensures events and node files conform to schema + DAG     |
-| **Viewer**          | Graph UI (D3/React) with semantic/annotation/layout modes |
-| **Prompt Console**  | Text interface bound to primitives                         |
-| **Snapshot Tool**   | Efficient full-state dumps for fast reload/diff            |
-| **Heuristics Layer**| Optional importer (Pandoc, AST) → candidate structure      |
+| Component            | Role                                                 |
+| -------------------- | ---------------------------------------------------- |
+| **Schema Registry**  | Versioned specs for nodes, edges, events, bundles    |
+| **Validator**        | Validates events and node files against schema + DAG |
+| **Viewer**           | Graph UI with semantic, annotation, layout modes     |
+| **Prompt Console**   | Text interface bound to primitives                   |
+| **Snapshot Tool**    | Full-state snapshots for fast reload and diff        |
+| **Heuristics Layer** | Importers (Pandoc, AST, etc.) that suggest structure |
 
 Heuristics never write directly to the graph—they produce suggestions.
 
@@ -135,13 +139,13 @@ Heuristics never write directly to the graph—they produce suggestions.
 
 ## 4. Data Flow Summary
 
-1. User acts via modality.  
-2. Parser translates → primitive.  
-3. Primitive emits event(s).  
-4. Reasoning Bus appends and validates.  
-5. Reducers replay → update Backbone Graph.  
-6. Viewer reflects updated state.  
-7. Storage persists event log + snapshots.  
+1. User acts via modality.
+2. Parser translates → primitive.
+3. Primitive emits event(s).
+4. Reasoning Bus appends and validates.
+5. Reducers replay → update Backbone Graph.
+6. Viewer reflects updated state.
+7. Storage persists event log + snapshots.
 
 Determinism is anchored by event order and canonical node files.
 
@@ -149,20 +153,21 @@ Determinism is anchored by event order and canonical node files.
 
 ## 5. Extensibility Principles
 
-- **Deterministic core:** event replay yields identical graph on all backends.  
-- **Typed layers:** semantic DAG + free-form annotation/layout graphs.  
-- **Heuristic optionality:** importers may propose structure, never enforce it.  
-- **Policy-driven:** behavior adapted through config, not forks.  
-- **Ablation-aware:** destructive edits explicit and reversible.  
-- **Compositional semantics:** structural operators define graph rewiring, not runtime code.
+- **Deterministic core:** event replay yields identical graph on all backends.
+- **Typed layers:** semantic DAG + free-form annotation/layout graphs.
+- **Heuristic optionality:** importers may propose structure, never enforce it.
+- **Policy-driven:** behavior adapted through config, not forks.
+- **Ablation-aware:** destructive edits explicit and reversible.
+- **Compositional semantics:** structural operators define graph rewiring, not
+  runtime code.
 
 ---
 
 ## 6. Next Steps
 
-1. Finalize Schema v0 for `Node`, `Edge`, `Event`.  
-2. Implement minimal parser/validator for canonical node files.  
-3. Build event bus + reducer loop.  
-4. CLI (`append`, `replay`, `inspect`) and snapshotting.  
-5. Light viewer prototype + prompt console.  
+1. Finalize Schema v0 for `Node`, `Edge`, `Event`.
+2. Implement minimal parser/validator for canonical node files.
+3. Build event bus + reducer loop.
+4. CLI (`append`, `replay`, `inspect`) and snapshotting.
+5. Light viewer prototype + prompt console.
 6. Begin definition/instance editing workflows.

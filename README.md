@@ -1,4 +1,3 @@
-
 # Rhizome
 
 _A self-hosting substrate for nonlinear reasoning._
@@ -23,16 +22,16 @@ You get a record of how ideas formed, not just their final shape.
 At its core, Rhizome provides:
 
 - **An event-driven backbone graph.**  
-  Nodes (definitions, instances, annotations) and typed edges
-  (semantic, annotation, layout) form the durable state.
+  Nodes (definitions, instances, annotations) and typed edges (semantic,
+  annotation, layout) form the durable state.
 
 - **A deterministic reasoning bus.**  
   All graph mutations pass through a single API that appends events, validates
   them, and rebuilds state via replay.
 
 - **Canonical node files.**  
-  Every node is a standalone YAML document with stable structure and
-  free-form body content (Markdown, code, narrative).
+  Every node is a standalone YAML document with stable structure and free-form
+  body content (Markdown, code, narrative).
 
 - **A self-hosted local sandbox.**  
   Runs from plain files, JSONL logs, or SQLite. No cloud services required.
@@ -45,12 +44,12 @@ At its core, Rhizome provides:
 
 ## What You Can Do (Eventually)
 
-- Think in graphs, not feeds.  
-- Branch ideas, refine them, and merge them without losing context.  
-- Replay the evolution of any concept or document.  
-- Use lightweight local models to turn prompts into structured edits.  
-- Control what information any reasoning cycle sees via explicit bundles.  
-- Visualize structure: semantic DAG, annotation graph, layout overlays.  
+- Think in graphs, not feeds.
+- Branch ideas, refine them, and merge them without losing context.
+- Replay the evolution of any concept or document.
+- Use lightweight local models to turn prompts into structured edits.
+- Control what information any reasoning cycle sees via explicit bundles.
+- Visualize structure: semantic DAG, annotation graph, layout overlays.
 
 Rhizome aims to make thinking itself a first-class artifact.
 

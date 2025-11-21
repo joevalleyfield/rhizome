@@ -1,8 +1,7 @@
-
 # Simple Flow Example
 
-This example shows how three definition nodes might be composed
-into a small flow.
+This example shows how three definition nodes might be composed into a small
+flow.
 
 - `compute_velocity`
 - `user_story`
