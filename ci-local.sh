@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# Lightweight local CI entry point.
+#
+# This script runs the core checks that should stay green before pushing:
+#
+# - Python tests (pytest)
+# - Behave BDD scenarios
+# - Markdown linting for key docs and schemas
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+cd "${ROOT_DIR}"
+
+echo "[ci-local] Running pytest..."
+python -m pytest
+
+echo "[ci-local] Running behave..."
+behave
+
+echo "[ci-local] Running markdownlint..."
+npx markdownlint-cli2 README.md schema/**/*.md
+
+echo "[ci-local] All checks passed."
+
