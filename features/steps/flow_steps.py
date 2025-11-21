@@ -9,6 +9,7 @@ from rhizome.event_log import replay_events
 from rhizome.flows.simple_flow import build_flow
 from rhizome.graph import BackboneGraph, reduce_events
 import shutil
+import subprocess
 
 
 @given('a flow spec at "{spec_path}"')
@@ -24,6 +25,29 @@ def step_when_build_flow(context, output_dir):  # type: ignore[no-untyped-def]
         shutil.rmtree(context.output_dir)
     events = build_flow(context.spec_path, context.output_dir)
     context.events = events
+    context.events_path = context.output_dir / "events.jsonl"
+    if hasattr(context, "cleanup_paths"):
+        context.cleanup_paths.append(context.output_dir)
+
+
+@when('I build the flow via CLI into "{output_dir}"')
+def step_when_build_flow_cli(context, output_dir):  # type: ignore[no-untyped-def]
+    context.output_dir = Path(output_dir).resolve()
+    if context.output_dir.exists():
+        shutil.rmtree(context.output_dir)
+    subprocess.run(
+        [
+            "python",
+            "-m",
+            "rhizome.tools.flow",
+            "build",
+            "--spec",
+            str(context.spec_path),
+            "--out",
+            str(context.output_dir),
+        ],
+        check=True,
+    )
     context.events_path = context.output_dir / "events.jsonl"
     if hasattr(context, "cleanup_paths"):
         context.cleanup_paths.append(context.output_dir)
