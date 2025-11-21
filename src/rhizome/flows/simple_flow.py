@@ -1,0 +1,236 @@
+"""Simple flow instantiation loop.
+
+This module implements a minimal "spec → instances → events → graph" loop:
+
+- Load a YAML flow spec that references existing definition nodes.
+- Generate instance nodes and semantic edges from the spec.
+- Emit deterministic ``node_created`` / ``edge_created`` events to a JSONL log.
+- Return the events for immediate use (e.g., replay into ``BackboneGraph``).
+"""
+
+from __future__ import annotations
+
+import uuid
+from dataclasses import asdict
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Dict, Iterable, List
+
+import yaml
+
+from rhizome.event_log import EventDict, append_events
+from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection, load_node
+
+
+def build_flow(spec_path: Path, output_dir: Path) -> List[EventDict]:
+    """Build a flow from ``spec_path`` into ``output_dir``.
+
+    The spec format is intentionally small and deterministic:
+
+    ```yaml
+    definitions_dir: examples/simple_flow
+    timestamp: "2025-01-01T00:00:00Z"   # optional deterministic timestamp
+
+    nodes:
+      - id: flow-story-1
+        ref: user_story
+      - id: flow-compute-1
+        ref: compute_velocity
+      - id: flow-seq-1
+        ref: sequence_operator
+
+    edges:
+      - id: edge-first
+        type: semantic
+        from: flow-seq-1
+        to: flow-story-1
+        role: first
+      - id: edge-second
+        type: semantic
+        from: flow-seq-1
+        to: flow-compute-1
+        role: second
+    ```
+    """
+
+    spec = _load_spec(spec_path)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    events_path = output_dir / "events.jsonl"
+    if events_path.exists():
+        events_path.unlink()
+
+    definitions_dir = _resolve_definitions_dir(spec_path, spec.get("definitions_dir", ""))
+    ts = spec.get("timestamp") or datetime.now(timezone.utc).isoformat()
+
+    instance_nodes = _instantiate_nodes(spec["nodes"], definitions_dir, output_dir)
+    edges = spec.get("edges", [])
+
+    events: List[EventDict] = []
+    for node in instance_nodes:
+        events.append(
+            _make_event(
+                ts=ts,
+                etype="node_created",
+                payload={"node": _node_to_mapping(node)},
+                seed=f"node:{node.id}",
+            )
+        )
+    for edge in edges:
+        events.append(
+            _make_event(
+                ts=ts,
+                etype="edge_created",
+                payload={"edge": _edge_payload(edge, instance_nodes)},
+                seed=f"edge:{edge['id']}",
+            )
+        )
+
+    events_path = output_dir / "events.jsonl"
+    append_events(events_path, events)
+    return events
+
+
+# Helpers
+
+
+def _load_spec(spec_path: Path) -> Dict[str, object]:
+    raw = yaml.safe_load(spec_path.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        raise ValueError("flow spec must be a mapping")
+    if "nodes" not in raw or not isinstance(raw["nodes"], list):
+        raise ValueError("flow spec must include a 'nodes' list")
+    if "edges" in raw and not isinstance(raw["edges"], list):
+        raise ValueError("flow spec 'edges' must be a list when present")
+    return raw
+
+
+def _resolve_definitions_dir(spec_path: Path, value: object) -> Path:
+    """Resolve the definitions directory relative to the spec or repo root."""
+    if not isinstance(value, str):
+        raise ValueError("definitions_dir must be a string")
+
+    candidate = (spec_path.parent / value).resolve()
+    if candidate.exists():
+        return candidate
+
+    # Fallback: resolve relative to repo root (assumed to contain README.md).
+    for parent in spec_path.resolve().parents:
+        if (parent / "README.md").exists():
+            alt = (parent / value).resolve()
+            if alt.exists():
+                return alt
+
+    raise FileNotFoundError(f"definitions_dir path not found: {value}")
+
+
+def _instantiate_nodes(nodes_spec: Iterable[Dict[str, object]], definitions_dir: Path, output_dir: Path) -> List[Node]:
+    instance_nodes: List[Node] = []
+    for entry in nodes_spec:
+        if not isinstance(entry, dict):
+            raise ValueError("nodes entries must be mappings")
+        node_id = entry.get("id")
+        ref = entry.get("ref")
+        if not isinstance(node_id, str) or not isinstance(ref, str):
+            raise ValueError("nodes entries require 'id' and 'ref' strings")
+
+        definition_path = (definitions_dir / f"{ref}.yaml").resolve()
+        definition = load_node(definition_path)
+
+        # Instance nodes reuse ports but omit embedded edges for clarity.
+        semantic = SemanticSection(
+            inputs=list(definition.semantic.inputs),
+            outputs=list(definition.semantic.outputs),
+            edges=[],
+        )
+        body = BodySection(format=definition.body.format, content=entry.get("body", definition.body.content))
+        meta = MetaSection(tags=list(definition.meta.tags), created=None, modified=None)
+        instance = Node(
+            type="instance",
+            id=node_id,
+            name=entry.get("name", definition.name),
+            semantic=semantic,
+            body=body,
+            meta=meta,
+        )
+
+        # Persist instance for transparency/debugging.
+        node_path = output_dir / f"node_{node_id}.yaml"
+        _dump_node_mapping(_node_to_mapping(instance), node_path)
+        instance_nodes.append(instance)
+    return instance_nodes
+
+
+def _make_event(*, ts: str, etype: str, payload: Dict[str, object], seed: str) -> EventDict:
+    return {
+        "id": str(uuid.uuid5(uuid.NAMESPACE_URL, seed)),
+        "ts": ts,
+        "type": etype,
+        "actor": "flow_instantiation",
+        "context": None,
+        "prev": None,
+        "hash": "",
+        "payload": payload,
+    }
+
+
+def _edge_payload(edge_spec: Dict[str, object], nodes: List[Node]) -> Dict[str, object]:
+    edge_id = edge_spec.get("id")
+    from_id = edge_spec.get("from")
+    to_id = edge_spec.get("to")
+    edge_type = edge_spec.get("type", "semantic")
+    role = edge_spec.get("role")
+
+    for key, val in (("id", edge_id), ("from", from_id), ("to", to_id)):
+        if not isinstance(val, str) or not val:
+            raise ValueError(f"edge entry missing/invalid '{key}'")
+
+    known_ids = {n.id for n in nodes}
+    if from_id not in known_ids or to_id not in known_ids:
+        raise ValueError("edge references unknown node id")
+
+    edge: Dict[str, object] = {
+        "id": edge_id,
+        "type": edge_type if isinstance(edge_type, str) else "semantic",
+        "from": from_id,
+        "to": to_id,
+    }
+    if isinstance(role, str):
+        edge["role"] = role
+    return edge
+
+
+def _node_to_mapping(node: Node) -> Dict[str, object]:
+    """Convert a Node dataclass to the canonical mapping used in events/files."""
+    data: Dict[str, object] = {
+        "type": node.type,
+        "id": node.id,
+        "name": node.name,
+        "semantic": {
+            "inputs": [asdict(port) for port in node.semantic.inputs],
+            "outputs": [asdict(port) for port in node.semantic.outputs],
+            "edges": [asdict(edge) for edge in node.semantic.edges],
+        },
+        "body": {
+            "format": node.body.format,
+            "content": node.body.content,
+        },
+        "meta": {
+            "tags": list(node.meta.tags),
+            **({"created": node.meta.created} if node.meta.created else {}),
+            **({"modified": node.meta.modified} if node.meta.modified else {}),
+        },
+    }
+    if data["name"] is None:
+        del data["name"]
+    return data
+
+
+def _dump_node_mapping(mapping: Dict[str, object], path: Path) -> None:
+    path.write_text(
+        yaml.safe_dump(
+            mapping,
+            sort_keys=False,
+            allow_unicode=True,
+        ),
+        encoding="utf-8",
+    )

@@ -1,0 +1,22 @@
+definitions_dir: examples/simple_flow
+timestamp: "2025-01-01T00:00:00Z"
+
+nodes:
+  - id: flow-story-1
+    ref: user_story
+  - id: flow-compute-1
+    ref: compute_velocity
+  - id: flow-seq-1
+    ref: sequence_operator
+
+edges:
+  - id: edge-first
+    type: semantic
+    from: flow-seq-1
+    to: flow-story-1
+    role: first
+  - id: edge-second
+    type: semantic
+    from: flow-seq-1
+    to: flow-compute-1
+    role: second
