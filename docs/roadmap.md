@@ -1,30 +1,92 @@
 # Roadmap
 
-## v0 — Representation
+This roadmap captures the milestone-level progression of Rhizome.  
+It is intentionally sparse and non-linear: individual arcs are defined in
+`docs/tasks/open` and may proceed in parallel.
+
+---
+
+## v0 — Representation (complete enough to build on)
 
 - Canonical node format
-- Parser + validator
-- Definition/instance/annotation distinctions
+- Parser + validator (`load_node`, `dump_node`)
+- Definition / instance / annotation distinctions
 
-## v0.1 — Graph
+## v0.1 — Backbone Graph
 
 - Instance-node resolution
-- Graph-level DAG validation
-- Typed edges (semantic/annotation/layout)
+- Graph-level semantic DAG validation
+- Typed edges (semantic / annotation / layout)
 
 ## v0.2 — Event Layer
 
-- Event schema
-- Reasoning bus MVP
+- Event schema (v0)
+- Reasoning bus MVP (append + replay)
 - Reducers → Backbone Graph
 
 ## v0.3 — Tools
 
-- CLI (append, replay, inspect)
-- Snapshotting
-- Minimal viewer prototype
+- CLI: append / replay / inspect (early)
+- Snapshotting foundations
+- Minimal viewer stub (read-only)
 
-## v0.4 — Integration
+## v0.4 — Integration Spine (early, not UI)
 
-- Notebook stub (Jupyter/Streamlit)
-- Layout and annotation tooling
+- Layout and annotation conventions
+- ID stability decisions
+- Module structure for future notebook integration
+
+---
+
+# Forward Arcs (v0.5+)
+
+Each arc is tracked as a standalone task doc under `docs/tasks/`.
+
+## v0.5 — Flow Instantiation Loop
+
+- Structured spec → instance nodes → semantic edges
+- Event emission (`node_created`, `edge_created`)
+- Deterministic graph materialization
+- Small “flow” example as the first end-to-end loop
+
+## v0.6 — Bundles as First-Class Units
+
+- Bundle format (non-canonical)
+- Bundle boundaries + scopes
+- Bundle replay (event sublogs)
+- Bundle → Graph projection (explicit acceptance)
+
+## v0.7 — Markdown ⇄ Bundle Layer
+
+- Markdown importer → proposed nodes/edges (heuristic only)
+- Bundle producer for design docs
+- Alternate markdown projections: outline, TOC, structural summary
+
+## v0.8 — Minimal Viewer
+
+- Purely read-only view of:
+  - nodes
+  - edges
+  - events
+  - bundles
+- No UI commitments; text, SVG, ASCII, or DOT acceptable
+
+## v0.9 — Notebook Bridge (non-linear cell semantics)
+
+- Cell ↔ Bundle mapping
+- Canonical event emission from cell edits
+- Deterministic replay for notebook sessions
+- No UI polish; focus on semantics and structure
+
+---
+
+# Beyond v1.0
+
+The system becomes a durable thinking environment:
+
+- multi-agent editing
+- policy layers
+- provenance trails
+- temporal graph queries
+- semantic compilers and executable graphs
+- richer bundle lifecycles
