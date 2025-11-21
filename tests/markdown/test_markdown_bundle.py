@@ -13,7 +13,12 @@ def test_parse_markdown_bundle_creates_nodes_edges_outline() -> None:
 
     # Expect document node + H1 + 2 H2 headings
     assert len(bundle.nodes) == 4
-    assert len(bundle.edges) == 4  # doc->Title, Title->A, Title->B, A->B sequence
+    # doc->Title, Title->A, Title->B, A->B sequence, link A->B
+    assert len(bundle.edges) == 5
+
+    assert "frontmatter" in bundle.metadata
+    assert "Section A" in proposal.outline
+    assert "Section B" in proposal.toc
 
     assert "Section A" in proposal.outline
     assert "Section B" in proposal.toc

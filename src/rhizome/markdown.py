@@ -4,9 +4,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import List
+from typing import Dict, List, Optional
 
+import yaml
 from markdown_it import MarkdownIt
+from markdown_it.token import Token
 
 from rhizome.bundles import Bundle
 
@@ -22,21 +24,15 @@ class BundleProposal:
 class Heading:
     level: int
     text: str
+    body: str
+    links: List[str]
 
 
 def parse_markdown_bundle(path: Path) -> BundleProposal:
-    """Parse a markdown file into a bundle proposal.
+    """Parse a markdown file into a bundle proposal using markdown-it-py."""
 
-    Heuristic:
-    - Each heading becomes an annotation node.
-    - A root document node anchors the file.
-    - Edges:
-      - doc -> section (annotation)
-      - section -> subsection (annotation)
-      - sequence edges between sibling sections (annotation/layout)
-    """
-
-    text = path.read_text(encoding="utf-8")
+    raw_text = path.read_text(encoding="utf-8")
+    frontmatter, text = _split_frontmatter(raw_text)
     headings = _extract_headings(text)
 
     nodes = []
@@ -50,12 +46,12 @@ def parse_markdown_bundle(path: Path) -> BundleProposal:
             "name": path.stem,
             "semantic": {"inputs": [], "outputs": [], "edges": []},
             "body": {"format": "markdown", "content": text},
-            "meta": {"tags": ["document"]},
+            "meta": {"tags": ["document"], **({"frontmatter": frontmatter} if frontmatter else {})},
         }
     )
 
-    prev_id_at_level = {}
-    last_sibling_at_level = {}
+    prev_id_at_level: Dict[int, str] = {}
+    last_sibling_at_level: Dict[int, str] = {}
 
     for heading in headings:
         node_id = _slug(heading.text)
@@ -65,8 +61,8 @@ def parse_markdown_bundle(path: Path) -> BundleProposal:
                 "type": "annotation",
                 "name": heading.text.strip(),
                 "semantic": {"inputs": [], "outputs": [], "edges": []},
-                "body": {"format": "markdown", "content": heading.text.strip()},
-                "meta": {"tags": ["heading", f"h{heading.level}"]},
+                "body": {"format": "markdown", "content": heading.body.strip() or heading.text.strip()},
+                "meta": {"tags": ["heading", f"h{heading.level}"], **({"links": heading.links} if heading.links else {})},
             }
         )
 
@@ -97,6 +93,20 @@ def parse_markdown_bundle(path: Path) -> BundleProposal:
         last_sibling_at_level[level] = node_id
         prev_id_at_level[level] = node_id
 
+        # Link edges to in-doc anchors.
+        for link in heading.links:
+            if link.startswith("#"):
+                target = _slug(link.lstrip("#"))
+                edges.append(
+                    {
+                        "id": f"{node_id}-link-{target}",
+                        "type": "annotation",
+                        "from": node_id,
+                        "to": target,
+                        "role": "link",
+                    }
+                )
+
     outline = _outline_from_headings(headings)
     toc = _toc_from_headings(headings)
 
@@ -106,26 +116,79 @@ def parse_markdown_bundle(path: Path) -> BundleProposal:
         nodes=[n["id"] for n in nodes],
         edges=[e["id"] for e in edges],
         events=[],
-        metadata={"source": str(path)},
+        metadata={"source": str(path), **({"frontmatter": frontmatter} if frontmatter else {})},
     )
     return BundleProposal(bundle=bundle, outline=outline, toc=toc)
+
+
+def _split_frontmatter(text: str) -> tuple[Optional[Dict[str, object]], str]:
+    if text.startswith("---"):
+        parts = text.split("---", 2)
+        if len(parts) >= 3:
+            _, fm_text, rest = parts[0], parts[1], parts[2]
+            try:
+                return yaml.safe_load(fm_text) or {}, rest.lstrip()
+            except yaml.YAMLError:
+                return None, text
+    return None, text
 
 
 def _extract_headings(text: str) -> List[Heading]:
     parser = MarkdownIt()
     tokens = parser.parse(text)
     headings: List[Heading] = []
-    for idx, token in enumerate(tokens):
-        if token.type != "heading_open":
-            continue
-        level = int(token.tag[1]) if token.tag.startswith("h") else 1
-        # Next sibling token with content holds the text.
-        if idx + 1 < len(tokens):
-            content_token = tokens[idx + 1]
-            title = content_token.content.strip()
-            if title:
-                headings.append(Heading(level=level, text=title))
+
+    indices = [i for i, t in enumerate(tokens) if t.type == "heading_open"]
+    for idx, open_idx in enumerate(indices):
+        level = int(tokens[open_idx].tag[1]) if tokens[open_idx].tag.startswith("h") else 1
+        close_idx = open_idx + 1
+        title = ""
+        links: List[str] = []
+        body_parts: List[str] = []
+
+        # Next token is inline content of heading.
+        if close_idx < len(tokens):
+            inline = tokens[close_idx]
+            title = inline.content.strip()
+            links.extend(_extract_links(inline))
+
+        # Body content: paragraphs between this heading close and next heading open.
+        end = indices[idx + 1] if idx + 1 < len(indices) else len(tokens)
+        body_chunk, body_links = _collect_paragraph_text(tokens[open_idx + 1 : end])
+        body_parts.extend(body_chunk)
+        links.extend(body_links)
+
+        headings.append(Heading(level=level, text=title, body="\n".join(body_parts), links=list(dict.fromkeys(links))))
+
     return headings
+
+
+def _collect_paragraph_text(tokens: List[Token]) -> tuple[List[str], List[str]]:
+    parts: List[str] = []
+    links: List[str] = []
+    capture = False
+    for token in tokens:
+        if token.type == "paragraph_open":
+            capture = True
+            continue
+        if token.type == "paragraph_close":
+            capture = False
+            continue
+        if capture and token.type == "inline":
+            parts.append(token.content.strip())
+            links.extend(_extract_links(token))
+    return parts, links
+
+
+def _extract_links(inline_token: Token) -> List[str]:
+    links: List[str] = []
+    if inline_token.children:
+        for child in inline_token.children:
+            if child.type == "link_open":
+                href = child.attrs.get("href") if child.attrs else None
+                if href:
+                    links.append(str(href))
+    return links
 
 
 def _slug(text: str) -> str:

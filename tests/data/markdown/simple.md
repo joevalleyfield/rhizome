@@ -1,8 +1,12 @@
+---
+tags: [demo]
+---
+
 # Title
 
 ## Section A
 
-Content A
+Content A with a [link](#section-b)
 
 ## Section B
 
