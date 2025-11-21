@@ -1,0 +1,53 @@
+"""CLI for saving and viewing graph snapshots."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+from rhizome.event_log import replay_events
+from rhizome.graph import BackboneGraph, reduce_events
+from rhizome.snapshot import load_snapshot, save_snapshot
+from rhizome.view import view_graph
+
+
+def _build_graph_from_log(log_path: Path) -> BackboneGraph:
+    events = replay_events(log_path)
+    return reduce_events(BackboneGraph(), events)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="Snapshot and view Rhizome graphs")
+    sub = parser.add_subparsers(dest="cmd", required=True)
+
+    save_p = sub.add_parser("save", help="Save snapshot from an event log")
+    save_p.add_argument("--log", required=True, type=Path, help="Path to events.jsonl")
+    save_p.add_argument("--out", required=True, type=Path, help="Path to write snapshot JSON")
+
+    view_p = sub.add_parser("view", help="View a graph from log or snapshot")
+    view_source = view_p.add_mutually_exclusive_group(required=True)
+    view_source.add_argument("--log", type=Path, help="Path to events.jsonl")
+    view_source.add_argument("--snapshot", type=Path, help="Path to snapshot JSON")
+
+    args = parser.parse_args(argv)
+
+    if args.cmd == "save":
+        graph = _build_graph_from_log(args.log)
+        save_snapshot(graph, args.out)
+        print(f"wrote snapshot to {args.out}")
+        return 0
+
+    if args.cmd == "view":
+        if args.log:
+            graph = _build_graph_from_log(args.log)
+        else:
+            graph = load_snapshot(args.snapshot)
+        print(view_graph(graph))
+        return 0
+
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

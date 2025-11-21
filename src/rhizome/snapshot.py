@@ -1,0 +1,131 @@
+"""Snapshot utilities for BackboneGraph state."""
+
+from __future__ import annotations
+
+import json
+from dataclasses import asdict
+from pathlib import Path
+from typing import Dict
+
+from .graph import BackboneGraph, GraphEdge
+from .nodes import BodySection, MetaSection, Node, Port, SemanticEdge, SemanticSection
+
+
+def save_snapshot(graph: BackboneGraph, path: Path) -> None:
+    """Serialize graph state to a deterministic JSON snapshot."""
+    data = {
+        "nodes": {node_id: _node_to_mapping(node) for node_id, node in sorted(graph.nodes.items())},
+        "edges": {edge_id: _edge_to_mapping(edge) for edge_id, edge in sorted(graph.edges.items())},
+    }
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(data, indent=2, sort_keys=True), encoding="utf-8")
+
+
+def load_snapshot(path: Path) -> BackboneGraph:
+    """Load a graph snapshot from JSON."""
+    loaded = json.loads(path.read_text(encoding="utf-8"))
+    graph = BackboneGraph()
+
+    for node_id, mapping in loaded.get("nodes", {}).items():
+        graph.nodes[node_id] = _node_from_mapping(mapping)
+
+    for edge_id, mapping in loaded.get("edges", {}).items():
+        graph.edges[edge_id] = _edge_from_mapping(mapping)
+
+    return graph
+
+
+def _node_to_mapping(node: Node) -> Dict[str, object]:
+    data: Dict[str, object] = {
+        "type": node.type,
+        "id": node.id,
+        "name": node.name,
+        "semantic": {
+            "inputs": [asdict(port) for port in node.semantic.inputs],
+            "outputs": [asdict(port) for port in node.semantic.outputs],
+            "edges": [asdict(edge) for edge in node.semantic.edges],
+        },
+        "body": {
+            "format": node.body.format,
+            "content": node.body.content,
+        },
+        "meta": {
+            "tags": list(node.meta.tags),
+            **({"created": node.meta.created} if node.meta.created else {}),
+            **({"modified": node.meta.modified} if node.meta.modified else {}),
+        },
+    }
+    if data["name"] is None:
+        del data["name"]
+    return data
+
+
+def _edge_to_mapping(edge: GraphEdge) -> Dict[str, object]:
+    data: Dict[str, object] = {
+        "id": edge.id,
+        "type": edge.type,
+        "from": edge.from_id,
+        "to": edge.to_id,
+    }
+    if edge.role is not None:
+        data["role"] = edge.role
+    return data
+
+
+def _node_from_mapping(mapping: Dict[str, object]) -> Node:
+    semantic_raw: Dict[str, object] = mapping.get("semantic", {}) if isinstance(mapping.get("semantic"), dict) else {}
+    inputs = [
+        Port(
+            name=str(item.get("name")),
+            type=str(item.get("type")) if item.get("type") is not None else None,
+            description=str(item.get("description")) if item.get("description") is not None else None,
+        )
+        for item in semantic_raw.get("inputs", []) or []
+    ]
+    outputs = [
+        Port(
+            name=str(item.get("name")),
+            type=str(item.get("type")) if item.get("type") is not None else None,
+            description=str(item.get("description")) if item.get("description") is not None else None,
+        )
+        for item in semantic_raw.get("outputs", []) or []
+    ]
+    edges = [
+        SemanticEdge(
+            kind=item.get("kind", "semantic"),
+            to=str(item.get("to")),
+            role=str(item.get("role")) if item.get("role") is not None else None,
+        )
+        for item in semantic_raw.get("edges", []) or []
+    ]
+    semantic = SemanticSection(inputs=inputs, outputs=outputs, edges=edges)
+
+    body_raw: Dict[str, object] = mapping.get("body", {}) if isinstance(mapping.get("body"), dict) else {}
+    body = BodySection(format=str(body_raw.get("format", "")), content=str(body_raw.get("content", "")))
+
+    meta_raw: Dict[str, object] = mapping.get("meta", {}) if isinstance(mapping.get("meta"), dict) else {}
+    tags = [str(tag) for tag in meta_raw.get("tags", []) or []]
+    meta = MetaSection(
+        tags=tags,
+        created=str(meta_raw["created"]) if "created" in meta_raw else None,
+        modified=str(meta_raw["modified"]) if "modified" in meta_raw else None,
+    )
+
+    return Node(
+        type=str(mapping.get("type")),
+        id=str(mapping.get("id")),
+        name=str(mapping["name"]) if "name" in mapping else None,
+        semantic=semantic,
+        body=body,
+        meta=meta,
+    )
+
+
+def _edge_from_mapping(mapping: Dict[str, object]) -> GraphEdge:
+    return GraphEdge(
+        id=str(mapping.get("id")),
+        type=str(mapping.get("type")),
+        from_id=str(mapping.get("from")),
+        to_id=str(mapping.get("to")),
+        role=str(mapping.get("role")) if mapping.get("role") is not None else None,
+    )

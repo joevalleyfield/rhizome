@@ -15,4 +15,26 @@ def before_all(context) -> None:  # type: ignore[no-untyped-def]
     src_path = repo_root / "src"
     if str(src_path) not in sys.path:
         sys.path.insert(0, str(src_path))
+    context.cleanup_paths = []
 
+
+def after_scenario(context, scenario) -> None:  # type: ignore[no-untyped-def]
+    # Remove any paths registered for cleanup by steps.
+    for path in getattr(context, "cleanup_paths", []):
+        if path.exists():
+            if path.is_file():
+                path.unlink()
+            else:
+                for child in sorted(path.glob("**/*"), reverse=True):
+                    if child.is_file():
+                        child.unlink()
+                    elif child.is_dir():
+                        try:
+                            child.rmdir()
+                        except OSError:
+                            pass
+                try:
+                    path.rmdir()
+                except OSError:
+                    pass
+    context.cleanup_paths = []
