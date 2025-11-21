@@ -68,6 +68,23 @@ All code lives under `src/` and is importable as the `rhizome` package.
     - `reduce_events(graph, events)` – folds a sequence of events into a
       `BackboneGraph`.
 
+- **Flow Instantiation**
+  - Module: `rhizome.flows.simple_flow`
+  - `build_flow(spec_path, output_dir)` generates instance nodes, semantic
+    edges, and deterministic events from YAML specs; outputs artifacts +
+    `events.jsonl`.
+
+- **Bundles**
+  - Module: `rhizome.bundles`
+    - `load_bundle`, `bundle_from_graph`, `bundle_to_event_sublog` to group
+      nodes/edges/events and filter logs.
+
+- **Snapshots and Viewer**
+  - Module: `rhizome.snapshot`
+    - `save_snapshot(graph, path)` / `load_snapshot(path)` for deterministic
+      JSON snapshots.
+  - Module: `rhizome.view`
+    - `view_graph(graph)` renders text; `view_graph_dot(graph)` renders DOT.
 - **Flow Instantiation Loop**
   - Module: `rhizome.flows.simple_flow`
   - `build_flow(spec_path, output_dir)`:
@@ -99,6 +116,25 @@ All code lives under `src/` and is importable as the `rhizome` package.
     - `python -m rhizome.tools.event_log replay --log events.jsonl`
       - Replays the log and prints each event as JSON on stdout.
   - Documented in `README.md` under **Event Log CLI (Early)**.
+
+- **Flow CLI**
+  - Module: `rhizome.tools.flow`
+  - `build --spec <spec.yaml> --out <dir>` wraps `build_flow` to produce
+    instance artifacts and `events.jsonl`.
+
+- **Snapshot/Viewer CLI**
+  - Module: `rhizome.tools.snapshot`
+  - `save --log events.jsonl --out snapshot.json`
+  - `view --log ...` or `--snapshot ...` with `--format text|dot`.
+
+- **Bundle CLI**
+  - Module: `rhizome.tools.bundle`
+  - `sublog --bundle bundle.yaml --log events.jsonl --out sublog.jsonl`.
+
+- **Markdown→Bundle CLI**
+  - Module: `rhizome.tools.markdown_bundle`
+  - `--md file.md --out bundle.json` to produce bundle proposals (headings,
+    outline, TOC, link edges, frontmatter passthrough).
 
 ---
 
@@ -141,6 +177,12 @@ for future structural composition experiments.
     - `tests/cli/test_event_log_cli.py` – drives the CLI via
       `python -m rhizome.tools.event_log append/replay` and asserts that
       replayed events match what was appended.
+  - Snapshot/viewer tests:
+    - Snapshot save/load round-trip and viewer output.
+  - Bundle tests:
+    - Bundle load/projection/sublog filtering using golden flow log.
+  - Markdown parser tests:
+    - Markdown fixture → bundle proposal (headings, links, frontmatter).
 
 - **Behave BDD Tests** (under `features/`)
   - `features/event_log.feature`
@@ -149,8 +191,15 @@ for future structural composition experiments.
     - Scenario: append an event via the CLI and replay it via the CLI.
   - `features/flow_instantiation.feature`
     - Scenario: build a flow spec into events and replay to a graph.
+    - Scenario: build a flow via CLI and replay.
   - `features/snapshot_view.feature`
     - Scenario: build a flow, save a snapshot, and view a text summary.
+  - `features/snapshot_view_dot.feature`
+    - Scenario: view a snapshot in DOT format.
+  - `features/bundle_cli.feature`
+    - Scenario: build flow, run bundle sublog CLI, replay filtered log.
+  - `features/markdown_bundle.feature`
+    - Scenario: run markdown→bundle CLI and validate proposal counts.
   - Shared environment: `features/environment.py` adds `src/` to `sys.path` so
     Behave can import `rhizome` modules; cleans up generated paths after each
     scenario.
@@ -167,13 +216,17 @@ for future structural composition experiments.
 - **Flow instantiation loop (landed)**
   - `build_flow` produces instance nodes and events from specs; covered by
     Behave and golden event fixtures.
-  - Snapshots and text viewer make the loop inspectable (`python -m
-    rhizome.tools.snapshot view`).
+  - Snapshots and text/DOT viewer make the loop inspectable (`python -m
+    rhizome.tools.snapshot view --format text|dot`).
 
-- **Upcoming: Bundles and Markdown bridge**
-  - Implement bundle loader/projection (`docs/tasks/open/bundles.md`).
-  - Markdown ↔ bundle heuristics (`docs/tasks/open/markdown_bundle.md`).
+- **Bundles (in progress)**
+  - Bundle utilities (load/from-graph/sublog) and CLI sublog filtering exist;
+    task doc for v0.6 remains open for richer semantics.
 
-- **Infrastructure follow-ups**
-  - DOT/text output for viewer to aid CLI inspection.
-  - Additional fixtures for annotation/layout edges per `schema/reducer.md`.
+- **Markdown bridge (in progress)**
+  - Markdown → bundle proposals (headings, frontmatter, links, outline/TOC)
+    via parser + CLI; future work includes richer heuristics/acceptance flow.
+
+- **Next steps**
+  - Add annotation/layout fixtures and DOT export samples.
+  - Decide bundle acceptance flow and integrate with event log.
