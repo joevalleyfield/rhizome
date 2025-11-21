@@ -68,11 +68,13 @@ All code lives under `src/` and is importable as the `rhizome` package.
     - `reduce_events(graph, events)` – folds a sequence of events into a
       `BackboneGraph`.
 
-- **Flow Instantiation**
+- **Flow Instantiation Loop**
   - Module: `rhizome.flows.simple_flow`
-  - `build_flow(spec_path, output_dir)` generates instance nodes, semantic
-    edges, and deterministic events from YAML specs; outputs artifacts +
-    `events.jsonl`.
+  - `build_flow(spec_path, output_dir)`:
+    - Loads a YAML flow spec.
+    - Generates instance nodes and semantic edges.
+    - Emits deterministic `node_created` / `edge_created` events to JSONL.
+    - Persists generated instance YAMLs for inspection.
 
 - **Bundles**
   - Module: `rhizome.bundles`
@@ -82,23 +84,11 @@ All code lives under `src/` and is importable as the `rhizome` package.
 - **Snapshots and Viewer**
   - Module: `rhizome.snapshot`
     - `save_snapshot(graph, path)` / `load_snapshot(path)` for deterministic
-      JSON snapshots.
-  - Module: `rhizome.view`
-    - `view_graph(graph)` renders text; `view_graph_dot(graph)` renders DOT.
-- **Flow Instantiation Loop**
-  - Module: `rhizome.flows.simple_flow`
-  - `build_flow(spec_path, output_dir)`:
-    - Loads a YAML flow spec.
-    - Generates instance nodes and semantic edges.
-    - Emits deterministic `node_created` / `edge_created` events to JSONL.
-    - Persists generated instance YAMLs for inspection.
-
-- **Snapshots and Viewer**
-  - Module: `rhizome.snapshot`
-    - `save_snapshot(graph, path)` / `load_snapshot(path)` for deterministic
       JSON snapshots of `BackboneGraph`.
   - Module: `rhizome.view`
-    - `view_graph(graph)` renders a deterministic text summary.
+    - `view_graph(graph)` renders text; `view_graph_dot(graph)` renders DOT.
+  - Module: `rhizome.ids`
+    - `stable_uuid(namespace, name)` and `random_uuid()` helpers for ID policy.
   - CLI: `python -m rhizome.tools.snapshot`
     - `save --log events.jsonl --out snapshot.json`
     - `view --log events.jsonl` or `view --snapshot snapshot.json`

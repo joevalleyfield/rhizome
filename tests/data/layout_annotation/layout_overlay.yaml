@@ -1,0 +1,11 @@
+edges:
+  - id: layout-1
+    type: layout
+    from: canvas
+    to: target-1
+    role: position
+  - id: layout-2
+    type: layout
+    from: canvas
+    to: note-1
+    role: overlay

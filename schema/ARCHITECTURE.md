@@ -171,3 +171,13 @@ Determinism is anchored by event order and canonical node files.
 4. CLI (`append`, `replay`, `inspect`) and snapshotting.
 5. Light viewer prototype + prompt console.
 6. Begin definition/instance editing workflows.
+
+### ID Stability Appendix (v0.4)
+
+- Definitions: stable UUIDs checked into repo; updates retain IDs.
+- Instances: generated UUIDs or deterministic namespaces; regeneration is
+  acceptable if events record provenance.
+- Annotation/layout nodes: UUIDs; may include stable `name`/`slug` for views.
+- Events: UUIDv4 with optional deterministic seed for batch generation.
+
+Helpers: see `src/rhizome/ids.py` (`stable_uuid`, `random_uuid`).

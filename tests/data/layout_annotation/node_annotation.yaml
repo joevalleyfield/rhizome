@@ -1,0 +1,30 @@
+type: annotation
+id: note-1
+name: Review Comment
+semantic:
+  inputs: []
+  outputs: []
+  edges:
+    - kind: semantic
+      to: target-1
+body:
+  format: markdown
+  content: >
+    This is an annotation node pointing at target-1.
+meta:
+  tags: [annotation]
+
+---
+
+type: annotation
+id: canvas
+name: Canvas
+semantic:
+  inputs: []
+  outputs: []
+  edges: []
+body:
+  format: markdown
+  content: Canvas root for layout overlays.
+meta:
+  tags: [layout]

@@ -114,6 +114,9 @@ constraint. Individual edge records do not encode any cycle-breaking mechanism.
 - `type: annotation` edges are free to form cycles.
 - Common use cases include: comments attached to nodes, narrative threading, or
   cross-cutting views.
+- Annotation edges may originate from annotation nodes (for example, review
+  comments) and target definition/instance nodes without affecting semantic
+  DAG constraints.
 
 ### 2.3 Layout Edges
 
@@ -121,6 +124,8 @@ constraint. Individual edge records do not encode any cycle-breaking mechanism.
   reducers.
 - They MAY form cycles and MAY reference nodes that exist only in a particular
   view configuration.
+- Layout edges often connect to a view "canvas" node to anchor overlays without
+  influencing semantic relationships.
 
 ### 2.4 Meta Edges
 
