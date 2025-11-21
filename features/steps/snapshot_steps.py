@@ -77,3 +77,27 @@ def step_then_view_snapshot(context, nodes, edges):  # type: ignore[no-untyped-d
     # Basic detail check
     for keyword in ("flow-story-1", "flow-compute-1", "flow-seq-1"):
         assert keyword in output, f"missing node {keyword} in output"
+
+
+@then("viewing the snapshot as DOT prints a graph with {nodes:d} nodes and {edges:d} edges")
+def step_then_view_snapshot_dot(context, nodes, edges):  # type: ignore[no-untyped-def]
+    result = subprocess.run(
+        [
+            "python",
+            "-m",
+            "rhizome.tools.snapshot",
+            "view",
+            "--snapshot",
+            str(context.snapshot_path),
+            "--format",
+            "dot",
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    output = result.stdout.strip().splitlines()
+    node_lines = [line for line in output if "[" in line and "->" not in line]
+    edge_lines = [line for line in output if "->" in line]
+    assert len(node_lines) == nodes, output
+    assert len(edge_lines) == edges, output

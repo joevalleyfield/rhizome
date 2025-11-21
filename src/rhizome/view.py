@@ -24,3 +24,16 @@ def view_graph(graph: BackboneGraph) -> str:
         lines.append(f"- {edge_id}: {edge.from_id} -> {edge.to_id} [{edge.type}]{role_part}")
 
     return "\n".join(lines)
+
+
+def view_graph_dot(graph: BackboneGraph) -> str:
+    """Render a DOT representation of the graph."""
+    lines: List[str] = ["digraph rhizome {", '  rankdir="LR";']
+    for node_id, node in sorted(graph.nodes.items()):
+        label = node.name or node_id
+        lines.append(f'  "{node_id}" [label="{label}\\n({node.type})"];')
+    for edge_id, edge in sorted(graph.edges.items()):
+        label = edge.role or edge.type
+        lines.append(f'  "{edge.from_id}" -> "{edge.to_id}" [label="{label}"];')
+    lines.append("}")
+    return "\n".join(lines)

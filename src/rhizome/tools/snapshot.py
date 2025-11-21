@@ -29,6 +29,12 @@ def main(argv: list[str] | None = None) -> int:
     view_source = view_p.add_mutually_exclusive_group(required=True)
     view_source.add_argument("--log", type=Path, help="Path to events.jsonl")
     view_source.add_argument("--snapshot", type=Path, help="Path to snapshot JSON")
+    view_p.add_argument(
+        "--format",
+        choices=["text", "dot"],
+        default="text",
+        help="Output format (default: text)",
+    )
 
     args = parser.parse_args(argv)
 
@@ -43,7 +49,12 @@ def main(argv: list[str] | None = None) -> int:
             graph = _build_graph_from_log(args.log)
         else:
             graph = load_snapshot(args.snapshot)
-        print(view_graph(graph))
+        if args.format == "dot":
+            from rhizome.view import view_graph_dot
+
+            print(view_graph_dot(graph))
+        else:
+            print(view_graph(graph))
         return 0
 
     return 1
