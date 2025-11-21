@@ -10,7 +10,11 @@ from rhizome.event_log import append_events, replay_events
 def step_empty_event_log(context) -> None:  # type: ignore[no-untyped-def]
     tmp_dir = Path(getattr(context, "tmp_dir", None) or ".behave-tmp")
     tmp_dir.mkdir(parents=True, exist_ok=True)
-    context.log_path = tmp_dir / "events.jsonl"  # type: ignore[attr-defined]
+    log_path = tmp_dir / "events.jsonl"
+    # Ensure the file is truly empty even if a previous run left data behind.
+    if log_path.exists():
+        log_path.unlink()
+    context.log_path = log_path  # type: ignore[attr-defined]
 
 
 @when("I append two valid events to the log")
@@ -47,4 +51,3 @@ def step_replay_and_check(context) -> None:  # type: ignore[no-untyped-def]
     replayed_ids = [e.id for e in replayed]
 
     assert replayed_ids == written_ids
-
