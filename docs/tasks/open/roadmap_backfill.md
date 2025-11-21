@@ -25,23 +25,20 @@ remaining gaps so later arcs are not blocked.
     - Reducer wiring in `src/rhizome/graph.py` applying events to
       `BackboneGraph`.
   - Gaps:
-    - **Now added:** Reducer/validation doc (`schema/reducer.md`) describing DAG
+    - **Done:** Reducer/validation doc (`schema/reducer.md`) describing DAG
       checks and meta-event handling.
-    - Golden JSONL fixtures under `tests/data/events/` for replay determinism.
-    - Snapshotting foundations are deferred to v0.3 but should be noted as
-      pending here.
+    - **Done:** Golden JSONL fixture (`tests/data/events/simple_flow.jsonl`) for
+      replay determinism.
+    - Snapshotting foundations handled in v0.3 (snapshot/viewer CLI + tests).
 
 - **v0.3 — Tools (not fully documented/implemented)**
   - Covered:
     - Event log CLI (`python -m rhizome.tools.event_log append/replay`).
+    - Snapshot/save/viewer CLI (`python -m rhizome.tools.snapshot save/view`)
+      with text and DOT output.
   - Gaps:
-    - CLI stubs for `inspect` and graph/view printouts.
-    - Snapshotting foundations (JSON snapshot of `BackboneGraph` + tests).
-    - Minimal viewer stub (text/DOT) can live under v0.3 until v0.8 replaces
-      it:
-      - `rhizome.view` functions: `view_graph`, `view_events`, `view_bundle`
-        (text-first).
-      - CLI entry point to dump views from a log or snapshot.
+    - Optional: `inspect` entry point (combined view of nodes/edges/events).
+    - `view_events`/`view_bundle` helpers if we need bundle projections in CLI.
 
 ## Next Actions
 
