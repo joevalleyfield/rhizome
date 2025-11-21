@@ -77,6 +77,34 @@ Rhizome aims to make thinking itself a first-class artifact.
 
 ---
 
+## Event Log CLI (Early)
+
+An initial CLI wraps the event log so you can experiment with append/replay
+from the terminal without writing code.
+
+Append a single event (JSON) to a log:
+
+```bash
+cat <<'EOF' \
+  | python -m rhizome.tools.event_log append --log events.jsonl
+{"id":"00000000-0000-0000-0000-000000000001",\
+"ts":"2025-11-17T17:24:00Z",\
+"type":"meta_attached",\
+"payload":{"target_type":"node","target_id":"demo","meta":{"tag":"cli"}}}
+EOF
+```
+
+Replay the log as JSONL and verify the hash chain:
+
+```bash
+python -m rhizome.tools.event_log replay --log events.jsonl
+```
+
+Under the hood, this uses the same `append_events` and `replay_events`
+functions that power the reasoning bus and reducers.
+
+---
+
 ## Guiding Principles
 
 - **Deterministic core, expressive surface.**  
