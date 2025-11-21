@@ -21,6 +21,23 @@ they can be executed without global installs. Once reducers and the reasoning
 bus emerge, wire up a `make check` target that chains `markdownlint`, unit
 tests, and any schema validators for reproducibility.
 
+### JJ Change Management
+
+- Treat each JJ change as a small, focused unit of work.
+- Prefer `jj describe --stdin` with a conventional-commit style summary once a
+  change is logically complete.
+- Open new changes frequently (`jj new '@'`) so schema docs, core modules,
+  CLI tools, and CI wiring remain easy to review in isolation.
+
+### Local Testing Preferences
+
+- Use `python -m pytest` as the primary unit-test entry point; keep tests
+  mirrored under `tests/` with paths that reflect `src/`.
+- Use Behave for higher-level, user-visible behavior (CLI, event flows);
+  feature files live in `features/`, step definitions in `features/steps/`.
+- `ci-local.sh` is the canonical local check runner and should stay green:
+  it runs `pytest`, then `behave`, then `markdownlint-cli2` on core docs.
+
 ## Coding Style & Naming Conventions
 
 Target Python 3.11+ for backend utilities and TypeScript/ESM for any viewers.
