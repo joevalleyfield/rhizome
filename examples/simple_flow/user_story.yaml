@@ -1,0 +1,32 @@
+type: definition
+id: "5f2fd2b1-f0b8-4fe6-9491-9f42e792c645"
+name: "user_story"
+
+semantic:
+  inputs:
+    - name: context
+      type: text
+    - name: goal
+      type: text
+    - name: value
+      type: text
+  outputs: []
+  edges: []   # conceptual definitions generally have no semantic edges
+
+body:
+  format: markdown
+  content: |
+    ## User Story Template
+
+    **As a** <role>  
+    **I want** <goal>  
+    **So that** <value>
+
+    This node defines a reusable template for user-story style artifacts.
+    Other nodes can reference `user_story` to declare meaning or structure
+    without implying any computation.
+
+meta:
+  tags: ["template", "spec", "concept"]
+  created: "2025-11-17T17:43:00Z"
+  modified: "2025-11-17T17:43:00Z"

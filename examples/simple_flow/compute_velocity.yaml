@@ -1,0 +1,28 @@
+type: definition
+id: "e63f5c4f-6ba3-4c7b-ac91-1f27f1eadd55"
+name: "compute_velocity"
+
+semantic:
+  inputs:
+    - name: position
+      type: float
+    - name: time
+      type: float
+  outputs:
+    - name: velocity
+      type: float
+  edges: []   # definition nodes don't usually have outgoing semantic edges
+
+body:
+  format: python
+  content: |
+    def compute_velocity(position, time):
+        """
+        Simple example function for Rhizome definition node.
+        """
+        return position / time
+
+meta:
+  tags: ["physics", "demo"]
+  created: "2025-11-17T17:24:00Z"
+  modified: "2025-11-17T17:24:00Z"

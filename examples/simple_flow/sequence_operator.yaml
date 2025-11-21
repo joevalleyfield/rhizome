@@ -1,0 +1,39 @@
+type: definition
+id: "9a2bc9db-0f36-4414-8de4-5ae5b33b1c47"
+name: "sequence"
+
+semantic:
+  inputs:
+    - name: first
+      type: node
+    - name: second
+      type: node
+  outputs:
+    - name: result
+      type: node
+  edges: []   # structural operators define rules, not concrete wiring
+
+body:
+  format: markdown
+  content: |
+    # Sequence Operator
+
+    This definition represents a structural combinator:
+    it takes two nodes and expresses that the second should
+    occur after the first in a larger graph.
+
+    It is not executable and contains no code.
+    Its meaning is structural: instance nodes referencing
+    `sequence` will create semantic edges such as:
+
+      first → second
+
+    The operator itself defines:
+    - what inputs it expects (`first`, `second`)
+    - what output it produces (`result`)
+    - the structural rule applied when instantiated
+
+meta:
+  tags: ["operator", "structural", "combinator"]
+  created: "2025-11-17T18:11:00Z"
+  modified: "2025-11-17T18:11:00Z"
