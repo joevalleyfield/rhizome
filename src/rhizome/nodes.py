@@ -216,3 +216,79 @@ def load_node(path: Path) -> Node:
         meta=meta,
     )
 
+
+def dump_node(node: Node, path: Path) -> None:
+    """Serialize a node to YAML in canonical key order.
+
+    The serialization is deterministic with respect to field ordering and is
+    intended primarily for round-trip tests and simple tooling. It preserves
+    ``body.content`` exactly as stored on the ``Node`` instance.
+    """
+
+    # Top-level keys follow the order defined in schema/node.md.
+    data: Dict[str, object] = {
+        "type": node.type,
+        "id": node.id,
+        "name": node.name,
+        "semantic": {
+            "inputs": [
+                {
+                    "name": port.name,
+                    **({"type": port.type} if port.type is not None else {}),
+                    **(
+                        {"description": port.description}
+                        if port.description is not None
+                        else {}
+                    ),
+                }
+                for port in node.semantic.inputs
+            ],
+            "outputs": [
+                {
+                    "name": port.name,
+                    **({"type": port.type} if port.type is not None else {}),
+                    **(
+                        {"description": port.description}
+                        if port.description is not None
+                        else {}
+                    ),
+                }
+                for port in node.semantic.outputs
+            ],
+            "edges": [
+                {
+                    "kind": edge.kind,
+                    "to": edge.to,
+                    **({"role": edge.role} if edge.role is not None else {}),
+                }
+                for edge in node.semantic.edges
+            ],
+        },
+        "body": {
+            "format": node.body.format,
+            "content": node.body.content,
+        },
+        "meta": {
+            "tags": list(node.meta.tags),
+            **({"created": node.meta.created} if node.meta.created is not None else {}),
+            **(
+                {"modified": node.meta.modified}
+                if node.meta.modified is not None
+                else {}
+            ),
+        },
+    }
+
+    # Remove None-valued top-level name if absent.
+    if data["name"] is None:
+        del data["name"]
+
+    path.write_text(
+        yaml.safe_dump(
+            data,
+            sort_keys=False,
+            allow_unicode=True,
+        ),
+        encoding="utf-8",
+    )
+
