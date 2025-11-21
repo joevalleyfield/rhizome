@@ -1,52 +1,112 @@
-# Rhizome  
-*A self-hosting substrate for nonlinear reasoning.*
 
-### Why Rhizome  
-Rhizome begins as an experiment in building a **thinking environment** that grows sideways instead of up — a network of connected ideas, code, and conversations that can evolve without losing its history.  
+# Rhizome
 
-Traditional notebooks, documents, and chats force thought into linear order. Rhizome records every edit, link, and reflection as **events in a living graph**, allowing ideas to branch, merge, and mature over time.
+_A self-hosting substrate for nonlinear reasoning._
 
-### What It Is  
-At its core, Rhizome is:
+## Why Rhizome
 
-- **An event-driven knowledge graph.**  
-  Every action — writing text, running code, refining an idea — becomes a structured event in a log.  
-- **A reasoning bus.**  
-  Humans, local models, or external agents all talk through the same API to read, think, and write.  
-- **A self-hosted sandbox.**  
-  Runs locally with plain files or SQLite; no external dependencies required.  
-- **A bridge to notebooks.**  
-  The first MVP targets Jupyter, adding versioned cells and nonlinear navigation to existing workflows.
+Rhizome is an experiment in building a **thinking environment** that grows
+sideways instead of up — a graph of ideas, code, structure, and commentary that
+evolves without losing its lineage.
 
-### What You Can Do (Eventually)
-- Capture thought as a graph, not a scroll.  
-- Replay the evolution of an idea from any point in time.  
-- Merge divergent explorations without copy-pasting.  
-- Use small local models to turn prompts into structured edits.  
-- Curate context explicitly — decide what information any reasoning cycle sees.  
-- Visualize the shape of your own thinking.
+Most tools force thought into a linear scroll.  
+Rhizome captures every edit, link, and structural move as **events in an
+append-only log**, then reduces those events into a graph you can explore,
+query, and replay.
 
-### Near-Term Goals
-1. **Event Log v0** – JSONL storage + replay CLI.  
-2. **Schema Definitions** – Node, Edge, Event, Policy.  
-3. **Local Viewer** – D3 or NetworkX-based graph view.  
-4. **Prompt Interface** – lightweight text box bound to event actions.  
-5. **Integration Stub** – simple Jupyter cell extension or Streamlit prototype.
+You get a record of how ideas formed, not just their final shape.
 
-### Guiding Principles
-- *Deterministic core, flexible edges.*  
-  The graph must rebuild identically anywhere.  
-- *Policy over hard rules.*  
-  Identity, visibility, and ablation are configurable, not baked in.  
-- *Human and AI symmetry.*  
-  Both use the same interface to reason and record.  
-- *Self-reflection first.*  
-  Rhizome is built inside its own architecture; design decisions are logged as events.  
+---
 
-### Status
-Exploration phase.  
-Expect shifting schemas, broken prototypes, and a lot of curiosity.
+## What It Is
 
-### License
-MIT License — freely use, modify, and distribute with attribution.
+At its core, Rhizome provides:
+
+- **An event-driven backbone graph.**  
+  Nodes (definitions, instances, annotations) and typed edges
+  (semantic, annotation, layout) form the durable state.
+
+- **A deterministic reasoning bus.**  
+  All graph mutations pass through a single API that appends events, validates
+  them, and rebuilds state via replay.
+
+- **Canonical node files.**  
+  Every node is a standalone YAML document with stable structure and
+  free-form body content (Markdown, code, narrative).
+
+- **A self-hosted local sandbox.**  
+  Runs from plain files, JSONL logs, or SQLite. No cloud services required.
+
+- **Bridges to notebooks.**  
+  Early MVPs target Jupyter: versioned cells, nonlinear navigation, structural
+  operators, and local-model assistance.
+
+---
+
+## What You Can Do (Eventually)
+
+- Think in graphs, not feeds.  
+- Branch ideas, refine them, and merge them without losing context.  
+- Replay the evolution of any concept or document.  
+- Use lightweight local models to turn prompts into structured edits.  
+- Control what information any reasoning cycle sees via explicit bundles.  
+- Visualize structure: semantic DAG, annotation graph, layout overlays.  
+
+Rhizome aims to make thinking itself a first-class artifact.
+
+---
+
+## Near-Term Goals
+
+1. **Schema v0**  
+   Canonical formats for Node, Edge, and Event.
+
+2. **Parser + Validator**  
+   Load node files, enforce semantic DAG, serialize deterministically.
+
+3. **Reasoning Bus MVP**  
+   JSONL event log, append/replay CLI, reducers → Backbone Graph.
+
+4. **Viewer Prototype**  
+   Minimal D3 or React graph view: semantic + annotation layers.
+
+5. **Prompt Console**  
+   Lightweight text interface bound to interaction primitives.
+
+6. **Notebook Integration Stub**  
+   Jupyter/Streamlit extension for nonlinear workflows.
+
+---
+
+## Guiding Principles
+
+- **Deterministic core, expressive surface.**  
+  Replay must yield identical state; bodies remain free-form.
+
+- **Typed layers.**  
+  Semantic edges form a DAG; annotation/layout layers may cycle.
+
+- **Policy over rigidity.**  
+  Identity, visibility, ablation, and signatures are driven by profiles.
+
+- **Human ↔ AI symmetry.**  
+  Both interact through the same primitives and event flow.
+
+- **Self-reflection as architecture.**  
+  Rhizome develops inside itself — design decisions become events.
+
+---
+
+## Status
+
+Active exploration.  
+Expect shifting schemas, partial implementations, and rapid iteration.
+
+The foundation is stabilizing; higher-level affordances will grow from here.
+
+---
+
+## License
+
+MIT License — freely use, modify, and distribute with attribution.  
 See [LICENSE](LICENSE) for details.

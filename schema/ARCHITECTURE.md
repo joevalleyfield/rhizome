@@ -1,5 +1,8 @@
+# Rhizome Architecture
+
 ## 1. System Overview
-```
+
+```text
 Human / Agent
    ↓
 Input Modality (prompt • gesture • voice)
@@ -10,80 +13,156 @@ Interaction Primitives API
    ↓
 Reasoning Bus (event stream)
    ↓
-Backbone Graph (nodes • edges • bundles)
+Backbone Graph (definitions • instances • annotations)
    ↓
 Storage / Policy Layer
 ```
 
 **Flow:**  
-Actors interact through a modality → translated into structured primitives → recorded as events → reduced into the current graph state → persisted under configurable policies.
+Modality → structured primitive → event → replay → graph → persisted snapshot/log.
 
+The system behaves like a merge of a notebook, a semantic graph, and a DVCS:  
+free-form interaction, strict reduction, deterministic state.
 
-## 2. Core Layers
+## 2. Core Layers**
 
 ### 2.1 Input Modalities
-- Text prompt box, spatial UI, or programmatic API.  
-- Responsible only for collecting intent and emitting raw text or signals.
+
+Collection endpoints for human or programmatic intent.  
+They produce unstructured input only—no semantics yet.
 
 ### 2.2 Local Model / Parser
-- Lightweight model or rule engine that maps free-form input into structured actions.  
-- Provides intent classification, grounding, and micro-summarization.
+
+A lightweight front-end interpreter:
+
+- grounding and intent classification  
+- entity reference resolution  
+- optional micro-summarization (context smoothing)  
+- early error detection  
+- converts user input → **interaction primitives**
+
+It does *not* mutate graph state directly.
 
 ### 2.3 Interaction Primitives
-- Canonical verbs understood by the system: `create`, `update`, `link`, `annotate`, `promote`, `ablate`, etc.  
-- Each primitive emits one or more **events**.
+
+The canonical verbs Rhizome understands:
+
+`create • update • link • annotate • promote • ablate • compose • apply`
+
+Each primitive expands into one or more **events**.  
+This is the strict API boundary for all modification.
 
 ### 2.4 Reasoning Bus
-- Message bus for all events, agnostic to actor type (human, AI, service).  
-- Guarantees ordering, validation, and dispatch to reducers.  
-- Provides APIs: `append(event)`, `subscribe(filter)`, `replay(range)`.
+
+The append-only event log:
+
+- ordered  
+- validated  
+- hash-chained  
+- replayable  
+- subscribable  
+
+Functions:
+
+- `append(event)`
+- `subscribe(filter)`
+- `replay(range or full)`
+
+The bus feeds reducers that build graph state.
 
 ### 2.5 Backbone Graph
-- Canonical state derived from event replay.  
-- Entities:
-  - **Node:** atomic unit of knowledge.  
-  - **Edge:** relationship or dependency.  
-  - **Bundle:** curated subset / notebook view.  
-  - **Context:** execution or environment snapshot.  
-- Deterministic reducers convert event streams into this graph.
+
+The authoritative state derived from event replay.
+
+Rhizome defines three first-class entities:
+
+- **Definition Node** – canonical unit of knowledge (conceptual, structural, executable)  
+- **Instance Node** – particular application of a definition (call-site, composition, structural use)  
+- **Annotation Node** – commentary, metadata, layout, or narrative  
+
+Graph edges are **typed**:
+
+- `semantic` — forms a DAG  
+- `annotation` — can be cyclic  
+- `layout` — UI/view-only, can be cyclic  
+- `meta` — provenance edges, optional cycles
+
+**Semantic DAG constraint:**  
+The semantic subgraph must remain acyclic.  
+Other layers may cycle freely.
+
+**Canonical Node Format:**  
+Each node is a standalone file (YAML/JSON), deterministic in structure and serialization.  
+`body.content` is free-form Markdown/code; semantics live outside it.
+
+Reducers operate only over explicit structure, not heuristics.
 
 ### 2.6 Storage / Policy Layer
-- Abstract persistence: Git repo, JSONL log, SQLite, or object store.  
-- Policy controls:
-  - visibility (public • team • private)  
-  - signature / encryption mode  
-  - ablation rights  
-  - retention schedule
+
+Backend abstraction for:
+
+- event log  
+- canonical node files  
+- graph snapshots  
+- metadata caches  
+
+Policy profiles govern:
+
+- visibility / scoping  
+- signature and integrity mode  
+- destructive-edit behavior (ablation)  
+- retention / pruning  
+- encryption and redaction  
+
+Policy changes **do not** alter core semantics—only surface behavior.
+
+---
 
 ## 3. Supporting Components
 
-| Component | Role |
-|------------|------|
-| **Schema Registry** | Versioned YAML/JSON specs for all core entities |
-| **Policy Profiles** | Repository of default security / governance modes |
-| **Viewer** | D3/React graph visualizer for browsing nodes and edges |
-| **Prompt Console** | Text interface bound to interaction primitives |
-| **Snapshot Tool** | Periodic state export for fast reload and diff |
-| **Validator** | Ensures new events conform to current schema |
+| Component           | Role                                                      |
+| ------------------- | --------------------------------------------------------- |
+| **Schema Registry** | Versioned specs for Node, Edge, Event, Bundle, Context    |
+| **Validator**       | Ensures events and node files conform to schema + DAG     |
+| **Viewer**          | Graph UI (D3/React) with semantic/annotation/layout modes |
+| **Prompt Console**  | Text interface bound to primitives                         |
+| **Snapshot Tool**   | Efficient full-state dumps for fast reload/diff            |
+| **Heuristics Layer**| Optional importer (Pandoc, AST) → candidate structure      |
+
+Heuristics never write directly to the graph—they produce suggestions.
+
+---
 
 ## 4. Data Flow Summary
-1. User types or acts through an input modality.  
-2. Local parser translates intent → primitive(s).  
-3. Primitives become event objects → appended to Reasoning Bus.  
-4. Reducers replay events → update Backbone Graph.  
-5. Viewer renders updated graph and state summaries.  
-6. Storage layer persists both event log and current snapshot.
+
+1. User acts via modality.  
+2. Parser translates → primitive.  
+3. Primitive emits event(s).  
+4. Reasoning Bus appends and validates.  
+5. Reducers replay → update Backbone Graph.  
+6. Viewer reflects updated state.  
+7. Storage persists event log + snapshots.  
+
+Determinism is anchored by event order and canonical node files.
+
+---
 
 ## 5. Extensibility Principles
-- **Policy-driven**: behavior changes via config, not code forks.  
-- **Interface-agnostic**: new modalities bind to primitives, not core logic.  
-- **Deterministic core**: replay yields identical state on any backend.  
-- **Event integrity**: hash-chained log with optional signatures.  
-- **Ablation-aware**: destructive edits are explicit, auditable, reversible by policy.
 
-### 6. Next Steps
-1. Finalize schema v0 for Node, Edge, Event.  
-2. Implement minimal event bus and reducers.  
-3. Build local CLI for append/replay.  
-4. Prototype viewer and prompt console.  
-5. Integrate policy profiles (Open Lab baseline).
+- **Deterministic core:** event replay yields identical graph on all backends.  
+- **Typed layers:** semantic DAG + free-form annotation/layout graphs.  
+- **Heuristic optionality:** importers may propose structure, never enforce it.  
+- **Policy-driven:** behavior adapted through config, not forks.  
+- **Ablation-aware:** destructive edits explicit and reversible.  
+- **Compositional semantics:** structural operators define graph rewiring, not runtime code.
+
+---
+
+## 6. Next Steps
+
+1. Finalize Schema v0 for `Node`, `Edge`, `Event`.  
+2. Implement minimal parser/validator for canonical node files.  
+3. Build event bus + reducer loop.  
+4. CLI (`append`, `replay`, `inspect`) and snapshotting.  
+5. Light viewer prototype + prompt console.  
+6. Begin definition/instance editing workflows.
