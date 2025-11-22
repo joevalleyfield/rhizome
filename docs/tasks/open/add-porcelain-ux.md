@@ -132,6 +132,7 @@ rhizome log replay
 - `rhizome delete`
 - `rhizome bundle propose`
 - `rhizome bundle apply`
+- `rhizome bundle sublog` (porcelain wrapper over existing bundle CLI)
 
 ---
 
@@ -234,3 +235,14 @@ No external dependencies.
 This task is intentionally broad: it defines the **target user experience** of Rhizome.  
 Individual subcommands will almost certainly split into smaller tasks.  
 The goal here is to establish the complete UX surface so the roadmap has traction.
+
+### Next moves (as of current state)
+- Porcelain core is landed (create/link/annotate/snapshot/view/log) with interactive disambiguation and tests.
+- Priorities to keep pressure on the capability surface:
+  - Add a porcelain-aware bundle/flow demo (or subcommand) that:
+    - Starts from the porcelain demo state.
+    - Generates a bundle proposal (markdown or selected nodes).
+    - Produces a sublog via `bundle_to_event_sublog`.
+    - Replays/views the sublog using porcelain `graph view`.
+  - Document this in `examples/` with a short README/script and wire a smoke test (pytest or Behave).
+  - Consider exposing `rhizome bundle sublog` (porcelain front) if ergonomics warrant it.
