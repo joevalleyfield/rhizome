@@ -94,7 +94,7 @@ def _index_nodes(nodes_dir: Path) -> Tuple[Dict[str, Node], Dict[str, Node], Dic
     return by_id, by_name, by_name_lower
 
 
-def _resolve_node(identifier: str, nodes_dir: Path) -> Node:
+def _resolve_node(identifier: str, nodes_dir: Path, *, allow_prefix: bool = True) -> Node:
     by_id, by_name, by_name_lower = _index_nodes(nodes_dir)
 
     ident_lower = identifier.lower()
@@ -105,9 +105,13 @@ def _resolve_node(identifier: str, nodes_dir: Path) -> Node:
     if ident_lower in by_name_lower:
         return by_name_lower[ident_lower]
 
-    prefix_matches = [node for node_id, node in by_id.items() if node_id.startswith(identifier)]
-    name_prefix_matches = [node for name, node in by_name.items() if name.lower().startswith(ident_lower)]
-    suffix_matches = [node for name, node in by_name.items() if name.lower().endswith(ident_lower)]
+    prefix_matches = []
+    name_prefix_matches = []
+    suffix_matches = []
+    if allow_prefix:
+        prefix_matches = [node for node_id, node in by_id.items() if node_id.startswith(identifier)]
+        name_prefix_matches = [node for name, node in by_name.items() if name.lower().startswith(ident_lower)]
+        suffix_matches = [node for name, node in by_name.items() if name.lower().endswith(ident_lower)]
 
     candidates = {node.id: node for node in prefix_matches + name_prefix_matches + suffix_matches}.values()
     if len(candidates) == 1:
@@ -139,7 +143,7 @@ def _handle_new(args: argparse.Namespace) -> int:
     elif args.node_type == "instance":
         if not args.definition:
             raise SystemExit("instance requires --of to reference a definition")
-        parent = _resolve_node(args.definition, nodes_dir)
+        parent = _resolve_node(args.definition, nodes_dir, allow_prefix=args.allow_prefix)
         node = _new_node("instance", args.name, f"Instance of {parent.name or parent.id}")
         node.semantic.edges.append(
             # Keep embedded edge to convey realization relationship in-node.
@@ -163,8 +167,8 @@ def _handle_link(args: argparse.Namespace) -> int:
     nodes_dir: Path = args.nodes_dir
     log_path: Path = args.log
     _ensure_dirs(nodes_dir)
-    source = _resolve_node(args.source, nodes_dir)
-    target = _resolve_node(args.target, nodes_dir)
+    source = _resolve_node(args.source, nodes_dir, allow_prefix=args.allow_prefix)
+    target = _resolve_node(args.target, nodes_dir, allow_prefix=args.allow_prefix)
 
     edge = {
         "id": str(uuid.uuid4()),
@@ -183,7 +187,7 @@ def _handle_annotate(args: argparse.Namespace) -> int:
     log_path: Path = args.log
     _ensure_dirs(nodes_dir)
 
-    target = _resolve_node(args.target, nodes_dir)
+    target = _resolve_node(args.target, nodes_dir, allow_prefix=args.allow_prefix)
     content = args.markdown.read_text(encoding="utf-8")
     annotation_name = args.markdown.stem
     node = _new_node("annotation", annotation_name, content)
@@ -206,7 +210,7 @@ def _handle_annotate(args: argparse.Namespace) -> int:
 def _handle_edit(args: argparse.Namespace) -> int:
     nodes_dir: Path = args.nodes_dir
     log_path: Path = args.log
-    node = _resolve_node(args.name, nodes_dir)
+    node = _resolve_node(args.name, nodes_dir, allow_prefix=args.allow_prefix)
     path = _node_path(nodes_dir, node.name or node.id)
 
     if args.from_body:
@@ -282,6 +286,12 @@ def _handle_log(args: argparse.Namespace) -> int:
 def _add_common_workspace(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--nodes-dir", type=Path, default=Path("nodes"), help="directory to store nodes")
     parser.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log path")
+    parser.add_argument(
+        "--allow-prefix",
+        action="store_true",
+        default=False,
+        help="allow name/ID prefix and suffix matching instead of exact names",
+    )
 
 
 def _add_new(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
