@@ -26,11 +26,9 @@ rhizome new annotation notes/velocity.md
 ### ● **Edit nodes in-place**
 Nodes are plain YAML files:
 ```bash
-edit nodes/calculate_speed.yaml
+rhizome edit calculate_speed
 ```
-Or pipe updates through commands:
-```bash
-rhizome update nodes/calculate_speed.yaml
+You can still open the file directly if you prefer.
 ```
 
 ### ● **Link nodes semantically**
@@ -54,8 +52,8 @@ rhizome flow build --spec flow.yaml --out build/
 ### ● **Append and replay events**
 Every mutation is an event:
 ```bash
-rhizome log append --event event.json
-rhizome log replay
+cat event.json | rhizome log append --log events.jsonl
+rhizome log replay --log events.jsonl
 ```
 
 ### ● **View the graph**
@@ -75,7 +73,37 @@ This gives you a durable semantic DAG, an annotation layer, a view layer, and re
 
 ---
 
-# 2. Core Concepts
+# 2. Porcelain Quickstart (happy path)
+
+This is the smallest end-to-end porcelain flow. It uses defaults:
+- nodes live under `./nodes`
+- events append to `./events.jsonl`
+- snapshots write wherever you point them
+
+```bash
+# 1) Create two definition nodes
+rhizome new definition story
+rhizome new definition mechanic
+
+# 2) Link them semantically (DAG enforced)
+rhizome link story uses mechanic
+
+# 3) Attach a markdown annotation to story
+echo "Annotated via porcelain" > notes/comment.md
+rhizome annotate story --md notes/comment.md
+
+# 4) Materialize a snapshot from the log
+rhizome snapshot save --log events.jsonl --out snapshot.json
+
+# 5) View as DOT
+rhizome graph view --snapshot snapshot.json --format dot
+```
+
+You should see DOT output that references both nodes. The same flow powers the Behave scenario in `features/porcelain_cli.feature`.
+
+---
+
+# 3. Core Concepts
 
 ### **Nodes**
 Plain YAML files with:
@@ -125,7 +153,7 @@ Replaying the log rebuilds the entire graph deterministically.
 
 ---
 
-# 3. Installing & Running
+# 4. Installing & Running
 
 ### Install
 ```
@@ -141,7 +169,7 @@ The porcelain is thin and intentionally simple; it wraps the core primitives wit
 
 ---
 
-# 4. Repository Layout
+# 5. Repository Layout
 
 ```
 README.md            ← you are here (user-facing porcelain)
@@ -158,7 +186,7 @@ src/rhizome/         ← implementation (plumbing)
 
 ---
 
-# 5. Next Steps (Porcelain Roadmap)
+# 6. Next Steps (Porcelain Roadmap)
 
 These expand the CLI into a real user-facing system:
 
@@ -181,6 +209,6 @@ Each step builds on the plumbing already in place.
 
 ---
 
-# 6. License
+# 7. License
 
 MIT License — see [LICENSE](LICENSE).  
