@@ -1,6 +1,6 @@
 # Feature: Porcelain UX Layer (CLI + User-Facing Operations)
 
-**Status:** Open  
+**Status:** Closed  
 **Owner:** TBD  
 **Milestone:** Porcelain MVP  
 **Tags:** porcelain, cli, ux, schema-v0, nodes, edges, events
