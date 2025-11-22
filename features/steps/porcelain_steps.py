@@ -32,7 +32,7 @@ def _run_cli(context, command: str) -> None:  # type: ignore[no-untyped-def]
 
 @given("a fresh porcelain workspace")
 def step_fresh_workspace(context) -> None:  # type: ignore[no-untyped-def]
-    workspace = Path(".behave-porcelain")
+    workspace = Path(getattr(context, "porcelain_tmp", ".behave-porcelain"))
     workspace.mkdir(parents=True, exist_ok=True)
     context.working_dir = workspace  # type: ignore[attr-defined]
     context.cleanup_paths.append(workspace)  # type: ignore[attr-defined]
@@ -107,3 +107,32 @@ def step_assert_dot_output(context, a: str, b: str) -> None:  # type: ignore[no-
     stdout: str = getattr(context, "last_stdout", "")
     assert a in stdout, f"DOT output missing {a}"
     assert b in stdout, f"DOT output missing {b}"
+
+
+@when('a bundle file selecting "{a}" and "{b}"')
+def step_bundle_file(context, a: str, b: str) -> None:  # type: ignore[no-untyped-def]
+    workdir: Path = getattr(context, "working_dir", Path("."))
+    bundle_path = workdir / "bundle.yaml"
+    content = "\n".join(
+        [
+            "id: demo-bundle",
+            "name: porcelain-demo",
+            "nodes:",
+            f"  - {a}",
+            f"  - {b}",
+            "edges: []",
+            "events: []",
+            "metadata: {}",
+        ]
+    )
+    bundle_path.write_text(content, encoding="utf-8")
+    context.bundle_path = bundle_path  # type: ignore[attr-defined]
+
+
+@then('the file "{path}" should contain {count:d} events')
+def step_assert_file_event_count(context, path: str, count: int) -> None:  # type: ignore[no-untyped-def]
+    workdir: Path = getattr(context, "working_dir", Path("."))
+    file_path = workdir / path
+    assert file_path.exists(), f"{path} missing"
+    lines = [ln for ln in file_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    assert len(lines) == count, f"expected {count} events, got {len(lines)}"

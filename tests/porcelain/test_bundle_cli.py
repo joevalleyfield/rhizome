@@ -9,9 +9,13 @@ from rhizome.porcelain.cli import main
 def run_cli(tmp_path: Path, argv: list[str]) -> None:
     import os
 
+    prev_cwd = Path.cwd()
     os.chdir(tmp_path)
-    rc = main(argv)
-    assert rc == 0
+    try:
+        rc = main(argv)
+        assert rc == 0
+    finally:
+        os.chdir(prev_cwd)
 
 
 def test_bundle_sublog(tmp_path: Path) -> None:

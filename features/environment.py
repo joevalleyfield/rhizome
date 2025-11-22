@@ -16,6 +16,8 @@ def before_all(context) -> None:  # type: ignore[no-untyped-def]
     if str(src_path) not in sys.path:
         sys.path.insert(0, str(src_path))
     context.cleanup_paths = []
+    # Default tmp dir for porcelain steps; can be overridden via userdata.
+    context.porcelain_tmp = ".behave-porcelain"
 
 
 def before_scenario(context, scenario) -> None:  # type: ignore[no-untyped-def]
