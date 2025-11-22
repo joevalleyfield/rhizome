@@ -288,15 +288,11 @@ def _handle_log(args: argparse.Namespace) -> int:
 def _add_common_workspace(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--nodes-dir", type=Path, default=Path("nodes"), help="directory to store nodes")
     parser.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log path")
-    parser.add_argument(
-        "--allow-prefix",
-        action="store_true",
-        default=False,
-        help="allow name/ID prefix and suffix matching instead of exact names",
-    )
 
 
-def _add_new(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+def _add_new(
+    subparsers: argparse._SubParsersAction[argparse.ArgumentParser]
+) -> None:
     new_parser = subparsers.add_parser("new", help="create new nodes")
     _add_common_workspace(new_parser)
     new_sub = new_parser.add_subparsers(dest="node_type", required=True)
@@ -313,7 +309,9 @@ def _add_new(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     annotation.add_argument("--md", dest="markdown", type=Path, required=True, help="markdown file to attach")
 
 
-def _add_edit(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+def _add_edit(
+    subparsers: argparse._SubParsersAction[argparse.ArgumentParser]
+) -> None:
     edit = subparsers.add_parser("edit", help="edit a node in $EDITOR")
     _add_common_workspace(edit)
     edit.add_argument("name", help="node name or UUID to edit")
@@ -324,7 +322,9 @@ def _add_edit(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -
     )
 
 
-def _add_link(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+def _add_link(
+    subparsers: argparse._SubParsersAction[argparse.ArgumentParser]
+) -> None:
     link = subparsers.add_parser("link", help="create a semantic edge between nodes")
     _add_common_workspace(link)
     link.add_argument("source", help="source node name or UUID")
@@ -332,7 +332,9 @@ def _add_link(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -
     link.add_argument("target", help="target node name or UUID")
 
 
-def _add_annotate(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+def _add_annotate(
+    subparsers: argparse._SubParsersAction[argparse.ArgumentParser]
+) -> None:
     annotate = subparsers.add_parser("annotate", help="attach an annotation to a node")
     _add_common_workspace(annotate)
     annotate.add_argument("target", help="node name or UUID to annotate")
@@ -373,6 +375,13 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="rhizome", description="Rhizome porcelain CLI")
     subparsers = parser.add_subparsers(dest="command", required=True)
 
+    parser.add_argument(
+        "--allow-prefix",
+        action=argparse.BooleanOptionalAction,
+        default=False,
+        help="allow name/ID prefix and suffix matching instead of exact names",
+    )
+
     _add_new(subparsers)
     _add_edit(subparsers)
     _add_link(subparsers)
@@ -387,6 +396,12 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
+
+    allow_prefix = args.allow_prefix
+    # Propagate global allow_prefix to subcommands unless they set one explicitly.
+    for attr in ("allow_prefix",):
+        if not hasattr(args, attr):
+            setattr(args, attr, allow_prefix)
 
     if args.command == "new":
         return _handle_new(args)

@@ -103,7 +103,7 @@ You should see DOT output that references both nodes. The same flow powers the B
 
 ### Name resolution
 - Matching is case-insensitive.
-- You can pass full UUIDs. Prefix/suffix matching is opt-in via `--allow-prefix`.
+- You can pass full UUIDs. Prefix/suffix matching is opt-in via `--allow-prefix` (global flag applied to subcommands).
 - If multiple nodes match, the CLI aborts with an ambiguity error listing candidates.
 
 ### Non-interactive edits
