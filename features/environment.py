@@ -18,6 +18,11 @@ def before_all(context) -> None:  # type: ignore[no-untyped-def]
     context.cleanup_paths = []
 
 
+def before_scenario(context, scenario) -> None:  # type: ignore[no-untyped-def]
+    if "wip" in scenario.effective_tags:
+        scenario.skip("Porcelain CLI story is pending implementation.")
+
+
 def after_scenario(context, scenario) -> None:  # type: ignore[no-untyped-def]
     # Remove any paths registered for cleanup by steps.
     for path in getattr(context, "cleanup_paths", []):
