@@ -182,6 +182,7 @@ The porcelain is thin and intentionally simple; it wraps the core primitives wit
 ```
 README.md            ← you are here (user-facing porcelain)
 docs/                ← deeper design, internals, vision
+  porcelain-naming.md← naming and ambiguity guidance for the CLI
 schema/              ← canonical specs for node/edge/event/reducer
 src/rhizome/         ← implementation (plumbing)
   tools/             ← CLI commands

@@ -214,6 +214,8 @@ def _handle_edit(args: argparse.Namespace) -> int:
     path = _node_path(nodes_dir, node.name or node.id)
 
     if args.from_body:
+        if not args.from_body.exists():
+            raise SystemExit(f"body file not found: {args.from_body}")
         updated = load_node(path)
         updated.body = BodySection(format="markdown", content=args.from_body.read_text(encoding="utf-8"))
         updated.meta.modified = _now_iso()

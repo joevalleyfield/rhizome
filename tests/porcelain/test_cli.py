@@ -125,3 +125,10 @@ def test_edit_from_body_emits_update(tmp_path: Path, capsys, monkeypatch) -> Non
 
     node_path = next((tmp_path / "nodes").glob("story*.yaml"))
     assert "Updated content" in node_path.read_text(encoding="utf-8")
+
+
+def test_edit_from_body_missing_file(tmp_path: Path, capsys, monkeypatch) -> None:
+    run_cli(tmp_path, ["new", "definition", "story"], capsys, monkeypatch)
+    missing = tmp_path / "nope.md"
+    with pytest.raises(SystemExit):
+        run_cli(tmp_path, ["edit", "story", "--from-body", str(missing)], capsys, monkeypatch)
