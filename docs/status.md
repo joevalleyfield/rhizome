@@ -80,6 +80,8 @@ All code lives under `src/` and is importable as the `rhizome` package.
   - Module: `rhizome.bundles`
     - `load_bundle`, `bundle_from_graph`, `bundle_to_event_sublog` to group
       nodes/edges/events and filter logs.
+  - Module: `rhizome.layout` (stub)
+    - Placeholder for layout overlays and view-only edge helpers.
 
 - **Snapshots and Viewer**
   - Module: `rhizome.snapshot`
