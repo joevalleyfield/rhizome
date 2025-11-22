@@ -7,13 +7,13 @@ import json
 import os
 import shlex
 import sys
-import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Iterable, Tuple
 
 from rhizome.event_log import append_events, replay_events
 from rhizome.graph import BackboneGraph, reduce_events
+from rhizome.ids import random_uuid
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticEdge, SemanticSection, dump_node, load_node
 from rhizome.snapshot import load_snapshot, save_snapshot
 from rhizome.view import view_graph, view_graph_dot
@@ -57,7 +57,7 @@ def _node_to_mapping(node: Node) -> Dict[str, object]:
 
 def _append_event(log_path: Path, etype: str, payload: Dict[str, object]) -> None:
     event = {
-        "id": str(uuid.uuid4()),
+        "id": random_uuid(),
         "ts": _now_iso(),
         "type": etype,
         "actor": None,
@@ -145,7 +145,7 @@ def _resolve_node(
 def _new_node(node_type: str, name: str, body: str) -> Node:
     return Node(
         type=node_type,
-        id=str(uuid.uuid4()),
+        id=random_uuid(),
         name=name,
         semantic=SemanticSection(inputs=[], outputs=[], edges=[]),
         body=BodySection(format="markdown", content=body),
@@ -191,7 +191,7 @@ def _handle_link(args: argparse.Namespace) -> int:
     target = _resolve_node(args.target, nodes_dir, allow_prefix=args.allow_prefix, allow_prompt=args.prompt)
 
     edge = {
-        "id": str(uuid.uuid4()),
+        "id": random_uuid(),
         "type": "semantic",
         "from": source.id,
         "to": target.id,
@@ -217,7 +217,7 @@ def _handle_annotate(args: argparse.Namespace) -> int:
     _append_event(log_path, "node_created", {"node": _node_to_mapping(node)})
 
     edge = {
-        "id": str(uuid.uuid4()),
+        "id": random_uuid(),
         "type": "annotation",
         "from": node.id,
         "to": target.id,

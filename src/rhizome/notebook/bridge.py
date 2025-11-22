@@ -40,9 +40,15 @@ def session_to_events(session: NotebookSession) -> List[Dict[str, object]]:
     Generates:
     - node_created events for each cell (type: annotation)
     - edge_created events linking cells sequentially (role: next)
+
+    IDs are deterministic based on the session ID and cell IDs.
     """
     events: List[Dict[str, object]] = []
     
+    # Create a namespace for this session to ensure stability
+    # We use the session ID as the seed for the namespace
+    session_ns = uuid.uuid5(uuid.NAMESPACE_URL, f"rhizome:session:{session.id}")
+
     # Track the previous cell ID to create sequence edges
     prev_cell_id: Optional[str] = None
 
@@ -69,8 +75,11 @@ def session_to_events(session: NotebookSession) -> List[Dict[str, object]]:
             },
         }
 
+        # Deterministic event ID for node creation
+        event_id = str(uuid.uuid5(session_ns, f"event:node_created:{cell.id}"))
+
         events.append({
-            "id": str(uuid.uuid4()),
+            "id": event_id,
             "ts": _now_iso(),
             "type": "node_created",
             "actor": "notebook_bridge",
@@ -80,15 +89,22 @@ def session_to_events(session: NotebookSession) -> List[Dict[str, object]]:
 
         # 2. Link to previous cell if exists
         if prev_cell_id:
+            # Deterministic edge ID
+            edge_id = str(uuid.uuid5(session_ns, f"edge:{prev_cell_id}:{cell.id}"))
+            
             edge_payload = {
-                "id": str(uuid.uuid4()),
+                "id": edge_id,
                 "type": "semantic",
                 "from": prev_cell_id,
                 "to": cell.id,
                 "role": "next",
             }
+
+            # Deterministic event ID for edge creation
+            edge_event_id = str(uuid.uuid5(session_ns, f"event:edge_created:{prev_cell_id}:{cell.id}"))
+
             events.append({
-                "id": str(uuid.uuid4()),
+                "id": edge_event_id,
                 "ts": _now_iso(),
                 "type": "edge_created",
                 "actor": "notebook_bridge",
