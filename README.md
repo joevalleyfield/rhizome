@@ -101,6 +101,14 @@ rhizome graph view --snapshot snapshot.json --format dot
 
 You should see DOT output that references both nodes. The same flow powers the Behave scenario in `features/porcelain_cli.feature`.
 
+### Name resolution
+- Matching is case-insensitive.
+- You can pass full UUIDs, UUID prefixes, or name prefixes/suffixes.
+- If multiple nodes match, the CLI aborts with an ambiguity error listing candidates.
+
+### Non-interactive edits
+Use `rhizome edit NAME --from-body file.md` to replace the node body and emit a `node_updated` event. Interactive `$EDITOR` edits remain supported via `rhizome edit NAME`.
+
 ---
 
 # 3. Core Concepts

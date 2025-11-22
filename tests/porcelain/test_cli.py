@@ -103,6 +103,14 @@ def test_name_resolution_ambiguous(tmp_path: Path, capsys, monkeypatch) -> None:
 def test_unknown_node_errors(tmp_path: Path, capsys, monkeypatch) -> None:
     with pytest.raises(SystemExit):
         run_cli(tmp_path, ["link", "missing", "uses", "other"], capsys, monkeypatch)
+    with pytest.raises(SystemExit):
+        run_cli(tmp_path, ["edit", "missing"], capsys, monkeypatch)
+    run_cli(tmp_path, ["new", "definition", "alpha"], capsys, monkeypatch)
+    run_cli(tmp_path, ["new", "definition", "alphabet"], capsys, monkeypatch)
+    note_path = tmp_path / "note.md"
+    note_path.write_text("hi\n", encoding="utf-8")
+    with pytest.raises(SystemExit):
+        run_cli(tmp_path, ["annotate", "alp", "--md", str(note_path)], capsys, monkeypatch)
 
 
 def test_edit_from_body_emits_update(tmp_path: Path, capsys, monkeypatch) -> None:
