@@ -94,7 +94,9 @@ def _index_nodes(nodes_dir: Path) -> Tuple[Dict[str, Node], Dict[str, Node], Dic
     return by_id, by_name, by_name_lower
 
 
-def _resolve_node(identifier: str, nodes_dir: Path, *, allow_prefix: bool = True) -> Node:
+def _resolve_node(
+    identifier: str, nodes_dir: Path, *, allow_prefix: bool = True, allow_prompt: bool = True
+) -> Node:
     by_id, by_name, by_name_lower = _index_nodes(nodes_dir)
 
     ident_lower = identifier.lower()
@@ -109,7 +111,7 @@ def _resolve_node(identifier: str, nodes_dir: Path, *, allow_prefix: bool = True
     name_prefix_matches = []
     suffix_matches = []
     if allow_prefix:
-        prefix_matches = [node for node_id, node in by_id.items() if node_id.startswith(identifier)]
+        prefix_matches = [node for node_id, node in by_id.items() if node_id.lower().startswith(ident_lower)]
         name_prefix_matches = [node for name, node in by_name.items() if name.lower().startswith(ident_lower)]
         suffix_matches = [node for name, node in by_name.items() if name.lower().endswith(ident_lower)]
 
@@ -117,7 +119,25 @@ def _resolve_node(identifier: str, nodes_dir: Path, *, allow_prefix: bool = True
     if len(candidates) == 1:
         return next(iter(candidates))
     if candidates:
-        names = ", ".join(sorted(node.name or node.id for node in candidates))
+        options = sorted(candidates, key=lambda n: (n.name or n.id))
+        names = ", ".join(n.name or n.id for n in options)
+        if allow_prompt and sys.stdin.isatty():
+            print(f"Ambiguous node '{identifier}'. Options:")
+            for idx, node in enumerate(options, start=1):
+                print(f"{idx}) {node.name or node.id}")
+            try:
+                choice = input("Select number (or press Enter to abort): ").strip()
+            except (EOFError, KeyboardInterrupt):
+                raise SystemExit(f"ambiguous node name '{identifier}'. Matches: {names}") from None
+            if not choice:
+                raise SystemExit(f"ambiguous node name '{identifier}'. Matches: {names}")
+            try:
+                idx = int(choice)
+            except ValueError:
+                raise SystemExit(f"invalid selection: {choice}") from None
+            if idx < 1 or idx > len(options):
+                raise SystemExit(f"selection out of range: {choice}")
+            return options[idx - 1]
         raise SystemExit(f"ambiguous node name '{identifier}'. Matches: {names}")
     raise SystemExit(f"unknown node: {identifier}")
 
@@ -143,7 +163,7 @@ def _handle_new(args: argparse.Namespace) -> int:
     elif args.node_type == "instance":
         if not args.definition:
             raise SystemExit("instance requires --of to reference a definition")
-        parent = _resolve_node(args.definition, nodes_dir, allow_prefix=args.allow_prefix)
+        parent = _resolve_node(args.definition, nodes_dir, allow_prefix=args.allow_prefix, allow_prompt=args.prompt)
         node = _new_node("instance", args.name, f"Instance of {parent.name or parent.id}")
         node.semantic.edges.append(
             # Keep embedded edge to convey realization relationship in-node.
@@ -167,8 +187,8 @@ def _handle_link(args: argparse.Namespace) -> int:
     nodes_dir: Path = args.nodes_dir
     log_path: Path = args.log
     _ensure_dirs(nodes_dir)
-    source = _resolve_node(args.source, nodes_dir, allow_prefix=args.allow_prefix)
-    target = _resolve_node(args.target, nodes_dir, allow_prefix=args.allow_prefix)
+    source = _resolve_node(args.source, nodes_dir, allow_prefix=args.allow_prefix, allow_prompt=args.prompt)
+    target = _resolve_node(args.target, nodes_dir, allow_prefix=args.allow_prefix, allow_prompt=args.prompt)
 
     edge = {
         "id": str(uuid.uuid4()),
@@ -187,7 +207,7 @@ def _handle_annotate(args: argparse.Namespace) -> int:
     log_path: Path = args.log
     _ensure_dirs(nodes_dir)
 
-    target = _resolve_node(args.target, nodes_dir, allow_prefix=args.allow_prefix)
+    target = _resolve_node(args.target, nodes_dir, allow_prefix=args.allow_prefix, allow_prompt=args.prompt)
     content = args.markdown.read_text(encoding="utf-8")
     annotation_name = args.markdown.stem
     node = _new_node("annotation", annotation_name, content)
@@ -210,7 +230,7 @@ def _handle_annotate(args: argparse.Namespace) -> int:
 def _handle_edit(args: argparse.Namespace) -> int:
     nodes_dir: Path = args.nodes_dir
     log_path: Path = args.log
-    node = _resolve_node(args.name, nodes_dir, allow_prefix=args.allow_prefix)
+    node = _resolve_node(args.name, nodes_dir, allow_prefix=args.allow_prefix, allow_prompt=args.prompt)
     path = _node_path(nodes_dir, node.name or node.id)
 
     if args.from_body:
@@ -294,6 +314,12 @@ def _handle_log(args: argparse.Namespace) -> int:
 def _add_common_workspace(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--nodes-dir", type=Path, default=Path("nodes"), help="directory to store nodes")
     parser.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log path")
+    parser.add_argument(
+        "--prompt",
+        action=argparse.BooleanOptionalAction,
+        default=True,
+        help="prompt to resolve ambiguous names when interactive",
+    )
 
 
 def _add_new(
