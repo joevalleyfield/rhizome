@@ -1,0 +1,186 @@
+# Rhizome
+
+A **nonlinear knowledge workspace** built from **nodes**, **edges**, and an **append-only event log**, running entirely from your filesystem.
+
+Rhizome gives you a graph-shaped alternative to linear notebooks and ad-hoc markdown piles.  
+Every idea, definition, annotation, or structured block becomes a **node**.  
+Every relationship becomes a **typed edge**.  
+Every change becomes a **replayable event**.
+
+You browse and edit it like a directory.  
+You evolve it like a Git repo.  
+You reason with it like a graph.
+
+---
+
+# 1. What Rhizome Lets You Do
+
+Today’s plumbing is real. The porcelain wraps it into usable workflows:
+
+### ● **Create nodes**
+```bash
+rhizome new definition calculate_speed
+rhizome new annotation notes/velocity.md
+```
+
+### ● **Edit nodes in-place**
+Nodes are plain YAML files:
+```bash
+edit nodes/calculate_speed.yaml
+```
+Or pipe updates through commands:
+```bash
+rhizome update nodes/calculate_speed.yaml
+```
+
+### ● **Link nodes semantically**
+```bash
+rhizome link calculate_speed uses position
+rhizome link calculate_speed uses time
+```
+These create DAG-checked semantic edges.
+
+### ● **Attach annotations**
+```bash
+rhizome annotate calculate_speed --md notes/compare.md
+```
+
+### ● **Run flows**
+From a declarative YAML spec:
+```bash
+rhizome flow build --spec flow.yaml --out build/
+```
+
+### ● **Append and replay events**
+Every mutation is an event:
+```bash
+rhizome log append --event event.json
+rhizome log replay
+```
+
+### ● **View the graph**
+Textual or DOT views:
+```bash
+rhizome graph view --log events.jsonl
+rhizome graph view --snapshot snapshot.json
+rhizome graph view --format dot
+```
+
+### ● **Snapshot the entire graph**
+```bash
+rhizome snapshot save --log events.jsonl --out snapshot.json
+```
+
+This gives you a durable semantic DAG, an annotation layer, a view layer, and replayable history.
+
+---
+
+# 2. Core Concepts
+
+### **Nodes**
+Plain YAML files with:
+- `type`: definition | instance | annotation  
+- `id`: UUID  
+- `semantic`: ports + embedded semantic edges  
+- `body`: free-form text/markdown/code  
+- `meta`: timestamps, tags, etc.
+
+Nodes are the filesystem footprint of your graph.
+
+---
+
+### **Edges**
+Edges are created by:
+- `rhizome link`
+- flow instantiation
+- bundle parsing
+- explicit `edge_created` events
+
+Types:
+- `semantic` (DAG-enforced)
+- `annotation` (cyclic allowed)
+- `layout` (view-only)
+- `meta` (provenance)
+
+---
+
+### **Events**
+All mutation flows through a deterministic event bus.
+
+Event types:
+
+```
+node_created
+node_updated
+node_deleted
+edge_created
+edge_deleted
+meta_attached
+meta_detached
+```
+
+The log is JSONL with hash chaining for integrity.
+
+Replaying the log rebuilds the entire graph deterministically.
+
+---
+
+# 3. Installing & Running
+
+### Install
+```
+pip install -e .
+```
+
+### Check CLI commands
+```
+rhizome --help
+```
+
+The porcelain is thin and intentionally simple; it wraps the core primitives without hiding them.
+
+---
+
+# 4. Repository Layout
+
+```
+README.md            ← you are here (user-facing porcelain)
+docs/                ← deeper design, internals, vision
+schema/              ← canonical specs for node/edge/event/reducer
+src/rhizome/         ← implementation (plumbing)
+  tools/             ← CLI commands
+  graph/             ← reducer + DAG logic
+  nodes/             ← canonical node loader/dumper
+  snapshot/          ← deterministic snapshotting
+  bundles/           ← bundle spec + sublogs
+  flows/             ← flow builder
+```
+
+---
+
+# 5. Next Steps (Porcelain Roadmap)
+
+These expand the CLI into a real user-facing system:
+
+### ✓ Node creation helpers  
+`rhizome new definition foo` generates a legal canonical YAML node.
+
+### ✓ Annotation helpers  
+Markdown → annotation node + annotation edge.
+
+### ✓ Linking helpers  
+Human-friendly identifiers → UUID resolution → semantic edges.
+
+### ✓ Bundle workflows  
+Markdown bundle → node+edge proposal → sublog filtering.
+
+### ✓ Notebook bridge (optional)  
+Treat cells as nodes; map execution to events.
+
+Each step builds on the plumbing already in place.
+
+---
+
+# 6. License
+
+MIT License — see [LICENSE](LICENSE).  
