@@ -18,6 +18,7 @@ class BundleProposal:
     bundle: Bundle
     outline: str
     toc: str
+    slug_map: Dict[str, str]
 
 
 @dataclass
@@ -37,6 +38,7 @@ def parse_markdown_bundle(path: Path) -> BundleProposal:
 
     nodes = []
     edges = []
+    slug_map: Dict[str, str] = {}
 
     doc_id = _slug(path.stem)
     nodes.append(
@@ -65,6 +67,7 @@ def parse_markdown_bundle(path: Path) -> BundleProposal:
                 "meta": {"tags": ["heading", f"h{heading.level}"], **({"links": heading.links} if heading.links else {})},
             }
         )
+        slug_map[heading.text.strip()] = node_id
 
         level = heading.level
         parent_level = level - 1
@@ -118,7 +121,7 @@ def parse_markdown_bundle(path: Path) -> BundleProposal:
         events=[],
         metadata={"source": str(path), **({"frontmatter": frontmatter} if frontmatter else {})},
     )
-    return BundleProposal(bundle=bundle, outline=outline, toc=toc)
+    return BundleProposal(bundle=bundle, outline=outline, toc=toc, slug_map=slug_map)
 
 
 def _split_frontmatter(text: str) -> tuple[Optional[Dict[str, object]], str]:

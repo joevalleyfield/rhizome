@@ -34,6 +34,7 @@ def main(argv: list[str] | None = None) -> int:
                 },
                 "outline": proposal.outline,
                 "toc": proposal.toc,
+                "slug_map": proposal.slug_map,
             },
             indent=2,
             ensure_ascii=False,

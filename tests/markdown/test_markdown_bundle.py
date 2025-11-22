@@ -17,6 +17,7 @@ def test_parse_markdown_bundle_creates_nodes_edges_outline() -> None:
     assert len(bundle.edges) == 5
 
     assert "frontmatter" in bundle.metadata
+    assert proposal.slug_map["Section A"] == "section-a"
     assert "Section A" in proposal.outline
     assert "Section B" in proposal.toc
 
