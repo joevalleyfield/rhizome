@@ -1,0 +1,7 @@
+flowchart LR
+  A[Markdown / Flow Spec / Nodes] --> B[Bundle Parsing<br/>Flow Build]
+  B -->|events| C[Append-Only Event Log]
+  C -->|replay| D[Reducer<br/>BackboneGraph]
+  D -->|materialize| E[Snapshot JSON]
+  D -->|render| F[Views: Text / DOT]
+  E -->|feed| F

@@ -50,6 +50,7 @@ At its core, Rhizome provides:
 - Use lightweight local models to turn prompts into structured edits.
 - Control what information any reasoning cycle sees via explicit bundles.
 - Visualize structure: semantic DAG, annotation graph, layout overlays.
+- Cross-layer flow: see `schema/ARCHITECTURE.md` for bundle/flow → events → reducer → snapshot/view.
 
 Rhizome aims to make thinking itself a first-class artifact.
 

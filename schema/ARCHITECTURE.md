@@ -25,12 +25,12 @@ snapshot/log.
 The system behaves like a merge of a notebook, a semantic graph, and a DVCS:  
 free-form interaction, strict reduction, deterministic state.
 
-## 2. Core Layers\*\*
+## 2. Core Layers
 
 ### 2.1 Input Modalities
 
-Collection endpoints for human or programmatic intent.  
-They produce unstructured input only—no semantics yet.
+Collection endpoints for human or programmatic intent. They produce unstructured
+input only—no semantics yet.
 
 ### 2.2 Local Model / Parser
 
@@ -50,8 +50,8 @@ The canonical verbs Rhizome understands:
 
 `create • update • link • annotate • promote • ablate • compose • apply`
 
-Each primitive expands into one or more **events**.  
-This is the strict API boundary for all modification.
+Each primitive expands into one or more **events**. This is the strict API
+boundary for all modification.
 
 ### 2.4 Reasoning Bus
 
@@ -91,8 +91,7 @@ Graph edges are **typed**:
 - `meta` — provenance edges, optional cycles
 
 **Semantic DAG constraint:**  
-The semantic subgraph must remain acyclic.  
-Other layers may cycle freely.
+The semantic subgraph must remain acyclic. Other layers may cycle freely.
 
 **Canonical Node Format:**  
 Each node is a standalone file (YAML/JSON), deterministic in structure and
@@ -181,3 +180,24 @@ Determinism is anchored by event order and canonical node files.
 - Events: UUIDv4 with optional deterministic seed for batch generation.
 
 Helpers: see `src/rhizome/ids.py` (`stable_uuid`, `random_uuid`).
+
+---
+
+## 7. Cross-Layer Diagram
+
+```mermaid
+flowchart LR
+  A[Markdown / Flow Spec / Nodes] --> B[Bundle Parsing<br/>Flow Build]
+  B -->|events| C[Append-Only Event Log]
+  C -->|replay| D[Reducer<br/>BackboneGraph]
+  D -->|materialize| E[Snapshot JSON]
+  D -->|render| F[Views: Text / DOT]
+  E -->|feed| F
+```
+
+Rendered SVG (static) lives at `schema/ARCHITECTURE.svg` for quick viewing
+without Mermaid tooling. Regenerate with:
+
+```bash
+npm run render:architecture  # extracts mermaid from this doc and runs mmdc
+```

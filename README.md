@@ -231,6 +231,7 @@ docs/                ← deeper design, internals, vision
   porcelain-contract.md← stable porcelain CLI surface/semantics
   markdown-dialect.md← markdown bundle parsing rules
 schema/              ← canonical specs for node/edge/event/reducer
+  ARCHITECTURE.md    ← cross-layer diagram (bundle → flow → events → snapshot/view)
 src/rhizome/         ← implementation (plumbing)
   tools/             ← CLI commands
   graph/             ← reducer + DAG logic
