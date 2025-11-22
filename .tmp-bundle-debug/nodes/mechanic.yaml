@@ -1,0 +1,13 @@
+type: definition
+id: c8caf37e-4b27-4271-a013-40b2b3633b75
+name: mechanic
+semantic:
+  inputs: []
+  outputs: []
+  edges: []
+body:
+  format: markdown
+  content: ''
+meta:
+  tags: []
+  created: '2025-11-22T12:52:58Z'

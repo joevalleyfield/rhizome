@@ -1,0 +1,15 @@
+type: annotation
+id: 75da688c-e799-4d92-a121-44e71ed05130
+name: comment
+semantic:
+  inputs: []
+  outputs: []
+  edges: []
+body:
+  format: markdown
+  content: 'note
+
+    '
+meta:
+  tags: []
+  created: '2025-11-22T12:52:58Z'

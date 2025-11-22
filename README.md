@@ -69,6 +69,11 @@ rhizome graph view --format dot
 rhizome snapshot save --log events.jsonl --out snapshot.json
 ```
 
+### ● **Bundle sublogs (porcelain wrapper)**
+```bash
+rhizome bundle sublog --bundle proposal.yaml --log events.jsonl --out sublog.jsonl
+```
+
 This gives you a durable semantic DAG, an annotation layer, a view layer, and replayable history.
 
 ---

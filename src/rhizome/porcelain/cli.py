@@ -227,6 +227,35 @@ def _handle_annotate(args: argparse.Namespace) -> int:
     return 0
 
 
+def _handle_bundle_sublog(args: argparse.Namespace) -> int:
+    from rhizome.bundles import load_bundle, bundle_to_event_sublog
+
+    bundle = load_bundle(args.bundle)
+    # Resolve any human-friendly node names in the bundle to canonical IDs.
+    resolved_nodes: list[str] = []
+    for identifier in bundle.nodes:
+        try:
+            node = _resolve_node(
+                identifier,
+                args.nodes_dir,
+                allow_prefix=args.allow_prefix,
+                allow_prompt=args.prompt,
+            )
+            resolved_nodes.append(node.id)
+        except SystemExit:
+            # If resolution fails, keep the original identifier to allow pure-ID bundles.
+            resolved_nodes.append(identifier)
+    bundle.nodes = resolved_nodes
+    sublog = bundle_to_event_sublog(bundle, args.log)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    with args.out.open("w", encoding="utf-8") as f:
+        for event in sublog:
+            f.write(json.dumps(event.to_dict(), ensure_ascii=False))
+            f.write("\n")
+    print(f"wrote {len(sublog)} events to {args.out}")
+    return 0
+
+
 def _handle_edit(args: argparse.Namespace) -> int:
     nodes_dir: Path = args.nodes_dir
     log_path: Path = args.log
@@ -403,6 +432,17 @@ def _add_log(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     replay.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log file")
 
 
+def _add_bundle(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    bundle = subparsers.add_parser("bundle", help="bundle operations")
+    _add_common_workspace(bundle)
+    bundle_sub = bundle.add_subparsers(dest="bundle_command", required=True)
+
+    sublog = bundle_sub.add_parser("sublog", help="filter a log to bundle-related events")
+    sublog.add_argument("--bundle", type=Path, required=True, help="bundle YAML to load")
+    sublog.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log to filter")
+    sublog.add_argument("--out", type=Path, required=True, help="where to write the sublog JSONL")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="rhizome", description="Rhizome porcelain CLI")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -421,6 +461,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_graph(subparsers)
     _add_snapshot(subparsers)
     _add_log(subparsers)
+    _add_bundle(subparsers)
 
     return parser
 
@@ -451,6 +492,9 @@ def main(argv: list[str] | None = None) -> int:
             return _handle_snapshot_save(args)
     if args.command == "log":
         return _handle_log(args)
+    if args.command == "bundle":
+        if args.bundle_command == "sublog":
+            return _handle_bundle_sublog(args)
     parser.error(f"unknown command: {args.command}")
     return 1
 

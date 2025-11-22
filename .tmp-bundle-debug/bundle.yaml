@@ -1,0 +1,7 @@
+id: demo
+nodes:
+  - story
+  - mechanic
+edges: []
+events: []
+metadata: {}

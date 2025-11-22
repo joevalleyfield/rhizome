@@ -1,0 +1,44 @@
+# Porcelain Bundle Demo
+
+Demonstrates generating a bundle sublog using the porcelain CLI and existing bundle plumbing.
+
+## Prerequisites
+- `pip install -e .` from repo root
+- Start from a fresh directory (run commands inside this folder)
+
+## Steps
+
+```bash
+cd examples/porcelain-bundle-demo
+
+# 1) Create nodes and events
+echo "Bundle note" > notes/comment.md
+rhizome new definition story
+rhizome new definition mechanic
+rhizome link story uses mechanic
+rhizome annotate story --md notes/comment.md
+
+# 2) Save a snapshot and view (optional)
+rhizome snapshot save --log events.jsonl --out snapshot.json
+rhizome graph view --snapshot snapshot.json --format dot
+
+# 3) Prepare a bundle YAML selecting nodes/edges
+cat > bundle.yaml <<'YAML'
+id: demo-bundle
+name: story-and-mechanic
+nodes:
+  - story
+  - mechanic
+edges: []
+events: []
+metadata: {}
+YAML
+
+# 4) Produce a sublog containing only bundle-matching events
+rhizome bundle sublog --bundle bundle.yaml --log events.jsonl --out sublog.jsonl
+
+# 5) Replay sublog to verify content
+python -m rhizome.tools.event_log replay --log sublog.jsonl
+```
+
+You should see only the events touching `story` and `mechanic` in `sublog.jsonl`.

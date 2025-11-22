@@ -1,0 +1,13 @@
+type: definition
+id: 946bd18a-68c4-4bbb-8c71-b8e08ec5d95e
+name: story
+semantic:
+  inputs: []
+  outputs: []
+  edges: []
+body:
+  format: markdown
+  content: ''
+meta:
+  tags: []
+  created: '2025-11-22T12:52:58Z'
