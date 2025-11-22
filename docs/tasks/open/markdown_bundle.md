@@ -66,3 +66,22 @@ becomes:
 - No fuzzy heading recognition.
 - No execution semantics.
 - No automatic acceptance into the BackboneGraph.
+
+### Phase 3: Ingestion (Proposal → Graph)
+
+- **Goal**: Commit a `BundleProposal` to the event log.
+- **Functionality**:
+  - Iterate through proposed nodes/edges.
+  - Emit `node_created` / `edge_created` events.
+  - Handle ID stability (reuse existing IDs if matching names found?).
+- **CLI**: `rhizome bundle apply --proposal <json>`
+
+### Phase 4: Round-trip Export (Bundle → Markdown)
+
+- **Goal**: Reconstruct a monolithic Markdown document from a Bundle.
+- **Functionality**:
+  - Traverse bundle structure (using `sequence` edges).
+  - Concatenate node bodies.
+  - Reconstruct headings based on hierarchy.
+- **CLI**: `rhizome bundle export --bundle <yaml> --out <md>`
+
