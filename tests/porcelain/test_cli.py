@@ -132,3 +132,16 @@ def test_edit_from_body_missing_file(tmp_path: Path, capsys, monkeypatch) -> Non
     missing = tmp_path / "nope.md"
     with pytest.raises(SystemExit):
         run_cli(tmp_path, ["edit", "story", "--from-body", str(missing)], capsys, monkeypatch)
+
+
+def test_edit_from_body_permission_error(tmp_path: Path, capsys, monkeypatch) -> None:
+    run_cli(tmp_path, ["new", "definition", "story"], capsys, monkeypatch)
+    body_path = tmp_path / "new_body.md"
+    body_path.write_text("Updated content\n", encoding="utf-8")
+    node_path = next((tmp_path / "nodes").glob("story*.yaml"))
+    node_path.chmod(0o400)
+    try:
+        with pytest.raises(SystemExit):
+            run_cli(tmp_path, ["edit", "story", "--from-body", str(body_path)], capsys, monkeypatch)
+    finally:
+        node_path.chmod(0o600)

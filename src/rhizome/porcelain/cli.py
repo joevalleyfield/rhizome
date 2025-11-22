@@ -219,8 +219,14 @@ def _handle_edit(args: argparse.Namespace) -> int:
         updated = load_node(path)
         updated.body = BodySection(format="markdown", content=args.from_body.read_text(encoding="utf-8"))
         updated.meta.modified = _now_iso()
-        dump_node(updated, path)
-        _append_event(log_path, "node_updated", {"prior_id": node.id, "node": _node_to_mapping(updated)})
+        try:
+            dump_node(updated, path)
+        except OSError as exc:
+            raise SystemExit(f"failed to write node file {path}: {exc}") from exc
+        try:
+            _append_event(log_path, "node_updated", {"prior_id": node.id, "node": _node_to_mapping(updated)})
+        except OSError as exc:
+            raise SystemExit(f"failed to append event to {log_path}: {exc}") from exc
         print(path)
         return 0
 

@@ -106,6 +106,8 @@ You should see DOT output that references both nodes. The same flow powers the B
 - You can pass full UUIDs. Prefix/suffix matching is opt-in via `--allow-prefix` (global flag applied to subcommands).
 - If multiple nodes match, the CLI aborts with an ambiguity error listing candidates.
 
+See `docs/porcelain-naming.md` for deeper guidance and ambiguity troubleshooting.
+
 ### Non-interactive edits
 Use `rhizome edit NAME --from-body file.md` to replace the node body and emit a `node_updated` event. Interactive `$EDITOR` edits remain supported via `rhizome edit NAME`.
 
