@@ -12,6 +12,7 @@ def step_given_markdown(context, md_path):  # type: ignore[no-untyped-def]
     assert context.md_path.exists(), f"Markdown file missing: {context.md_path}"
 
 
+@given('I run the markdown bundle CLI into "{out_path}"')
 @when('I run the markdown bundle CLI into "{out_path}"')
 def step_when_markdown_bundle_cli(context, out_path):  # type: ignore[no-untyped-def]
     context.out_path = Path(out_path).resolve()

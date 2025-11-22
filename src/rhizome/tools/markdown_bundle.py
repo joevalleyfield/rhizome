@@ -32,6 +32,8 @@ def main(argv: list[str] | None = None) -> int:
                     "events": proposal.bundle.events,
                     "metadata": proposal.bundle.metadata,
                 },
+                "nodes": proposal.nodes,
+                "edges": proposal.edges,
                 "outline": proposal.outline,
                 "toc": proposal.toc,
                 "slug_map": proposal.slug_map,

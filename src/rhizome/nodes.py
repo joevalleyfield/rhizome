@@ -217,6 +217,42 @@ def load_node(path: Path) -> Node:
     )
 
 
+def node_from_dict(mapping: Dict[str, object]) -> Node:
+    """Create a Node from a dictionary (e.g. from JSON)."""
+    node_type = mapping.get("type")
+    node_id = mapping.get("id")
+    name = mapping.get("name")
+
+    if not isinstance(node_type, str) or node_type not in ALLOWED_NODE_TYPES:
+        raise NodeValidationError(
+            f"type must be one of {sorted(ALLOWED_NODE_TYPES)}, got {node_type!r}"
+        )
+    if not isinstance(node_id, str) or not node_id:
+        raise NodeValidationError("id must be a non-empty string")
+    if name is not None and not isinstance(name, str):
+        raise NodeValidationError("name must be a string if provided")
+
+    if "semantic" not in mapping:
+        raise NodeValidationError("node must have a 'semantic' section")
+    if "body" not in mapping:
+        raise NodeValidationError("node must have a 'body' section")
+    if "meta" not in mapping:
+        raise NodeValidationError("node must have a 'meta' section")
+
+    semantic = _parse_semantic(mapping["semantic"])
+    body = _parse_body(mapping["body"])
+    meta = _parse_meta(mapping["meta"])
+
+    return Node(
+        type=node_type,
+        id=node_id,
+        name=name if isinstance(name, str) else None,
+        semantic=semantic,
+        body=body,
+        meta=meta,
+    )
+
+
 def dump_node(node: Node, path: Path) -> None:
     """Serialize a node to YAML in canonical key order.
 

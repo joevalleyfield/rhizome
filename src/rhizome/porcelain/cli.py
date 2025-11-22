@@ -7,6 +7,7 @@ import json
 import os
 import shlex
 import sys
+import yaml
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Iterable, Tuple
@@ -14,7 +15,7 @@ from typing import Dict, Iterable, Tuple
 from rhizome.event_log import append_events, replay_events
 from rhizome.graph import BackboneGraph, reduce_events
 from rhizome.ids import random_uuid
-from rhizome.nodes import BodySection, MetaSection, Node, SemanticEdge, SemanticSection, dump_node, load_node
+from rhizome.nodes import BodySection, MetaSection, Node, SemanticEdge, SemanticSection, dump_node, load_node, node_from_dict
 from rhizome.snapshot import load_snapshot, save_snapshot
 from rhizome.view import view_graph, view_graph_dot
 
@@ -224,6 +225,181 @@ def _handle_annotate(args: argparse.Namespace) -> int:
     }
     _append_event(log_path, "edge_created", {"edge": edge})
     print(f"annotated {target.name or target.id} with {node.name}")
+    return 0
+
+
+def _handle_bundle_apply(args: argparse.Namespace) -> int:
+    nodes_dir: Path = args.nodes_dir
+    log_path: Path = args.log
+    _ensure_dirs(nodes_dir)
+
+    proposal_data = json.loads(args.proposal.read_text(encoding="utf-8"))
+    nodes_data = proposal_data.get("nodes", [])
+    edges_data = proposal_data.get("edges", [])
+
+    # 1. Create nodes
+    for node_data in nodes_data:
+        # Reconstruct Node object to validate and dump
+        try:
+            node = node_from_dict(node_data)
+        except ValueError as exc:
+            print(f"skipping invalid node {node_data.get('id')}: {exc}", file=sys.stderr)
+            continue
+
+        path = _node_path(nodes_dir, node.name or node.id)
+        dump_node(node, path)
+        _append_event(log_path, "node_created", {"node": _node_to_mapping(node)})
+        print(f"created node {node.id} ({node.name})")
+
+    # 2. Create edges
+    for edge_data in edges_data:
+        # Edges in proposal are already dicts suitable for event payload,
+        # but we should ensure they have an ID if missing (though proposal should have them).
+        if "id" not in edge_data:
+            edge_data["id"] = random_uuid()
+        
+        _append_event(log_path, "edge_created", {"edge": edge_data})
+        print(f"created edge {edge_data['id']} ({edge_data.get('role', 'edge')})")
+
+    return 0
+
+
+    return 0
+
+
+def _handle_bundle_export(args: argparse.Namespace) -> int:
+    from rhizome.bundles import load_bundle
+
+    nodes_dir: Path = args.nodes_dir
+    _ensure_dirs(nodes_dir)
+    
+    bundle = load_bundle(args.bundle)
+    
+    # Load all nodes in the bundle
+    nodes: Dict[str, Node] = {}
+    for node_id in bundle.nodes:
+        try:
+            nodes[node_id] = _resolve_node(node_id, nodes_dir, allow_prefix=False, allow_prompt=False)
+        except SystemExit:
+            print(f"warning: node {node_id} not found in {nodes_dir}", file=sys.stderr)
+            continue
+
+    # Load all edges in the bundle
+    # We don't have an edge index in porcelain, so we have to rely on the bundle's edge list.
+    # But the bundle only has edge IDs.
+    # We need the edge details (from, to, role).
+    # The event log has the edges. Or we can assume the bundle proposal structure if we just applied it.
+    # But 'export' should work from the graph state.
+    # The graph state is in the event log.
+    # We should build a graph from the log and then query it.
+    # _graph_from_log(args.log) builds a BackboneGraph.
+    
+    graph = _graph_from_log(args.log)
+    
+    # Filter graph to bundle
+    # Actually, we just need the edges that are in the bundle.
+    bundle_edge_ids = set(bundle.edges)
+    bundle_edges = [e for e in graph.edges.values() if e.id in bundle_edge_ids]
+    
+    # Reconstruct tree
+    # Find root: node with no incoming 'section' edge from within the bundle?
+    # Or just look for 'document' tag.
+    
+    root = None
+    for node in nodes.values():
+        if "document" in node.meta.tags:
+            root = node
+            break
+    
+    if not root:
+        print("error: no document root found in bundle", file=sys.stderr)
+        return 1
+        
+    # Helper to get children
+    def get_children(parent_id: str) -> List[str]:
+        # Find edges from parent to children with role='section'
+        children = []
+        for edge in bundle_edges:
+            if edge.from_id == parent_id and edge.role == "section":
+                children.append(edge.to_id)
+        
+        # Sort children using 'next' edges
+        if not children:
+            return []
+            
+        # Build next map
+        next_map = {}
+        for edge in bundle_edges:
+            if edge.role == "next" and edge.from_id in children and edge.to_id in children:
+                next_map[edge.from_id] = edge.to_id
+        
+        # Find first child (not a target of any next edge among children)
+        targets = set(next_map.values())
+        start_node = None
+        for child in children:
+            if child not in targets:
+                start_node = child
+                break
+        
+        if not start_node:
+            # Cycle or broken chain? Just return arbitrary order or sort by name/ID
+            return sorted(children)
+            
+        sorted_children = [start_node]
+        curr = start_node
+        while curr in next_map:
+            curr = next_map[curr]
+            sorted_children.append(curr)
+            
+        return sorted_children
+
+    # Recursive render
+    lines = []
+    
+    def render(node_id: str):
+        if node_id not in nodes:
+            return
+        node = nodes[node_id]
+        
+        # Render body
+        # If it's a heading, we need to reconstruct the hashes?
+        # The body content usually contains the text.
+        # In parse_markdown_bundle, heading body is the content *under* the heading.
+        # The heading text itself is in node.name.
+        # We need to reconstruct the heading line.
+        
+        level = 0
+        for tag in node.meta.tags:
+            if tag.startswith("h") and tag[1:].isdigit():
+                level = int(tag[1:])
+                break
+        
+        if level > 0:
+            lines.append(f"{'#' * level} {node.name}")
+            lines.append("")
+        
+        if node.body.content.strip():
+            lines.append(node.body.content)
+            lines.append("")
+            
+        # Render children
+        for child_id in get_children(node_id):
+            render(child_id)
+
+    # Render root (document)
+    # Document node body contains the preamble/intro text.
+    # It doesn't have a heading level usually.
+    if root.body.content.strip():
+        lines.append(root.body.content)
+        lines.append("")
+        
+    for child_id in get_children(root.id):
+        render(child_id)
+        
+    output = "\n".join(lines)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(output, encoding="utf-8")
+    print(f"exported markdown to {args.out}")
     return 0
 
 
@@ -445,10 +621,17 @@ def _add_bundle(subparsers: argparse._SubParsersAction[argparse.ArgumentParser])
     _add_common_workspace(bundle)
     bundle_sub = bundle.add_subparsers(dest="bundle_command", required=True)
 
+    apply = bundle_sub.add_parser("apply", help="apply a bundle proposal to the graph")
+    apply.add_argument("--proposal", type=Path, required=True, help="bundle proposal JSON")
+
     sublog = bundle_sub.add_parser("sublog", help="filter a log to bundle-related events")
     sublog.add_argument("--bundle", type=Path, required=True, help="bundle YAML to load")
     sublog.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log to filter")
     sublog.add_argument("--out", type=Path, required=True, help="where to write the sublog JSONL")
+
+    export = bundle_sub.add_parser("export", help="export a bundle to markdown")
+    export.add_argument("--bundle", type=Path, required=True, help="bundle YAML to load")
+    export.add_argument("--out", type=Path, required=True, help="output markdown file")
 
 
 def _add_flow(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -511,8 +694,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "log":
         return _handle_log(args)
     if args.command == "bundle":
+        if args.bundle_command == "apply":
+            return _handle_bundle_apply(args)
         if args.bundle_command == "sublog":
             return _handle_bundle_sublog(args)
+        if args.bundle_command == "export":
+            return _handle_bundle_export(args)
     if args.command == "flow":
         if args.flow_command == "build":
             return _handle_flow_build(args)

@@ -16,6 +16,8 @@ from rhizome.bundles import Bundle
 @dataclass
 class BundleProposal:
     bundle: Bundle
+    nodes: List[Dict[str, object]]
+    edges: List[Dict[str, object]]
     outline: str
     toc: str
     slug_map: Dict[str, str]
@@ -121,7 +123,7 @@ def parse_markdown_bundle(path: Path) -> BundleProposal:
         events=[],
         metadata={"source": str(path), **({"frontmatter": frontmatter} if frontmatter else {})},
     )
-    return BundleProposal(bundle=bundle, outline=outline, toc=toc, slug_map=slug_map)
+    return BundleProposal(bundle=bundle, nodes=nodes, edges=edges, outline=outline, toc=toc, slug_map=slug_map)
 
 
 def _split_frontmatter(text: str) -> tuple[Optional[Dict[str, object]], str]:
