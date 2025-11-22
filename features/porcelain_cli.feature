@@ -1,4 +1,3 @@
-@wip
 Feature: Porcelain CLI drives graph operations
 
   The porcelain UX should let a user work with Rhizome without touching raw

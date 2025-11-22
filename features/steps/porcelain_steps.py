@@ -1,13 +1,33 @@
 from __future__ import annotations
 
+import json
+import shlex
+import subprocess
+import sys
 from pathlib import Path
 
 from behave import given, then, when
 
 
-PENDING_MESSAGE = (
-    "Porcelain CLI not implemented yet; use this scenario to drive development."
-)
+def _run_cli(context, command: str) -> None:  # type: ignore[no-untyped-def]
+    workdir: Path = getattr(context, "working_dir", Path("."))
+    parts = shlex.split(command)
+    if parts and parts[0] == "rhizome":
+        parts = parts[1:]
+    full_cmd = [sys.executable, "-m", "rhizome.porcelain.cli"] + parts
+    proc = subprocess.run(  # nosec: B603
+        full_cmd,
+        cwd=workdir,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        check=False,
+    )
+    context.last_returncode = proc.returncode  # type: ignore[attr-defined]
+    context.last_stdout = proc.stdout  # type: ignore[attr-defined]
+    context.last_stderr = proc.stderr  # type: ignore[attr-defined]
+    context.last_command = command  # type: ignore[attr-defined]
+    assert proc.returncode == 0, f"Command failed ({command}): {proc.stderr}"
 
 
 @given("a fresh porcelain workspace")
@@ -29,25 +49,61 @@ def step_markdown_note(context, path: str, text: str) -> None:  # type: ignore[n
 
 @when('I run "{command}"')
 def step_run_cli_command(context, command: str) -> None:  # type: ignore[no-untyped-def]
-    pending = getattr(context, "pending_commands", [])
-    pending.append(command)
-    context.pending_commands = pending  # type: ignore[attr-defined]
-    raise NotImplementedError(PENDING_MESSAGE)
+    _run_cli(context, command)
 
 
 @then('the event log should record node and edge creation for "{a}" and "{b}"')
 def step_assert_event_log(context, a: str, b: str) -> None:  # type: ignore[no-untyped-def]
-    context.event_log_targets = (a, b)  # type: ignore[attr-defined]
-    raise NotImplementedError(PENDING_MESSAGE)
+    workdir: Path = getattr(context, "working_dir", Path("."))
+    log_path = workdir / "events.jsonl"
+    assert log_path.exists(), "expected events.jsonl to exist"
+    events = [json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+    nodes_by_name = {}
+    for event in events:
+        if event.get("type") == "node_created":
+            node = event["payload"]["node"]
+            name = node.get("name")
+            if name:
+                nodes_by_name[name] = node["id"]
+
+    assert a in nodes_by_name, f"missing node_created for {a}"
+    assert b in nodes_by_name, f"missing node_created for {b}"
+
+    uses_edges = [
+        ev["payload"]["edge"]
+        for ev in events
+        if ev.get("type") == "edge_created" and ev["payload"]["edge"].get("role") == "uses"
+    ]
+    assert uses_edges, "missing edge_created with role uses"
+    edge = uses_edges[0]
+    assert edge["from"] == nodes_by_name[a]
+    assert edge["to"] == nodes_by_name[b]
 
 
 @then('the snapshot should contain nodes named "{a}" and "{b}" linked by "uses"')
 def step_assert_snapshot(context, a: str, b: str) -> None:  # type: ignore[no-untyped-def]
-    context.snapshot_targets = (a, b)  # type: ignore[attr-defined]
-    raise NotImplementedError(PENDING_MESSAGE)
+    workdir: Path = getattr(context, "working_dir", Path("."))
+    snapshot_path = workdir / "snapshot.json"
+    assert snapshot_path.exists(), "expected snapshot.json to exist"
+    data = json.loads(snapshot_path.read_text(encoding="utf-8"))
+
+    nodes = data.get("nodes", {})
+    name_to_id = {node.get("name"): node_id for node_id, node in nodes.items() if "name" in node}
+    assert a in name_to_id, f"snapshot missing node {a}"
+    assert b in name_to_id, f"snapshot missing node {b}"
+
+    edges = data.get("edges", {})
+    matches = [
+        edge
+        for edge in edges.values()
+        if edge.get("role") == "uses" and edge.get("from") == name_to_id[a] and edge.get("to") == name_to_id[b]
+    ]
+    assert matches, "snapshot missing uses edge between nodes"
 
 
 @then('the DOT output should mention "{a}" and "{b}" nodes')
 def step_assert_dot_output(context, a: str, b: str) -> None:  # type: ignore[no-untyped-def]
-    context.dot_targets = (a, b)  # type: ignore[attr-defined]
-    raise NotImplementedError(PENDING_MESSAGE)
+    stdout: str = getattr(context, "last_stdout", "")
+    assert a in stdout, f"DOT output missing {a}"
+    assert b in stdout, f"DOT output missing {b}"

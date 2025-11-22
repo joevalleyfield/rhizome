@@ -1,26 +1,249 @@
-"""Rhizome porcelain CLI skeleton.
-
-The porcelain layer exposes human-oriented commands that wrap Schema v0
-primitives. At this stage the CLI only validates argument structure and
-returns a pending notice; command bodies will be filled in as plumbing firms
-up.
-"""
+"""Rhizome porcelain CLI wrapping Schema v0 plumbing."""
 
 from __future__ import annotations
 
 import argparse
+import json
+import os
+import shlex
 import sys
+import uuid
+from datetime import datetime, timezone
 from pathlib import Path
+from typing import Dict, Iterable, Tuple
+
+from rhizome.event_log import append_events, replay_events
+from rhizome.graph import BackboneGraph, reduce_events
+from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection, dump_node, load_node
+from rhizome.snapshot import load_snapshot, save_snapshot
+from rhizome.view import view_graph, view_graph_dot
 
 
-PENDING_MESSAGE = (
-    "Porcelain command structure is in place. "
-    "Behavior will land in subsequent changes."
-)
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def _node_to_mapping(node: Node) -> Dict[str, object]:
+    data: Dict[str, object] = {
+        "type": node.type,
+        "id": node.id,
+        "name": node.name,
+        "semantic": {
+            "inputs": [],
+            "outputs": [],
+            "edges": [],
+        },
+        "body": {
+            "format": node.body.format,
+            "content": node.body.content,
+        },
+        "meta": {
+            "tags": list(node.meta.tags),
+            **({"created": node.meta.created} if node.meta.created else {}),
+            **({"modified": node.meta.modified} if node.meta.modified else {}),
+        },
+    }
+    if data["name"] is None:
+        del data["name"]
+    return data
+
+
+def _append_event(log_path: Path, etype: str, payload: Dict[str, object]) -> None:
+    event = {
+        "id": str(uuid.uuid4()),
+        "ts": _now_iso(),
+        "type": etype,
+        "actor": None,
+        "context": None,
+        "payload": payload,
+    }
+    append_events(log_path, [event])
+
+
+def _sanitize_name(name: str) -> str:
+    return name.strip().replace(" ", "-")
+
+
+def _node_path(nodes_dir: Path, name: str) -> Path:
+    return nodes_dir / f"{_sanitize_name(name)}.yaml"
+
+
+def _ensure_dirs(nodes_dir: Path) -> None:
+    nodes_dir.mkdir(parents=True, exist_ok=True)
+
+
+def _index_nodes(nodes_dir: Path) -> Tuple[Dict[str, Node], Dict[str, Node]]:
+    by_id: Dict[str, Node] = {}
+    by_name: Dict[str, Node] = {}
+    if not nodes_dir.exists():
+        return by_id, by_name
+    for path in sorted(nodes_dir.glob("*.yaml")):
+        node = load_node(path)
+        by_id[node.id] = node
+        if node.name:
+            by_name[node.name] = node
+    return by_id, by_name
+
+
+def _resolve_node(identifier: str, nodes_dir: Path) -> Node:
+    by_id, by_name = _index_nodes(nodes_dir)
+    if identifier in by_id:
+        return by_id[identifier]
+    if identifier in by_name:
+        return by_name[identifier]
+    raise SystemExit(f"unknown node: {identifier}")
+
+
+def _new_node(node_type: str, name: str, body: str) -> Node:
+    return Node(
+        type=node_type,
+        id=str(uuid.uuid4()),
+        name=name,
+        semantic=SemanticSection(inputs=[], outputs=[], edges=[]),
+        body=BodySection(format="markdown", content=body),
+        meta=MetaSection(tags=[], created=_now_iso(), modified=None),
+    )
+
+
+def _handle_new(args: argparse.Namespace) -> int:
+    nodes_dir: Path = args.nodes_dir
+    log_path: Path = args.log
+    _ensure_dirs(nodes_dir)
+
+    if args.node_type == "definition":
+        node = _new_node("definition", args.name, "")
+    elif args.node_type == "instance":
+        node = _new_node("instance", args.name, "")
+    elif args.node_type == "annotation":
+        content = args.markdown.read_text(encoding="utf-8")
+        node = _new_node("annotation", args.name, content)
+    else:  # pragma: no cover - argparse guards
+        raise SystemExit(f"unsupported node type: {args.node_type}")
+
+    path = _node_path(nodes_dir, node.name or node.id)
+    dump_node(node, path)
+    _append_event(log_path, "node_created", {"node": _node_to_mapping(node)})
+    print(path)
+    return 0
+
+
+def _handle_link(args: argparse.Namespace) -> int:
+    nodes_dir: Path = args.nodes_dir
+    log_path: Path = args.log
+    _ensure_dirs(nodes_dir)
+    source = _resolve_node(args.source, nodes_dir)
+    target = _resolve_node(args.target, nodes_dir)
+
+    edge = {
+        "id": str(uuid.uuid4()),
+        "type": "semantic",
+        "from": source.id,
+        "to": target.id,
+        "role": args.verb,
+    }
+    _append_event(log_path, "edge_created", {"edge": edge})
+    print(f"linked {source.name or source.id} {args.verb} {target.name or target.id}")
+    return 0
+
+
+def _handle_annotate(args: argparse.Namespace) -> int:
+    nodes_dir: Path = args.nodes_dir
+    log_path: Path = args.log
+    _ensure_dirs(nodes_dir)
+
+    target = _resolve_node(args.target, nodes_dir)
+    content = args.markdown.read_text(encoding="utf-8")
+    annotation_name = args.markdown.stem
+    node = _new_node("annotation", annotation_name, content)
+
+    path = _node_path(nodes_dir, node.name or node.id)
+    dump_node(node, path)
+    _append_event(log_path, "node_created", {"node": _node_to_mapping(node)})
+
+    edge = {
+        "id": str(uuid.uuid4()),
+        "type": "annotation",
+        "from": node.id,
+        "to": target.id,
+    }
+    _append_event(log_path, "edge_created", {"edge": edge})
+    print(f"annotated {target.name or target.id} with {node.name}")
+    return 0
+
+
+def _handle_edit(args: argparse.Namespace) -> int:
+    nodes_dir: Path = args.nodes_dir
+    node = _resolve_node(args.name, nodes_dir)
+    path = _node_path(nodes_dir, node.name or node.id)
+    editor = os.environ.get("EDITOR", "vi")
+    cmd = f"{editor} {shlex.quote(str(path))}"
+    print(cmd)
+    return os.system(cmd)
+
+
+def _graph_from_log(log_path: Path) -> BackboneGraph:
+    graph = BackboneGraph()
+    events = replay_events(log_path)
+    return reduce_events(graph, events)
+
+
+def _handle_graph_view(args: argparse.Namespace) -> int:
+    if args.snapshot is None and args.log is None:
+        raise SystemExit("graph view requires --snapshot or --log")
+
+    if args.snapshot is not None:
+        graph = load_snapshot(args.snapshot)
+    else:
+        graph = _graph_from_log(args.log)
+
+    output = view_graph_dot(graph) if args.format == "dot" else view_graph(graph)
+    print(output)
+    return 0
+
+
+def _handle_snapshot_save(args: argparse.Namespace) -> int:
+    graph = _graph_from_log(args.log)
+    save_snapshot(graph, args.out)
+    print(args.out)
+    return 0
+
+
+def _cmd_log_append(log_path: Path) -> int:
+    raw = sys.stdin.read()
+    if not raw.strip():
+        print("no event provided on stdin", file=sys.stderr)
+        return 1
+    try:
+        event = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        print(f"invalid JSON: {exc}", file=sys.stderr)
+        return 1
+    append_events(log_path, [event])
+    return 0
+
+
+def _cmd_log_replay(log_path: Path) -> int:
+    for entry in replay_events(log_path):
+        print(json.dumps(entry.to_dict(), ensure_ascii=False))
+    return 0
+
+
+def _handle_log(args: argparse.Namespace) -> int:
+    if args.log_command == "append":
+        return _cmd_log_append(args.log)
+    if args.log_command == "replay":
+        return _cmd_log_replay(args.log)
+    raise SystemExit(f"unknown log subcommand: {args.log_command}")
+
+
+def _add_common_workspace(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--nodes-dir", type=Path, default=Path("nodes"), help="directory to store nodes")
+    parser.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log path")
 
 
 def _add_new(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     new_parser = subparsers.add_parser("new", help="create new nodes")
+    _add_common_workspace(new_parser)
     new_sub = new_parser.add_subparsers(dest="node_type", required=True)
 
     definition = new_sub.add_parser("definition", help="create a definition node")
@@ -28,7 +251,7 @@ def _add_new(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
 
     instance = new_sub.add_parser("instance", help="create an instance node")
     instance.add_argument("name", help="human name for the instance")
-    instance.add_argument("--of", dest="definition", required=True, help="definition this instance realizes")
+    instance.add_argument("--of", dest="definition", required=False, help="definition this instance realizes")
 
     annotation = new_sub.add_parser("annotation", help="create an annotation node")
     annotation.add_argument("name", help="human name for the annotation")
@@ -37,11 +260,13 @@ def _add_new(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
 
 def _add_edit(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     edit = subparsers.add_parser("edit", help="edit a node in $EDITOR")
+    _add_common_workspace(edit)
     edit.add_argument("name", help="node name or UUID to edit")
 
 
 def _add_link(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     link = subparsers.add_parser("link", help="create a semantic edge between nodes")
+    _add_common_workspace(link)
     link.add_argument("source", help="source node name or UUID")
     link.add_argument("verb", help="semantic verb, e.g., uses, implements")
     link.add_argument("target", help="target node name or UUID")
@@ -49,6 +274,7 @@ def _add_link(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -
 
 def _add_annotate(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     annotate = subparsers.add_parser("annotate", help="attach an annotation to a node")
+    _add_common_workspace(annotate)
     annotate.add_argument("target", help="node name or UUID to annotate")
     annotate.add_argument("--md", dest="markdown", type=Path, required=True, help="markdown file to attach")
 
@@ -68,7 +294,7 @@ def _add_snapshot(subparsers: argparse._SubParsersAction[argparse.ArgumentParser
     snapshot_sub = snapshot.add_subparsers(dest="snapshot_command", required=True)
 
     save = snapshot_sub.add_parser("save", help="persist a snapshot from a log")
-    save.add_argument("--log", type=Path, required=True, help="event log to replay")
+    save.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log to replay")
     save.add_argument("--out", type=Path, required=True, help="where to write the snapshot JSON")
 
 
@@ -77,10 +303,10 @@ def _add_log(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     log_sub = log.add_subparsers(dest="log_command", required=True)
 
     append = log_sub.add_parser("append", help="append a JSON event from stdin")
-    append.add_argument("--log", type=Path, required=True, help="event log file")
+    append.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log file")
 
     replay = log_sub.add_parser("replay", help="replay log to stdout")
-    replay.add_argument("--log", type=Path, required=True, help="event log file")
+    replay.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log file")
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -98,18 +324,28 @@ def build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _pending() -> int:
-    print(PENDING_MESSAGE, file=sys.stderr)
-    return 0
-
-
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
 
-    # Command handlers will be implemented incrementally; for now we validate
-    # the surface and return a pending notice.
-    return _pending()
+    if args.command == "new":
+        return _handle_new(args)
+    if args.command == "link":
+        return _handle_link(args)
+    if args.command == "annotate":
+        return _handle_annotate(args)
+    if args.command == "edit":
+        return _handle_edit(args)
+    if args.command == "graph":
+        if args.graph_command == "view":
+            return _handle_graph_view(args)
+    if args.command == "snapshot":
+        if args.snapshot_command == "save":
+            return _handle_snapshot_save(args)
+    if args.command == "log":
+        return _handle_log(args)
+    parser.error(f"unknown command: {args.command}")
+    return 1
 
 
 if __name__ == "__main__":  # pragma: no cover
