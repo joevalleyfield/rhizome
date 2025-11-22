@@ -21,3 +21,6 @@ Porcelain resolution is pragmatic: it favors precise matches and lets you opt in
 - `ambiguous node name '<id>'` → multiple matches; use a more specific identifier or disable `--allow-prefix`.
 
 These conventions mirror the porcelain quickstart examples in `README.md` and the BDD scenario in `features/porcelain_cli.feature`.
+
+## Demo tie-in
+The porcelain demo in `examples/porcelain-demo/` uses exact names for clarity. You can opt into `--allow-prefix` during the demo if you want shorter identifiers, and use `--no-prompt` in scripted runs.

@@ -194,6 +194,7 @@ src/rhizome/         ← implementation (plumbing)
   snapshot/          ← deterministic snapshotting
   bundles/           ← bundle spec + sublogs
   flows/             ← flow builder
+examples/            ← runnable demos (see examples/porcelain-demo)
 ```
 
 ---
