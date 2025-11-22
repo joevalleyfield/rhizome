@@ -14,7 +14,7 @@ from typing import Dict, Iterable, Tuple
 
 from rhizome.event_log import append_events, replay_events
 from rhizome.graph import BackboneGraph, reduce_events
-from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection, dump_node, load_node
+from rhizome.nodes import BodySection, MetaSection, Node, SemanticEdge, SemanticSection, dump_node, load_node
 from rhizome.snapshot import load_snapshot, save_snapshot
 from rhizome.view import view_graph, view_graph_dot
 
@@ -91,6 +91,12 @@ def _resolve_node(identifier: str, nodes_dir: Path) -> Node:
         return by_id[identifier]
     if identifier in by_name:
         return by_name[identifier]
+    matches = [node for name, node in by_name.items() if name.endswith(identifier)]
+    if len(matches) == 1:
+        return matches[0]
+    if matches:
+        names = ", ".join(sorted(node.name or node.id for node in matches))
+        raise SystemExit(f"ambiguous node name '{identifier}'. Matches: {names}")
     raise SystemExit(f"unknown node: {identifier}")
 
 
@@ -113,7 +119,15 @@ def _handle_new(args: argparse.Namespace) -> int:
     if args.node_type == "definition":
         node = _new_node("definition", args.name, "")
     elif args.node_type == "instance":
-        node = _new_node("instance", args.name, "")
+        if not args.definition:
+            raise SystemExit("instance requires --of to reference a definition")
+        parent = _resolve_node(args.definition, nodes_dir)
+        node = _new_node("instance", args.name, f"Instance of {parent.name or parent.id}")
+        node.semantic.edges.append(
+            # Keep embedded edge to convey realization relationship in-node.
+            # A separate event edge could be emitted later if desired.
+            SemanticEdge(kind="semantic", to=parent.id, role="instance_of")
+        )
     elif args.node_type == "annotation":
         content = args.markdown.read_text(encoding="utf-8")
         node = _new_node("annotation", args.name, content)
