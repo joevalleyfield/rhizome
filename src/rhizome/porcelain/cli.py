@@ -256,6 +256,14 @@ def _handle_bundle_sublog(args: argparse.Namespace) -> int:
     return 0
 
 
+def _handle_flow_build(args: argparse.Namespace) -> int:
+    from rhizome.flows.simple_flow import build_flow
+
+    build_flow(args.spec, args.out)
+    print(f"built flow to {args.out}")
+    return 0
+
+
 def _handle_edit(args: argparse.Namespace) -> int:
     nodes_dir: Path = args.nodes_dir
     log_path: Path = args.log
@@ -443,6 +451,15 @@ def _add_bundle(subparsers: argparse._SubParsersAction[argparse.ArgumentParser])
     sublog.add_argument("--out", type=Path, required=True, help="where to write the sublog JSONL")
 
 
+def _add_flow(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    flow = subparsers.add_parser("flow", help="flow operations")
+    flow_sub = flow.add_subparsers(dest="flow_command", required=True)
+
+    build = flow_sub.add_parser("build", help="instantiate a flow spec")
+    build.add_argument("--spec", type=Path, required=True, help="flow spec YAML path")
+    build.add_argument("--out", type=Path, required=True, help="output directory for events/artifacts")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="rhizome", description="Rhizome porcelain CLI")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -462,6 +479,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_snapshot(subparsers)
     _add_log(subparsers)
     _add_bundle(subparsers)
+    _add_flow(subparsers)
 
     return parser
 
@@ -495,6 +513,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "bundle":
         if args.bundle_command == "sublog":
             return _handle_bundle_sublog(args)
+    if args.command == "flow":
+        if args.flow_command == "build":
+            return _handle_flow_build(args)
     parser.error(f"unknown command: {args.command}")
     return 1
 
