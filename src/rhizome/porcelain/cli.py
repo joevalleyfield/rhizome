@@ -31,7 +31,14 @@ def _node_to_mapping(node: Node) -> Dict[str, object]:
         "semantic": {
             "inputs": [],
             "outputs": [],
-            "edges": [],
+            "edges": [
+                {
+                    "kind": edge.kind,
+                    "to": edge.to,
+                    **({"role": edge.role} if edge.role else {}),
+                }
+                for edge in node.semantic.edges
+            ],
         },
         "body": {
             "format": node.body.format,
@@ -72,30 +79,41 @@ def _ensure_dirs(nodes_dir: Path) -> None:
     nodes_dir.mkdir(parents=True, exist_ok=True)
 
 
-def _index_nodes(nodes_dir: Path) -> Tuple[Dict[str, Node], Dict[str, Node]]:
+def _index_nodes(nodes_dir: Path) -> Tuple[Dict[str, Node], Dict[str, Node], Dict[str, Node]]:
     by_id: Dict[str, Node] = {}
     by_name: Dict[str, Node] = {}
+    by_name_lower: Dict[str, Node] = {}
     if not nodes_dir.exists():
-        return by_id, by_name
+        return by_id, by_name, by_name_lower
     for path in sorted(nodes_dir.glob("*.yaml")):
         node = load_node(path)
         by_id[node.id] = node
         if node.name:
             by_name[node.name] = node
-    return by_id, by_name
+            by_name_lower[node.name.lower()] = node
+    return by_id, by_name, by_name_lower
 
 
 def _resolve_node(identifier: str, nodes_dir: Path) -> Node:
-    by_id, by_name = _index_nodes(nodes_dir)
+    by_id, by_name, by_name_lower = _index_nodes(nodes_dir)
+
+    ident_lower = identifier.lower()
     if identifier in by_id:
         return by_id[identifier]
     if identifier in by_name:
         return by_name[identifier]
-    matches = [node for name, node in by_name.items() if name.endswith(identifier)]
-    if len(matches) == 1:
-        return matches[0]
-    if matches:
-        names = ", ".join(sorted(node.name or node.id for node in matches))
+    if ident_lower in by_name_lower:
+        return by_name_lower[ident_lower]
+
+    prefix_matches = [node for node_id, node in by_id.items() if node_id.startswith(identifier)]
+    name_prefix_matches = [node for name, node in by_name.items() if name.lower().startswith(ident_lower)]
+    suffix_matches = [node for name, node in by_name.items() if name.lower().endswith(ident_lower)]
+
+    candidates = {node.id: node for node in prefix_matches + name_prefix_matches + suffix_matches}.values()
+    if len(candidates) == 1:
+        return next(iter(candidates))
+    if candidates:
+        names = ", ".join(sorted(node.name or node.id for node in candidates))
         raise SystemExit(f"ambiguous node name '{identifier}'. Matches: {names}")
     raise SystemExit(f"unknown node: {identifier}")
 
@@ -187,8 +205,19 @@ def _handle_annotate(args: argparse.Namespace) -> int:
 
 def _handle_edit(args: argparse.Namespace) -> int:
     nodes_dir: Path = args.nodes_dir
+    log_path: Path = args.log
     node = _resolve_node(args.name, nodes_dir)
     path = _node_path(nodes_dir, node.name or node.id)
+
+    if args.from_body:
+        updated = load_node(path)
+        updated.body = BodySection(format="markdown", content=args.from_body.read_text(encoding="utf-8"))
+        updated.meta.modified = _now_iso()
+        dump_node(updated, path)
+        _append_event(log_path, "node_updated", {"prior_id": node.id, "node": _node_to_mapping(updated)})
+        print(path)
+        return 0
+
     editor = os.environ.get("EDITOR", "vi")
     cmd = f"{editor} {shlex.quote(str(path))}"
     print(cmd)
@@ -276,6 +305,11 @@ def _add_edit(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -
     edit = subparsers.add_parser("edit", help="edit a node in $EDITOR")
     _add_common_workspace(edit)
     edit.add_argument("name", help="node name or UUID to edit")
+    edit.add_argument(
+        "--from-body",
+        type=Path,
+        help="replace node body with content from this file (non-interactive)",
+    )
 
 
 def _add_link(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:

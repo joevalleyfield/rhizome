@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 
 import pytest
+import yaml
 
 from rhizome.porcelain.cli import main
 
@@ -71,3 +72,48 @@ def test_instance_links_to_definition(tmp_path: Path, capsys, monkeypatch) -> No
     instance = next(p for p in nodes_path.glob("*.yaml") if "child" in p.name)
     content = instance.read_text(encoding="utf-8")
     assert "instance_of" in content
+
+
+def test_name_resolution_is_case_insensitive(tmp_path: Path, capsys, monkeypatch) -> None:
+    run_cli(tmp_path, ["new", "definition", "Story"], capsys, monkeypatch)
+    output = run_cli(tmp_path, ["link", "story", "uses", "Story"], capsys, monkeypatch)
+    assert "story" in output.lower()
+
+
+def test_name_resolution_id_prefix(tmp_path: Path, capsys, monkeypatch) -> None:
+    run_cli(tmp_path, ["new", "definition", "alpha"], capsys, monkeypatch)
+    nodes_dir = tmp_path / "nodes"
+    node_file = next(nodes_dir.glob("alpha*.yaml"))
+    node_content = yaml.safe_load(node_file.read_text(encoding="utf-8"))
+    node_id = node_content.get("id") if isinstance(node_content, dict) else None
+    assert node_id
+    short = str(node_id).split("-")[0]
+    note_path = tmp_path / "note.md"
+    note_path.write_text("hi\n", encoding="utf-8")
+    run_cli(tmp_path, ["annotate", short, "--md", str(note_path)], capsys, monkeypatch)
+
+
+def test_name_resolution_ambiguous(tmp_path: Path, capsys, monkeypatch) -> None:
+    run_cli(tmp_path, ["new", "definition", "alpha"], capsys, monkeypatch)
+    run_cli(tmp_path, ["new", "definition", "alphabet"], capsys, monkeypatch)
+    with pytest.raises(SystemExit):
+        run_cli(tmp_path, ["link", "a", "uses", "alphabet"], capsys, monkeypatch)
+
+
+def test_unknown_node_errors(tmp_path: Path, capsys, monkeypatch) -> None:
+    with pytest.raises(SystemExit):
+        run_cli(tmp_path, ["link", "missing", "uses", "other"], capsys, monkeypatch)
+
+
+def test_edit_from_body_emits_update(tmp_path: Path, capsys, monkeypatch) -> None:
+    run_cli(tmp_path, ["new", "definition", "story"], capsys, monkeypatch)
+    body_path = tmp_path / "new_body.md"
+    body_path.write_text("Updated content\n", encoding="utf-8")
+    run_cli(tmp_path, ["edit", "story", "--from-body", str(body_path)], capsys, monkeypatch)
+
+    log_path = tmp_path / "events.jsonl"
+    events = [json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines()]
+    assert any(ev.get("type") == "node_updated" for ev in events)
+
+    node_path = next((tmp_path / "nodes").glob("story*.yaml"))
+    assert "Updated content" in node_path.read_text(encoding="utf-8")
