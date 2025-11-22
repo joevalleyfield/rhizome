@@ -105,6 +105,7 @@ You should see DOT output that references both nodes. The same flow powers the B
 - Matching is case-insensitive.
 - You can pass full UUIDs. Prefix/suffix matching is opt-in via `--allow-prefix` (global flag applied to subcommands).
 - If multiple nodes match, the CLI aborts with an ambiguity error listing candidates.
+- When ambiguous in an interactive TTY, the CLI will prompt you to choose; use `--no-prompt` to disable prompting (helpful for scripts).
 
 See `docs/porcelain-naming.md` for deeper guidance and ambiguity troubleshooting.
 

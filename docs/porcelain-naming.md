@@ -8,8 +8,8 @@ Porcelain resolution is pragmatic: it favors precise matches and lets you opt in
 - Prefix/suffix matching is **off** unless you pass `--allow-prefix` on the command.
 
 ## Prefix/suffix lookups
-- Pass `--allow-prefix` to `new --of`, `link`, `annotate`, and `edit` to match UUID or name prefixes/suffixes.
-- If multiple candidates match, the CLI aborts and prints the candidates.
+- Pass `--allow-prefix` (global flag) to match UUID or name prefixes/suffixes.
+- If multiple candidates match, the CLI will prompt in an interactive TTY; use `--no-prompt` to make ambiguity a hard error (recommended for scripts).
 
 ## Recommendations
 - Prefer unique, descriptive names to avoid collisions.
