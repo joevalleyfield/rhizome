@@ -55,3 +55,76 @@ Responsibilities:
 - No need to integrate with Jupyter UI directly.
 - No execution or kernel interaction.
 - No layout engine.
+
+## Implementation Design
+
+### Data Structures
+
+We will introduce a lightweight representation of a Notebook session that can be mapped to Rhizome primitives.
+
+```python
+@dataclass
+class NotebookCell:
+    id: str
+    cell_type: str  # "code" | "markdown"
+    source: str
+    # execution_count: int | None  # Future consideration
+
+@dataclass
+class NotebookSession:
+    id: str  # UUID for the session/bundle
+    cells: List[NotebookCell]
+    name: str | None = None
+```
+
+### Event Mapping Strategy
+
+The `NotebookBridge` will transform a `NotebookSession` into a stream of events:
+
+1.  **Session Bundle**: The session itself is treated as a **Bundle**.
+    *   We may emit a `node_created` for the bundle if we represent bundles as nodes (currently bundles are just YAML files, but the task implies "The notebook itself becomes a bundle").
+    *   *Clarification*: For now, we will treat the notebook as a *context* that generates a Bundle definition.
+
+2.  **Cell Nodes**:
+    *   Type: `annotation`
+    *   ID: Deterministic UUID based on cell content + session ID (or random if we want mutable history). *Decision*: Use random UUIDs for new cells, or stable IDs if the notebook format provides them.
+    *   Body: Cell source content.
+    *   Meta: `notebook_cell_type` tag.
+
+3.  **Structure**:
+    *   **Sequence Edges**: `cell_N` -> `next` -> `cell_N+1`.
+    *   **Containment**: The Bundle definition will list all cell Node IDs.
+
+### Module Structure
+
+```text
+src/rhizome/notebook/
+├── __init__.py
+└── bridge.py       # Core adapter logic
+```
+
+### Proposed API
+
+```python
+def session_to_events(session: NotebookSession) -> List[EventDict]:
+    """
+    Transform a notebook session into a list of Rhizome events.
+    - Creates nodes for each cell.
+    - Creates sequence edges between cells.
+    - Returns a list of events to be appended to the log.
+    """
+```
+
+### Verification Plan
+
+1.  **Unit Tests (`tests/notebook/test_bridge.py`)**:
+    *   Create a dummy `NotebookSession`.
+    *   Verify `session_to_events` produces correct `node_created` and `edge_created` events.
+    *   Verify sequence edges link cells correctly.
+
+2.  **Behavior Tests (`features/notebook.feature`)**:
+    *   Scenario: Ingesting a simple notebook.
+    *   Given a notebook with 2 cells.
+    *   When mapped to events.
+    *   Then the graph contains 2 annotation nodes.
+    *   And the nodes are linked sequentially.
