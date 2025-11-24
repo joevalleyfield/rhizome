@@ -60,3 +60,13 @@ Functions:
 - No UI.
 - No schema enforcement beyond minimal structure.
 - No automatic bundle inference (that comes from Markdown importer).
+
+---
+
+## Immediate Next Steps
+
+- Add a small bundle demo under `examples/` that scopes a subset of a flow, runs `bundle sublog`, replays, and views text/DOT; document commands and expected outputs.
+- Capture fixtures: bundle YAML + sublog JSONL + expected DOT/text snapshots under `tests/data/` and assert replay equivalence in pytest.
+- Behave scenario: “bundle sublog isolates working set” using porcelain or tools to replay and check nodes/edges.
+- Clarify bundle metadata/scoping rules in `schema/ARCHITECTURE.md` or adjacent doc; note log-integration expectations.
+- Consider a porcelain convenience wrapper (or doc) for sublog/export flows if ergonomics benefit.
