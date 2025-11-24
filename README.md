@@ -25,6 +25,7 @@ Today’s plumbing is real. The porcelain wraps it into usable workflows:
 rhizome new definition calculate_speed
 rhizome new annotation notes/velocity.md
 ```
+(You can also run `python -m rhizome ...` as a shorthand for the porcelain CLI.)
 
 ### ● **Edit nodes in-place**
 
