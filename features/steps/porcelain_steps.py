@@ -187,3 +187,12 @@ def step_event_log_contains_type(context, etype: str) -> None:  # type: ignore[n
     assert log_path.exists(), "expected events.jsonl to exist"
     lines = [json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines() if line.strip()]
     assert any(ev.get("type") == etype for ev in lines), f"expected at least one {etype} in log"
+
+
+@then('the file "{path}" should contain "{text}"')
+def step_file_contains_text(context, path: str, text: str) -> None:  # type: ignore[no-untyped-def]
+    workdir: Path = getattr(context, "working_dir", Path("."))
+    target = workdir / path
+    assert target.exists(), f"expected {path} to exist"
+    content = target.read_text(encoding="utf-8")
+    assert text in content, f"expected '{text}' in {path}"

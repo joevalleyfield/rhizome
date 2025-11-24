@@ -277,30 +277,25 @@ def _handle_bundle_export(args: argparse.Namespace) -> int:
     _ensure_dirs(nodes_dir)
     
     bundle = load_bundle(args.bundle)
-    
-    # Load all nodes in the bundle
+
+    graph = _graph_from_log(args.log)
+
+    # Load all nodes in the bundle, prefer on-disk nodes and fall back to graph state.
     nodes: Dict[str, Node] = {}
     for node_id in bundle.nodes:
+        loaded = None
         try:
-            nodes[node_id] = _resolve_node(node_id, nodes_dir, allow_prefix=False, allow_prompt=False)
+            loaded = _resolve_node(node_id, nodes_dir, allow_prefix=False, allow_prompt=False)
         except SystemExit:
-            print(f"warning: node {node_id} not found in {nodes_dir}", file=sys.stderr)
+            loaded = None
+        if loaded is None and node_id in graph.nodes:
+            loaded = graph.nodes[node_id]
+        if loaded is None:
+            print(f"warning: node {node_id} not found on disk or in graph", file=sys.stderr)
             continue
+        nodes[node_id] = loaded
 
     # Load all edges in the bundle
-    # We don't have an edge index in porcelain, so we have to rely on the bundle's edge list.
-    # But the bundle only has edge IDs.
-    # We need the edge details (from, to, role).
-    # The event log has the edges. Or we can assume the bundle proposal structure if we just applied it.
-    # But 'export' should work from the graph state.
-    # The graph state is in the event log.
-    # We should build a graph from the log and then query it.
-    # _graph_from_log(args.log) builds a BackboneGraph.
-    
-    graph = _graph_from_log(args.log)
-    
-    # Filter graph to bundle
-    # Actually, we just need the edges that are in the bundle.
     bundle_edge_ids = set(bundle.edges)
     bundle_edges = [e for e in graph.edges.values() if e.id in bundle_edge_ids]
     
@@ -438,7 +433,7 @@ def _handle_bundle_accept(args: argparse.Namespace) -> int:
     else:
         if not args.proposal or not args.proposal.exists():
             raise SystemExit("--proposal is required when not using --from-md")
-        proposal_payload = _load_proposal_data(args.proposal)
+            proposal_payload = _load_proposal_data(args.proposal)
 
     try:
         canonical = _graph_from_log(args.log)
@@ -460,6 +455,12 @@ def _handle_bundle_accept(args: argparse.Namespace) -> int:
 
     if not result.valid:
         return 1
+
+    bundle_payload = proposal_payload.get("bundle") if isinstance(proposal_payload, dict) else None
+    if args.bundle_out and isinstance(bundle_payload, dict):
+        args.bundle_out.parent.mkdir(parents=True, exist_ok=True)
+        args.bundle_out.write_text(yaml.safe_dump(bundle_payload), encoding="utf-8")
+        print(f"wrote bundle header to {args.bundle_out}")
 
     if args.apply:
         append_events(args.log, result.events)
@@ -779,6 +780,11 @@ def _add_bundle(subparsers: argparse._SubParsersAction[argparse.ArgumentParser])
     accept.add_argument("--actor", help="actor string for emitted events")
     accept.add_argument("--context", help="context string for emitted events")
     accept.add_argument("--snapshot", type=Path, help="write snapshot after applying (requires --apply)")
+    accept.add_argument(
+        "--bundle-out",
+        type=Path,
+        help="write the accepted bundle header to YAML for export or sublog operations",
+    )
 
     apply = bundle_sub.add_parser("apply", help="apply a bundle proposal to the graph")
     apply.add_argument("--proposal", type=Path, required=True, help="bundle proposal JSON")

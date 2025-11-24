@@ -1,13 +1,13 @@
-# Authoring Loop (Markdown → Bundle → Events → Snapshot)
+# Authoring Loop (Markdown → Bundle → Events → Snapshot → Markdown)
 
-This walkthrough shows how to run the end-to-end authoring loop locally using
-the porcelain CLI. It assumes a fresh workspace and no prior graph state.
+This walkthrough shows the end-to-end markdown round-trip using the porcelain
+CLI. It assumes a fresh workspace and no prior graph state.
 
 ## One-time workspace setup
 
 ```bash
-mkdir -p nodes             # canonical node files
-touch events.jsonl         # event log
+mkdir -p nodes artifacts/md            # canonical nodes + demo outputs
+touch events.jsonl                     # event log
 ```
 
 ## Run the loop
@@ -15,40 +15,57 @@ touch events.jsonl         # event log
 Given a markdown file (for example `docs/example.md`):
 
 ```bash
-# Dry run: parse markdown -> bundle proposal -> validate -> print events
-rhizome bundle --log events.jsonl accept --from-md docs/example.md
+# 1) Parse + accept (dry-run by default; add --apply to write events)
+python -m rhizome.tools.markdown_bundle \
+  --md docs/example.md \
+  --out artifacts/md/proposal.json \
+  --bundle-out artifacts/md/bundle.yaml
 
-# Apply: append events and write a snapshot
-rhizome bundle --log events.jsonl accept \
-  --from-md docs/example.md \
+python -m rhizome.porcelain.cli bundle accept \
+  --proposal artifacts/md/proposal.json \
+  --log events.jsonl \
+  --snapshot artifacts/md/snapshot.json
+
+# 2) Apply for real (append events + snapshot)
+python -m rhizome.porcelain.cli bundle accept \
+  --proposal artifacts/md/proposal.json \
+  --log events.jsonl \
   --apply \
-  --snapshot artifacts/example-snapshot.json
+  --snapshot artifacts/md/snapshot.json
+
+# 3) View the resulting graph (text or DOT)
+python -m rhizome.tools.snapshot view \
+  --log events.jsonl \
+  --format text
+
+# 4) Export back to Markdown
+python -m rhizome.porcelain.cli bundle export \
+  --bundle artifacts/md/bundle.yaml \
+  --out artifacts/md/roundtrip.md
 ```
 
 What happens:
 
 1. Markdown is parsed into a bundle proposal (annotation nodes and edges).
 2. Acceptance validates the proposal against canonical state (all-or-nothing).
-3. If valid, `node_created` / `edge_created` events are appended to the log.
-4. The log is replayed to produce a snapshot (optional `--snapshot`).
+3. `--apply` appends `node_created` / `edge_created` events to the log and emits
+   an updated snapshot.
+4. Viewer renders the graph from the log or snapshot.
+5. Export walks the bundle sequence to rebuild Markdown (round-trip).
 
 ## Inspect results
 
 ```bash
 # View log entries
-rhizome log replay --log events.jsonl | head
+python -m rhizome.tools.event_log replay --log events.jsonl | head
 
 # Inspect the snapshot (simple text view)
-rhizome graph view --snapshot artifacts/example-snapshot.json
+python -m rhizome.tools.snapshot view --snapshot artifacts/md/snapshot.json
 ```
 
 ## Notes
 
 - Acceptance is deterministic and atomic: invalid proposals emit no events.
 - Use `--actor` / `--context` on `bundle accept` to stamp provenance.
-- Export back to Markdown with:
-
-  ```bash
-  rhizome bundle --nodes-dir nodes --log events.jsonl export \
-    --bundle path/to/bundle.yaml --out exported.md
-  ```
+- Without `--apply`, `bundle accept` stays read-only; artifacts are safe to
+  inspect under `artifacts/md/`.

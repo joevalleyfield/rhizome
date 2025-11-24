@@ -18,3 +18,11 @@ Feature: Ingest Bundle Proposal
     Then the exported markdown file should contain "Title"
     And the exported markdown file should contain "## Section A"
     And the exported markdown file should contain "Content A"
+
+  Scenario: Porcelain markdown accept and export round trip
+    Given a fresh porcelain workspace
+    And a markdown note at "docs/example.md" containing "# Title\n\n## Section A\nContent A"
+    When I run "bundle accept --from-md docs/example.md --apply --snapshot artifacts/md/snapshot.json --bundle-out artifacts/md/bundle.yaml"
+    And I run "bundle export --bundle artifacts/md/bundle.yaml --out artifacts/md/roundtrip.md"
+    Then the file "artifacts/md/roundtrip.md" should contain "Title"
+    And the file "artifacts/md/roundtrip.md" should contain "Section A"
