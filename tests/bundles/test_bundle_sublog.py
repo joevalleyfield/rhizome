@@ -32,3 +32,8 @@ def test_bundle_sublog_replay_and_view() -> None:
     for node_id in bundle.nodes:
         assert node_id in text_view
         assert node_id in dot_view
+
+    # Optional: compare to stored snapshots for casual inspection stability.
+    snapshots_dir = Path("tests/data/bundles")
+    assert (snapshots_dir / "simple_flow_subset.txt").read_text(encoding="utf-8") == text_view
+    assert (snapshots_dir / "simple_flow_subset.dot").read_text(encoding="utf-8") == dot_view

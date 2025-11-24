@@ -1,0 +1,5 @@
+Nodes (2):
+- flow-seq-1 [instance] name=sequence_operator
+- flow-story-1 [instance] name=User Story
+Edges (1):
+- edge-first: flow-seq-1 -> flow-story-1 [semantic] role=first
