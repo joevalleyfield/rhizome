@@ -40,3 +40,29 @@ def test_parse_markdown_bundle_handles_nested_headings() -> None:
     parent_edges = [e for e in section_edges if e["to"] == "nested-detail"]
     assert parent_edges and parent_edges[0]["from"] == "section-one"
     assert "Nested Detail" in proposal.outline
+
+
+def test_parse_markdown_bundle_handles_no_headings() -> None:
+    md_path = Path("tests/data/markdown/no_headings.md")
+    proposal = parse_markdown_bundle(md_path)
+
+    # Only document node, no headings
+    assert proposal.bundle.nodes == ["no-headings"]
+    assert proposal.bundle.edges == []
+    assert proposal.nodes[0]["id"] == "no-headings"
+    assert proposal.outline == ""
+    assert proposal.toc.startswith("Table of Contents:")
+
+
+def test_parse_markdown_bundle_handles_duplicate_headings() -> None:
+    md_path = Path("tests/data/markdown/duplicate_headings.md")
+    proposal = parse_markdown_bundle(md_path)
+
+    ids = [node["id"] for node in proposal.nodes if node["id"] != "duplicate-headings"]
+    # Slugging should disambiguate duplicates with suffixes.
+    assert len(set(ids)) == len(ids)
+    slug_counts = {slug: ids.count(slug) for slug in set(ids)}
+    assert all(count == 1 for count in slug_counts.values())
+    # Edges should still connect sections in order.
+    section_edges = [e for e in proposal.edges if e.get("role") == "section"]
+    assert len(section_edges) >= 2

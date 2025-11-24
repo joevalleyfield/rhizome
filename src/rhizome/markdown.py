@@ -57,8 +57,16 @@ def parse_markdown_bundle(path: Path) -> BundleProposal:
     prev_id_at_level: Dict[int, str] = {}
     last_sibling_at_level: Dict[int, str] = {}
 
+    seen_slugs: Dict[str, int] = {}
+
+    def _dedupe_slug(base: str) -> str:
+        count = seen_slugs.get(base, 0)
+        seen_slugs[base] = count + 1
+        return base if count == 0 else f"{base}-{count+1}"
+
     for heading in headings:
-        node_id = _slug(heading.text)
+        base_slug = _slug(heading.text)
+        node_id = _dedupe_slug(base_slug)
         nodes.append(
             {
                 "id": node_id,
@@ -201,6 +209,8 @@ def _slug(text: str) -> str:
 
 
 def _outline_from_headings(headings: List[Heading]) -> str:
+    if not headings:
+        return ""
     lines = []
     for h in headings:
         prefix = "  " * (h.level - 1) + "- "
