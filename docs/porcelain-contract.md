@@ -44,7 +44,8 @@ This document captures the user-facing guarantees for the porcelain CLI. Tools a
   for each node, and `edge_created` for each edge (IDs preserved if present).
 - `bundle export` reconstructs markdown from a bundle slice:
   - root: first node tagged `document`
-  - children ordered via `section` edges, then `next` edges among siblings
+  - children ordered via `section` edges, then `next` edges among siblings,
+    falling back to name/id order if `next` links are missing or cyclic
   - emits a markdown document to `--out` without mutating state
 - `bundle sublog` filters logs by bundle and preserves hash chaining.
 - `flow build` instantiates specs under `--out` with `events.jsonl` + `node_*.yaml`.

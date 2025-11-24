@@ -314,7 +314,13 @@ def _handle_bundle_export(args: argparse.Namespace) -> int:
     if not root:
         print("error: no document root found in bundle", file=sys.stderr)
         return 1
-        
+
+    def _node_sort_key(node_id: str) -> tuple[str, str]:
+        node = nodes.get(node_id)
+        if node and node.name:
+            return (node.name.lower(), node.id)
+        return ("", node_id)
+
     # Helper to get children
     def get_children(parent_id: str) -> List[str]:
         # Find edges from parent to children with role='section'
@@ -322,35 +328,32 @@ def _handle_bundle_export(args: argparse.Namespace) -> int:
         for edge in bundle_edges:
             if edge.from_id == parent_id and edge.role == "section":
                 children.append(edge.to_id)
-        
+
         # Sort children using 'next' edges
         if not children:
             return []
-            
+
         # Build next map
         next_map = {}
         for edge in bundle_edges:
             if edge.role == "next" and edge.from_id in children and edge.to_id in children:
                 next_map[edge.from_id] = edge.to_id
-        
+
         # Find first child (not a target of any next edge among children)
         targets = set(next_map.values())
-        start_node = None
-        for child in children:
-            if child not in targets:
-                start_node = child
-                break
-        
+        start_candidates = [child for child in children if child not in targets]
+        start_node = sorted(start_candidates, key=_node_sort_key)[0] if start_candidates else None
+
         if not start_node:
-            # Cycle or broken chain? Just return arbitrary order or sort by name/ID
-            return sorted(children)
-            
+            # Cycle or broken chain? Sort deterministically by name/id.
+            return sorted(children, key=_node_sort_key)
+
         sorted_children = [start_node]
         curr = start_node
         while curr in next_map:
             curr = next_map[curr]
             sorted_children.append(curr)
-            
+
         return sorted_children
 
     # Recursive render
