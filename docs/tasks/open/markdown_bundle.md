@@ -85,3 +85,12 @@ becomes:
   - Reconstruct headings based on hierarchy.
 - **CLI**: `rhizome bundle export --bundle <yaml> --out <md>`
 
+---
+
+## Immediate Next Steps (to close the task)
+
+- Wire Markdown proposal → acceptance: add a porcelain entry point that runs `markdown_bundle` then `bundle accept --apply` in one shot, emitting events with stable IDs.
+- Add export path: `bundle export --bundle ... --out ...` that walks sequence edges/headings to rebuild a Markdown doc.
+- Create a tiny fixture doc (3–4 headings) and a demo script/README showing the full loop: `parse → accept (events+snapshot) → view → export`.
+- Cover the loop with pytest (round-trip) and a Behave scenario once the CLI settles.
+- Document the flow in `docs/authoring-loop.md`, including dry-run vs `--apply` and where artifacts land (`artifacts/md/`).
