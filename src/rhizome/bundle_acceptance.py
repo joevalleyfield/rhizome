@@ -162,6 +162,8 @@ def proposal_from_dict(data: Dict[str, object]) -> ProposalView:
 def coerce_proposal(proposal: object) -> ProposalView:
     """Accept either a BundleProposal or raw mapping."""
 
+    if isinstance(proposal, ProposalView):
+        return proposal
     if hasattr(proposal, "bundle") and hasattr(proposal, "nodes") and hasattr(proposal, "edges"):
         bundle_obj = getattr(proposal, "bundle")
         if not isinstance(bundle_obj, Bundle):

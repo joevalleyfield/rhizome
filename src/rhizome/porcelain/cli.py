@@ -409,10 +409,8 @@ def _handle_bundle_export(args: argparse.Namespace) -> int:
     return 0
 
 
-def _handle_bundle_accept(args: argparse.Namespace) -> int:
-    if not args.proposal.exists():
-        raise SystemExit(f"proposal not found: {args.proposal}")
-    raw_text = args.proposal.read_text(encoding="utf-8")
+def _load_proposal_data(path: Path) -> Dict[str, object]:
+    raw_text = path.read_text(encoding="utf-8")
     try:
         proposal_data = json.loads(raw_text)
     except json.JSONDecodeError:
@@ -422,6 +420,25 @@ def _handle_bundle_accept(args: argparse.Namespace) -> int:
             raise SystemExit(f"failed to parse proposal as JSON or YAML: {exc}") from exc
     if not isinstance(proposal_data, dict):
         raise SystemExit("proposal must parse to a mapping with bundle/nodes/edges")
+    return proposal_data
+
+
+def _handle_bundle_accept(args: argparse.Namespace) -> int:
+    if args.from_md:
+        if not args.from_md.exists():
+            raise SystemExit(f"markdown file not found: {args.from_md}")
+        from rhizome.markdown import parse_markdown_bundle
+
+        proposal_obj = parse_markdown_bundle(args.from_md)
+        proposal_payload: Dict[str, object] = {
+            "bundle": proposal_obj.bundle.__dict__,
+            "nodes": proposal_obj.nodes,
+            "edges": proposal_obj.edges,
+        }
+    else:
+        if not args.proposal or not args.proposal.exists():
+            raise SystemExit("--proposal is required when not using --from-md")
+        proposal_payload = _load_proposal_data(args.proposal)
 
     try:
         canonical = _graph_from_log(args.log)
@@ -429,7 +446,7 @@ def _handle_bundle_accept(args: argparse.Namespace) -> int:
         canonical = BackboneGraph()
     try:
         result = plan_bundle_acceptance(
-            proposal_from_dict(proposal_data),
+            proposal_from_dict(proposal_payload),
             canonical,
             actor=args.actor,
             context=args.context,
@@ -751,7 +768,8 @@ def _add_bundle(subparsers: argparse._SubParsersAction[argparse.ArgumentParser])
     bundle_sub = bundle.add_subparsers(dest="bundle_command", required=True)
 
     accept = bundle_sub.add_parser("accept", help="validate and accept a bundle proposal")
-    accept.add_argument("--proposal", type=Path, required=True, help="bundle proposal JSON/YAML")
+    accept.add_argument("--proposal", type=Path, help="bundle proposal JSON/YAML")
+    accept.add_argument("--from-md", type=Path, help="parse markdown into a bundle proposal before acceptance")
     accept.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log file")
     accept.add_argument("--apply", action="store_true", help="append events if valid")
     accept.add_argument("--actor", help="actor string for emitted events")
