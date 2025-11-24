@@ -39,7 +39,8 @@ This document captures the user-facing guarantees for the porcelain CLI. Tools a
 - `annotate` creates annotation nodes and edges.
 - `rename` updates node name, rewrites the YAML, and emits `node_updated`.
 - `delete` removes a node YAML and emits `edge_deleted` for incident edges
-  (based on the current log state), then `node_deleted`.
+  (based on the current log state), then `node_deleted`; requires `--force`
+  when incident edges are present to avoid accidental deletions.
 - `bundle apply` materializes bundle proposals: writes node YAML, emits `node_created`
   for each node, and `edge_created` for each edge (IDs preserved if present).
 - `bundle export` reconstructs markdown from a bundle slice:

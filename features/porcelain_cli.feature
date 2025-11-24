@@ -23,7 +23,7 @@ Feature: Porcelain CLI drives graph operations
     And I run "rhizome new definition beta"
     And I run "rhizome link alpha uses beta"
     And I run "rhizome rename alpha alpha-renamed"
-    And I run "rhizome delete beta"
+    And I run "rhizome delete --force beta"
     Then the node file "nodes/alpha-renamed.yaml" should exist
     And the node file "nodes/alpha.yaml" should not exist
     And the event log should contain a "node_updated" for "alpha-renamed"

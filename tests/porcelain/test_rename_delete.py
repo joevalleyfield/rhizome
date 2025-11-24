@@ -92,6 +92,7 @@ def test_delete_removes_node_and_emits_edge_deletes(tmp_path: Path) -> None:
             str(nodes_dir),
             "--log",
             str(log_path),
+            "--force",
             "source",
         ]
     )
@@ -106,3 +107,56 @@ def test_delete_removes_node_and_emits_edge_deletes(tmp_path: Path) -> None:
     assert "source" not in graph.nodes
     # Target remains after deleting source (lookup by name).
     assert any(node.name == "target" for node in graph.nodes.values())
+
+
+def test_delete_requires_force_when_edges_present(tmp_path: Path) -> None:
+    nodes_dir = tmp_path / "nodes"
+    log_path = tmp_path / "events.jsonl"
+
+    porcelain_main(
+        [
+            "new",
+            "--nodes-dir",
+            str(nodes_dir),
+            "--log",
+            str(log_path),
+            "definition",
+            "source",
+        ]
+    )
+    porcelain_main(
+        [
+            "new",
+            "--nodes-dir",
+            str(nodes_dir),
+            "--log",
+            str(log_path),
+            "definition",
+            "target",
+        ]
+    )
+    porcelain_main(
+        [
+            "link",
+            "--nodes-dir",
+            str(nodes_dir),
+            "--log",
+            str(log_path),
+            "source",
+            "uses",
+            "target",
+        ]
+    )
+
+    rc_delete = porcelain_main(
+        [
+            "delete",
+            "--nodes-dir",
+            str(nodes_dir),
+            "--log",
+            str(log_path),
+            "source",
+        ]
+    )
+    assert rc_delete != 0
+    assert (nodes_dir / "source.yaml").exists()

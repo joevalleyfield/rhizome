@@ -512,6 +512,13 @@ def _handle_delete(args: argparse.Namespace) -> int:
         graph = BackboneGraph()
 
     incident_edges = [edge for edge in graph.edges.values() if edge.from_id == node.id or edge.to_id == node.id]
+    if incident_edges and not args.force:
+        print(
+            f"refusing to delete {node.name or node.id}: {len(incident_edges)} incident edge(s); "
+            "rerun with --force to remove",
+            file=sys.stderr,
+        )
+        return 1
     for edge in incident_edges:
         _append_event(log_path, "edge_deleted", {"id": edge.id})
     _append_event(log_path, "node_deleted", {"id": node.id})
@@ -635,6 +642,11 @@ def _add_delete(
     delete = subparsers.add_parser("delete", help="delete a node and its incident edges")
     _add_common_workspace(delete)
     delete.add_argument("name", help="node name or UUID to delete")
+    delete.add_argument(
+        "--force",
+        action="store_true",
+        help="required when deleting nodes that still have incident edges in the current log",
+    )
 
 
 def _add_link(

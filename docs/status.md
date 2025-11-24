@@ -135,8 +135,9 @@ All code lives under `src/` and is importable as the `rhizome` package.
 - **Porcelain rename/delete**
   - `python -m rhizome.porcelain.cli rename NAME NEW_NAME` rewrites node YAML
     and emits `node_updated`.
-  - `python -m rhizome.porcelain.cli delete NAME` removes node YAML and emits
-    `edge_deleted` for incident edges, then `node_deleted`.
+  - `python -m rhizome.porcelain.cli delete NAME [--force]` removes node YAML
+    and emits `edge_deleted` for incident edges, then `node_deleted`; `--force`
+    is required when incident edges are present.
 
 ---
 
