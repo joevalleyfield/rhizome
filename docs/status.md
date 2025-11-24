@@ -229,7 +229,10 @@ for future structural composition experiments.
 
 - **Bundles (in progress)**
   - Bundle utilities (load/from-graph/sublog) and CLI sublog filtering exist;
-    task doc for v0.6 remains open for richer semantics.
+    pytest covers sublog replay (`tests/bundles/test_bundle_sublog.py`) with a
+    fixture bundle (`tests/data/bundles/simple_flow_subset.yaml`); porcelain
+    demo updated with sublog view steps.
+  - Task doc for v0.6 remains open for richer semantics.
 
 - **Markdown bridge (in progress)**
   - Markdown → bundle proposals (headings, frontmatter, links, outline/TOC)

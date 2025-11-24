@@ -55,6 +55,7 @@ Each arc is tracked as a standalone task doc under `docs/tasks/`.
 - Bundle boundaries + scopes
 - Bundle replay (event sublogs)
 - Bundle → Graph projection (explicit acceptance)
+  - Fixtures + tests cover sublog replay and viewer output
 
 ## v0.7 — Markdown ⇄ Bundle Layer
 

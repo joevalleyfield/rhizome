@@ -1,0 +1,10 @@
+id: bundle-simple-flow
+name: simple-flow-subset
+nodes:
+  - flow-story-1
+  - flow-seq-1
+edges:
+  - edge-first
+events: []
+metadata:
+  description: subset of simple flow covering story and sequence link

@@ -11,7 +11,8 @@ Demonstrates generating a bundle sublog using the porcelain CLI and existing bun
 ```bash
 cd examples/porcelain-bundle-demo
 
-# 1) Create nodes and events
+# 1) Create nodes and events (name-only definitions + annotation)
+mkdir -p notes
 echo "Bundle note" > notes/comment.md
 rhizome new definition story
 rhizome new definition mechanic
@@ -34,11 +35,17 @@ events: []
 metadata: {}
 YAML
 
+# (Alt) Use the fixture bundle from tests/data to compare shapes
+# cp ../../tests/data/bundles/simple_flow_subset.yaml bundle.yaml
+
 # 4) Produce a sublog containing only bundle-matching events
 rhizome bundle sublog --bundle bundle.yaml --log events.jsonl --out sublog.jsonl
 
-# 5) Replay sublog to verify content
+# 5) Replay sublog to verify content (should only include story/mechanic + link)
 python -m rhizome.tools.event_log replay --log sublog.jsonl
+
+# 6) Optional: view sublog as graph
+python -m rhizome.tools.snapshot view --log sublog.jsonl --format text
 ```
 
 You should see only the events touching `story` and `mechanic` in `sublog.jsonl`.
