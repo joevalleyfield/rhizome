@@ -120,6 +120,7 @@ def session_to_events(session: NotebookSession) -> List[EventDict]:
 1.  **Unit Tests (`tests/notebook/test_bridge.py`)**:
     *   Create a dummy `NotebookSession`.
     *   Verify `session_to_events` produces correct `node_created` and `edge_created` events.
+    *   Assert metadata carries `session:<id>` tags and positional `order` for cells.
     *   Verify sequence edges link cells correctly.
 
 2.  **Behavior Tests (`features/notebook.feature`)**:
@@ -128,3 +129,4 @@ def session_to_events(session: NotebookSession) -> List[EventDict]:
     *   When mapped to events.
     *   Then the graph contains 2 annotation nodes.
     *   And the nodes are linked sequentially.
+    *   And nodes include the session tag and ordered metadata to preserve notebook ordering.

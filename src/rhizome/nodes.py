@@ -60,6 +60,7 @@ class MetaSection:
     tags: List[str]
     created: Optional[str] = None
     modified: Optional[str] = None
+    order: Optional[int] = None
 
 
 @dataclass
@@ -164,10 +165,14 @@ def _parse_meta(raw: object) -> MetaSection:
         tags.append(tag)
     created = mapping.get("created")
     modified = mapping.get("modified")
+    order = mapping.get("order")
+    if order is not None and not isinstance(order, int):
+        raise NodeValidationError("meta.order must be an integer if provided")
     return MetaSection(
         tags=tags,
         created=str(created) if isinstance(created, str) else None,
         modified=str(modified) if isinstance(modified, str) else None,
+        order=order if isinstance(order, int) else None,
     )
 
 
@@ -312,6 +317,7 @@ def dump_node(node: Node, path: Path) -> None:
                 if node.meta.modified is not None
                 else {}
             ),
+            **({"order": node.meta.order} if node.meta.order is not None else {}),
         },
     }
 
@@ -327,4 +333,3 @@ def dump_node(node: Node, path: Path) -> None:
         ),
         encoding="utf-8",
     )
-

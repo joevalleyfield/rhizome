@@ -49,6 +49,7 @@ def _node_to_mapping(node: Node) -> Dict[str, object]:
             "tags": list(node.meta.tags),
             **({"created": node.meta.created} if node.meta.created else {}),
             **({"modified": node.meta.modified} if node.meta.modified else {}),
+            **({"order": node.meta.order} if getattr(node.meta, "order", None) is not None else {}),
         },
     }
     if data["name"] is None:

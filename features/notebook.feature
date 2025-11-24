@@ -12,3 +12,6 @@ Feature: Notebook Bridge
     Then the graph should contain a node "cell-1"
     And the graph should contain a node "cell-2"
     And "cell-1" should be linked to "cell-2" with role "next"
+    And the node "cell-1" should have a meta tag "session:nb-1"
+    And the node "cell-1" should have meta order 0
+    And the node "cell-2" should have meta order 1

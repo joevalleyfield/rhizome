@@ -40,3 +40,22 @@ def step_impl(context, source_id, target_id, role):
             found = True
             break
     assert found, f"No edge found from {source_id} to {target_id} with role {role}"
+
+
+@then('the node "{node_id}" should have a meta tag "{tag}"')
+def step_node_has_meta_tag(context, node_id, tag):
+    node = context.graph.nodes.get(node_id)
+    assert node is not None, f"node {node_id} missing"
+    assert tag in node.meta.tags, f"tag {tag} missing from {node.meta.tags}"
+
+
+@then('the node "{node_id}" should have meta order {order:d}')
+def step_node_has_meta_order(context, node_id, order):
+    node = context.graph.nodes.get(node_id)
+    assert node is not None, f"node {node_id} missing"
+    # order is stored under meta.tags? Actually order is in meta.attr
+    # Our Node model stores MetaSection.created/modified/tags only; order is not part of MetaSection.
+    # But in notebook bridge we set order on meta (attribute). For now we allow attribute access.
+    # Behave will check via node.meta.__dict__ to avoid coupling to dataclass internals.
+    meta_order = getattr(node.meta, "order", None)
+    assert meta_order == order, f"expected order {order}, got {meta_order}"
