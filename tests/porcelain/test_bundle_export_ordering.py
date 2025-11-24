@@ -10,7 +10,7 @@ from rhizome.porcelain.cli import main as porcelain_main
 
 
 def test_export_falls_back_to_name_sort_without_next_edges(tmp_path: Path) -> None:
-    md_path = Path("tests/data/markdown/simple.md")
+    md_path = Path("tests/data/markdown/multi_level.md")
     proposal = parse_markdown_bundle(md_path)
 
     # Drop next edges to force fallback ordering.
@@ -75,7 +75,7 @@ def test_export_falls_back_to_name_sort_without_next_edges(tmp_path: Path) -> No
     )
 
     output = export_path.read_text(encoding="utf-8")
-    # Ensure Section A appears before Section B despite missing next edges.
-    assert "## Section A" in output
-    assert "## Section B" in output
-    assert output.index("## Section A") < output.index("## Section B")
+    # Ensure Section One appears before Section Two despite missing next edges.
+    assert "## Section One" in output
+    assert "## Section Two" in output
+    assert output.index("## Section One") < output.index("## Section Two")
