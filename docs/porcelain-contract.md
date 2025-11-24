@@ -14,7 +14,9 @@ This document captures the user-facing guarantees for the porcelain CLI. Tools a
 - `rhizome snapshot save --log LOG --out SNAPSHOT`
 - `rhizome log append --log LOG` (stdin JSON event)
 - `rhizome log replay --log LOG`
+- `rhizome bundle apply --proposal PROPOSAL`
 - `rhizome bundle sublog --bundle BUNDLE --log LOG --out OUT`
+- `rhizome bundle export --bundle BUNDLE --out OUT`
 - `rhizome flow build --spec SPEC --out OUT`
 
 ## Resolution rules
@@ -33,6 +35,12 @@ This document captures the user-facing guarantees for the porcelain CLI. Tools a
 - `edit --from-body` updates body content, sets modified timestamp, emits `node_updated`.
 - `link` creates semantic edges with DAG enforcement.
 - `annotate` creates annotation nodes and edges.
+- `bundle apply` materializes bundle proposals: writes node YAML, emits `node_created`
+  for each node, and `edge_created` for each edge (IDs preserved if present).
+- `bundle export` reconstructs markdown from a bundle slice:
+  - root: first node tagged `document`
+  - children ordered via `section` edges, then `next` edges among siblings
+  - emits a markdown document to `--out` without mutating state
 - `bundle sublog` filters logs by bundle and preserves hash chaining.
 - `flow build` instantiates specs under `--out` with `events.jsonl` + `node_*.yaml`.
 
