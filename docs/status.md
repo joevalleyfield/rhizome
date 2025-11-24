@@ -127,6 +127,8 @@ All code lives under `src/` and is importable as the `rhizome` package.
   - Module: `rhizome.tools.markdown_bundle`
   - `--md file.md --out bundle.json` to produce bundle proposals (headings,
     outline, TOC, link edges, frontmatter passthrough).
+  - Handles nested headings, duplicate heading slugs (deduped), and empty-heading
+    files (document-only bundles).
 - **Porcelain bundle ingestion/export**
   - `python -m rhizome.porcelain.cli bundle apply --proposal proposal.json` to
     materialize bundle proposals into nodes/events (markdown bridge Phase 3).
@@ -138,6 +140,9 @@ All code lives under `src/` and is importable as the `rhizome` package.
   - `python -m rhizome.porcelain.cli delete NAME [--force]` removes node YAML
     and emits `edge_deleted` for incident edges, then `node_deleted`; `--force`
     is required when incident edges are present.
+- **Notebook bridge**
+  - `session_to_events` emits annotation nodes for cells with `session:<id>` tags
+    and `order` metadata; Behave/pytest cover sequential links and metadata.
 
 ---
 
