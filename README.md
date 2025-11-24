@@ -108,7 +108,7 @@ python -m rhizome.tools.markdown_bundle \
 rhizome bundle \
   --nodes-dir artifacts/nodes \
   --log artifacts/events.jsonl \
-  apply --proposal artifacts/proposal.json
+  accept --proposal artifacts/proposal.json --apply --snapshot artifacts/snapshot.json
 
 # 3) Save the bundle section to YAML for export
 python - <<'PY'
@@ -126,6 +126,9 @@ rhizome bundle \
   export --bundle artifacts/bundle.yaml \
   --out artifacts/exported.md
 ```
+
+See `docs/authoring-loop.md` for a focused end-to-end walkthrough (workspace
+setup, dry-run acceptance, apply + snapshot, and inspection).
 
 This gives you a durable semantic DAG, an annotation layer, a view layer, and
 replayable history.

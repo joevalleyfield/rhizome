@@ -464,6 +464,10 @@ def _handle_bundle_accept(args: argparse.Namespace) -> int:
     if args.apply:
         append_events(args.log, result.events)
         print(f"appended {len(result.events)} event(s) to {args.log}")
+        if args.snapshot:
+            graph = _graph_from_log(args.log)
+            save_snapshot(graph, args.snapshot)
+            print(f"wrote snapshot to {args.snapshot}")
     else:
         for event in result.events:
             print(json.dumps(event, ensure_ascii=False))
@@ -774,6 +778,7 @@ def _add_bundle(subparsers: argparse._SubParsersAction[argparse.ArgumentParser])
     accept.add_argument("--apply", action="store_true", help="append events if valid")
     accept.add_argument("--actor", help="actor string for emitted events")
     accept.add_argument("--context", help="context string for emitted events")
+    accept.add_argument("--snapshot", type=Path, help="write snapshot after applying (requires --apply)")
 
     apply = bundle_sub.add_parser("apply", help="apply a bundle proposal to the graph")
     apply.add_argument("--proposal", type=Path, required=True, help="bundle proposal JSON")
