@@ -52,7 +52,7 @@ def session_to_events(session: NotebookSession) -> List[Dict[str, object]]:
     # Track the previous cell ID to create sequence edges
     prev_cell_id: Optional[str] = None
 
-    for cell in session.cells:
+    for idx, cell in enumerate(session.cells):
         # 1. Create the cell node
         # We treat cells as 'annotation' nodes containing the source code/text.
         node_payload = {
@@ -69,9 +69,10 @@ def session_to_events(session: NotebookSession) -> List[Dict[str, object]]:
                 "content": cell.source,
             },
             "meta": {
-                "tags": ["notebook_cell", f"cell_type:{cell.cell_type}"],
+                "tags": ["notebook_cell", f"cell_type:{cell.cell_type}", f"session:{session.id}"],
                 "created": _now_iso(),
                 "modified": None,
+                "order": idx,
             },
         }
 

@@ -28,6 +28,7 @@ def test_session_to_events_single_cell():
     assert node["type"] == "annotation"
     assert node["body"]["content"] == "print('hello')"
     assert "notebook_cell" in node["meta"]["tags"]
+    assert node["meta"]["order"] == 0
 
 
 def test_session_to_events_multiple_cells_linked():
@@ -68,6 +69,10 @@ def test_session_to_events_multiple_cells_linked():
     assert edge2["to"] == "c3"
     assert edge2["role"] == "next"
 
+    # Order tags should reflect position
+    orders = [ev["payload"]["node"]["meta"]["order"] for ev in events if ev["type"] == "node_created"]
+    assert orders == [0, 1, 2]
+
 
 def test_session_to_events_id_stability():
     """Test that processing the same session twice produces identical event IDs."""
@@ -84,4 +89,3 @@ def test_session_to_events_id_stability():
         # Also check that edge IDs are stable
         if e1["type"] == "edge_created":
             assert e1["payload"]["edge"]["id"] == e2["payload"]["edge"]["id"]
-
