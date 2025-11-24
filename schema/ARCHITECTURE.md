@@ -188,7 +188,8 @@ Helpers: see `src/rhizome/ids.py` (`stable_uuid`, `random_uuid`).
 ```mermaid
 flowchart LR
   A[Markdown / Flow Spec / Nodes] --> B[Bundle Parsing<br/>Flow Build]
-  B -->|events| C[Append-Only Event Log]
+  B -->|accept| B2[Bundle Acceptance<br/>Validation]
+  B2 -->|events| C[Append-Only Event Log]
   C -->|replay| D[Reducer<br/>BackboneGraph]
   D -->|materialize| E[Snapshot JSON]
   D -->|render| F[Views: Text / DOT]

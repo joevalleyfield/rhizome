@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import shlex
 import sys
@@ -12,6 +11,9 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Iterable, Tuple
 
+import json
+
+from rhizome.bundle_acceptance import plan_bundle_acceptance, proposal_from_dict
 from rhizome.event_log import append_events, replay_events
 from rhizome.graph import BackboneGraph, reduce_events
 from rhizome.ids import random_uuid
@@ -407,6 +409,50 @@ def _handle_bundle_export(args: argparse.Namespace) -> int:
     return 0
 
 
+def _handle_bundle_accept(args: argparse.Namespace) -> int:
+    if not args.proposal.exists():
+        raise SystemExit(f"proposal not found: {args.proposal}")
+    raw_text = args.proposal.read_text(encoding="utf-8")
+    try:
+        proposal_data = json.loads(raw_text)
+    except json.JSONDecodeError:
+        try:
+            proposal_data = yaml.safe_load(raw_text)
+        except yaml.YAMLError as exc:
+            raise SystemExit(f"failed to parse proposal as JSON or YAML: {exc}") from exc
+    if not isinstance(proposal_data, dict):
+        raise SystemExit("proposal must parse to a mapping with bundle/nodes/edges")
+
+    try:
+        canonical = _graph_from_log(args.log)
+    except FileNotFoundError:
+        canonical = BackboneGraph()
+    try:
+        result = plan_bundle_acceptance(
+            proposal_from_dict(proposal_data),
+            canonical,
+            actor=args.actor,
+            context=args.context,
+            timestamp=None,
+        )
+    except ValueError as exc:
+        raise SystemExit(f"invalid proposal: {exc}") from exc
+
+    for msg in result.messages:
+        print(f"{msg.level}: {msg.text}")
+
+    if not result.valid:
+        return 1
+
+    if args.apply:
+        append_events(args.log, result.events)
+        print(f"appended {len(result.events)} event(s) to {args.log}")
+    else:
+        for event in result.events:
+            print(json.dumps(event, ensure_ascii=False))
+    return 0
+
+
 def _handle_bundle_sublog(args: argparse.Namespace) -> int:
     from rhizome.bundles import load_bundle, bundle_to_event_sublog
 
@@ -704,6 +750,13 @@ def _add_bundle(subparsers: argparse._SubParsersAction[argparse.ArgumentParser])
     _add_common_workspace(bundle)
     bundle_sub = bundle.add_subparsers(dest="bundle_command", required=True)
 
+    accept = bundle_sub.add_parser("accept", help="validate and accept a bundle proposal")
+    accept.add_argument("--proposal", type=Path, required=True, help="bundle proposal JSON/YAML")
+    accept.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log file")
+    accept.add_argument("--apply", action="store_true", help="append events if valid")
+    accept.add_argument("--actor", help="actor string for emitted events")
+    accept.add_argument("--context", help="context string for emitted events")
+
     apply = bundle_sub.add_parser("apply", help="apply a bundle proposal to the graph")
     apply.add_argument("--proposal", type=Path, required=True, help="bundle proposal JSON")
 
@@ -783,6 +836,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "log":
         return _handle_log(args)
     if args.command == "bundle":
+        if args.bundle_command == "accept":
+            return _handle_bundle_accept(args)
         if args.bundle_command == "apply":
             return _handle_bundle_apply(args)
         if args.bundle_command == "sublog":
