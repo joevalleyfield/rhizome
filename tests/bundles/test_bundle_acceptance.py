@@ -113,3 +113,51 @@ def test_markdown_proposal_round_trip_into_graph() -> None:
 
     assert set(canonical.nodes.keys()) == set(proposal.bundle.nodes)
     assert set(edge.id for edge in canonical.edges.values()) == set(proposal.bundle.edges)
+
+
+def test_bundle_with_missing_declared_node_is_rejected() -> None:
+    canonical = BackboneGraph()
+    bundle = Bundle(
+        id="bundle-missing",
+        name="Missing Node Bundle",
+        nodes=["declared-only"],
+        edges=[],
+        events=[],
+        metadata={},
+    )
+    proposal = BundleProposal(bundle=bundle, nodes=[], edges=[], outline="", toc="", slug_map={})
+    result = plan_bundle_acceptance(proposal, canonical)
+    assert not result.valid
+    assert result.events == []
+    assert any("declared-only" in msg.text for msg in result.messages)
+
+
+def test_edge_pointing_to_missing_node_is_rejected() -> None:
+    canonical = BackboneGraph()
+    bundle = Bundle(
+        id="bundle-missing-edge",
+        name=None,
+        nodes=[],
+        edges=["e1"],
+        events=[],
+        metadata={},
+    )
+    proposal = BundleProposal(
+        bundle=bundle,
+        nodes=[],
+        edges=[
+            {
+                "id": "e1",
+                "type": "semantic",
+                "from": "n1",
+                "to": "n2",
+            }
+        ],
+        outline="",
+        toc="",
+        slug_map={},
+    )
+    result = plan_bundle_acceptance(proposal, canonical)
+    assert not result.valid
+    assert result.events == []
+    assert any("missing from_id" in msg.text or "missing to_id" in msg.text for msg in result.messages)
