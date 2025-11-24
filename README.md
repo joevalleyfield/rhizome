@@ -37,11 +37,12 @@ rhizome edit calculate_speed
 You can still open the file directly if you prefer.
 
 ````markdown
-
 ### ● **Link nodes semantically**
+
 ```bash
 rhizome link calculate_speed uses position
 rhizome link calculate_speed uses time
+```
 ````
 
 These create DAG-checked semantic edges.
@@ -89,6 +90,37 @@ rhizome snapshot save --log events.jsonl --out snapshot.json
 
 ```bash
 rhizome bundle sublog --bundle proposal.yaml --log events.jsonl --out sublog.jsonl
+```
+
+### ● **Markdown → bundle → export**
+
+```bash
+# 1) Propose a bundle from markdown
+python -m rhizome.tools.markdown_bundle \
+  --md docs/example.md \
+  --out artifacts/proposal.json
+
+# 2) Apply the proposal to materialize nodes/events
+rhizome bundle \
+  --nodes-dir artifacts/nodes \
+  --log artifacts/events.jsonl \
+  apply --proposal artifacts/proposal.json
+
+# 3) Save the bundle section to YAML for export
+python - <<'PY'
+import json, yaml, pathlib
+data = json.loads(pathlib.Path("artifacts/proposal.json").read_text())
+pathlib.Path("artifacts/bundle.yaml").write_text(
+    yaml.safe_dump(data["bundle"]), encoding="utf-8"
+)
+PY
+
+# 4) Reconstruct markdown from the bundle slice
+rhizome bundle \
+  --nodes-dir artifacts/nodes \
+  --log artifacts/events.jsonl \
+  export --bundle artifacts/bundle.yaml \
+  --out artifacts/exported.md
 ```
 
 This gives you a durable semantic DAG, an annotation layer, a view layer, and
