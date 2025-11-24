@@ -4,7 +4,7 @@ from rhizome.bundle_acceptance import plan_bundle_acceptance
 from rhizome.bundles import Bundle
 from rhizome.event_log import EventLogEntry, replay_events
 from rhizome.graph import BackboneGraph, apply_event, reduce_events
-from rhizome.markdown import BundleProposal
+from rhizome.markdown import BundleProposal, parse_markdown_bundle
 
 
 def _canonical_graph() -> BackboneGraph:
@@ -96,3 +96,20 @@ def test_semantic_cycle_is_rejected() -> None:
     assert not result.valid
     assert result.events == []
     assert any("cycle" in msg.text for msg in result.messages)
+
+
+def test_markdown_proposal_round_trip_into_graph() -> None:
+    canonical = BackboneGraph()  # start empty
+    proposal = parse_markdown_bundle(Path("tests/data/markdown/simple.md"))
+
+    result = plan_bundle_acceptance(proposal, canonical, timestamp="2025-01-03T00:00:00Z")
+    assert result.valid
+    assert not result.messages
+    assert [e["type"] for e in result.events].count("node_created") == len(proposal.bundle.nodes)
+    assert [e["type"] for e in result.events].count("edge_created") == len(proposal.bundle.edges)
+
+    for event_dict in result.events:
+        apply_event(canonical, EventLogEntry.from_dict(event_dict))
+
+    assert set(canonical.nodes.keys()) == set(proposal.bundle.nodes)
+    assert set(edge.id for edge in canonical.edges.values()) == set(proposal.bundle.edges)
