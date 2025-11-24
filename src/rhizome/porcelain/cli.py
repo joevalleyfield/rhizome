@@ -469,6 +469,56 @@ def _handle_edit(args: argparse.Namespace) -> int:
     return os.system(cmd)
 
 
+def _handle_rename(args: argparse.Namespace) -> int:
+    nodes_dir: Path = args.nodes_dir
+    log_path: Path = args.log
+    _ensure_dirs(nodes_dir)
+
+    node = _resolve_node(args.name, nodes_dir, allow_prefix=args.allow_prefix, allow_prompt=args.prompt)
+    old_path = _node_path(nodes_dir, node.name or node.id)
+
+    new_name = args.new_name.strip()
+    if not new_name:
+        raise SystemExit("new name cannot be empty")
+    new_path = _node_path(nodes_dir, new_name)
+    if new_path.exists() and new_path != old_path:
+        raise SystemExit(f"target path already exists: {new_path}")
+
+    node.name = new_name
+    node.meta.modified = _now_iso()
+    dump_node(node, new_path)
+    if old_path != new_path and old_path.exists():
+        old_path.unlink()
+    _append_event(log_path, "node_updated", {"prior_id": node.id, "node": _node_to_mapping(node)})
+    print(f"renamed {node.id} to {new_name}")
+    return 0
+
+
+def _handle_delete(args: argparse.Namespace) -> int:
+    nodes_dir: Path = args.nodes_dir
+    log_path: Path = args.log
+    _ensure_dirs(nodes_dir)
+
+    node = _resolve_node(args.name, nodes_dir, allow_prefix=args.allow_prefix, allow_prompt=args.prompt)
+    path = _node_path(nodes_dir, node.name or node.id)
+
+    # Load current graph from log to identify incident edges (if log exists).
+    try:
+        graph = _graph_from_log(log_path)
+    except FileNotFoundError:
+        graph = BackboneGraph()
+
+    incident_edges = [edge for edge in graph.edges.values() if edge.from_id == node.id or edge.to_id == node.id]
+    for edge in incident_edges:
+        _append_event(log_path, "edge_deleted", {"id": edge.id})
+    _append_event(log_path, "node_deleted", {"id": node.id})
+
+    if path.exists():
+        path.unlink()
+    print(f"deleted {node.id} ({node.name or node.id}) and {len(incident_edges)} edge(s)")
+    return 0
+
+
 def _graph_from_log(log_path: Path) -> BackboneGraph:
     graph = BackboneGraph()
     events = replay_events(log_path)
@@ -567,6 +617,23 @@ def _add_edit(
     )
 
 
+def _add_rename(
+    subparsers: argparse._SubParsersAction[argparse.ArgumentParser]
+) -> None:
+    rename = subparsers.add_parser("rename", help="rename a node")
+    _add_common_workspace(rename)
+    rename.add_argument("name", help="node name or UUID to rename")
+    rename.add_argument("new_name", help="new human-readable name for the node")
+
+
+def _add_delete(
+    subparsers: argparse._SubParsersAction[argparse.ArgumentParser]
+) -> None:
+    delete = subparsers.add_parser("delete", help="delete a node and its incident edges")
+    _add_common_workspace(delete)
+    delete.add_argument("name", help="node name or UUID to delete")
+
+
 def _add_link(
     subparsers: argparse._SubParsersAction[argparse.ArgumentParser]
 ) -> None:
@@ -656,6 +723,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     _add_new(subparsers)
     _add_edit(subparsers)
+    _add_rename(subparsers)
+    _add_delete(subparsers)
     _add_link(subparsers)
     _add_annotate(subparsers)
     _add_graph(subparsers)
@@ -683,6 +752,10 @@ def main(argv: list[str] | None = None) -> int:
         return _handle_link(args)
     if args.command == "annotate":
         return _handle_annotate(args)
+    if args.command == "rename":
+        return _handle_rename(args)
+    if args.command == "delete":
+        return _handle_delete(args)
     if args.command == "edit":
         return _handle_edit(args)
     if args.command == "graph":

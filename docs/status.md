@@ -132,6 +132,11 @@ All code lives under `src/` and is importable as the `rhizome` package.
     materialize bundle proposals into nodes/events (markdown bridge Phase 3).
   - `python -m rhizome.porcelain.cli bundle export --bundle bundle.yaml --out exported.md`
     to reconstruct markdown from bundle slices (markdown bridge Phase 4).
+- **Porcelain rename/delete**
+  - `python -m rhizome.porcelain.cli rename NAME NEW_NAME` rewrites node YAML
+    and emits `node_updated`.
+  - `python -m rhizome.porcelain.cli delete NAME` removes node YAML and emits
+    `edge_deleted` for incident edges, then `node_deleted`.
 
 ---
 

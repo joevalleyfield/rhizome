@@ -10,6 +10,8 @@ This document captures the user-facing guarantees for the porcelain CLI. Tools a
 - `rhizome edit NAME [--from-body FILE]`
 - `rhizome link SOURCE VERB TARGET`
 - `rhizome annotate TARGET --md FILE`
+- `rhizome rename NAME NEW_NAME`
+- `rhizome delete NAME`
 - `rhizome graph view [--log LOG | --snapshot SNAPSHOT] [--format text|dot]`
 - `rhizome snapshot save --log LOG --out SNAPSHOT`
 - `rhizome log append --log LOG` (stdin JSON event)
@@ -35,6 +37,9 @@ This document captures the user-facing guarantees for the porcelain CLI. Tools a
 - `edit --from-body` updates body content, sets modified timestamp, emits `node_updated`.
 - `link` creates semantic edges with DAG enforcement.
 - `annotate` creates annotation nodes and edges.
+- `rename` updates node name, rewrites the YAML, and emits `node_updated`.
+- `delete` removes a node YAML and emits `edge_deleted` for incident edges
+  (based on the current log state), then `node_deleted`.
 - `bundle apply` materializes bundle proposals: writes node YAML, emits `node_created`
   for each node, and `edge_created` for each edge (IDs preserved if present).
 - `bundle export` reconstructs markdown from a bundle slice:

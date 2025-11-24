@@ -136,3 +136,54 @@ def step_assert_file_event_count(context, path: str, count: int) -> None:  # typ
     assert file_path.exists(), f"{path} missing"
     lines = [ln for ln in file_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
     assert len(lines) == count, f"expected {count} events, got {len(lines)}"
+
+
+@then('the node file "{path}" should exist')
+def step_node_file_exists(context, path: str) -> None:  # type: ignore[no-untyped-def]
+    workdir: Path = getattr(context, "working_dir", Path("."))
+    file_path = workdir / path
+    assert file_path.exists(), f"expected {path} to exist"
+
+
+@then('the node file "{path}" should not exist')
+def step_node_file_not_exists(context, path: str) -> None:  # type: ignore[no-untyped-def]
+    workdir: Path = getattr(context, "working_dir", Path("."))
+    file_path = workdir / path
+    assert not file_path.exists(), f"expected {path} to be absent"
+
+
+@then('the event log should contain a "{etype}" for "{name}"')
+def step_event_log_contains_named(context, etype: str, name: str) -> None:  # type: ignore[no-untyped-def]
+    workdir: Path = getattr(context, "working_dir", Path("."))
+    log_path = workdir / "events.jsonl"
+    assert log_path.exists(), "expected events.jsonl to exist"
+    lines = [json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    name_to_id = {}
+    for event in lines:
+        if event.get("type") == "node_created":
+            payload = event.get("payload", {})
+            node = payload.get("node", {})
+            if isinstance(node, dict) and "name" in node and "id" in node:
+                name_to_id[node["name"]] = node["id"]
+    target_id = name_to_id.get(name, name)
+
+    matches = []
+    for event in lines:
+        if event.get("type") != etype:
+            continue
+        payload = event.get("payload", {})
+        node = payload.get("node")
+        if isinstance(node, dict) and (node.get("name") == name or node.get("id") == target_id):
+            matches.append(event)
+        if etype == "node_deleted" and payload.get("id") == target_id:
+            matches.append(event)
+    assert matches, f"expected {etype} for {name} in log"
+
+
+@then('the event log should contain at least one "{etype}"')
+def step_event_log_contains_type(context, etype: str) -> None:  # type: ignore[no-untyped-def]
+    workdir: Path = getattr(context, "working_dir", Path("."))
+    log_path = workdir / "events.jsonl"
+    assert log_path.exists(), "expected events.jsonl to exist"
+    lines = [json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    assert any(ev.get("type") == etype for ev in lines), f"expected at least one {etype} in log"
