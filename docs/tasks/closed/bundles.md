@@ -1,5 +1,9 @@
 # Task: Bundles as First-Class Units (v0.6 Arc)
 
+**Status:** Completed  
+Bundle format, library, CLI, fixtures, and tests are in place; porcelain + Behave
+coverage exercise bundle sublogs and acceptance flows.
+
 ## Goal
 
 Introduce **Bundles** as explicit containers for related nodes, edges, and events.
@@ -29,12 +33,10 @@ metadata:
 
 ### Library
 
-New module: `rhizome.bundles`
-
-Functions:
+Implemented in `src/rhizome/bundles.py` with:
 
 - `load_bundle(path: Path) -> Bundle`
-- `bundle_from_graph(graph: BackboneGraph, selector: Callable) → Bundle`
+- `bundle_from_graph(graph: BackboneGraph, selector: Callable, bundle_id: Optional[str] = None) → Bundle`
 - `bundle_to_event_sublog(bundle, log_path) → List[EventLogEntry]`
 
 ### Semantics
@@ -50,10 +52,11 @@ Functions:
 ### Tests
 
 - pytest:
-  - Bundle load/dump round trip
-  - Bundle → sublog → replay → equivalent graph
+  - Bundle load/dump round trip (`tests/bundles/test_bundles.py::test_load_bundle_round_trip`)
+  - Bundle → sublog → replay → equivalent graph (`tests/bundles/test_bundle_sublog.py`)
+  - Acceptance plumbing validated (`tests/bundles/test_bundle_acceptance.py`)
 - behave:
-  - Feature: “Bundle isolates the working set”
+  - Bundle sublog and porcelain flows (`features/bundle_cli.feature`, `features/porcelain_bundle.feature`)
 
 ## Non-Goals
 
@@ -65,8 +68,6 @@ Functions:
 
 ## Immediate Next Steps
 
-- Add a small bundle demo under `examples/` that scopes a subset of a flow, runs `bundle sublog`, replays, and views text/DOT; document commands and expected outputs.
-- Capture fixtures: bundle YAML + sublog JSONL + expected DOT/text snapshots under `tests/data/` and assert replay equivalence in pytest.
-- Behave scenario: “bundle sublog isolates working set” using porcelain or tools to replay and check nodes/edges.
-- Clarify bundle metadata/scoping rules in `schema/ARCHITECTURE.md` or adjacent doc; note log-integration expectations.
-- Consider a porcelain convenience wrapper (or doc) for sublog/export flows if ergonomics benefit.
+None — demos, fixtures, and Behave coverage landed (see `examples/porcelain-bundle-demo`,
+`tests/data/bundles/`, bundle CLI + porcelain scenarios). Future bundle metadata
+policy changes will ride with broader schema updates.
