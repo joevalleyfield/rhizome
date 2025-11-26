@@ -38,12 +38,12 @@ def _load_graph(log_path: Path | None, snapshot_path: Path | None) -> BackboneGr
     raise ValueError("either --log or --snapshot is required")
 
 
-def _render_graph(graph: BackboneGraph, fmt: str) -> str:
+def _render_graph(graph: BackboneGraph, fmt: str, show_cell_outputs: bool = False) -> str:
     if fmt == "json":
         return graph_to_json(graph)
     if fmt == "dot":
         return view_graph_dot(graph)
-    return view_graph(graph)
+    return view_graph(graph, show_cell_outputs=show_cell_outputs)
 
 
 def _render_bundle_with_graph(bundle: Bundle, graph: BackboneGraph, fmt: str) -> str:
@@ -93,6 +93,16 @@ def main(argv: list[str] | None = None) -> int:
         default="text",
         help="Output format (default: text)",
     )
+    graph_p.add_argument(
+        "--cells-only",
+        action="store_true",
+        help="Restrict graph output to notebook cell nodes",
+    )
+    graph_p.add_argument(
+        "--show-cell-outputs",
+        action="store_true",
+        help="Include cell output types in text view (no effect for dot/json)",
+    )
 
     events_p = sub.add_parser("events", help="View events from a log")
     events_p.add_argument("--log", required=True, type=Path, help="Path to events.jsonl")
@@ -120,7 +130,10 @@ def main(argv: list[str] | None = None) -> int:
 
     if args.cmd == "graph":
         graph = _load_graph(args.log, args.snapshot)
-        print(_render_graph(graph, output_format))
+        if args.cells_only:
+            cell_ids = [nid for nid, node in graph.nodes.items() if node.body.format == "cell"]
+            graph = subgraph_for_ids(graph, cell_ids, [])
+        print(_render_graph(graph, output_format, show_cell_outputs=args.show_cell_outputs))
         return 0
 
     if args.cmd == "events":

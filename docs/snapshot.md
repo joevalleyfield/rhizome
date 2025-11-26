@@ -44,8 +44,9 @@ consume them, and the viewer treats them as an authoritative read-only source.
   the snapshot as canonical state. Errors when missing required inputs.
 - **Porcelain:** May create snapshots explicitly; must not auto-save without
   user intent. Should log the snapshot path when written.
-- **Future diffing (v0.9):** Snapshot-to-snapshot diff lives at the viewer
-  surface; semantics here (ordering, determinism) are prerequisites.
+- **Diffing (v0.9):** `python -m rhizome.tools.snapshot diff --a snapA.json --b snapB.json`
+  emits a structural diff (added/removed/changed nodes/edges). Cell nodes are
+  compared structurally, including execution history embedded in `body`.
 
 ## When to use snapshots
 

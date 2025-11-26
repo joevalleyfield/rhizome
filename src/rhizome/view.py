@@ -12,7 +12,7 @@ from .graph import BackboneGraph, deterministic_edges, deterministic_nodes
 from .nodes import Node
 
 
-def view_graph(graph: BackboneGraph) -> str:
+def view_graph(graph: BackboneGraph, show_cell_outputs: bool = False) -> str:
     """Render a deterministic text view of the graph."""
     lines: List[str] = []
     node_items = deterministic_nodes(graph)
@@ -22,7 +22,7 @@ def view_graph(graph: BackboneGraph) -> str:
     for node_id, node in node_items:
         name_part = f" name={node.name}" if node.name else ""
         lines.append(f"- {node_id} [{node.type}]{name_part}")
-        lines.extend(_format_cell_details(node))
+        lines.extend(_format_cell_details(node, show_cell_outputs))
 
     lines.append(f"Edges ({len(edge_items)}):")
     for edge_id, edge in edge_items:
@@ -35,12 +35,18 @@ def view_graph(graph: BackboneGraph) -> str:
 def view_graph_dot(graph: BackboneGraph) -> str:
     """Render a DOT representation of the graph."""
     lines: List[str] = ["digraph rhizome {", '  rankdir="LR";']
+    has_cells = any(node.body.format == "cell" for _, node in deterministic_nodes(graph))
     for node_id, node in deterministic_nodes(graph):
         attrs = _dot_attrs_for_node(node_id, node)
         lines.append(f'  "{node_id}" [{attrs}];')
     for edge_id, edge in deterministic_edges(graph):
         label = edge.role or edge.type
         lines.append(f'  "{edge.from_id}" -> "{edge.to_id}" [label="{label}"];')
+    if has_cells:
+        lines.append('  subgraph cluster_legend {')
+        lines.append('    label="Legend"; style="dashed";')
+        lines.append('    "cell_legend" [label="cell node" shape="box" style="rounded"];')
+        lines.append("  }")
     lines.append("}")
     return "\n".join(lines)
 
@@ -143,7 +149,7 @@ def _dot_attrs_for_node(node_id: str, node: Node) -> str:
     return f'label="{label}\\n({node.type})"'
 
 
-def _format_cell_details(node: Node) -> List[str]:
+def _format_cell_details(node: Node, show_outputs: bool) -> List[str]:
     """Render indented cell details for text view when present."""
 
     if node.body.format != "cell":
@@ -166,4 +172,7 @@ def _format_cell_details(node: Node) -> List[str]:
     outputs = cell.get("outputs")
     if isinstance(outputs, list):
         lines.append(f"  outputs={len(outputs)}")
+        if show_outputs and outputs:
+            for idx, output in enumerate(outputs):
+                lines.append(f"    output[{idx}]: {output.get('type')}")
     return lines

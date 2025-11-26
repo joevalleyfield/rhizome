@@ -20,6 +20,8 @@ builds on this surface.
 - **graph** — Materialize a full graph from a log or snapshot.
   - Required: `--log events.jsonl` **or** `--snapshot snapshot.json`
   - Formats: `--format text|dot|json`
+  - Filters: `--cells-only` limits to notebook cells; `--show-cell-outputs`
+    surfaces output types inline in text mode.
 - **events** — Emit canonical events in deterministic order.
   - Required: `--log events.jsonl`
   - Formats: `--format text|json` (text is default)

@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from dataclasses import asdict
 from pathlib import Path
-from typing import Dict
+from typing import Dict, List
 
 from .graph import BackboneGraph, GraphEdge
 from .nodes import BodySection, MetaSection, Node, Port, SemanticEdge, SemanticSection
@@ -33,6 +33,45 @@ def load_snapshot(path: Path) -> BackboneGraph:
         graph.edges[edge_id] = _edge_from_mapping(mapping)
 
     return graph
+
+
+def diff_snapshots(path_a: Path, path_b: Path) -> Dict[str, object]:
+    """Return a simple diff between two snapshots.
+
+    The diff is structural: added/removed/changed nodes and edges. Cell nodes
+    are treated like any other node; callers can inspect ``body`` for cell
+    content or execution history.
+    """
+
+    snap_a = load_snapshot(path_a)
+    snap_b = load_snapshot(path_b)
+
+    nodes_a = {nid: _node_to_mapping(node) for nid, node in sorted(snap_a.nodes.items())}
+    nodes_b = {nid: _node_to_mapping(node) for nid, node in sorted(snap_b.nodes.items())}
+
+    edges_a = {eid: _edge_to_mapping(edge) for eid, edge in sorted(snap_a.edges.items())}
+    edges_b = {eid: _edge_to_mapping(edge) for eid, edge in sorted(snap_b.edges.items())}
+
+    added_nodes = sorted(set(nodes_b) - set(nodes_a))
+    removed_nodes = sorted(set(nodes_a) - set(nodes_b))
+    changed_nodes: List[str] = [
+        nid for nid in sorted(set(nodes_a) & set(nodes_b)) if nodes_a[nid] != nodes_b[nid]
+    ]
+
+    added_edges = sorted(set(edges_b) - set(edges_a))
+    removed_edges = sorted(set(edges_a) - set(edges_b))
+    changed_edges: List[str] = [
+        eid for eid in sorted(set(edges_a) & set(edges_b)) if edges_a[eid] != edges_b[eid]
+    ]
+
+    return {
+        "added_nodes": added_nodes,
+        "removed_nodes": removed_nodes,
+        "changed_nodes": changed_nodes,
+        "added_edges": added_edges,
+        "removed_edges": removed_edges,
+        "changed_edges": changed_edges,
+    }
 
 
 def _node_to_mapping(node: Node) -> Dict[str, object]:

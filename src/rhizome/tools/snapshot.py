@@ -5,10 +5,11 @@ from __future__ import annotations
 import argparse
 import sys
 from pathlib import Path
+import json
 
 from rhizome.event_log import replay_events
 from rhizome.graph import BackboneGraph, reduce_events
-from rhizome.snapshot import load_snapshot, save_snapshot
+from rhizome.snapshot import diff_snapshots, load_snapshot, save_snapshot
 from rhizome.view import graph_to_json, view_graph, view_graph_dot
 
 
@@ -36,6 +37,10 @@ def main(argv: list[str] | None = None) -> int:
         help="Output format (default: text)",
     )
 
+    diff_p = sub.add_parser("diff", help="Diff two snapshots")
+    diff_p.add_argument("--a", required=True, type=Path, help="Path to first snapshot JSON")
+    diff_p.add_argument("--b", required=True, type=Path, help="Path to second snapshot JSON")
+
     args = parser.parse_args(argv)
 
     if args.cmd == "save":
@@ -55,6 +60,11 @@ def main(argv: list[str] | None = None) -> int:
             print(graph_to_json(graph))
         else:
             print(view_graph(graph))
+        return 0
+
+    if args.cmd == "diff":
+        diff = diff_snapshots(args.a, args.b)
+        print(json.dumps(diff, sort_keys=True, ensure_ascii=False, indent=2))
         return 0
 
     return 1
