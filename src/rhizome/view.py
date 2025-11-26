@@ -2,18 +2,32 @@
 
 from __future__ import annotations
 
-from typing import Iterable, List, Sequence
+import json
+from dataclasses import asdict
+from typing import Dict, Iterable, List, Sequence, Tuple
 
 from .bundles import Bundle
 from .event_log import EventLogEntry
 from .graph import BackboneGraph
 
 
+def _sorted_nodes(graph: BackboneGraph) -> List[Tuple[str, object]]:
+    return sorted(graph.nodes.items())
+
+
+def _sorted_edges(graph: BackboneGraph) -> List[Tuple[str, object]]:
+    return sorted(graph.edges.items())
+
+
+def _sorted_events(events: Iterable[EventLogEntry]) -> List[EventLogEntry]:
+    return sorted(list(events), key=lambda e: (e.ts, e.id))
+
+
 def view_graph(graph: BackboneGraph) -> str:
     """Render a deterministic text view of the graph."""
     lines: List[str] = []
-    node_items = sorted(graph.nodes.items())
-    edge_items = sorted(graph.edges.items())
+    node_items = _sorted_nodes(graph)
+    edge_items = _sorted_edges(graph)
 
     lines.append(f"Nodes ({len(node_items)}):")
     for node_id, node in node_items:
@@ -31,10 +45,10 @@ def view_graph(graph: BackboneGraph) -> str:
 def view_graph_dot(graph: BackboneGraph) -> str:
     """Render a DOT representation of the graph."""
     lines: List[str] = ["digraph rhizome {", '  rankdir="LR";']
-    for node_id, node in sorted(graph.nodes.items()):
+    for node_id, node in _sorted_nodes(graph):
         label = node.name or node_id
         lines.append(f'  "{node_id}" [label="{label}\\n({node.type})"];')
-    for edge_id, edge in sorted(graph.edges.items()):
+    for edge_id, edge in _sorted_edges(graph):
         label = edge.role or edge.type
         lines.append(f'  "{edge.from_id}" -> "{edge.to_id}" [label="{label}"];')
     lines.append("}")
@@ -43,7 +57,7 @@ def view_graph_dot(graph: BackboneGraph) -> str:
 
 def view_events(events: Iterable[EventLogEntry]) -> str:
     """Render a deterministic text view of events."""
-    items = sorted(list(events), key=lambda e: (e.ts, e.id))
+    items = _sorted_events(events)
     lines: List[str] = [f"Events ({len(items)}):"]
     for event in items:
         actor_part = f" actor={event.actor}" if event.actor else ""
@@ -70,6 +84,42 @@ def view_bundle(bundle: Bundle) -> str:
         for key, value in sorted(bundle.metadata.items()):
             lines.append(f"- {key}: {value}")
     return "\n".join(lines)
+
+
+def graph_to_dict(graph: BackboneGraph) -> Dict[str, object]:
+    """Return a deterministic dict representation of a graph."""
+    nodes = [asdict(node) for _, node in _sorted_nodes(graph)]
+    edges = [asdict(edge) for _, edge in _sorted_edges(graph)]
+    return {"nodes": nodes, "edges": edges}
+
+
+def events_to_list(events: Iterable[EventLogEntry]) -> List[Dict[str, object]]:
+    """Return deterministic list of event dictionaries."""
+    return [event.to_dict() for event in _sorted_events(events)]
+
+
+def bundle_to_dict(bundle: Bundle) -> Dict[str, object]:
+    """Return a deterministic dict representation of a bundle."""
+    return {
+        "id": bundle.id,
+        "name": bundle.name,
+        "nodes": sorted(bundle.nodes),
+        "edges": sorted(bundle.edges),
+        "events": sorted(bundle.events),
+        "metadata": dict(sorted(bundle.metadata.items())),
+    }
+
+
+def graph_to_json(graph: BackboneGraph) -> str:
+    return json.dumps(graph_to_dict(graph), sort_keys=True, ensure_ascii=False)
+
+
+def events_to_json(events: Iterable[EventLogEntry]) -> str:
+    return json.dumps(events_to_list(events), sort_keys=True, ensure_ascii=False)
+
+
+def bundle_to_json(bundle: Bundle) -> str:
+    return json.dumps(bundle_to_dict(bundle), sort_keys=True, ensure_ascii=False)
 
 
 def subgraph_for_ids(graph: BackboneGraph, node_ids: Sequence[str], edge_ids: Sequence[str]) -> BackboneGraph:

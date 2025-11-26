@@ -43,3 +43,67 @@ def test_viewer_cli_outputs_graph_and_events() -> None:
     assert events_proc.returncode == 0, events_proc.stderr.decode("utf-8")
     events_out = events_proc.stdout.decode("utf-8")
     assert events_out.startswith("Events (5):")
+
+
+def test_viewer_cli_outputs_json_and_errors_when_missing_graph_source() -> None:
+    log_path = Path("tests/data/events/simple_flow.jsonl")
+    bundle_path = Path("tests/data/bundles/simple_flow_subset.yaml")
+
+    graph_proc = subprocess.run(  # nosec: B603
+        [
+            "python",
+            "-m",
+            "rhizome.tools.viewer",
+            "graph",
+            "--log",
+            str(log_path),
+            "--format",
+            "json",
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+    )
+    assert graph_proc.returncode == 0, graph_proc.stderr.decode("utf-8")
+    graph_out = graph_proc.stdout.decode("utf-8")
+    assert '"nodes"' in graph_out
+    assert '"edges"' in graph_out
+
+    events_proc = subprocess.run(  # nosec: B603
+        [
+            "python",
+            "-m",
+            "rhizome.tools.viewer",
+            "events",
+            "--log",
+            str(log_path),
+            "--format",
+            "json",
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+    )
+    assert events_proc.returncode == 0, events_proc.stderr.decode("utf-8")
+    events_out = events_proc.stdout.decode("utf-8")
+    assert events_out.startswith("[")
+    assert '"node_created"' in events_out
+
+    bundle_proc = subprocess.run(  # nosec: B603
+        [
+            "python",
+            "-m",
+            "rhizome.tools.viewer",
+            "bundle",
+            "--bundle",
+            str(bundle_path),
+            "--format",
+            "json",
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+    )
+    assert bundle_proc.returncode != 0
+    err = bundle_proc.stderr.decode("utf-8")
+    assert "requires --log or --snapshot" in err

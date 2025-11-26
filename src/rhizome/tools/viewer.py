@@ -10,7 +10,19 @@ from rhizome.bundles import Bundle, load_bundle
 from rhizome.event_log import replay_events
 from rhizome.graph import BackboneGraph, reduce_events
 from rhizome.snapshot import load_snapshot
-from rhizome.view import subgraph_for_ids, view_bundle, view_events, view_graph, view_graph_dot
+from rhizome.view import (
+    bundle_to_json,
+    events_to_json,
+    graph_to_json,
+    subgraph_for_ids,
+    view_bundle,
+    view_events,
+    view_graph,
+    view_graph_dot,
+)
+
+
+ALLOWED_FORMATS = ("text", "dot", "json")
 
 
 def _build_graph_from_log(log_path: Path) -> BackboneGraph:
@@ -19,14 +31,16 @@ def _build_graph_from_log(log_path: Path) -> BackboneGraph:
 
 
 def _load_graph(log_path: Path | None, snapshot_path: Path | None) -> BackboneGraph:
-    if log_path:
+    if log_path is not None:
         return _build_graph_from_log(log_path)
-    if snapshot_path:
+    if snapshot_path is not None:
         return load_snapshot(snapshot_path)
-    raise ValueError("either log_path or snapshot_path must be provided")
+    raise ValueError("either --log or --snapshot is required")
 
 
 def _render_graph(graph: BackboneGraph, fmt: str) -> str:
+    if fmt == "json":
+        return graph_to_json(graph)
     if fmt == "dot":
         return view_graph_dot(graph)
     return view_graph(graph)
@@ -34,11 +48,35 @@ def _render_graph(graph: BackboneGraph, fmt: str) -> str:
 
 def _render_bundle_with_graph(bundle: Bundle, graph: BackboneGraph, fmt: str) -> str:
     subgraph = subgraph_for_ids(graph, bundle.nodes, bundle.edges)
+    if fmt == "json":
+        return bundle_to_json(bundle_to_subgraph_bundle(bundle, subgraph))
     if fmt == "dot":
         return _render_graph(subgraph, fmt)
     bundle_text = view_bundle(bundle)
     graph_text = _render_graph(subgraph, "text")
     return bundle_text + "\n\n" + graph_text
+
+
+def bundle_to_subgraph_bundle(bundle: Bundle, graph: BackboneGraph) -> Bundle:
+    """Create a Bundle describing only items present in the provided graph."""
+    node_ids = sorted(nid for nid in bundle.nodes if nid in graph.nodes)
+    edge_ids = sorted(eid for eid in bundle.edges if eid in graph.edges)
+    event_ids = sorted(bundle.events)
+    return Bundle(
+        id=bundle.id,
+        name=bundle.name,
+        nodes=node_ids,
+        edges=edge_ids,
+        events=event_ids,
+        metadata=bundle.metadata,
+    )
+
+
+def _resolve_format(fmt: str | None) -> str:
+    fmt = (fmt or "text").lower()
+    if fmt not in ALLOWED_FORMATS:
+        raise ValueError(f"unsupported format: {fmt}")
+    return fmt
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -51,13 +89,19 @@ def main(argv: list[str] | None = None) -> int:
     graph_source.add_argument("--snapshot", type=Path, help="Path to snapshot.json")
     graph_p.add_argument(
         "--format",
-        choices=["text", "dot"],
+        choices=list(ALLOWED_FORMATS),
         default="text",
         help="Output format (default: text)",
     )
 
     events_p = sub.add_parser("events", help="View events from a log")
     events_p.add_argument("--log", required=True, type=Path, help="Path to events.jsonl")
+    events_p.add_argument(
+        "--format",
+        choices=["text", "json"],
+        default="text",
+        help="Output format (default: text)",
+    )
 
     bundle_p = sub.add_parser("bundle", help="View a bundle (and optional subgraph)")
     bundle_p.add_argument("--bundle", required=True, type=Path, help="Path to bundle.yaml")
@@ -66,21 +110,25 @@ def main(argv: list[str] | None = None) -> int:
     bundle_source.add_argument("--snapshot", type=Path, help="Path to snapshot.json")
     bundle_p.add_argument(
         "--format",
-        choices=["text", "dot"],
+        choices=list(ALLOWED_FORMATS),
         default="text",
         help="Output format (default: text)",
     )
 
     args = parser.parse_args(argv)
+    output_format = _resolve_format(getattr(args, "format", None))
 
     if args.cmd == "graph":
         graph = _load_graph(args.log, args.snapshot)
-        print(_render_graph(graph, args.format))
+        print(_render_graph(graph, output_format))
         return 0
 
     if args.cmd == "events":
         events = list(replay_events(args.log))
-        print(view_events(events))
+        if output_format == "json":
+            print(events_to_json(events))
+        else:
+            print(view_events(events))
         return 0
 
     if args.cmd == "bundle":
@@ -88,12 +136,15 @@ def main(argv: list[str] | None = None) -> int:
         graph: BackboneGraph | None = None
         if args.log or args.snapshot:
             graph = _load_graph(args.log, args.snapshot)
-        if args.format == "dot" and graph is None:
-            parser.error("DOT output for bundles requires --log or --snapshot to build a graph.")
-        if graph is None:
+        if output_format in {"dot", "json"} and graph is None:
+            parser.error(f"{output_format.upper()} output for bundles requires --log or --snapshot to build a graph.")
+        if output_format == "json":
+            bundle_payload = bundle_to_subgraph_bundle(bundle, graph) if graph else bundle
+            print(bundle_to_json(bundle_payload))
+        elif graph is None:
             print(view_bundle(bundle))
         else:
-            print(_render_bundle_with_graph(bundle, graph, args.format))
+            print(_render_bundle_with_graph(bundle, graph, output_format))
         return 0
 
     return 1
