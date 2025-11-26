@@ -119,6 +119,12 @@ All code lives under `src/` and is importable as the `rhizome` package.
   - `save --log events.jsonl --out snapshot.json`
   - `view --log ...` or `--snapshot ...` with `--format text|dot`.
 
+- **Viewer CLI (read-only)**
+  - Module: `rhizome.tools.viewer`
+  - `graph --log events.jsonl --format text|dot` or `--snapshot snapshot.json`.
+  - `events --log events.jsonl`.
+  - `bundle --bundle bundle.yaml [--log events.jsonl|--snapshot snapshot.json] --format text|dot`.
+
 - **Bundle CLI**
   - Module: `rhizome.tools.bundle`
   - `sublog --bundle bundle.yaml --log events.jsonl --out sublog.jsonl`.
@@ -237,6 +243,10 @@ for future structural composition experiments.
 - **Markdown bridge (in progress)**
   - Markdown → bundle proposals (headings, frontmatter, links, outline/TOC)
     via parser + CLI; future work includes richer heuristics/acceptance flow.
+
+- **Viewer (landing)**
+  - Read-only viewer CLI renders graphs from logs/snapshots, lists events, and
+    summarizes bundles (with optional subgraph DOT/text output).
 
 - **Porcelain contract (landed)**
   - `docs/tasks/closed/tighten-porcelain-contract.md` captured the v0.7

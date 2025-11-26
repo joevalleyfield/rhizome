@@ -1,9 +1,11 @@
-"""Text-first viewer for BackboneGraph and snapshots."""
+"""Text-first viewer for BackboneGraph, events, and bundles."""
 
 from __future__ import annotations
 
-from typing import Iterable, List
+from typing import Iterable, List, Sequence
 
+from .bundles import Bundle
+from .event_log import EventLogEntry
 from .graph import BackboneGraph
 
 
@@ -37,3 +39,47 @@ def view_graph_dot(graph: BackboneGraph) -> str:
         lines.append(f'  "{edge.from_id}" -> "{edge.to_id}" [label="{label}"];')
     lines.append("}")
     return "\n".join(lines)
+
+
+def view_events(events: Iterable[EventLogEntry]) -> str:
+    """Render a deterministic text view of events."""
+    items = sorted(list(events), key=lambda e: (e.ts, e.id))
+    lines: List[str] = [f"Events ({len(items)}):"]
+    for event in items:
+        actor_part = f" actor={event.actor}" if event.actor else ""
+        context_part = f" context={event.context}" if event.context else ""
+        lines.append(f"- {event.ts} {event.type} id={event.id}{actor_part}{context_part}")
+    return "\n".join(lines)
+
+
+def view_bundle(bundle: Bundle) -> str:
+    """Render a deterministic text summary of a bundle."""
+    name_part = f" name={bundle.name}" if bundle.name else ""
+    lines: List[str] = [f"Bundle {bundle.id}{name_part}"]
+    lines.append(f"Nodes ({len(bundle.nodes)}):")
+    for node_id in sorted(bundle.nodes):
+        lines.append(f"- {node_id}")
+    lines.append(f"Edges ({len(bundle.edges)}):")
+    for edge_id in sorted(bundle.edges):
+        lines.append(f"- {edge_id}")
+    lines.append(f"Events ({len(bundle.events)}):")
+    for event_id in sorted(bundle.events):
+        lines.append(f"- {event_id}")
+    if bundle.metadata:
+        lines.append("Metadata:")
+        for key, value in sorted(bundle.metadata.items()):
+            lines.append(f"- {key}: {value}")
+    return "\n".join(lines)
+
+
+def subgraph_for_ids(graph: BackboneGraph, node_ids: Sequence[str], edge_ids: Sequence[str]) -> BackboneGraph:
+    """Create a BackboneGraph containing only the specified nodes/edges."""
+    subset = BackboneGraph()
+    for node_id in node_ids:
+        if node_id in graph.nodes:
+            subset.nodes[node_id] = graph.nodes[node_id]
+    for edge_id in edge_ids:
+        edge = graph.edges.get(edge_id)
+        if edge and edge.from_id in subset.nodes and edge.to_id in subset.nodes:
+            subset.edges[edge_id] = edge
+    return subset

@@ -74,14 +74,17 @@ cat event.json | rhizome log append --log events.jsonl
 rhizome log replay --log events.jsonl
 ```
 
-### ● **View the graph**
+### ● **View graphs, events, and bundles (read-only)**
 
-Textual or DOT views:
+Deterministic text or DOT outputs:
 
 ```bash
-rhizome graph view --log events.jsonl
-rhizome graph view --snapshot snapshot.json
-rhizome graph view --format dot
+python -m rhizome.tools.viewer graph --log events.jsonl --format text
+python -m rhizome.tools.viewer graph --snapshot snapshot.json --format dot
+python -m rhizome.tools.viewer events --log events.jsonl
+python -m rhizome.tools.viewer bundle --bundle bundle.yaml --log events.jsonl
+# Bundle subgraph DOT (needs a graph source)
+python -m rhizome.tools.viewer bundle --bundle bundle.yaml --snapshot snapshot.json --format dot
 ```
 
 ### ● **Snapshot the entire graph**
