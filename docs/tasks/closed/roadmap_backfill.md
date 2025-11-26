@@ -1,6 +1,11 @@
 # Task: Roadmap Backfill (v0.1–v0.3 Audit)
 
-## Goal
+## Status
+
+Completed — remaining fixtures added under `examples/instance_annotation/` to
+demonstrate instance/annotation nodes alongside the simple flow definitions.
+
+## Goal (historical)
 
 Ensure roadmap arcs v0.1–v0.3 are fully documented, with clear owners for any
 remaining gaps so later arcs are not blocked.
@@ -14,7 +19,9 @@ remaining gaps so later arcs are not blocked.
     - Definition/instance/annotation distinctions in schema docs.
   - Gaps:
     - Add a couple of canonical instance/annotation fixtures in `examples/`
-      beyond `simple_flow`.
+      beyond `simple_flow`. **Done:** see
+      `examples/instance_annotation/velocity_run.yaml` and
+      `examples/instance_annotation/velocity_run_note.yaml`.
     - Short ID policy note (will be addressed by v0.4 Integration Spine doc).
 
 - **v0.2 — Event Layer (partially done)**
@@ -42,14 +49,7 @@ remaining gaps so later arcs are not blocked.
 
 ## Next Actions
 
-1) Add reducer/validation doc next to `schema/ARCHITECTURE.md` covering event
-   application semantics and DAG enforcement (v0.2 gap).
-2) Create golden event fixture logs in `tests/data/events/` with pytest that
-   replays into a known `BackboneGraph`.
-3) Implement lightweight viewer/snapshot CLI for v0.3:
-   - Serialize `BackboneGraph` to JSON (`snapshot save`, `snapshot load`).
-   - Text/DOT view output.
-4) Flesh out a couple more instance/annotation fixtures to round out v0.1.
+None — backfill complete; future ID policy work will land with v0.4 spine docs.
 
 ## Validation
 

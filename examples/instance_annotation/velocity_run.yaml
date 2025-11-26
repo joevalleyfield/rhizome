@@ -1,0 +1,29 @@
+type: instance
+id: "6c0d2d30-3c51-4ad6-a0af-1b4f1a2db925"
+name: "velocity_run"
+
+semantic:
+  inputs:
+    - name: distance_m
+      type: float
+      description: meters traveled
+    - name: time_s
+      type: float
+      description: elapsed seconds
+  outputs:
+    - name: velocity_m_per_s
+      type: float
+      description: computed velocity
+  edges: []
+
+body:
+  format: markdown
+  content: |
+    Velocity run captured from a stopwatch reading.
+    Derived from the `compute_velocity` definition with recorded inputs.
+
+meta:
+  tags: ["instance", "physics", "demo"]
+  definition: "e63f5c4f-6ba3-4c7b-ac91-1f27f1eadd55"
+  created: "2025-02-01T12:00:00Z"
+  modified: "2025-02-01T12:00:00Z"

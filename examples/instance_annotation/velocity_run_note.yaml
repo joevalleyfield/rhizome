@@ -1,0 +1,23 @@
+type: annotation
+id: "b0c6d6f9-7f3a-4f31-9ce4-7b44b35f2d1e"
+name: "velocity_run_note"
+
+semantic:
+  inputs: []
+  outputs: []
+  edges:
+    - kind: semantic
+      to: "6c0d2d30-3c51-4ad6-a0af-1b4f1a2db925"
+      role: describes
+
+body:
+  format: markdown
+  content: |
+    Observation attached to the `velocity_run` instance:
+    - stopwatch shows consistent timing
+    - consider capturing uncertainty in inputs for future runs
+
+meta:
+  tags: ["annotation", "review", "demo"]
+  created: "2025-02-01T12:05:00Z"
+  modified: "2025-02-01T12:05:00Z"
