@@ -36,12 +36,6 @@ It is intentionally sparse and non-linear: individual arcs are defined in
 - ID stability decisions
 - Module structure for future notebook integration
 
----
-
-# Forward Arcs (v0.5+)
-
-Each arc is tracked as a standalone task doc under `docs/tasks/`.
-
 ## v0.5 — Flow Instantiation Loop
 
 - Structured spec → instance nodes → semantic edges
@@ -57,11 +51,19 @@ Each arc is tracked as a standalone task doc under `docs/tasks/`.
 - Bundle → Graph projection (explicit acceptance)
   - Fixtures + tests cover sublog replay and viewer output
 
-## v0.7 — Markdown ⇄ Bundle Layer
+## v0.7 — Markdown ⇄ Bundle Layer + Porcelain Contract Hardening
 
-- Markdown importer → proposed nodes/edges (heuristic only)
-- Bundle producer for design docs
-- Alternate markdown projections: outline, TOC, structural summary
+- Markdown importer → structural bundle proposals (headings, links, frontmatter).
+- Bundle acceptance (atomic validation + event emission) becomes the canonical
+  multi-node mutation path.
+- Porcelain layer is tightened to align with architectural invariants:
+  - `edit` emits `node_updated` and rewrites YAML deterministically.
+  - `link` enforces semantic DAG constraints prior to event emission.
+  - `bundle apply` is removed or re-bound to acceptance semantics (no partial mutation).
+  - Porcelain verbs split cleanly from tool commands; contract updated accordingly.
+- Export path reconstructs Markdown deterministically from bundle slices.
+- Round-trip: Markdown → Bundle Proposal → Accept → Events → Snapshot → Markdown
+  becomes stable, test-covered, and authoritative for authoring workflows.
 
 ## v0.8 — Minimal Viewer
 
