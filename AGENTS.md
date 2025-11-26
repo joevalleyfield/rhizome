@@ -73,3 +73,10 @@ Do not check secrets into the repo; load API keys for local models via a
 describe the trust boundary, encryption expectations, and retention policy
 inside the corresponding schema document so downstream deployments can audit the
 change.
+
+## Local jj usage in sandboxed agents
+
+- The harness can block writes under `.git`; `jj describe` / `jj new` will fail
+  with “Operation not permitted” unless run with escalated permissions.
+- Request escalation proactively when running jj commands so change metadata is
+  recorded.
