@@ -121,7 +121,7 @@ All code lives under `src/` and is importable as the `rhizome` package.
 - **Snapshot/Viewer CLI**
   - Module: `rhizome.tools.snapshot`
   - `save --log events.jsonl --out snapshot.json`
-  - `view --log ...` or `--snapshot ...` with `--format text|dot`.
+  - `view --log ...` or `--snapshot ...` with `--format text|dot|json`.
 
 - **Viewer CLI (read-only)**
   - Module: `rhizome.tools.viewer`

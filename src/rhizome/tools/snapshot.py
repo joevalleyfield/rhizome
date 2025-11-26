@@ -9,7 +9,7 @@ from pathlib import Path
 from rhizome.event_log import replay_events
 from rhizome.graph import BackboneGraph, reduce_events
 from rhizome.snapshot import load_snapshot, save_snapshot
-from rhizome.view import view_graph
+from rhizome.view import graph_to_json, view_graph, view_graph_dot
 
 
 def _build_graph_from_log(log_path: Path) -> BackboneGraph:
@@ -31,7 +31,7 @@ def main(argv: list[str] | None = None) -> int:
     view_source.add_argument("--snapshot", type=Path, help="Path to snapshot JSON")
     view_p.add_argument(
         "--format",
-        choices=["text", "dot"],
+        choices=["text", "dot", "json"],
         default="text",
         help="Output format (default: text)",
     )
@@ -50,9 +50,9 @@ def main(argv: list[str] | None = None) -> int:
         else:
             graph = load_snapshot(args.snapshot)
         if args.format == "dot":
-            from rhizome.view import view_graph_dot
-
             print(view_graph_dot(graph))
+        elif args.format == "json":
+            print(graph_to_json(graph))
         else:
             print(view_graph(graph))
         return 0
