@@ -44,13 +44,14 @@ def test_export_falls_back_to_name_sort_without_next_edges(tmp_path: Path) -> No
         porcelain_main(
             [
                 "bundle",
+                "accept",
+                "--apply",
+                "--proposal",
+                str(proposal_path),
                 "--nodes-dir",
                 str(nodes_dir),
                 "--log",
                 str(log_path),
-                "apply",
-                "--proposal",
-                str(proposal_path),
             ]
         )
         == 0
@@ -60,15 +61,15 @@ def test_export_falls_back_to_name_sort_without_next_edges(tmp_path: Path) -> No
         porcelain_main(
             [
                 "bundle",
-                "--nodes-dir",
-                str(nodes_dir),
-                "--log",
-                str(log_path),
                 "export",
                 "--bundle",
                 str(bundle_yaml),
                 "--out",
                 str(export_path),
+                "--nodes-dir",
+                str(nodes_dir),
+                "--log",
+                str(log_path),
             ]
         )
         == 0

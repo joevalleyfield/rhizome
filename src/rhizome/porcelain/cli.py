@@ -7,6 +7,8 @@ import os
 import shlex
 import sys
 import yaml
+import shutil
+import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Iterable, Tuple
@@ -15,7 +17,7 @@ import json
 
 from rhizome.bundle_acceptance import plan_bundle_acceptance, proposal_from_dict
 from rhizome.event_log import append_events, replay_events
-from rhizome.graph import BackboneGraph, reduce_events
+from rhizome.graph import BackboneGraph, reduce_events, GraphEdge
 from rhizome.ids import random_uuid
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticEdge, SemanticSection, dump_node, load_node, node_from_dict
 from rhizome.snapshot import load_snapshot, save_snapshot
@@ -146,45 +148,7 @@ def _resolve_node(
     raise SystemExit(f"unknown node: {identifier}")
 
 
-def _new_node(node_type: str, name: str, body: str) -> Node:
-    return Node(
-        type=node_type,
-        id=random_uuid(),
-        name=name,
-        semantic=SemanticSection(inputs=[], outputs=[], edges=[]),
-        body=BodySection(format="markdown", content=body),
-        meta=MetaSection(tags=[], created=_now_iso(), modified=None),
-    )
 
-
-def _handle_new(args: argparse.Namespace) -> int:
-    nodes_dir: Path = args.nodes_dir
-    log_path: Path = args.log
-    _ensure_dirs(nodes_dir)
-
-    if args.node_type == "definition":
-        node = _new_node("definition", args.name, "")
-    elif args.node_type == "instance":
-        if not args.definition:
-            raise SystemExit("instance requires --of to reference a definition")
-        parent = _resolve_node(args.definition, nodes_dir, allow_prefix=args.allow_prefix, allow_prompt=args.prompt)
-        node = _new_node("instance", args.name, f"Instance of {parent.name or parent.id}")
-        node.semantic.edges.append(
-            # Keep embedded edge to convey realization relationship in-node.
-            # A separate event edge could be emitted later if desired.
-            SemanticEdge(kind="semantic", to=parent.id, role="instance_of")
-        )
-    elif args.node_type == "annotation":
-        content = args.markdown.read_text(encoding="utf-8")
-        node = _new_node("annotation", args.name, content)
-    else:  # pragma: no cover - argparse guards
-        raise SystemExit(f"unsupported node type: {args.node_type}")
-
-    path = _node_path(nodes_dir, node.name or node.id)
-    dump_node(node, path)
-    _append_event(log_path, "node_created", {"node": _node_to_mapping(node)})
-    print(path)
-    return 0
 
 
 def _handle_link(args: argparse.Namespace) -> int:
@@ -194,80 +158,43 @@ def _handle_link(args: argparse.Namespace) -> int:
     source = _resolve_node(args.source, nodes_dir, allow_prefix=args.allow_prefix, allow_prompt=args.prompt)
     target = _resolve_node(args.target, nodes_dir, allow_prefix=args.allow_prefix, allow_prompt=args.prompt)
 
+    graph = _graph_from_log(log_path)
+
+    # Check for duplicate edges
+    for edge in graph.edges.values():
+        if edge.from_id == source.id and edge.to_id == target.id and edge.role == args.verb:
+            raise SystemExit(f"duplicate edge already exists from {source.name or source.id} to {target.name or target.id} with role {args.verb}")
+
+    new_edge = GraphEdge(
+        id=random_uuid(),
+        type="semantic",
+        from_id=source.id,
+        to_id=target.id,
+        role=args.verb,
+    )
+
+    try:
+        from rhizome.graph import _ensure_no_semantic_cycle
+        _ensure_no_semantic_cycle(graph, new_edge.from_id, new_edge.to_id)
+    except ValueError as e:
+        raise SystemExit(f"linking {source.name or source.id} to {target.name or target.id} would create a cycle or is otherwise invalid: {e}")
+
     edge = {
-        "id": random_uuid(),
-        "type": "semantic",
-        "from": source.id,
-        "to": target.id,
-        "role": args.verb,
+        "id": new_edge.id,
+        "type": new_edge.type,
+        "from": new_edge.from_id,
+        "to": new_edge.to_id,
+        "role": new_edge.role,
     }
     _append_event(log_path, "edge_created", {"edge": edge})
     print(f"linked {source.name or source.id} {args.verb} {target.name or target.id}")
     return 0
 
 
-def _handle_annotate(args: argparse.Namespace) -> int:
-    nodes_dir: Path = args.nodes_dir
-    log_path: Path = args.log
-    _ensure_dirs(nodes_dir)
-
-    target = _resolve_node(args.target, nodes_dir, allow_prefix=args.allow_prefix, allow_prompt=args.prompt)
-    content = args.markdown.read_text(encoding="utf-8")
-    annotation_name = args.markdown.stem
-    node = _new_node("annotation", annotation_name, content)
-
-    path = _node_path(nodes_dir, node.name or node.id)
-    dump_node(node, path)
-    _append_event(log_path, "node_created", {"node": _node_to_mapping(node)})
-
-    edge = {
-        "id": random_uuid(),
-        "type": "annotation",
-        "from": node.id,
-        "to": target.id,
-    }
-    _append_event(log_path, "edge_created", {"edge": edge})
-    print(f"annotated {target.name or target.id} with {node.name}")
-    return 0
 
 
-def _handle_bundle_apply(args: argparse.Namespace) -> int:
-    nodes_dir: Path = args.nodes_dir
-    log_path: Path = args.log
-    _ensure_dirs(nodes_dir)
-
-    proposal_data = json.loads(args.proposal.read_text(encoding="utf-8"))
-    nodes_data = proposal_data.get("nodes", [])
-    edges_data = proposal_data.get("edges", [])
-
-    # 1. Create nodes
-    for node_data in nodes_data:
-        # Reconstruct Node object to validate and dump
-        try:
-            node = node_from_dict(node_data)
-        except ValueError as exc:
-            print(f"skipping invalid node {node_data.get('id')}: {exc}", file=sys.stderr)
-            continue
-
-        path = _node_path(nodes_dir, node.name or node.id)
-        dump_node(node, path)
-        _append_event(log_path, "node_created", {"node": _node_to_mapping(node)})
-        print(f"created node {node.id} ({node.name})")
-
-    # 2. Create edges
-    for edge_data in edges_data:
-        # Edges in proposal are already dicts suitable for event payload,
-        # but we should ensure they have an ID if missing (though proposal should have them).
-        if "id" not in edge_data:
-            edge_data["id"] = random_uuid()
-        
-        _append_event(log_path, "edge_created", {"edge": edge_data})
-        print(f"created edge {edge_data['id']} ({edge_data.get('role', 'edge')})")
-
-    return 0
 
 
-    return 0
 
 
 def _handle_bundle_export(args: argparse.Namespace) -> int:
@@ -419,6 +346,8 @@ def _load_proposal_data(path: Path) -> Dict[str, object]:
 
 
 def _handle_bundle_accept(args: argparse.Namespace) -> int:
+    nodes_dir: Path = args.nodes_dir.resolve()
+    log_path: Path = args.log.resolve()
     if args.from_md:
         if not args.from_md.exists():
             raise SystemExit(f"markdown file not found: {args.from_md}")
@@ -433,10 +362,10 @@ def _handle_bundle_accept(args: argparse.Namespace) -> int:
     else:
         if not args.proposal or not args.proposal.exists():
             raise SystemExit("--proposal is required when not using --from-md")
-            proposal_payload = _load_proposal_data(args.proposal)
+        proposal_payload = _load_proposal_data(args.proposal)
 
     try:
-        canonical = _graph_from_log(args.log)
+        canonical = _graph_from_log(log_path)
     except FileNotFoundError:
         canonical = BackboneGraph()
     try:
@@ -463,8 +392,49 @@ def _handle_bundle_accept(args: argparse.Namespace) -> int:
         print(f"wrote bundle header to {args.bundle_out}")
 
     if args.apply:
-        append_events(args.log, result.events)
-        print(f"appended {len(result.events)} event(s) to {args.log}")
+        _ensure_dirs(nodes_dir)
+        log_path.parent.mkdir(parents=True, exist_ok=True)
+
+        staged_nodes: list[tuple[Path, Path]] = []
+        for node_data in proposal_payload.get("nodes", []):
+            node = node_from_dict(node_data)
+            final_path = _node_path(nodes_dir, node.name or node.id)
+            fd, temp_name = tempfile.mkstemp(dir=nodes_dir, prefix="node.", suffix=".yaml")
+            os.close(fd)
+            temp_path = Path(temp_name)
+            dump_node(node, temp_path)
+            staged_nodes.append((temp_path, final_path))
+
+        tmp_log_fd, tmp_log_name = tempfile.mkstemp(
+            dir=log_path.parent if log_path.parent.exists() else Path("."),
+            prefix=f"{log_path.name}.tmp.",
+        )
+        os.close(tmp_log_fd)
+        tmp_log_path = Path(tmp_log_name)
+        try:
+            if log_path.exists():
+                shutil.copy2(log_path, tmp_log_path)
+            append_events(tmp_log_path, result.events)
+
+            for temp_path, final_path in staged_nodes:
+                final_path.parent.mkdir(parents=True, exist_ok=True)
+                temp_path.replace(final_path)
+
+            tmp_log_path.replace(log_path)
+        finally:
+            if tmp_log_path.exists():
+                try:
+                    tmp_log_path.unlink()
+                except OSError:
+                    pass
+            for temp_path, _ in staged_nodes:
+                if temp_path.exists():
+                    try:
+                        temp_path.unlink()
+                    except OSError:
+                        pass
+
+        print(f"appended {len(result.events)} event(s) to {args.log} and wrote {len(staged_nodes)} node(s)")
         if args.snapshot:
             graph = _graph_from_log(args.log)
             save_snapshot(graph, args.snapshot)
@@ -513,32 +483,74 @@ def _handle_flow_build(args: argparse.Namespace) -> int:
 
 
 def _handle_edit(args: argparse.Namespace) -> int:
-    nodes_dir: Path = args.nodes_dir
-    log_path: Path = args.log
+    nodes_dir: Path = args.nodes_dir.resolve()
+    log_path: Path = args.log.resolve()
     node = _resolve_node(args.name, nodes_dir, allow_prefix=args.allow_prefix, allow_prompt=args.prompt)
     path = _node_path(nodes_dir, node.name or node.id)
+    original_content = path.read_text(encoding="utf-8") if path.exists() else ""
+    temp_node_path: Path | None = None
+    if path.exists() and not os.access(path, os.W_OK):
+        raise SystemExit(f"failed to write node file {path}: permission denied")
 
     if args.from_body:
         if not args.from_body.exists():
             raise SystemExit(f"body file not found: {args.from_body}")
+        new_body_content = args.from_body.read_text(encoding="utf-8")
         updated = load_node(path)
-        updated.body = BodySection(format="markdown", content=args.from_body.read_text(encoding="utf-8"))
-        updated.meta.modified = _now_iso()
-        try:
-            dump_node(updated, path)
-        except OSError as exc:
-            raise SystemExit(f"failed to write node file {path}: {exc}") from exc
-        try:
-            _append_event(log_path, "node_updated", {"prior_id": node.id, "node": _node_to_mapping(updated)})
-        except OSError as exc:
-            raise SystemExit(f"failed to append event to {log_path}: {exc}") from exc
-        print(path)
+        updated.body = BodySection(format="markdown", content=new_body_content)
+    else:
+        editor = os.environ.get("EDITOR", "vi")
+        with tempfile.NamedTemporaryFile(
+            mode="w", delete=False, dir=path.parent, prefix=path.stem, suffix=path.suffix
+        ) as tmp_file:
+            temp_node_path = Path(tmp_file.name)
+            if path.exists():
+                temp_node_path.write_text(path.read_text(encoding="utf-8"), encoding="utf-8")
+        cmd = f"{editor} {shlex.quote(str(temp_node_path))}"
+        print(cmd)
+        result = os.system(cmd)
+        if result != 0:
+            temp_node_path.unlink(missing_ok=True)
+            raise SystemExit(f"editor command failed: {cmd}")
+        updated = load_node(temp_node_path)
+
+    new_content = yaml.safe_dump(
+        _node_to_mapping(updated), sort_keys=False, allow_unicode=True, default_flow_style=False
+    )
+    if original_content == new_content:
+        if temp_node_path:
+            temp_node_path.unlink(missing_ok=True)
+        if not args.from_body:
+            print("no changes detected, skipping event and file write")
         return 0
 
-    editor = os.environ.get("EDITOR", "vi")
-    cmd = f"{editor} {shlex.quote(str(path))}"
-    print(cmd)
-    return os.system(cmd)
+    updated.meta.modified = _now_iso()
+
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=log_path.parent) as tmpdir:
+        staged_node_path = Path(tmpdir) / path.name
+        dump_node(updated, staged_node_path)
+
+        tmp_log_path = Path(tmpdir) / f"{log_path.name}.tmp"
+        if log_path.exists():
+            shutil.copy2(log_path, tmp_log_path)
+        event = {
+            "id": random_uuid(),
+            "ts": _now_iso(),
+            "type": "node_updated",
+            "actor": None,
+            "context": None,
+            "payload": {"prior_id": node.id, "node": _node_to_mapping(updated)},
+        }
+        append_events(tmp_log_path, [event])
+
+        staged_node_path.replace(path)
+        tmp_log_path.replace(log_path)
+
+    if temp_node_path:
+        temp_node_path.unlink(missing_ok=True)
+    print(path)
+    return 0
 
 
 def _handle_rename(args: argparse.Namespace) -> int:
@@ -664,23 +676,7 @@ def _add_common_workspace(parser: argparse.ArgumentParser) -> None:
     )
 
 
-def _add_new(
-    subparsers: argparse._SubParsersAction[argparse.ArgumentParser]
-) -> None:
-    new_parser = subparsers.add_parser("new", help="create new nodes")
-    _add_common_workspace(new_parser)
-    new_sub = new_parser.add_subparsers(dest="node_type", required=True)
 
-    definition = new_sub.add_parser("definition", help="create a definition node")
-    definition.add_argument("name", help="human name for the node")
-
-    instance = new_sub.add_parser("instance", help="create an instance node")
-    instance.add_argument("name", help="human name for the instance")
-    instance.add_argument("--of", dest="definition", required=False, help="definition this instance realizes")
-
-    annotation = new_sub.add_parser("annotation", help="create an annotation node")
-    annotation.add_argument("name", help="human name for the annotation")
-    annotation.add_argument("--md", dest="markdown", type=Path, required=True, help="markdown file to attach")
 
 
 def _add_edit(
@@ -728,15 +724,6 @@ def _add_link(
     link.add_argument("target", help="target node name or UUID")
 
 
-def _add_annotate(
-    subparsers: argparse._SubParsersAction[argparse.ArgumentParser]
-) -> None:
-    annotate = subparsers.add_parser("annotate", help="attach an annotation to a node")
-    _add_common_workspace(annotate)
-    annotate.add_argument("target", help="node name or UUID to annotate")
-    annotate.add_argument("--md", dest="markdown", type=Path, required=True, help="markdown file to attach")
-
-
 def _add_graph(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     graph = subparsers.add_parser("graph", help="graph inspection commands")
     graph_sub = graph.add_subparsers(dest="graph_command", required=True)
@@ -769,13 +756,12 @@ def _add_log(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
 
 def _add_bundle(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     bundle = subparsers.add_parser("bundle", help="bundle operations")
-    _add_common_workspace(bundle)
     bundle_sub = bundle.add_subparsers(dest="bundle_command", required=True)
 
     accept = bundle_sub.add_parser("accept", help="validate and accept a bundle proposal")
+    _add_common_workspace(accept)
     accept.add_argument("--proposal", type=Path, help="bundle proposal JSON/YAML")
     accept.add_argument("--from-md", type=Path, help="parse markdown into a bundle proposal before acceptance")
-    accept.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log file")
     accept.add_argument("--apply", action="store_true", help="append events if valid")
     accept.add_argument("--actor", help="actor string for emitted events")
     accept.add_argument("--context", help="context string for emitted events")
@@ -786,15 +772,13 @@ def _add_bundle(subparsers: argparse._SubParsersAction[argparse.ArgumentParser])
         help="write the accepted bundle header to YAML for export or sublog operations",
     )
 
-    apply = bundle_sub.add_parser("apply", help="apply a bundle proposal to the graph")
-    apply.add_argument("--proposal", type=Path, required=True, help="bundle proposal JSON")
-
     sublog = bundle_sub.add_parser("sublog", help="filter a log to bundle-related events")
+    _add_common_workspace(sublog)
     sublog.add_argument("--bundle", type=Path, required=True, help="bundle YAML to load")
-    sublog.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log to filter")
     sublog.add_argument("--out", type=Path, required=True, help="where to write the sublog JSONL")
 
     export = bundle_sub.add_parser("export", help="export a bundle to markdown")
+    _add_common_workspace(export)
     export.add_argument("--bundle", type=Path, required=True, help="bundle YAML to load")
     export.add_argument("--out", type=Path, required=True, help="output markdown file")
 
@@ -819,12 +803,10 @@ def build_parser() -> argparse.ArgumentParser:
         help="allow name/ID prefix and suffix matching instead of exact names",
     )
 
-    _add_new(subparsers)
     _add_edit(subparsers)
     _add_rename(subparsers)
     _add_delete(subparsers)
     _add_link(subparsers)
-    _add_annotate(subparsers)
     _add_graph(subparsers)
     _add_snapshot(subparsers)
     _add_log(subparsers)
@@ -844,12 +826,8 @@ def main(argv: list[str] | None = None) -> int:
         if not hasattr(args, attr):
             setattr(args, attr, allow_prefix)
 
-    if args.command == "new":
-        return _handle_new(args)
     if args.command == "link":
         return _handle_link(args)
-    if args.command == "annotate":
-        return _handle_annotate(args)
     if args.command == "rename":
         return _handle_rename(args)
     if args.command == "delete":
@@ -867,8 +845,6 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "bundle":
         if args.bundle_command == "accept":
             return _handle_bundle_accept(args)
-        if args.bundle_command == "apply":
-            return _handle_bundle_apply(args)
         if args.bundle_command == "sublog":
             return _handle_bundle_sublog(args)
         if args.bundle_command == "export":

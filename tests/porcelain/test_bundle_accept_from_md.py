@@ -23,9 +23,9 @@ def test_bundle_accept_from_markdown_dry_run_and_apply(tmp_path: Path) -> None:
         rc = porcelain_main(
             [
                 "bundle",
+                "accept",
                 "--log",
                 str(log_path),
-                "accept",
                 "--from-md",
                 str(md_path),
             ]
@@ -37,9 +37,9 @@ def test_bundle_accept_from_markdown_dry_run_and_apply(tmp_path: Path) -> None:
         rc = porcelain_main(
             [
                 "bundle",
+                "accept",
                 "--log",
                 str(log_path),
-                "accept",
                 "--from-md",
                 str(md_path),
                 "--apply",

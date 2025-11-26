@@ -130,8 +130,8 @@ All code lives under `src/` and is importable as the `rhizome` package.
   - Handles nested headings, duplicate heading slugs (deduped), and empty-heading
     files (document-only bundles).
 - **Porcelain bundle ingestion/export**
-  - `python -m rhizome.porcelain.cli bundle apply --proposal proposal.json` to
-    materialize bundle proposals into nodes/events (markdown bridge Phase 3).
+  - `python -m rhizome.porcelain.cli bundle accept --proposal proposal.json --apply`
+    to validate and materialize bundle proposals into nodes/events (markdown bridge Phase 3).
   - `python -m rhizome.porcelain.cli bundle export --bundle bundle.yaml --out exported.md`
     to reconstruct markdown from bundle slices (markdown bridge Phase 4).
 - **Porcelain rename/delete**
@@ -237,6 +237,12 @@ for future structural composition experiments.
 - **Markdown bridge (in progress)**
   - Markdown → bundle proposals (headings, frontmatter, links, outline/TOC)
     via parser + CLI; future work includes richer heuristics/acceptance flow.
+
+- **Porcelain contract (landed)**
+  - `docs/tasks/closed/tighten-porcelain-contract.md` captured the v0.7
+    alignment: `bundle accept` is the atomic multi-node path, `edit` rewrites
+    YAML deterministically and emits `node_updated`, and `link` enforces DAG
+    invariants before `edge_created`.
 
 - **Next steps**
   - Add annotation/layout fixtures and DOT export samples.

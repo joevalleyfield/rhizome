@@ -47,6 +47,15 @@ def step_markdown_note(context, path: str, text: str) -> None:  # type: ignore[n
     context.note_path = note_path  # type: ignore[attr-defined]
 
 
+@given('a markdown file "{path}" with the following content:')
+def step_markdown_file(context, path: str) -> None:  # type: ignore[no-untyped-def]
+    base_dir: Path = getattr(context, "working_dir", Path("."))
+    note_path = base_dir / path
+    note_path.parent.mkdir(parents=True, exist_ok=True)
+    note_path.write_text(context.text, encoding="utf-8")
+    context.note_path = note_path  # type: ignore[attr-defined]
+
+
 @when('I run "{command}"')
 def step_run_cli_command(context, command: str) -> None:  # type: ignore[no-untyped-def]
     _run_cli(context, command)

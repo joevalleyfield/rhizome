@@ -42,12 +42,13 @@ def parse_markdown_bundle(path: Path) -> BundleProposal:
     edges = []
     slug_map: Dict[str, str] = {}
 
-    doc_id = _slug(path.stem)
+    base_slug = _slug(path.stem)
+    doc_id = f"{base_slug}-document"
     nodes.append(
         {
             "id": doc_id,
             "type": "annotation",
-            "name": path.stem,
+            "name": f"{path.stem} document",
             "semantic": {"inputs": [], "outputs": [], "edges": []},
             "body": {"format": "markdown", "content": text},
             "meta": {"tags": ["document"], **({"frontmatter": frontmatter} if frontmatter else {})},
@@ -119,12 +120,27 @@ def parse_markdown_bundle(path: Path) -> BundleProposal:
                         "role": "link",
                     }
                 )
+        # Semantic "uses" edges from body lines like "uses: target"
+        for line in heading.body.splitlines():
+            if line.lower().startswith("uses:"):
+                tail = line.split(":", 1)[1]
+                for raw_target in tail.replace(",", " ").split():
+                    target_slug = _slug(raw_target)
+                    edges.append(
+                        {
+                            "id": f"{node_id}-uses-{target_slug}",
+                            "type": "semantic",
+                            "from": node_id,
+                            "to": target_slug,
+                            "role": "uses",
+                        }
+                    )
 
     outline = _outline_from_headings(headings)
     toc = _toc_from_headings(headings)
 
     bundle = Bundle(
-        id=f"bundle-{doc_id}",
+        id=f"bundle-{base_slug}",
         name=f"Bundle for {path.name}",
         nodes=[n["id"] for n in nodes],
         edges=[e["id"] for e in edges],

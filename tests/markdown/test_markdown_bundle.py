@@ -47,9 +47,9 @@ def test_parse_markdown_bundle_handles_no_headings() -> None:
     proposal = parse_markdown_bundle(md_path)
 
     # Only document node, no headings
-    assert proposal.bundle.nodes == ["no-headings"]
+    assert proposal.bundle.nodes == ["no-headings-document"]
     assert proposal.bundle.edges == []
-    assert proposal.nodes[0]["id"] == "no-headings"
+    assert proposal.nodes[0]["id"] == "no-headings-document"
     assert proposal.outline == ""
     assert proposal.toc.startswith("Table of Contents:")
 
@@ -58,7 +58,7 @@ def test_parse_markdown_bundle_handles_duplicate_headings() -> None:
     md_path = Path("tests/data/markdown/duplicate_headings.md")
     proposal = parse_markdown_bundle(md_path)
 
-    ids = [node["id"] for node in proposal.nodes if node["id"] != "duplicate-headings"]
+    ids = [node["id"] for node in proposal.nodes if node["id"] != "duplicate-headings-document"]
     # Slugging should disambiguate duplicates with suffixes.
     assert len(set(ids)) == len(ids)
     slug_counts = {slug: ids.count(slug) for slug in set(ids)}

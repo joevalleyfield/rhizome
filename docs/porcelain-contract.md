@@ -2,23 +2,33 @@
 
 This document captures the user-facing guarantees for the porcelain CLI. Tools and agents can depend on this contract to stay stable over time.
 
-## Commands (surface)
+## Porcelain Commands (intent + canonical events)
 
-- `rhizome new definition NAME`
-- `rhizome new instance NAME --of DEFINITION`
-- `rhizome new annotation NAME --md FILE`
-- `rhizome edit NAME [--from-body FILE]`
-- `rhizome link SOURCE VERB TARGET`
-- `rhizome annotate TARGET --md FILE`
-- `rhizome rename NAME NEW_NAME`
-- `rhizome delete NAME`
+These commands express authorial intent and produce canonical, invariant-checked events.
+
+- `rhizome bundle accept [--proposal PROPOSAL | --from-md MARKDOWN]`: Atomically
+  accepts a bundle proposal, creating/updating nodes and edges. This is the
+  **only** sanctioned path for multi-node atomic mutations.
+- `rhizome bundle export --bundle BUNDLE --out OUT`: Reconstructs a markdown
+  document from a bundle, preserving its structure.
+- `rhizome edit NAME [--from-body FILE]`: Updates a node's body, metadata, and
+  emits a `node_updated` event.
+- `rhizome link SOURCE VERB TARGET`: Creates a DAG-checked semantic edge and
+  emits `edge_created`.
+- `rhizome rename NAME NEW_NAME`: Renames a node, updates its YAML, and emits
+  `node_updated`.
+- `rhizome delete NAME`: Deletes a node and its incident edges, emitting
+  `node_deleted` and `edge_deleted` events.
+
+## Tool Commands (mechanical operations)
+
+These commands perform mechanical operations without expressing author intent.
+
 - `rhizome graph view [--log LOG | --snapshot SNAPSHOT] [--format text|dot]`
 - `rhizome snapshot save --log LOG --out SNAPSHOT`
 - `rhizome log append --log LOG` (stdin JSON event)
 - `rhizome log replay --log LOG`
-- `rhizome bundle apply --proposal PROPOSAL`
 - `rhizome bundle sublog --bundle BUNDLE --log LOG --out OUT`
-- `rhizome bundle export --bundle BUNDLE --out OUT`
 - `rhizome flow build --spec SPEC --out OUT`
 
 ## Resolution rules
@@ -32,17 +42,19 @@ This document captures the user-facing guarantees for the porcelain CLI. Tools a
 
 ## Events & IO
 
-- Mutating commands emit Schema v0 events to `events.jsonl` by default (or `--log`).
-- `new`/`annotate` write node YAML under `nodes/` by default (or `--nodes-dir`).
-- `edit --from-body` updates body content, sets modified timestamp, emits `node_updated`.
-- `link` creates semantic edges with DAG enforcement.
-- `annotate` creates annotation nodes and edges.
+- Porcelain commands emit Schema v0 events to `events.jsonl` (or `--log`).
+- Node YAML is stored under `nodes/` (or `--nodes-dir`).
+- `bundle accept` validates a full proposal, then atomically appends all
+  required creation/deletion events. If validation fails, no events are
+  appended and no files are written.
+- `edit` updates body content, sets `meta.modified`, emits `node_updated`, and
+  rewrites the node YAML deterministically.
+- `link` creates semantic edges with DAG enforcement, rejecting cycles and
+  duplicates.
 - `rename` updates node name, rewrites the YAML, and emits `node_updated`.
 - `delete` removes a node YAML and emits `edge_deleted` for incident edges
   (based on the current log state), then `node_deleted`; requires `--force`
   when incident edges are present to avoid accidental deletions.
-- `bundle apply` materializes bundle proposals: writes node YAML, emits `node_created`
-  for each node, and `edge_created` for each edge (IDs preserved if present).
 - `bundle export` reconstructs markdown from a bundle slice:
   - root: first node tagged `document`
   - children ordered via `section` edges, then `next` edges among siblings,
@@ -56,11 +68,26 @@ This document captures the user-facing guarantees for the porcelain CLI. Tools a
 - Successful commands exit 0 and print paths or DOT/text output.
 - Missing files or permission errors emit clear messages and exit nonzero.
 - Ambiguous/unknown identifiers are explicit (see resolution rules).
+- Invariant violations (e.g., in `bundle accept` or `link`) are reported and
+  the command aborts with a non-zero exit code.
 
 ## Stability commitments
 
 - CLI verbs and required options are stable; new flags will be additive.
 - Default file locations (`nodes/`, `events.jsonl`) remain unless overridden by flags.
 - Event shapes follow `schema/event.md`; node shapes follow `schema/node.md`.
+
+## Porcelain Truth Table
+
+This table summarizes the behavior of each porcelain command.
+
+| Verb            | Emits Events | Writes YAML | Enforces Invariants | Atomic | Reducer Invariants          |
+|-----------------|--------------|-------------|---------------------|--------|-----------------------------|
+| `bundle accept` | Yes          | Yes         | Yes                 | Yes    | DAG, Node/Edge Uniqueness   |
+| `bundle export` | No           | No          | N/A                 | N/A    | N/A                         |
+| `edit`          | Yes          | Yes         | Yes                 | Yes    | Node Existence              |
+| `link`          | Yes          | No          | Yes                 | Yes    | DAG, Node Existence         |
+| `rename`        | Yes          | Yes         | Yes                 | Yes    | Node Uniqueness             |
+| `delete`        | Yes          | Yes         | Yes                 | Yes    | Node/Edge Existence         |
 
 Refer to `examples/` for runnable transcripts and `features/porcelain*.feature` for BDD coverage.

@@ -10,19 +10,22 @@ from rhizome.graph import BackboneGraph, reduce_events
 def test_rename_appends_update_event_and_moves_file(tmp_path: Path) -> None:
     nodes_dir = tmp_path / "nodes"
     log_path = tmp_path / "events.jsonl"
+    md_path = tmp_path / "nodes.md"
+    md_path.write_text("# old-name\n", encoding="utf-8")
 
-    rc_new = porcelain_main(
+    porcelain_main(
         [
-            "new",
+            "bundle",
+            "accept",
+            "--from-md",
+            str(md_path),
+            "--apply",
             "--nodes-dir",
             str(nodes_dir),
             "--log",
             str(log_path),
-            "definition",
-            "old-name",
         ]
     )
-    assert rc_new == 0
 
     rc_rename = porcelain_main(
         [
@@ -48,40 +51,21 @@ def test_rename_appends_update_event_and_moves_file(tmp_path: Path) -> None:
 def test_delete_removes_node_and_emits_edge_deletes(tmp_path: Path) -> None:
     nodes_dir = tmp_path / "nodes"
     log_path = tmp_path / "events.jsonl"
+    md_path = tmp_path / "nodes.md"
+    md_path.write_text("# source\n\nuses: target\n\n# target\n", encoding="utf-8")
 
     # Create two nodes and link them so we have an edge to delete.
     porcelain_main(
         [
-            "new",
+            "bundle",
+            "accept",
+            "--from-md",
+            str(md_path),
+            "--apply",
             "--nodes-dir",
             str(nodes_dir),
             "--log",
             str(log_path),
-            "definition",
-            "source",
-        ]
-    )
-    porcelain_main(
-        [
-            "new",
-            "--nodes-dir",
-            str(nodes_dir),
-            "--log",
-            str(log_path),
-            "definition",
-            "target",
-        ]
-    )
-    porcelain_main(
-        [
-            "link",
-            "--nodes-dir",
-            str(nodes_dir),
-            "--log",
-            str(log_path),
-            "source",
-            "uses",
-            "target",
         ]
     )
 
@@ -104,7 +88,7 @@ def test_delete_removes_node_and_emits_edge_deletes(tmp_path: Path) -> None:
     assert events[-1].type == "node_deleted"
 
     graph = reduce_events(BackboneGraph(), events)
-    assert "source" not in graph.nodes
+    assert "source" not in [n.name for n in graph.nodes.values()]
     # Target remains after deleting source (lookup by name).
     assert any(node.name == "target" for node in graph.nodes.values())
 
@@ -112,39 +96,20 @@ def test_delete_removes_node_and_emits_edge_deletes(tmp_path: Path) -> None:
 def test_delete_requires_force_when_edges_present(tmp_path: Path) -> None:
     nodes_dir = tmp_path / "nodes"
     log_path = tmp_path / "events.jsonl"
+    md_path = tmp_path / "nodes.md"
+    md_path.write_text("# source\n\nuses: target\n\n# target\n", encoding="utf-8")
 
     porcelain_main(
         [
-            "new",
+            "bundle",
+            "accept",
+            "--from-md",
+            str(md_path),
+            "--apply",
             "--nodes-dir",
             str(nodes_dir),
             "--log",
             str(log_path),
-            "definition",
-            "source",
-        ]
-    )
-    porcelain_main(
-        [
-            "new",
-            "--nodes-dir",
-            str(nodes_dir),
-            "--log",
-            str(log_path),
-            "definition",
-            "target",
-        ]
-    )
-    porcelain_main(
-        [
-            "link",
-            "--nodes-dir",
-            str(nodes_dir),
-            "--log",
-            str(log_path),
-            "source",
-            "uses",
-            "target",
         ]
     )
 

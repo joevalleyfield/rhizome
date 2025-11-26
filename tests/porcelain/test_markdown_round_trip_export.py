@@ -22,9 +22,9 @@ def test_markdown_accept_bundle_out_and_export(tmp_path: Path) -> None:
         rc = porcelain_main(
             [
                 "bundle",
+                "accept",
                 "--log",
                 str(log_path),
-                "accept",
                 "--from-md",
                 str(md_path),
                 "--apply",
@@ -38,9 +38,9 @@ def test_markdown_accept_bundle_out_and_export(tmp_path: Path) -> None:
         rc = porcelain_main(
             [
                 "bundle",
+                "export",
                 "--log",
                 str(log_path),
-                "export",
                 "--bundle",
                 str(bundle_path),
                 "--out",

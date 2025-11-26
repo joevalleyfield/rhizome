@@ -6,14 +6,13 @@ from behave import given, when, then
 from rhizome.event_log import replay_events
 from rhizome.graph import BackboneGraph, reduce_events
 
-@given('I run the bundle apply command with the proposal "{proposal_path}"')
-@when('I run the bundle apply command with the proposal "{proposal_path}"')
-def step_when_bundle_apply(context, proposal_path):
+@given('I run the bundle accept command with the proposal "{proposal_path}"')
+@when('I run the bundle accept command with the proposal "{proposal_path}"')
+def step_when_bundle_accept(context, proposal_path):
     context.proposal_path = Path(proposal_path).resolve()
     assert context.proposal_path.exists(), f"Proposal file missing: {context.proposal_path}"
     
-    # We'll use the porcelain CLI to run the apply command
-    # This assumes 'rhizome bundle apply' is implemented
+    # We'll use the porcelain CLI to run the accept command
     import subprocess
     
     # Use a temporary event log for this test
@@ -27,13 +26,14 @@ def step_when_bundle_apply(context, proposal_path):
             "-m",
             "rhizome.porcelain.cli",
             "bundle",
+            "accept",
             "--log",
             str(context.events_path),
             "--nodes-dir",
             str(context.nodes_dir),
-            "apply",
             "--proposal",
             str(context.proposal_path),
+            "--apply",
         ],
         check=True,
     )
@@ -96,11 +96,11 @@ def step_when_bundle_export(context, bundle_id, out_path):
             "-m",
             "rhizome.porcelain.cli",
             "bundle",
+            "export",
             "--log",
             str(context.events_path),
             "--nodes-dir",
             str(context.nodes_dir),
-            "export",
             "--bundle",
             str(bundle_yaml_path),
             "--out",

@@ -19,15 +19,9 @@ def run_cli(tmp_path: Path, argv: list[str]) -> None:
 
 
 def test_bundle_sublog(tmp_path: Path) -> None:
-    notes_dir = tmp_path / "notes"
-    notes_dir.mkdir(parents=True)
-    note_path = notes_dir / "comment.md"
-    note_path.write_text("Bundle note\n", encoding="utf-8")
-
-    run_cli(tmp_path, ["new", "definition", "story"])
-    run_cli(tmp_path, ["new", "definition", "mechanic"])
-    run_cli(tmp_path, ["link", "story", "uses", "mechanic"])
-    run_cli(tmp_path, ["annotate", "story", "--md", str(note_path)])
+    md_path = tmp_path / "nodes.md"
+    md_path.write_text("# story\n\nuses: mechanic\n\n# mechanic\n", encoding="utf-8")
+    run_cli(tmp_path, ["bundle", "accept", "--from-md", str(md_path), "--apply"])
 
     bundle_path = tmp_path / "bundle.yaml"
     bundle_path.write_text(

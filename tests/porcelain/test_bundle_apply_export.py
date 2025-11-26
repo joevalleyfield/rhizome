@@ -49,13 +49,14 @@ def test_bundle_apply_and_export_round_trip(tmp_path: Path) -> None:
     apply_rc = porcelain_main(
         [
             "bundle",
+            "accept",
+            "--apply",
+            "--proposal",
+            str(proposal_path),
             "--nodes-dir",
             str(nodes_dir),
             "--log",
             str(log_path),
-            "apply",
-            "--proposal",
-            str(proposal_path),
         ]
     )
     assert apply_rc == 0
@@ -87,15 +88,15 @@ def test_bundle_apply_and_export_round_trip(tmp_path: Path) -> None:
     export_rc = porcelain_main(
         [
             "bundle",
-            "--nodes-dir",
-            str(nodes_dir),
-            "--log",
-            str(log_path),
             "export",
             "--bundle",
             str(bundle_yaml),
             "--out",
             str(export_path),
+            "--nodes-dir",
+            str(nodes_dir),
+            "--log",
+            str(log_path),
         ]
     )
     assert export_rc == 0
