@@ -47,6 +47,9 @@ time-sliced graphs, bundle provenance, annotation lenses.
 - **dot:** Graphviz-equivalent with stable ordering for full graphs or bundle
   subgraphs.
 - **json:** Structured output for notebooks and programmatic consumers.
+- **Cells:** Notebook cells appear as `annotation` nodes with `body.format: cell`
+  (language, source, outputs) rendered in text/JSON and boxed in DOT; ordering
+  remains deterministic.
 
 ## Invariants
 

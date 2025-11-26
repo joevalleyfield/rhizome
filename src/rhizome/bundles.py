@@ -118,6 +118,13 @@ def _event_matches_bundle(event: EventLogEntry, nodes: set[str], edges: set[str]
     if etype == "node_updated":
         prior_id = payload.get("prior_id")
         return isinstance(prior_id, str) and prior_id in nodes
+    if etype in {"cell_created", "cell_updated", "cell_executed"}:
+        cell_obj = payload.get("cell") if isinstance(payload.get("cell"), dict) else None
+        cell_id = cell_obj.get("id") if isinstance(cell_obj, dict) else None
+        return isinstance(cell_id, str) and cell_id in nodes
+    if etype == "cell_deleted":
+        cell_id = payload.get("id")
+        return isinstance(cell_id, str) and cell_id in nodes
     if etype in {"edge_created", "edge_deleted"}:
         edge_payload = payload.get("edge") if etype == "edge_created" else payload
         edge_id = edge_payload.get("id") if isinstance(edge_payload, dict) else None

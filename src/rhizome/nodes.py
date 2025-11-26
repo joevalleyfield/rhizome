@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 import yaml
 
@@ -47,10 +47,10 @@ class SemanticSection:
 
 @dataclass
 class BodySection:
-    """Body section of a node (format and free-form content)."""
+    """Body section of a node (format and free-form content or structured data)."""
 
     format: str
-    content: str
+    content: Any
 
 
 @dataclass
@@ -148,8 +148,8 @@ def _parse_body(raw: object) -> BodySection:
     content = mapping.get("content")
     if not isinstance(fmt, str) or not fmt:
         raise NodeValidationError("body.format must be a non-empty string")
-    if not isinstance(content, str):
-        raise NodeValidationError("body.content must be a string")
+    if not isinstance(content, (str, dict, list)):
+        raise NodeValidationError("body.content must be a string, list, or mapping")
     return BodySection(format=fmt, content=content)
 
 

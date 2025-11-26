@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from typing import Dict, Iterable, List, Optional, Tuple
 
 from .event_log import EventLogEntry
-from .nodes import Node, NodeValidationError, load_node
+from .nodes import BodySection, MetaSection, Node, NodeValidationError, SemanticSection, load_node
 
 
 @dataclass
@@ -185,12 +185,124 @@ def apply_event(graph: BackboneGraph, event: EventLogEntry) -> None:
         if not isinstance(edge_id, str):
             raise ValueError("edge_deleted payload must include id string")
         graph.delete_edge(edge_id)
+    elif etype in {"cell_created", "cell_updated", "cell_deleted", "cell_executed"}:
+        _apply_cell_event(graph, event)
     elif etype in {"meta_attached", "meta_detached"}:
         # For Schema v0 we treat meta events as no-ops at the core graph
         # level. Higher layers may interpret them and project into views.
         return
     else:
         raise ValueError(f"unsupported event type for reducer: {etype}")
+
+
+def _apply_cell_event(graph: BackboneGraph, event: EventLogEntry) -> None:
+    """Project cell_* events into annotation nodes with execution history."""
+
+    payload: Dict[str, object] = event.payload  # type: ignore[assignment]
+    etype = event.type
+
+    if etype == "cell_deleted":
+        node_id = payload.get("id")
+        if not isinstance(node_id, str):
+            raise ValueError("cell_deleted payload must include id string")
+        graph.delete_node(node_id)
+        return
+
+    prior: Optional[Node] = None
+    if isinstance(payload.get("cell"), dict):
+        cell_id = payload["cell"].get("id")  # type: ignore[index]
+        if isinstance(cell_id, str):
+            prior = graph.nodes.get(cell_id)
+
+    node = _cell_payload_to_node(payload, event.ts, event.type, prior)
+
+    if etype == "cell_created":
+        graph.add_node(node)
+    elif etype in {"cell_updated", "cell_executed"}:
+        if node.id not in graph.nodes:
+            raise ValueError(f"cannot {etype} missing cell: {node.id}")
+        graph.update_node(node)
+    else:
+        raise ValueError(f"unsupported cell event type: {etype}")
+
+
+def _cell_payload_to_node(payload: Dict[str, object], ts: str, event_type: str, prior: Optional[Node]) -> Node:
+    cell_obj = payload.get("cell")
+    if not isinstance(cell_obj, dict):
+        raise ValueError("cell_* payload must include cell mapping")
+
+    node_id = cell_obj.get("id")
+    notebook_id = cell_obj.get("notebook_id")
+    cell_id = cell_obj.get("cell_id")
+    cell_type = cell_obj.get("cell_type") or "code"
+    language = cell_obj.get("language") or ""
+    source = cell_obj.get("source")
+    metadata = cell_obj.get("metadata") if isinstance(cell_obj.get("metadata"), dict) else {}
+    outputs_raw = cell_obj.get("outputs") if isinstance(cell_obj.get("outputs"), list) else None
+
+    if not isinstance(node_id, str):
+        raise ValueError("cell.id must be a string")
+    if not isinstance(notebook_id, str):
+        raise ValueError("cell.notebook_id must be a string")
+    if not isinstance(cell_id, str):
+        raise ValueError("cell.cell_id must be a string")
+    if source is None or not isinstance(source, str):
+        raise ValueError("cell.source must be a string")
+
+    # Preserve prior execution history and outputs if updating/executing without explicit outputs.
+    execution_history: List[Dict[str, object]] = []
+    prior_outputs: Optional[List[Dict[str, object]]] = None
+    if prior and prior.body.format == "cell" and isinstance(prior.body.content, dict):
+        prior_content = prior.body.content
+        exec_raw = prior_content.get("execution")
+        if isinstance(exec_raw, list):
+            execution_history = [entry for entry in exec_raw if isinstance(entry, dict)]
+        prior_cell = prior_content.get("cell")
+        if isinstance(prior_cell, dict) and isinstance(prior_cell.get("outputs"), list):
+            prior_outputs = [entry for entry in prior_cell["outputs"] if isinstance(entry, dict)]
+
+    cleaned_outputs = [item for item in outputs_raw or [] if isinstance(item, dict)]
+    if event_type == "cell_executed":
+        execution_history = execution_history or []
+        if cleaned_outputs:
+            execution_history.append({"ts": ts, "outputs": cleaned_outputs})
+    elif outputs_raw is None and prior_outputs is not None:
+        cleaned_outputs = prior_outputs
+
+    cell_content: Dict[str, object] = {
+        "id": node_id,
+        "notebook_id": notebook_id,
+        "cell_id": cell_id,
+        "cell_type": cell_type,
+        "language": language,
+        "source": source,
+        "metadata": metadata,
+    }
+    if cleaned_outputs:
+        cell_content["outputs"] = cleaned_outputs
+
+    content: Dict[str, object] = {"cell": cell_content}
+    if execution_history:
+        content["execution"] = execution_history
+
+    tags: List[str] = ["notebook_cell", f"notebook:{notebook_id}", f"cell_type:{cell_type}"]
+    extra_tags = metadata.get("tags", [])
+    if isinstance(extra_tags, list):
+        tags.extend(str(tag) for tag in extra_tags if isinstance(tag, str))
+    order = metadata.get("order")
+    meta = MetaSection(
+        tags=tags,
+        order=order if isinstance(order, int) else None,
+    )
+
+    return Node(
+        type="annotation",
+        id=node_id,
+        name=None,
+        semantic=SemanticSection(inputs=[], outputs=[], edges=[]),
+        body=BodySection(format="cell", content=content),
+        meta=meta,
+    )
 
 
 def reduce_events(graph: BackboneGraph, events: Iterable[EventLogEntry]) -> BackboneGraph:

@@ -53,6 +53,7 @@ def _node_to_mapping(node: Node) -> Dict[str, object]:
             "tags": list(node.meta.tags),
             **({"created": node.meta.created} if node.meta.created else {}),
             **({"modified": node.meta.modified} if node.meta.modified else {}),
+            **({"order": node.meta.order} if node.meta.order is not None else {}),
         },
     }
     if data["name"] is None:
@@ -101,7 +102,12 @@ def _node_from_mapping(mapping: Dict[str, object]) -> Node:
     semantic = SemanticSection(inputs=inputs, outputs=outputs, edges=edges)
 
     body_raw: Dict[str, object] = mapping.get("body", {}) if isinstance(mapping.get("body"), dict) else {}
-    body = BodySection(format=str(body_raw.get("format", "")), content=str(body_raw.get("content", "")))
+    raw_content = body_raw.get("content", "")
+    if isinstance(raw_content, (dict, list)):
+        content_value: object = raw_content
+    else:
+        content_value = str(raw_content)
+    body = BodySection(format=str(body_raw.get("format", "")), content=content_value)
 
     meta_raw: Dict[str, object] = mapping.get("meta", {}) if isinstance(mapping.get("meta"), dict) else {}
     tags = [str(tag) for tag in meta_raw.get("tags", []) or []]
@@ -109,6 +115,7 @@ def _node_from_mapping(mapping: Dict[str, object]) -> Node:
         tags=tags,
         created=str(meta_raw["created"]) if "created" in meta_raw else None,
         modified=str(meta_raw["modified"]) if "modified" in meta_raw else None,
+        order=int(meta_raw["order"]) if "order" in meta_raw and isinstance(meta_raw["order"], int) else None,
     )
 
     return Node(

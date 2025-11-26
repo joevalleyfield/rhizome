@@ -94,6 +94,10 @@ ALLOWED_EVENT_TYPES: List[str] = [
     "edge_deleted",
     "meta_attached",
     "meta_detached",
+    "cell_created",
+    "cell_updated",
+    "cell_deleted",
+    "cell_executed",
 ]
 
 

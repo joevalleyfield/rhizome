@@ -9,6 +9,7 @@ from typing import Dict, Iterable, List, Sequence
 from .bundles import Bundle
 from .event_log import EventLogEntry, deterministic_events
 from .graph import BackboneGraph, deterministic_edges, deterministic_nodes
+from .nodes import Node
 
 
 def view_graph(graph: BackboneGraph) -> str:
@@ -21,6 +22,7 @@ def view_graph(graph: BackboneGraph) -> str:
     for node_id, node in node_items:
         name_part = f" name={node.name}" if node.name else ""
         lines.append(f"- {node_id} [{node.type}]{name_part}")
+        lines.extend(_format_cell_details(node))
 
     lines.append(f"Edges ({len(edge_items)}):")
     for edge_id, edge in edge_items:
@@ -34,8 +36,8 @@ def view_graph_dot(graph: BackboneGraph) -> str:
     """Render a DOT representation of the graph."""
     lines: List[str] = ["digraph rhizome {", '  rankdir="LR";']
     for node_id, node in deterministic_nodes(graph):
-        label = node.name or node_id
-        lines.append(f'  "{node_id}" [label="{label}\\n({node.type})"];')
+        attrs = _dot_attrs_for_node(node_id, node)
+        lines.append(f'  "{node_id}" [{attrs}];')
     for edge_id, edge in deterministic_edges(graph):
         label = edge.role or edge.type
         lines.append(f'  "{edge.from_id}" -> "{edge.to_id}" [label="{label}"];')
@@ -121,3 +123,47 @@ def subgraph_for_ids(graph: BackboneGraph, node_ids: Sequence[str], edge_ids: Se
         if edge and edge.from_id in subset.nodes and edge.to_id in subset.nodes:
             subset.edges[edge_id] = edge
     return subset
+
+
+def _dot_attrs_for_node(node_id: str, node: Node) -> str:
+    """Return DOT attributes for a node, with special casing for cells."""
+
+    if node.body.format == "cell" and isinstance(node.body.content, dict):
+        cell = node.body.content.get("cell")
+        if isinstance(cell, dict):
+            cell_type = cell.get("cell_type") or "cell"
+            language = cell.get("language")
+            label_parts = [node_id, f"({cell_type})"]
+            if isinstance(language, str) and language:
+                label_parts.append(f"[{language}]")
+            label = "\\n".join(label_parts)
+            return f'label="{label}" shape="box" style="rounded"'
+
+    label = node.name or node_id
+    return f'label="{label}\\n({node.type})"'
+
+
+def _format_cell_details(node: Node) -> List[str]:
+    """Render indented cell details for text view when present."""
+
+    if node.body.format != "cell":
+        return []
+    content = node.body.content
+    if not isinstance(content, dict):
+        return []
+    cell = content.get("cell")
+    if not isinstance(cell, dict):
+        return []
+
+    lines: List[str] = []
+    language = cell.get("language")
+    if isinstance(language, str) and language:
+        lines.append(f"  language={language}")
+    source = cell.get("source")
+    if isinstance(source, str) and source:
+        first_line = source.splitlines()[0]
+        lines.append(f"  source: {first_line}")
+    outputs = cell.get("outputs")
+    if isinstance(outputs, list):
+        lines.append(f"  outputs={len(outputs)}")
+    return lines
