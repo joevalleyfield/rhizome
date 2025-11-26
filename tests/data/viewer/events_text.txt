@@ -1,0 +1,6 @@
+Events (5):
+- 2025-01-01T00:00:00Z node_created id=48e0c2a8-af5b-534e-9ea8-50ed8a731233 actor=fixture
+- 2025-01-01T00:00:00Z edge_created id=6110b5b0-47e7-5124-a146-e5d9fcd89daf actor=fixture
+- 2025-01-01T00:00:00Z node_created id=8a06e938-a4da-52de-a173-3cf676d58e8d actor=fixture
+- 2025-01-01T00:00:00Z edge_created id=d3aeb3a0-ab0c-5b1c-a8db-faf23c2a52c5 actor=fixture
+- 2025-01-01T00:00:00Z node_created id=fe88bb66-6a63-5bdb-8578-14d44c1f3528 actor=fixture

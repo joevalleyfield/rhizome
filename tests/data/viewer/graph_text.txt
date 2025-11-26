@@ -1,0 +1,7 @@
+Nodes (3):
+- flow-compute-1 [instance] name=compute_velocity
+- flow-seq-1 [instance] name=sequence_operator
+- flow-story-1 [instance] name=User Story
+Edges (2):
+- edge-first: flow-seq-1 -> flow-story-1 [semantic] role=first
+- edge-second: flow-seq-1 -> flow-compute-1 [semantic] role=second

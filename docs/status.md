@@ -88,7 +88,11 @@ All code lives under `src/` and is importable as the `rhizome` package.
     - `save_snapshot(graph, path)` / `load_snapshot(path)` for deterministic
       JSON snapshots of `BackboneGraph`.
   - Module: `rhizome.view`
-    - `view_graph(graph)` renders text; `view_graph_dot(graph)` renders DOT.
+    - `view_graph(graph)` renders text; `view_graph_dot(graph)` renders DOT;
+      JSON renderers for graphs/events/bundles.
+  - Deterministic ordering helpers
+    - `deterministic_nodes`, `deterministic_edges`, `deterministic_events`
+      centralize stable sorting for viewer and fixtures.
   - Module: `rhizome.ids`
     - `stable_uuid(namespace, name)` and `random_uuid()` helpers for ID policy.
   - CLI: `python -m rhizome.tools.snapshot`
@@ -121,9 +125,11 @@ All code lives under `src/` and is importable as the `rhizome` package.
 
 - **Viewer CLI (read-only)**
   - Module: `rhizome.tools.viewer`
-  - `graph --log events.jsonl --format text|dot` or `--snapshot snapshot.json`.
-  - `events --log events.jsonl`.
-  - `bundle --bundle bundle.yaml [--log events.jsonl|--snapshot snapshot.json] --format text|dot`.
+  - `graph --log events.jsonl --format text|dot|json` or `--snapshot snapshot.json`.
+  - `events --log events.jsonl --format text|json`.
+  - `bundle --bundle bundle.yaml [--log events.jsonl|--snapshot snapshot.json] --format text|dot|json`.
+  - Enforces required inputs for bundle DOT/JSON; stable ordering shared with
+    reducer-facing helpers.
 
 - **Bundle CLI**
   - Module: `rhizome.tools.bundle`
@@ -192,7 +198,8 @@ for future structural composition experiments.
       `python -m rhizome.tools.event_log append/replay` and asserts that
       replayed events match what was appended.
   - Snapshot/viewer tests:
-    - Snapshot save/load round-trip and viewer output.
+    - Snapshot save/load round-trip and viewer output (text/DOT/JSON) using
+      golden fixtures under `tests/data/viewer/`.
   - Bundle tests:
     - Bundle load/projection/sublog filtering using golden flow log.
   - Markdown parser tests:

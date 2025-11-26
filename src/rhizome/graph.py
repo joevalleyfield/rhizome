@@ -12,7 +12,7 @@ event log. It intentionally focuses on core semantics:
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Dict, Iterable, List, Optional
+from typing import Dict, Iterable, List, Optional, Tuple
 
 from .event_log import EventLogEntry
 from .nodes import Node, NodeValidationError, load_node
@@ -200,3 +200,13 @@ def reduce_events(graph: BackboneGraph, events: Iterable[EventLogEntry]) -> Back
         apply_event(graph, event)
     return graph
 
+
+# Deterministic ordering helpers (single choke point for viewer/tests)
+
+
+def deterministic_nodes(graph: BackboneGraph) -> List[Tuple[str, Node]]:
+    return sorted(graph.nodes.items())
+
+
+def deterministic_edges(graph: BackboneGraph) -> List[Tuple[str, GraphEdge]]:
+    return sorted(graph.edges.items())

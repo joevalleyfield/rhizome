@@ -198,3 +198,8 @@ def replay_events(path: Path) -> Iterator[EventLogEntry]:
 
     return _iter()
 
+
+def deterministic_events(events: Iterable[EventLogEntry]) -> List[EventLogEntry]:
+    """Return events sorted deterministically by timestamp then id."""
+
+    return sorted(list(events), key=lambda e: (e.ts, e.id))

@@ -1,0 +1,8 @@
+digraph rhizome {
+  rankdir="LR";
+  "flow-compute-1" [label="compute_velocity\n(instance)"];
+  "flow-seq-1" [label="sequence_operator\n(instance)"];
+  "flow-story-1" [label="User Story\n(instance)"];
+  "flow-seq-1" -> "flow-story-1" [label="first"];
+  "flow-seq-1" -> "flow-compute-1" [label="second"];
+}
