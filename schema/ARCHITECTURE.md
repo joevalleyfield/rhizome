@@ -130,6 +130,7 @@ Policy changes **do not** alter core semantics—only surface behavior.
 | **Viewer**           | Graph UI with semantic, annotation, layout modes     |
 | **Prompt Console**   | Text interface bound to primitives                   |
 | **Snapshot Tool**    | Full-state snapshots for fast reload and diff        |
+| **Porcelain → Reducer Invariants** | Alignment of porcelain verbs with reducer/event invariants (`schema/porcelain_reducer_invariants.md`) |
 | **Heuristics Layer** | Importers (Pandoc, AST, etc.) that suggest structure |
 
 Heuristics never write directly to the graph—they produce suggestions.

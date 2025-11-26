@@ -253,6 +253,10 @@ for future structural composition experiments.
     alignment: `bundle accept` is the atomic multi-node path, `edit` rewrites
     YAML deterministically and emits `node_updated`, and `link` enforces DAG
     invariants before `edge_created`.
+- **Porcelain → reducer invariants**
+  - `schema/porcelain_reducer_invariants.md` maps porcelain verbs to canonical
+    event semantics, reducer checks (DAG/duplicates), and atomicity/determinism
+    expectations.
 
 - **Next steps**
   - Add annotation/layout fixtures and DOT export samples.
