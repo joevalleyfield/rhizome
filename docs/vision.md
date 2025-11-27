@@ -50,7 +50,8 @@ At its core, Rhizome provides:
 - Use lightweight local models to turn prompts into structured edits.
 - Control what information any reasoning cycle sees via explicit bundles.
 - Visualize structure: semantic DAG, annotation graph, layout overlays.
-- Cross-layer flow: see `schema/ARCHITECTURE.md` for bundle/flow → events → reducer → snapshot/view.
+- Cross-layer flow: see `schema/ARCHITECTURE.md` for bundle/flow → events →
+  reducer → snapshot/view.
 
 Rhizome aims to make thinking itself a first-class artifact.
 
@@ -80,8 +81,8 @@ Rhizome aims to make thinking itself a first-class artifact.
 
 ## Event Log CLI (Early)
 
-An initial CLI wraps the event log so you can experiment with append/replay
-from the terminal without writing code.
+An initial CLI wraps the event log so you can experiment with append/replay from
+the terminal without writing code.
 
 Append a single event (JSON) to a log:
 
@@ -101,8 +102,8 @@ Replay the log as JSONL and verify the hash chain:
 python -m rhizome.tools.event_log replay --log events.jsonl
 ```
 
-Under the hood, this uses the same `append_events` and `replay_events`
-functions that power the reasoning bus and reducers.
+Under the hood, this uses the same `append_events` and `replay_events` functions
+that power the reasoning bus and reducers.
 
 ---
 

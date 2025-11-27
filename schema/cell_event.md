@@ -1,9 +1,9 @@
 # Cell Event Schema v0.9 (draft)
 
 This document defines the canonical representation of notebook **cell events**
-for Schema v0.9. Cell events extend `schema/event.md` with payloads that
-capture notebook cell lifecycle and execution while preserving existing
-determinism guarantees.
+for Schema v0.9. Cell events extend `schema/event.md` with payloads that capture
+notebook cell lifecycle and execution while preserving existing determinism
+guarantees.
 
 Cell events are **first-class** log entries: they project directly into the
 Backbone Graph as `annotation` nodes (cells) and stable execution metadata.
@@ -21,9 +21,9 @@ cell_deleted
 cell_executed
 ```
 
-These complement the core event types in `schema/event.md`. Reducers MAY
-project them into `node_*` mutations; viewers and snapshots MUST treat them as
-stable, deterministic events.
+These complement the core event types in `schema/event.md`. Reducers MAY project
+them into `node_*` mutations; viewers and snapshots MUST treat them as stable,
+deterministic events.
 
 ---
 
@@ -51,8 +51,8 @@ Fields:
 - `cell_type` – OPTIONAL. One of `code | markdown | raw`. Default `code`.
 - `language` – OPTIONAL. Language hint (e.g., `python`, `markdown`).
 - `source` – REQUIRED. Full cell contents as a string.
-- `metadata` – OPTIONAL object (execution_count, position/order, tags,
-  collapsed state, UI hints). Keys MUST be deterministic when serialized.
+- `metadata` – OPTIONAL object (execution_count, position/order, tags, collapsed
+  state, UI hints). Keys MUST be deterministic when serialized.
 - `outputs` – OPTIONAL, REQUIRED only for `cell_executed`. List of deterministic
   output records (see Section 3).
 
@@ -67,12 +67,12 @@ with an `outputs` list; each entry keeps deterministic keys:
 
 ```yaml
 type: stream | display_data | execute_result | error
-text: <string?>          # for stream/text outputs
-data: <object?>          # mime-bundle for rich outputs
-error: <object?>         # {ename, evalue, traceback[]} for errors
-execution_count: <int?>  # optional execution counter
-duration_ms: <int?>      # optional wall-clock duration
-timestamp: <string?>     # ISO 8601 UTC when execution completed
+text: <string?> # for stream/text outputs
+data: <object?> # mime-bundle for rich outputs
+error: <object?> # {ename, evalue, traceback[]} for errors
+execution_count: <int?> # optional execution counter
+duration_ms: <int?> # optional wall-clock duration
+timestamp: <string?> # ISO 8601 UTC when execution completed
 ```
 
 Reducers SHOULD preserve ordering as received (event order is the source of
@@ -102,7 +102,7 @@ Replaces an existing cell’s contents/metadata.
 type: cell_updated
 payload:
   prior_id: <string> # MUST equal cell.id
-  cell: <Cell>       # full replacement, no outputs
+  cell: <Cell> # full replacement, no outputs
 ```
 
 Reducers MUST fail if `prior_id` does not exist.
@@ -135,10 +135,10 @@ previous outputs.
 ## 5. Projection Guidance
 
 - Cells map to `annotation` nodes keyed by `cell:*`.
-- `cell_created` → `node_created`; `cell_updated` → `node_updated`; `cell_deleted`
-  → `node_deleted`.
-- `cell_executed` → deterministic execution append (e.g., node body
-  `execution` list) rather than destructive rewrite.
+- `cell_created` → `node_created`; `cell_updated` → `node_updated`;
+  `cell_deleted` → `node_deleted`.
+- `cell_executed` → deterministic execution append (e.g., node body `execution`
+  list) rather than destructive rewrite.
 - Deterministic ordering: rely on event order; keep stable key ordering in node
   bodies and viewer/snapshot outputs.
 

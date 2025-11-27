@@ -1,17 +1,17 @@
 # Viewer Surface (v0.8)
 
 The Viewer is the authoritative read-only interface to Rhizome state. It
-materializes deterministic representations of nodes, edges, events, bundles,
-and snapshots. All higher-level tooling (UI, notebooks, multi-agent editors)
-builds on this surface.
+materializes deterministic representations of nodes, edges, events, bundles, and
+snapshots. All higher-level tooling (UI, notebooks, multi-agent editors) builds
+on this surface.
 
 ## Role and guarantees
 
 - **Deterministic:** Uses the canonical reducer; outputs are stably ordered for
   diffs and fixtures.
 - **Read-only:** Never mutates logs, snapshots, or bundles.
-- **Canonical inputs:** Accepts an event log (`--log`) or snapshot (`--snapshot`)
-  for graph materialization; bundle views may combine both.
+- **Canonical inputs:** Accepts an event log (`--log`) or snapshot
+  (`--snapshot`) for graph materialization; bundle views may combine both.
 - **Format-stable:** Text and DOT are guaranteed; JSON is available for notebook
   interop and downstream tooling.
 
@@ -30,8 +30,8 @@ builds on this surface.
   - Optional: `--log events.jsonl` **or** `--snapshot snapshot.json` to render
     bundle nodes/edges as DOT/text/JSON
   - Formats: `--format text|dot|json`
-- **snapshot** (scoped for v0.8) — Dump snapshot structure via `graph --snapshot`
-  for now; dedicated diffing lands in v0.9.
+- **snapshot** (scoped for v0.8) — Dump snapshot structure via
+  `graph --snapshot` for now; dedicated diffing lands in v0.9.
 
 Future extensions (not yet in v0.8): nodes/edges lenses, snapshot diff,
 time-sliced graphs, bundle provenance, annotation lenses.
@@ -49,9 +49,9 @@ time-sliced graphs, bundle provenance, annotation lenses.
 - **dot:** Graphviz-equivalent with stable ordering for full graphs or bundle
   subgraphs.
 - **json:** Structured output for notebooks and programmatic consumers.
-- **Cells:** Notebook cells appear as `annotation` nodes with `body.format: cell`
-  (language, source, outputs) rendered in text/JSON and boxed in DOT; ordering
-  remains deterministic.
+- **Cells:** Notebook cells appear as `annotation` nodes with
+  `body.format: cell` (language, source, outputs) rendered in text/JSON and
+  boxed in DOT; ordering remains deterministic.
 
 ## Invariants
 

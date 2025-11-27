@@ -1,8 +1,8 @@
 # Snapshot Semantics (v0.8½)
 
 Snapshots are immutable, deterministic captures of reducer state. They serve as
-the time-machine surface for Rhizome: porcelain can emit them, tools can
-consume them, and the viewer treats them as an authoritative read-only source.
+the time-machine surface for Rhizome: porcelain can emit them, tools can consume
+them, and the viewer treats them as an authoritative read-only source.
 
 ## Definition
 
@@ -34,19 +34,20 @@ consume them, and the viewer treats them as an authoritative read-only source.
 ## Stability guarantees
 
 - Stable ordering for nodes, edges, and events represented in the snapshot.
-- Deterministic serialization: same input events → same snapshot bytes
-  (modulo file metadata).
+- Deterministic serialization: same input events → same snapshot bytes (modulo
+  file metadata).
 - Reducer invariants are preserved; no hidden or implicit state.
 
 ## Tooling contract
 
-- **Viewer:** Accepts `--snapshot SNAPSHOT` for `graph` and `bundle` verbs; treats
-  the snapshot as canonical state. Errors when missing required inputs.
+- **Viewer:** Accepts `--snapshot SNAPSHOT` for `graph` and `bundle` verbs;
+  treats the snapshot as canonical state. Errors when missing required inputs.
 - **Porcelain:** May create snapshots explicitly; must not auto-save without
   user intent. Should log the snapshot path when written.
-- **Diffing (v0.9):** `python -m rhizome.tools.snapshot diff --a snapA.json --b snapB.json`
-  emits a structural diff (added/removed/changed nodes/edges). Cell nodes are
-  compared structurally, including execution history embedded in `body`.
+- **Diffing (v0.9):**
+  `python -m rhizome.tools.snapshot diff --a snapA.json --b snapB.json` emits a
+  structural diff (added/removed/changed nodes/edges). Cell nodes are compared
+  structurally, including execution history embedded in `body`.
 
 ## When to use snapshots
 

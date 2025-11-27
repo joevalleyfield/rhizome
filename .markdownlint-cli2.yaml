@@ -1,3 +1,10 @@
 ignores:
   - "node_modules"
   - ".git"
+config:
+  MD013:
+    code_blocks: false
+    tables: false
+  MD033:
+    allowed_elements:
+      - br

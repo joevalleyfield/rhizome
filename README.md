@@ -19,7 +19,7 @@ You reason with it like a graph.
 
 Today’s plumbing is real. The porcelain wraps it into usable workflows:
 
-### ● **Create nodes**
+### **Create nodes**
 
 ```bash
 rhizome new definition calculate_speed
@@ -28,7 +28,7 @@ rhizome new annotation notes/velocity.md
 
 (You can also run `python -m rhizome ...` as a shorthand for the porcelain CLI.)
 
-### ● **Edit nodes in-place**
+### **Edit nodes in-place**
 
 Nodes are plain YAML files:
 
@@ -36,28 +36,27 @@ Nodes are plain YAML files:
 rhizome edit calculate_speed
 ```
 
-(`rhizome` is installed as a console script; `python -m rhizome ...` also works.)
+(`rhizome` is installed as a console script; `python -m rhizome ...` also
+works.)
 
 You can still open the file directly if you prefer.
 
-````markdown
-### ● **Link nodes semantically**
+### **Link nodes semantically**
 
 ```bash
 rhizome link calculate_speed uses position
 rhizome link calculate_speed uses time
 ```
-````
 
 These create DAG-checked semantic edges.
 
-### ● **Attach annotations**
+### **Attach annotations**
 
 ```bash
 rhizome annotate calculate_speed --md notes/compare.md
 ```
 
-### ● **Run flows**
+### **Run flows**
 
 From a declarative YAML spec:
 
@@ -65,7 +64,7 @@ From a declarative YAML spec:
 rhizome flow build --spec flow.yaml --out build/
 ```
 
-### ● **Append and replay events**
+### **Append and replay events**
 
 Every mutation is an event:
 
@@ -74,7 +73,7 @@ cat event.json | rhizome log append --log events.jsonl
 rhizome log replay --log events.jsonl
 ```
 
-### ● **View graphs, events, and bundles (read-only)**
+### **View graphs, events, and bundles (read-only)**
 
 Deterministic text or DOT outputs:
 
@@ -84,22 +83,23 @@ python -m rhizome.tools.viewer graph --snapshot snapshot.json --format dot
 python -m rhizome.tools.viewer events --log events.jsonl
 python -m rhizome.tools.viewer bundle --bundle bundle.yaml --log events.jsonl
 # Bundle subgraph DOT (needs a graph source)
-python -m rhizome.tools.viewer bundle --bundle bundle.yaml --snapshot snapshot.json --format dot
+python -m rhizome.tools.viewer bundle --bundle bundle.yaml \
+       --snapshot snapshot.json --format dot
 ```
 
-### ● **Snapshot the entire graph**
+### **Snapshot the entire graph**
 
 ```bash
 rhizome snapshot save --log events.jsonl --out snapshot.json
 ```
 
-### ● **Bundle sublogs (porcelain wrapper)**
+### **Bundle sublogs (porcelain wrapper)**
 
 ```bash
 rhizome bundle sublog --bundle proposal.yaml --log events.jsonl --out sublog.jsonl
 ```
 
-### ● **Markdown → bundle → export**
+### **Markdown → bundle → export**
 
 ```bash
 # 1) Propose a bundle from markdown

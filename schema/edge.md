@@ -115,8 +115,8 @@ constraint. Individual edge records do not encode any cycle-breaking mechanism.
 - Common use cases include: comments attached to nodes, narrative threading, or
   cross-cutting views.
 - Annotation edges may originate from annotation nodes (for example, review
-  comments) and target definition/instance nodes without affecting semantic
-  DAG constraints.
+  comments) and target definition/instance nodes without affecting semantic DAG
+  constraints.
 - Annotation nodes typically use `body.format: markdown` and may tag views via
   `meta.tags` (e.g., `layout:<view>`).
 

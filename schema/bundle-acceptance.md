@@ -2,8 +2,8 @@
 
 Bundle acceptance is the gate between human-authored bundles (often from
 Markdown) and durable graph updates (events). Acceptance is deterministic and
-atomic: a proposal is either fully accepted (events emitted) or rejected
-without side effects.
+atomic: a proposal is either fully accepted (events emitted) or rejected without
+side effects.
 
 ## Roles
 
@@ -32,8 +32,8 @@ Every rejection falls into exactly one bucket:
    - unclear whether a heading is update vs new
    - near-duplicate IDs differing only by case/punctuation
 
-Healing always means editing the proposal (or the source Markdown), not
-mutating canonical state.
+Healing always means editing the proposal (or the source Markdown), not mutating
+canonical state.
 
 ## Atomicity Rule
 
@@ -61,8 +61,8 @@ Phase 1 (now) should implement `ERROR` only; `SUGGEST`/`CHOICE` arrive later.
 ## Allowed Mutations
 
 The acceptance step never changes canonical state to accommodate a proposal.
-Canonical mutations happen only through explicit porcelain commands:
-`rename`, `delete`, `merge-node` (future), `split-node` (future).
+Canonical mutations happen only through explicit porcelain commands: `rename`,
+`delete`, `merge-node` (future), `split-node` (future).
 
 ## Processing Path
 
@@ -89,5 +89,5 @@ Canonical mutations happen only through explicit porcelain commands:
   - `--interactive`: enable `CHOICE` handling (Phase 2)
   - exits non-zero on invalid proposals
 
-This keeps the authoring loop clean: Markdown → Proposal → Accept →
-Events → Reduce → Graph/Snapshot → re-render → Markdown.
+This keeps the authoring loop clean: Markdown → Proposal → Accept → Events →
+Reduce → Graph/Snapshot → re-render → Markdown.

@@ -34,8 +34,8 @@ All code lives under `src/` and is importable as the `rhizome` package.
 - **Event Log / Reasoning Bus**
   - Module: `rhizome.event_log`
   - Provides a minimal event log conforming to `schema/event.md`:
-    - `EventLogEntry` – in-memory event envelope (id, ts, type, actor,
-      context, prev, hash, payload).
+    - `EventLogEntry` – in-memory event envelope (id, ts, type, actor, context,
+      prev, hash, payload).
     - `append_events(path, events)` – appends events to a JSONL log, assigns
       `prev` and `hash` using a canonical JSON serialization and SHA-256.
     - `replay_events(path)` – streams events from a JSONL log, verifying hash
@@ -51,8 +51,8 @@ All code lives under `src/` and is importable as the `rhizome` package.
     - `dump_node(node, path)` – writes a `Node` back to canonical YAML,
       preserving `body.content` and key ordering.
     - `NodeValidationError` – raised for schema violations.
-  - Used directly against real examples in `examples/simple_flow/*.yaml` and
-    for round-trip tests.
+  - Used directly against real examples in `examples/simple_flow/*.yaml` and for
+    round-trip tests.
 
 - **Backbone Graph + Reducer**
   - Module: `rhizome.graph`
@@ -125,7 +125,8 @@ All code lives under `src/` and is importable as the `rhizome` package.
 
 - **Viewer CLI (read-only)**
   - Module: `rhizome.tools.viewer`
-  - `graph --log events.jsonl --format text|dot|json` or `--snapshot snapshot.json`.
+  - `graph --log events.jsonl --format text|dot|json` or
+    `--snapshot snapshot.json`.
   - `events --log events.jsonl --format text|json`.
   - `bundle --bundle bundle.yaml [--log events.jsonl|--snapshot snapshot.json] --format text|dot|json`.
   - Enforces required inputs for bundle DOT/JSON; stable ordering shared with
@@ -139,11 +140,12 @@ All code lives under `src/` and is importable as the `rhizome` package.
   - Module: `rhizome.tools.markdown_bundle`
   - `--md file.md --out bundle.json` to produce bundle proposals (headings,
     outline, TOC, link edges, frontmatter passthrough).
-  - Handles nested headings, duplicate heading slugs (deduped), and empty-heading
-    files (document-only bundles).
+  - Handles nested headings, duplicate heading slugs (deduped), and
+    empty-heading files (document-only bundles).
 - **Porcelain bundle ingestion/export**
   - `python -m rhizome.porcelain.cli bundle accept --proposal proposal.json --apply`
-    to validate and materialize bundle proposals into nodes/events (markdown bridge Phase 3).
+    to validate and materialize bundle proposals into nodes/events (markdown
+    bridge Phase 3).
   - `python -m rhizome.porcelain.cli bundle export --bundle bundle.yaml --out exported.md`
     to reconstruct markdown from bundle slices (markdown bridge Phase 4).
 - **Porcelain rename/delete**
@@ -153,8 +155,9 @@ All code lives under `src/` and is importable as the `rhizome` package.
     and emits `edge_deleted` for incident edges, then `node_deleted`; `--force`
     is required when incident edges are present.
 - **Notebook bridge**
-  - `session_to_events` emits annotation nodes for cells with `session:<id>` tags
-    and `order` metadata; Behave/pytest cover sequential links and metadata.
+  - `session_to_events` emits annotation nodes for cells with `session:<id>`
+    tags and `order` metadata; Behave/pytest cover sequential links and
+    metadata.
 
 ---
 
@@ -172,8 +175,8 @@ All code lives under `src/` and is importable as the `rhizome` package.
     - Narrative placeholder describing how these definitions might compose into
       a flow.
 
-These examples currently serve as fixtures for the node loader and as seeds
-for future structural composition experiments.
+These examples currently serve as fixtures for the node loader and as seeds for
+future structural composition experiments.
 
 ---
 
@@ -190,9 +193,9 @@ for future structural composition experiments.
     - Node lifecycle via `node_created` → `node_updated` → `node_deleted`.
     - Semantic cycle detection when adding reverse semantic edges.
   - Example node tests:
-    - `tests/nodes/test_example_nodes.py` – loads all
-      `examples/simple_flow` nodes, checks required structure, and
-      asserts deterministic load → dump → load round trips.
+    - `tests/nodes/test_example_nodes.py` – loads all `examples/simple_flow`
+      nodes, checks required structure, and asserts deterministic load → dump →
+      load round trips.
   - CLI tests:
     - `tests/cli/test_event_log_cli.py` – drives the CLI via
       `python -m rhizome.tools.event_log append/replay` and asserts that
@@ -227,7 +230,8 @@ for future structural composition experiments.
 
 - **Local CI Script**
   - `ci-local.sh`
-    - Runs `pytest`, then `behave`, then `npx markdownlint-cli2 README.md schema/**/*.md`.
+    - Runs `pytest`, then `behave`, then
+      `npx markdownlint-cli2 README.md schema/**/*.md`.
     - Intended as the "run this before you push" check for local development.
 
 ---
@@ -237,8 +241,8 @@ for future structural composition experiments.
 - **Flow instantiation loop (landed)**
   - `build_flow` produces instance nodes and events from specs; covered by
     Behave and golden event fixtures.
-  - Snapshots and text/DOT viewer make the loop inspectable (`python -m
-    rhizome.tools.snapshot view --format text|dot`).
+  - Snapshots and text/DOT viewer make the loop inspectable
+    (`python -m rhizome.tools.snapshot view --format text|dot`).
 
 - **Bundles (in progress)**
   - Bundle utilities (load/from-graph/sublog) and CLI sublog filtering exist;
@@ -248,8 +252,8 @@ for future structural composition experiments.
   - Task doc for v0.6 remains open for richer semantics.
 
 - **Markdown bridge (in progress)**
-  - Markdown → bundle proposals (headings, frontmatter, links, outline/TOC)
-    via parser + CLI; future work includes richer heuristics/acceptance flow.
+  - Markdown → bundle proposals (headings, frontmatter, links, outline/TOC) via
+    parser + CLI; future work includes richer heuristics/acceptance flow.
 
 - **Viewer (landing)**
   - Read-only viewer CLI renders graphs from logs/snapshots, lists events, and

@@ -1,7 +1,7 @@
 # Notebook Semantics (v0.9 design target)
 
-This document defines how notebooks map onto Rhizome’s event model, reducer,
-and viewer/snapshot surfaces. It is a semantic contract, not an implementation
+This document defines how notebooks map onto Rhizome’s event model, reducer, and
+viewer/snapshot surfaces. It is a semantic contract, not an implementation
 guide.
 
 ## Cell model
@@ -18,7 +18,7 @@ guide.
 ## Cell events
 
 - **cell_created / cell_updated / cell_deleted:** Mutations to cell text,
-  language, metadata. These map to node_* events with a notebook-specific
+  language, metadata. These map to node\_\* events with a notebook-specific
   schema in the payload.
 - **cell_executed:** Captures an execution result (outputs, error state,
   provenance). Emitted as an event (likely `meta_attached` or a dedicated
@@ -57,8 +57,8 @@ guide.
 - Define cell event schema in `schema/` (including execution payload shape).
 - Implement cell node projection in reducer (likely `annotation` nodes keyed by
   cell id) with deterministic ordering.
-- Add viewer verbs/lenses for `nodes`/`edges` or explicit `cells` view if
-  needed by adapters.
+- Add viewer verbs/lenses for `nodes`/`edges` or explicit `cells` view if needed
+  by adapters.
 - Notebook adapter shim: open log/snapshot → fetch viewer JSON → reconstruct
   cell map in UI.
 

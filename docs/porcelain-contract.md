@@ -1,10 +1,12 @@
 # Porcelain Contract (CLI Surface & Semantics)
 
-This document captures the user-facing guarantees for the porcelain CLI. Tools and agents can depend on this contract to stay stable over time.
+This document captures the user-facing guarantees for the porcelain CLI. Tools
+and agents can depend on this contract to stay stable over time.
 
 ## Porcelain Commands (intent + canonical events)
 
-These commands express authorial intent and produce canonical, invariant-checked events.
+These commands express authorial intent and produce canonical, invariant-checked
+events.
 
 - `rhizome bundle accept [--proposal PROPOSAL | --from-md MARKDOWN]`: Atomically
   accepts a bundle proposal, creating/updating nodes and edges. This is the
@@ -45,49 +47,52 @@ These commands perform mechanical operations without expressing author intent.
 - Porcelain commands emit Schema v0 events to `events.jsonl` (or `--log`).
 - Node YAML is stored under `nodes/` (or `--nodes-dir`).
 - `bundle accept` validates a full proposal, then atomically appends all
-  required creation/deletion events. If validation fails, no events are
-  appended and no files are written.
+  required creation/deletion events. If validation fails, no events are appended
+  and no files are written.
 - `edit` updates body content, sets `meta.modified`, emits `node_updated`, and
   rewrites the node YAML deterministically.
 - `link` creates semantic edges with DAG enforcement, rejecting cycles and
   duplicates.
 - `rename` updates node name, rewrites the YAML, and emits `node_updated`.
 - `delete` removes a node YAML and emits `edge_deleted` for incident edges
-  (based on the current log state), then `node_deleted`; requires `--force`
-  when incident edges are present to avoid accidental deletions.
+  (based on the current log state), then `node_deleted`; requires `--force` when
+  incident edges are present to avoid accidental deletions.
 - `bundle export` reconstructs markdown from a bundle slice:
   - root: first node tagged `document`
   - children ordered via `section` edges, then `next` edges among siblings,
     falling back to name/id order if `next` links are missing or cyclic
   - emits a markdown document to `--out` without mutating state
 - `bundle sublog` filters logs by bundle and preserves hash chaining.
-- `flow build` instantiates specs under `--out` with `events.jsonl` + `node_*.yaml`.
+- `flow build` instantiates specs under `--out` with `events.jsonl` +
+  `node_*.yaml`.
 
 ## Exit & errors
 
 - Successful commands exit 0 and print paths or DOT/text output.
 - Missing files or permission errors emit clear messages and exit nonzero.
 - Ambiguous/unknown identifiers are explicit (see resolution rules).
-- Invariant violations (e.g., in `bundle accept` or `link`) are reported and
-  the command aborts with a non-zero exit code.
+- Invariant violations (e.g., in `bundle accept` or `link`) are reported and the
+  command aborts with a non-zero exit code.
 
 ## Stability commitments
 
 - CLI verbs and required options are stable; new flags will be additive.
-- Default file locations (`nodes/`, `events.jsonl`) remain unless overridden by flags.
+- Default file locations (`nodes/`, `events.jsonl`) remain unless overridden by
+  flags.
 - Event shapes follow `schema/event.md`; node shapes follow `schema/node.md`.
 
 ## Porcelain Truth Table
 
 This table summarizes the behavior of each porcelain command.
 
-| Verb            | Emits Events | Writes YAML | Enforces Invariants | Atomic | Reducer Invariants          |
-|-----------------|--------------|-------------|---------------------|--------|-----------------------------|
-| `bundle accept` | Yes          | Yes         | Yes                 | Yes    | DAG, Node/Edge Uniqueness   |
-| `bundle export` | No           | No          | N/A                 | N/A    | N/A                         |
-| `edit`          | Yes          | Yes         | Yes                 | Yes    | Node Existence              |
-| `link`          | Yes          | No          | Yes                 | Yes    | DAG, Node Existence         |
-| `rename`        | Yes          | Yes         | Yes                 | Yes    | Node Uniqueness             |
-| `delete`        | Yes          | Yes         | Yes                 | Yes    | Node/Edge Existence         |
+| Verb            | Emits Events | Writes YAML | Enforces Invariants | Atomic | Reducer Invariants        |
+| --------------- | ------------ | ----------- | ------------------- | ------ | ------------------------- |
+| `bundle accept` | Yes          | Yes         | Yes                 | Yes    | DAG, Node/Edge Uniqueness |
+| `bundle export` | No           | No          | N/A                 | N/A    | N/A                       |
+| `edit`          | Yes          | Yes         | Yes                 | Yes    | Node Existence            |
+| `link`          | Yes          | No          | Yes                 | Yes    | DAG, Node Existence       |
+| `rename`        | Yes          | Yes         | Yes                 | Yes    | Node Uniqueness           |
+| `delete`        | Yes          | Yes         | Yes                 | Yes    | Node/Edge Existence       |
 
-Refer to `examples/` for runnable transcripts and `features/porcelain*.feature` for BDD coverage.
+Refer to `examples/` for runnable transcripts and `features/porcelain*.feature`
+for BDD coverage.
