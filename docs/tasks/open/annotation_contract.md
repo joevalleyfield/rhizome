@@ -31,3 +31,8 @@ The contract is clear enough that:
 - Drafted `schema/annotation.md` defining envelope, addressing, ordering, projection hints, and mutation vocabulary.
 - Extended `schema/node.md` metadata with annotation role/state/thread, projection hints, ordering, and lineage hooks.
 - Added annotation event types and metadata support to `schema/event.md`.
+
+## Follow-ups / Dependencies
+- Update fixtures/log generators and viewers to emit `meta.order` as the mapping shape (`position`/`key`) only; drop legacy integer handling once downstream consumers migrate.
+- Align snapshot/view goldens with the new annotation metadata shape after the mapping-only change.
+- Reducer/tests already accept both int and mapping; removing the shim depends on refreshing legacy logs (`tests/data/events/*.jsonl`) to the new format.

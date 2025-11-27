@@ -89,7 +89,7 @@ def _ensure_no_semantic_cycle(graph: BackboneGraph, source: str, target: str) ->
 
 
 def _load_node_from_payload(payload: Dict[str, object]) -> Node:
-    node_obj = payload.get("node")
+    node_obj = payload.get("node") or payload.get("annotation")
     if not isinstance(node_obj, dict):
         raise NodeValidationError("node payload must be a mapping")
     # Serialize to YAML and back through ``load_node`` to keep a single path
@@ -187,6 +187,57 @@ def apply_event(graph: BackboneGraph, event: EventLogEntry) -> None:
         graph.delete_edge(edge_id)
     elif etype in {"cell_created", "cell_updated", "cell_deleted", "cell_executed"}:
         _apply_cell_event(graph, event)
+    elif etype == "annotation_created":
+        node = _load_node_from_payload(payload)
+        if node.type != "annotation":
+            raise ValueError("annotation_created payload must be an annotation node")
+        graph.add_node(node)
+    elif etype == "annotation_updated":
+        prior_id = payload.get("prior_id")
+        if not isinstance(prior_id, str):
+            raise ValueError("annotation_updated payload must include prior_id string")
+        node = _load_node_from_payload(payload)
+        if node.type != "annotation":
+            raise ValueError("annotation_updated payload must be an annotation node")
+        if node.id != prior_id:
+            raise ValueError("annotation_updated payload id must match prior_id")
+        graph.update_node(node)
+    elif etype == "annotation_deleted":
+        node_id = payload.get("id")
+        if not isinstance(node_id, str):
+            raise ValueError("annotation_deleted payload must include id string")
+        graph.delete_node(node_id)
+    elif etype == "annotation_reordered":
+        node_id = payload.get("id")
+        order_obj = payload.get("order")
+        if not isinstance(node_id, str):
+            raise ValueError("annotation_reordered payload must include id string")
+        if order_obj is not None and not isinstance(order_obj, dict):
+            raise ValueError("annotation_reordered payload order must be a mapping if provided")
+        node = graph.nodes.get(node_id)
+        if node is None:
+            raise ValueError(f"cannot reorder missing annotation: {node_id}")
+        if node.type != "annotation":
+            raise ValueError("annotation_reordered target must be an annotation node")
+        position = order_obj.get("position") if isinstance(order_obj, dict) else None
+        key = order_obj.get("key") if isinstance(order_obj, dict) else None
+        new_order = {}
+        if isinstance(position, int):
+            new_order["position"] = position
+        if isinstance(key, str):
+            new_order["key"] = key
+        updated_meta = node.meta
+        updated_meta.order = new_order if new_order else None
+        graph.update_node(
+            Node(
+                type=node.type,
+                id=node.id,
+                name=node.name,
+                semantic=node.semantic,
+                body=node.body,
+                meta=updated_meta,
+            )
+        )
     elif etype in {"meta_attached", "meta_detached"}:
         # For Schema v0 we treat meta events as no-ops at the core graph
         # level. Higher layers may interpret them and project into views.
@@ -290,9 +341,22 @@ def _cell_payload_to_node(payload: Dict[str, object], ts: str, event_type: str, 
     if isinstance(extra_tags, list):
         tags.extend(str(tag) for tag in extra_tags if isinstance(tag, str))
     order = metadata.get("order")
+    order_meta = None
+    if isinstance(order, int):
+        order_meta = order
+    elif isinstance(order, dict):
+        position = order.get("position")
+        key = order.get("key")
+        cleaned = {}
+        if isinstance(position, int):
+            cleaned["position"] = position
+        if isinstance(key, str):
+            cleaned["key"] = key
+        order_meta = cleaned if cleaned else None
+
     meta = MetaSection(
         tags=tags,
-        order=order if isinstance(order, int) else None,
+        order=order_meta,
     )
 
     return Node(

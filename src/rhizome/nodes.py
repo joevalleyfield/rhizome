@@ -29,11 +29,12 @@ class Port:
 
 @dataclass
 class SemanticEdge:
-    """Represents a single semantic edge embedded in a node."""
+    """Represents a single embedded edge in a node."""
 
     kind: str
     to: str
     role: Optional[str] = None
+    path: Optional[str] = None
 
 
 @dataclass
@@ -60,7 +61,12 @@ class MetaSection:
     tags: List[str]
     created: Optional[str] = None
     modified: Optional[str] = None
-    order: Optional[int] = None
+    role: Optional[str] = None
+    state: Optional[str] = None
+    thread: Optional[str] = None
+    projection_hints: Optional[Dict[str, Optional[str]]] = None
+    order: Optional[object] = None  # int or mapping with position/key
+    lineage: Optional[Dict[str, Optional[str]]] = None
 
 
 @dataclass
@@ -76,6 +82,7 @@ class Node:
 
 
 ALLOWED_NODE_TYPES = {"definition", "instance", "annotation"}
+ALLOWED_EMBEDDED_EDGE_KINDS = {"semantic", "annotation", "layout"}
 
 
 def _expect_mapping(data: object, context: str) -> Dict[str, object]:
@@ -119,16 +126,18 @@ def _parse_edges(raw_list: object) -> List[SemanticEdge]:
             raise NodeValidationError("semantic.edges entries must be mappings")
         kind = item.get("kind", "semantic")
         to = item.get("to")
-        if kind != "semantic":
-            raise NodeValidationError("embedded edges must have kind: 'semantic'")
+        if kind not in ALLOWED_EMBEDDED_EDGE_KINDS:
+            raise NodeValidationError("embedded edges must have a supported kind")
         if not isinstance(to, str) or not to:
             raise NodeValidationError("semantic.edges entries must have non-empty 'to'")
         role = item.get("role")
+        path = item.get("path")
         edges.append(
             SemanticEdge(
-                kind="semantic",
+                kind=kind,
                 to=to,
                 role=str(role) if isinstance(role, str) else None,
+                path=str(path) if isinstance(path, str) else None,
             )
         )
     return edges
@@ -165,14 +174,70 @@ def _parse_meta(raw: object) -> MetaSection:
         tags.append(tag)
     created = mapping.get("created")
     modified = mapping.get("modified")
-    order = mapping.get("order")
-    if order is not None and not isinstance(order, int):
-        raise NodeValidationError("meta.order must be an integer if provided")
+    role = mapping.get("role")
+    state = mapping.get("state")
+    thread = mapping.get("thread")
+
+    projection_hints_raw = mapping.get("projection_hints")
+    projection_hints: Optional[Dict[str, Optional[str]]] = None
+    if projection_hints_raw is not None:
+        if not isinstance(projection_hints_raw, dict):
+            raise NodeValidationError("meta.projection_hints must be a mapping")
+        projection_hints = {}
+        for key in ("source", "path", "anchor"):
+            value = projection_hints_raw.get(key)
+            if value is not None and not isinstance(value, str):
+                raise NodeValidationError(f"meta.projection_hints.{key} must be a string if provided")
+            projection_hints[key] = value if isinstance(value, str) else None
+
+    order_raw = mapping.get("order")
+    order: Optional[object] = None
+    if order_raw is not None:
+        if isinstance(order_raw, int):
+            order = order_raw
+        elif isinstance(order_raw, dict):
+            position = order_raw.get("position")
+            key = order_raw.get("key")
+            if position is not None and not isinstance(position, int):
+                raise NodeValidationError("meta.order.position must be an integer if provided")
+            if key is not None and not isinstance(key, str):
+                raise NodeValidationError("meta.order.key must be a string if provided")
+            cleaned: Dict[str, object] = {}
+            if position is not None:
+                cleaned["position"] = position
+            if key is not None:
+                cleaned["key"] = key
+            order = cleaned if cleaned else None
+        else:
+            raise NodeValidationError("meta.order must be an integer or mapping")
+
+    lineage_raw = mapping.get("lineage")
+    lineage: Optional[Dict[str, Optional[str]]] = None
+    if lineage_raw is not None:
+        if not isinstance(lineage_raw, dict):
+            raise NodeValidationError("meta.lineage must be a mapping")
+        parent = lineage_raw.get("parent")
+        thread_ref = lineage_raw.get("thread")
+        if parent is not None and not isinstance(parent, str):
+            raise NodeValidationError("meta.lineage.parent must be a string if provided")
+        if thread_ref is not None and not isinstance(thread_ref, str):
+            raise NodeValidationError("meta.lineage.thread must be a string if provided")
+        lineage = {}
+        if parent is not None:
+            lineage["parent"] = parent
+        if thread_ref is not None:
+            lineage["thread"] = thread_ref
+
     return MetaSection(
         tags=tags,
         created=str(created) if isinstance(created, str) else None,
         modified=str(modified) if isinstance(modified, str) else None,
-        order=order if isinstance(order, int) else None,
+        role=str(role) if isinstance(role, str) else None,
+        state=str(state) if isinstance(state, str) else None,
+        thread=str(thread) if isinstance(thread, str) else None,
+        projection_hints=projection_hints,
+        order=order,
+        lineage=lineage,
     )
 
 
@@ -301,6 +366,7 @@ def dump_node(node: Node, path: Path) -> None:
                     "kind": edge.kind,
                     "to": edge.to,
                     **({"role": edge.role} if edge.role is not None else {}),
+                    **({"path": edge.path} if edge.path is not None else {}),
                 }
                 for edge in node.semantic.edges
             ],
@@ -317,7 +383,12 @@ def dump_node(node: Node, path: Path) -> None:
                 if node.meta.modified is not None
                 else {}
             ),
+            **({"role": node.meta.role} if node.meta.role is not None else {}),
+            **({"state": node.meta.state} if node.meta.state is not None else {}),
+            **({"thread": node.meta.thread} if node.meta.thread is not None else {}),
+            **({"projection_hints": node.meta.projection_hints} if node.meta.projection_hints else {}),
             **({"order": node.meta.order} if node.meta.order is not None else {}),
+            **({"lineage": node.meta.lineage} if node.meta.lineage is not None else {}),
         },
     }
 

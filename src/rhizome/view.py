@@ -84,7 +84,53 @@ def view_bundle(bundle: Bundle) -> str:
 
 def graph_to_dict(graph: BackboneGraph) -> Dict[str, object]:
     """Return a deterministic dict representation of a graph."""
-    nodes = [asdict(node) for _, node in deterministic_nodes(graph)]
+    def _normalized_order(order: object) -> object | None:
+        if isinstance(order, int):
+            return order
+        if isinstance(order, dict):
+            position = order.get("position")
+            key = order.get("key")
+            if key is None and isinstance(position, int):
+                return position
+            cleaned: Dict[str, object] = {}
+            if position is not None:
+                cleaned["position"] = position
+            if key is not None:
+                cleaned["key"] = key
+            return cleaned if cleaned else None
+        return None
+
+    nodes = []
+    for _, node in deterministic_nodes(graph):
+        meta = {
+            "tags": list(node.meta.tags),
+            "created": node.meta.created,
+            "modified": node.meta.modified,
+            "order": _normalized_order(node.meta.order),
+        }
+        # Include newer metadata only when present to avoid noisy None fields.
+        if node.meta.role is not None:
+            meta["role"] = node.meta.role
+        if node.meta.state is not None:
+            meta["state"] = node.meta.state
+        if node.meta.thread is not None:
+            meta["thread"] = node.meta.thread
+        if node.meta.projection_hints:
+            meta["projection_hints"] = node.meta.projection_hints
+        if node.meta.lineage:
+            meta["lineage"] = node.meta.lineage
+
+        nodes.append(
+            {
+                "type": node.type,
+                "id": node.id,
+                **({"name": node.name} if node.name is not None else {}),
+                "semantic": asdict(node.semantic),
+                "body": {"format": node.body.format, "content": node.body.content},
+                "meta": meta,
+            }
+        )
+
     edges = [asdict(edge) for _, edge in deterministic_edges(graph)]
     return {"nodes": nodes, "edges": edges}
 

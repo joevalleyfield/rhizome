@@ -13,7 +13,7 @@ this without re-implementing log semantics.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from hashlib import sha256
 from pathlib import Path
 from typing import Dict, Iterable, Iterator, List, Optional
@@ -36,11 +36,12 @@ class EventLogEntry:
     id: str
     ts: str
     type: str
-    actor: Optional[str]
-    context: Optional[str]
-    prev: Optional[str]
-    hash: str
-    payload: Dict[str, object]
+    actor: Optional[str] = None
+    context: Optional[str] = None
+    metadata: Optional[Dict[str, object]] = None
+    prev: Optional[str] = None
+    hash: str = ""
+    payload: Dict[str, object] = field(default_factory=dict)
 
     @classmethod
     def from_dict(cls, raw: EventDict) -> "EventLogEntry":
@@ -62,6 +63,7 @@ class EventLogEntry:
             type=str(raw["type"]),
             actor=str(raw["actor"]) if raw.get("actor") is not None else None,
             context=str(raw["context"]) if raw.get("context") is not None else None,
+            metadata=dict(raw["metadata"]) if isinstance(raw.get("metadata"), dict) else None,
             prev=str(raw["prev"]) if raw.get("prev") is not None else None,
             hash=str(raw.get("hash", "")),
             payload=dict(raw["payload"]),
@@ -74,7 +76,7 @@ class EventLogEntry:
         downstream tools can rely on deterministic serialization.
         """
 
-        return {
+        data = {
             "id": self.id,
             "ts": self.ts,
             "type": self.type,
@@ -84,6 +86,9 @@ class EventLogEntry:
             "hash": self.hash,
             "payload": self.payload,
         }
+        if self.metadata is not None:
+            data["metadata"] = self.metadata
+        return data
 
 
 ALLOWED_EVENT_TYPES: List[str] = [
@@ -94,6 +99,10 @@ ALLOWED_EVENT_TYPES: List[str] = [
     "edge_deleted",
     "meta_attached",
     "meta_detached",
+    "annotation_created",
+    "annotation_updated",
+    "annotation_deleted",
+    "annotation_reordered",
     "cell_created",
     "cell_updated",
     "cell_deleted",
