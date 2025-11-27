@@ -25,3 +25,6 @@ Projection is now upstream of notebook integration.
 ## Acceptance
 Given the same source, projection is deterministic.
 Given modified source, identity stability holds for unaffected parts.
+
+## Progress
+- Added projection anchors (`projection_hints`) to node/annotation metadata and event `metadata.projection` to support stable reprojection identity.

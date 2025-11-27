@@ -26,6 +26,7 @@ ts: <timestamp> # event timestamp
 type: <EventType> # logical event type
 actor: <string?> # human or agent identifier
 context: <ContextRef?> # optional bundle/session reference
+metadata: <EventMetadata?> # projection + execution metadata
 
 prev: <hex-string?> # hash of previous event in log
 hash: <hex-string?> # hash of this event (envelope + payload)
@@ -41,6 +42,7 @@ ts
 type
 actor
 context
+metadata
 prev
 hash
 payload
@@ -89,6 +91,26 @@ Validators MAY recompute `hash` and `prev` to ensure log integrity.
 - REQUIRED.
 - An object whose shape depends on `type`.
 
+### 1.8 `metadata`
+
+Structured context for projection, execution, and provenance:
+
+```yaml
+metadata:
+  projection:
+    origin: <string?>     # e.g. markdown, notebook, bundle
+    path: <string?>       # path within projection source
+    anchor: <string?>     # stable anchor identifier within projection
+  domain: <string?>       # execution domain (e.g. python-kernel, shell)
+  continuation: <string?> # continuation/session token
+  provenance: <string?>   # free-form origin or tool id
+  intent: <string?>       # optional semantic intent label
+  extensions: <object?>   # implementation-specific metadata
+```
+
+Reducers MAY use `metadata.projection` to maintain identity stability during
+reprojection. Unknown fields in `extensions` MUST NOT break replay.
+
 ---
 
 ## 2. Event Types
@@ -107,6 +129,11 @@ edge_deleted
 
 meta_attached
 meta_detached
+
+annotation_created
+annotation_updated
+annotation_deleted
+annotation_reordered
 ```
 
 Additional policy or bundle-level event types MAY be added in later schema
@@ -215,7 +242,61 @@ payload:
 - `keys` – OPTIONAL. If provided, indicates which metadata keys to remove. If
   omitted, reducers MAY clear all auxiliary metadata for the target.
 
----
+### 2.8 `annotation_created`
+
+Introduces a new annotation node and its attachment edges.
+
+```yaml
+type: annotation_created
+payload:
+  annotation: <Node> # MUST be type: annotation
+```
+
+- `annotation` – REQUIRED. Complete annotation node conforming to
+  `schema/annotation.md`.
+- Reducers MUST fail if `annotation.id` already exists.
+
+### 2.9 `annotation_updated`
+
+Replaces an existing annotation node (content, metadata, ordering).
+
+```yaml
+type: annotation_updated
+payload:
+  prior_id: <uuid-v4-string>
+  annotation: <Node> # full replacement; id must match prior_id
+```
+
+- `prior_id` – REQUIRED. Identifier of the annotation being replaced.
+- `annotation` – REQUIRED. Full replacement annotation node; `id` MUST match
+  `prior_id`.
+
+### 2.10 `annotation_deleted`
+
+Removes an annotation and its annotation edges.
+
+```yaml
+type: annotation_deleted
+payload:
+  id: <uuid-v4-string>
+```
+
+- `id` – REQUIRED. Identifier of the annotation to delete.
+
+### 2.11 `annotation_reordered`
+
+Lightweight update to adjust ordering without changing annotation content.
+
+```yaml
+type: annotation_reordered
+payload:
+  id: <uuid-v4-string>
+  order:
+    position: <integer?>
+    key: <string?>
+```
+
+- Reducers SHOULD update only ordering metadata and leave content untouched.
 
 ## 3. Log Semantics
 

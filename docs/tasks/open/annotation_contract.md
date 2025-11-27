@@ -26,3 +26,8 @@ The contract is clear enough that:
 - notebook semantics can rely on it,
 - tooling can attach metadata to nodes without ambiguity,
 - reducers can maintain stable annotation order deterministically.
+
+## Progress
+- Drafted `schema/annotation.md` defining envelope, addressing, ordering, projection hints, and mutation vocabulary.
+- Extended `schema/node.md` metadata with annotation role/state/thread, projection hints, ordering, and lineage hooks.
+- Added annotation event types and metadata support to `schema/event.md`.

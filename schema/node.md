@@ -184,6 +184,12 @@ meta:
   tags: <string[]>
   created: <timestamp>
   modified: <timestamp>
+  role: <string?> # annotation role (e.g. comment, hint)
+  state: <string?> # lifecycle hint (e.g. draft, published, resolved)
+  thread: <string?> # grouping identifier for related annotations
+  projection_hints: <ProjectionHints?>
+  order: <OrderKey?>
+  lineage: <LineageRef?>
 ```
 
 ### 5.1 `tags`
@@ -197,6 +203,39 @@ meta:
 - ISO 8601 timestamps in UTC (e.g. `2025-11-17T17:24:00Z`).
 - These fields MAY be updated outside the event log for practical reasons, but
   durable semantics remain anchored in events.
+
+### 5.3 Annotation Metadata Fields
+
+These fields are primarily used by `type: annotation` nodes but MAY be set on
+other node types when projections attach auxiliary metadata:
+
+```yaml
+meta:
+  role: <string?>
+  state: <string?>
+  thread: <string?>
+  projection_hints:
+    source: <string?>
+    path: <string?>
+    anchor: <string?>
+  order:
+    position: <integer?>
+    key: <string?>
+  lineage:
+    parent: <uuid-v4-string?>
+    thread: <string?>
+```
+
+- `role` – OPTIONAL. Describes the purpose of the annotation (e.g. `comment`,
+  `review`, `hint`).
+- `state` – OPTIONAL. Lifecycle hint (e.g. `draft`, `published`, `resolved`).
+- `thread` – OPTIONAL. Identifier for grouping related annotations.
+- `projection_hints` – OPTIONAL. Anchors an annotation to a projection origin,
+  path, and anchor to keep attachments stable across reprojection.
+- `order` – OPTIONAL. Deterministic ordering hints when multiple annotations
+  target the same node; reducers sort by `position`, then `key`, then `id`.
+- `lineage` – OPTIONAL. Advisory links to prior annotations; tools SHOULD
+  preserve `parent` when replacing an annotation.
 
 ---
 
