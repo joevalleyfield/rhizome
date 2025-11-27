@@ -340,13 +340,13 @@ def _cell_payload_to_node(payload: Dict[str, object], ts: str, event_type: str, 
     extra_tags = metadata.get("tags", [])
     if isinstance(extra_tags, list):
         tags.extend(str(tag) for tag in extra_tags if isinstance(tag, str))
-    order = metadata.get("order")
+    order_raw = metadata.get("order")
     order_meta = None
-    if isinstance(order, int):
-        order_meta = order
-    elif isinstance(order, dict):
-        position = order.get("position")
-        key = order.get("key")
+    if order_raw is not None:
+        if not isinstance(order_raw, dict):
+            raise ValueError("cell.metadata.order must be a mapping with position/key")
+        position = order_raw.get("position")
+        key = order_raw.get("key")
         cleaned = {}
         if isinstance(position, int):
             cleaned["position"] = position

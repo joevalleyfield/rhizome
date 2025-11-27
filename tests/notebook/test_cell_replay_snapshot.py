@@ -70,7 +70,7 @@ def test_cell_created_snapshot_parity(tmp_path: Path) -> None:
                 cell_type="code",
                 language="python",
                 source="print('hi')",
-                metadata={"order": 0, "tags": ["intro"]},
+                    metadata={"order": {"position": 0}, "tags": ["intro"]},
             ),
         )
     ]
@@ -106,7 +106,7 @@ def test_cell_update_overwrites_source(tmp_path: Path) -> None:
                 cell_type="code",
                 language="python",
                 source="print('hi')",
-                metadata={"order": 0},
+                    metadata={"order": {"position": 0}},
             ),
         ),
         _event(
@@ -121,7 +121,7 @@ def test_cell_update_overwrites_source(tmp_path: Path) -> None:
                     cell_type="code",
                     language="python",
                     source="print('bye')",
-                    metadata={"order": 0, "execution_count": 2},
+                    metadata={"order": {"position": 0}, "execution_count": 2},
                 ),
             },
         ),
@@ -129,7 +129,7 @@ def test_cell_update_overwrites_source(tmp_path: Path) -> None:
     graph = reduce_events(BackboneGraph(), events)
     node = graph.nodes["cell:nb-1/c1"]
     assert "print('bye')" in str(node.body.content)
-    assert node.meta.order == 0
+    assert node.meta.order == {"position": 0}
     assert "execution_count" in str(node.body.content)
 
     snapshot_path = tmp_path / "snap-update.json"
@@ -156,7 +156,7 @@ def test_cell_execution_appends_outputs(tmp_path: Path) -> None:
                 cell_type="code",
                 language="python",
                 source="x = 1",
-                metadata={"order": 0},
+                    metadata={"order": {"position": 0}},
             ),
         ),
         _event(
@@ -169,7 +169,7 @@ def test_cell_execution_appends_outputs(tmp_path: Path) -> None:
                 cell_type="code",
                 language="python",
                 source="x = 1",
-                metadata={"order": 0, "execution_count": 1},
+                    metadata={"order": {"position": 0}, "execution_count": 1},
                 outputs=outputs,
             ),
         ),
@@ -203,7 +203,7 @@ def test_multiple_executions_preserve_history() -> None:
                 cell_type="code",
                 language="python",
                 source="y = 1",
-                metadata={"order": 1},
+                    metadata={"order": {"position": 1}},
             ),
         ),
         _event(
@@ -216,7 +216,7 @@ def test_multiple_executions_preserve_history() -> None:
                 cell_type="code",
                 language="python",
                 source="y = 1",
-                metadata={"order": 1},
+                metadata={"order": {"position": 1}},
                 outputs=outputs1,
             ),
         ),
@@ -230,7 +230,7 @@ def test_multiple_executions_preserve_history() -> None:
                 cell_type="code",
                 language="python",
                 source="y = 1",
-                metadata={"order": 1},
+                metadata={"order": {"position": 1}},
                 outputs=outputs2,
             ),
         ),
@@ -260,7 +260,7 @@ def test_bundle_includes_cells() -> None:
                 cell_type="markdown",
                 language="markdown",
                 source="# Title",
-                metadata={"order": 0, "tags": ["notebook:nb-2"]},
+                    metadata={"order": {"position": 0}, "tags": ["notebook:nb-2"]},
             ),
         )
     ]

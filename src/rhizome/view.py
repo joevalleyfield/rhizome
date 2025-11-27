@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import asdict
-from typing import Dict, Iterable, List, Sequence
+from typing import Dict, Iterable, List, Optional, Sequence
 
 from .bundles import Bundle
 from .event_log import EventLogEntry, deterministic_events
@@ -58,7 +58,10 @@ def view_events(events: Iterable[EventLogEntry]) -> str:
     for event in items:
         actor_part = f" actor={event.actor}" if event.actor else ""
         context_part = f" context={event.context}" if event.context else ""
-        lines.append(f"- {event.ts} {event.type} id={event.id}{actor_part}{context_part}")
+        metadata_part = ""
+        if event.metadata:
+            metadata_part = f" metadata={json.dumps(event.metadata, sort_keys=True, ensure_ascii=False)}"
+        lines.append(f"- {event.ts} {event.type} id={event.id}{actor_part}{context_part}{metadata_part}")
     return "\n".join(lines)
 
 
@@ -84,21 +87,17 @@ def view_bundle(bundle: Bundle) -> str:
 
 def graph_to_dict(graph: BackboneGraph) -> Dict[str, object]:
     """Return a deterministic dict representation of a graph."""
-    def _normalized_order(order: object) -> object | None:
-        if isinstance(order, int):
-            return order
-        if isinstance(order, dict):
-            position = order.get("position")
-            key = order.get("key")
-            if key is None and isinstance(position, int):
-                return position
-            cleaned: Dict[str, object] = {}
-            if position is not None:
-                cleaned["position"] = position
-            if key is not None:
-                cleaned["key"] = key
-            return cleaned if cleaned else None
-        return None
+    def _normalized_order(order: Optional[Dict[str, object]]) -> Optional[Dict[str, object]]:
+        if order is None:
+            return None
+        position = order.get("position")
+        key = order.get("key")
+        cleaned: Dict[str, object] = {}
+        if position is not None:
+            cleaned["position"] = position
+        if key is not None:
+            cleaned["key"] = key
+        return cleaned if cleaned else None
 
     nodes = []
     for _, node in deterministic_nodes(graph):

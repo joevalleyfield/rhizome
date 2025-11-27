@@ -1,7 +1,7 @@
 from pathlib import Path
 
 from rhizome.bundles import load_bundle
-from rhizome.event_log import replay_events
+from rhizome.event_log import EventLogEntry, replay_events
 from rhizome.graph import BackboneGraph, reduce_events
 from rhizome.view import subgraph_for_ids, view_bundle, view_events
 
@@ -13,6 +13,28 @@ def test_view_events_outputs_deterministic_summary() -> None:
     assert output.startswith("Events (5):")
     assert "node_created" in output
     assert "edge_created" in output
+
+
+def test_view_events_includes_metadata_when_present() -> None:
+    events = [
+        EventLogEntry(
+            id="evt-1",
+            ts="2025-01-01T00:00:00Z",
+            type="node_created",
+            actor="tester",
+            context="session:test",
+            metadata={
+                "projection": {"origin": "markdown", "path": "README.md", "anchor": "h1"},
+                "domain": "shell",
+                "continuation": "cont-1",
+            },
+            payload={"node": {"id": "n1"}},
+        )
+    ]
+    output = view_events(events)
+    assert "metadata" in output
+    assert "markdown" in output
+    assert "shell" in output
 
 
 def test_view_bundle_summaries_contents() -> None:

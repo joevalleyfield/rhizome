@@ -42,8 +42,8 @@ def test_bundle_sublog_includes_cell_events(tmp_path: Path) -> None:
 
     log_path = tmp_path / "cell-log.jsonl"
     events = [
-        _cell_event("c-create", "2024-01-01T00:00:00Z", "cell_created", _cell_payload("c1", "nb-bundle", "a=1", {"order": 0, "tags": ["notebook:nb-bundle"]})),
-        _cell_event("c-exec", "2024-01-01T00:00:01Z", "cell_executed", _cell_payload("c1", "nb-bundle", "a=1", {"order": 0}, outputs=[{"type": "stream", "text": "ok"}])),
+        _cell_event("c-create", "2024-01-01T00:00:00Z", "cell_created", _cell_payload("c1", "nb-bundle", "a=1", {"order": {"position": 0}, "tags": ["notebook:nb-bundle"]})),
+        _cell_event("c-exec", "2024-01-01T00:00:01Z", "cell_executed", _cell_payload("c1", "nb-bundle", "a=1", {"order": {"position": 0}}, outputs=[{"type": "stream", "text": "ok"}])),
         _cell_event("c-delete", "2024-01-01T00:00:02Z", "cell_deleted", {"id": "cell:nb-bundle/cX"}),
     ]
     append_events(log_path, events)

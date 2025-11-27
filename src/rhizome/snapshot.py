@@ -151,10 +151,8 @@ def _node_from_mapping(mapping: Dict[str, object]) -> Node:
     meta_raw: Dict[str, object] = mapping.get("meta", {}) if isinstance(mapping.get("meta"), dict) else {}
     tags = [str(tag) for tag in meta_raw.get("tags", []) or []]
     order_raw = meta_raw.get("order") if isinstance(meta_raw, dict) else None
-    order_value: object | None
-    if isinstance(order_raw, int):
-        order_value = order_raw
-    elif isinstance(order_raw, dict):
+    order_value: Dict[str, object] | None
+    if isinstance(order_raw, dict):
         cleaned: Dict[str, object] = {}
         if isinstance(order_raw.get("position"), int):
             cleaned["position"] = order_raw["position"]

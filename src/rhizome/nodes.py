@@ -65,7 +65,7 @@ class MetaSection:
     state: Optional[str] = None
     thread: Optional[str] = None
     projection_hints: Optional[Dict[str, Optional[str]]] = None
-    order: Optional[object] = None  # int or mapping with position/key
+    order: Optional[Dict[str, object]] = None  # mapping with position/key
     lineage: Optional[Dict[str, Optional[str]]] = None
 
 
@@ -193,23 +193,20 @@ def _parse_meta(raw: object) -> MetaSection:
     order_raw = mapping.get("order")
     order: Optional[object] = None
     if order_raw is not None:
-        if isinstance(order_raw, int):
-            order = order_raw
-        elif isinstance(order_raw, dict):
-            position = order_raw.get("position")
-            key = order_raw.get("key")
-            if position is not None and not isinstance(position, int):
-                raise NodeValidationError("meta.order.position must be an integer if provided")
-            if key is not None and not isinstance(key, str):
-                raise NodeValidationError("meta.order.key must be a string if provided")
-            cleaned: Dict[str, object] = {}
-            if position is not None:
-                cleaned["position"] = position
-            if key is not None:
-                cleaned["key"] = key
-            order = cleaned if cleaned else None
-        else:
-            raise NodeValidationError("meta.order must be an integer or mapping")
+        if not isinstance(order_raw, dict):
+            raise NodeValidationError("meta.order must be a mapping when provided")
+        position = order_raw.get("position")
+        key = order_raw.get("key")
+        if position is not None and not isinstance(position, int):
+            raise NodeValidationError("meta.order.position must be an integer if provided")
+        if key is not None and not isinstance(key, str):
+            raise NodeValidationError("meta.order.key must be a string if provided")
+        cleaned: Dict[str, object] = {}
+        if position is not None:
+            cleaned["position"] = position
+        if key is not None:
+            cleaned["key"] = key
+        order = cleaned if cleaned else None
 
     lineage_raw = mapping.get("lineage")
     lineage: Optional[Dict[str, Optional[str]]] = None

@@ -24,4 +24,4 @@ Given an event sequence, annotation projection is deterministic and stable under
 - Added regression tests under `tests/reducer/annotations/test_annotation_events.py` covering reorder semantics and edge cleanup on deletion.
 
 ## Follow-ups / Dependencies
-- Once legacy logs/fixtures are regenerated to use the mapping form of `meta.order`, drop the integer compatibility shim in reducer/view/snapshot code.
+- Reducer/view/snapshot now expect mapping-form `meta.order`; regenerate any external logs/fixtures that still emit integer order.
