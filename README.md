@@ -237,11 +237,16 @@ edge_created
 edge_deleted
 meta_attached
 meta_detached
+cell_created
+cell_updated
+cell_deleted
+cell_executed
 ```
 
-The log is JSONL with hash chaining for integrity.
-
-Replaying the log rebuilds the entire graph deterministically.
+Projection anchors (`origin`, `path`, `anchor`) travel in event
+`metadata.projection` and node `meta.projection_hints` to keep IDs stable across
+reprojection (see `schema/projection.md`). The log is JSONL with hash chaining
+for integrity. Replaying the log rebuilds the entire graph deterministically.
 
 ---
 

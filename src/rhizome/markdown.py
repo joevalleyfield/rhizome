@@ -58,6 +58,7 @@ def parse_markdown_bundle(path: Path) -> BundleProposal:
             "meta": {
                 "tags": ["document", projection_tag],
                 "projection_hints": {"source": origin, "path": str(path), "anchor": "document"},
+                "order": {"position": 0},
                 **({"frontmatter": frontmatter} if frontmatter else {}),
             },
         }
@@ -73,7 +74,7 @@ def parse_markdown_bundle(path: Path) -> BundleProposal:
         seen_slugs[base] = count + 1
         return base if count == 0 else f"{base}-{count+1}"
 
-    for heading in headings:
+    for idx, heading in enumerate(headings):
         base_slug = _slug(heading.text)
         node_id = _dedupe_slug(base_slug)
         nodes.append(
@@ -86,6 +87,7 @@ def parse_markdown_bundle(path: Path) -> BundleProposal:
                 "meta": {
                     "tags": ["heading", f"h{heading.level}", projection_tag],
                     "projection_hints": {"source": origin, "path": str(path), "anchor": node_id},
+                    "order": {"position": idx + 1},
                     **({"links": heading.links} if heading.links else {}),
                 },
             }

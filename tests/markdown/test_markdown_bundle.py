@@ -11,9 +11,10 @@ def test_parse_markdown_bundle_creates_nodes_edges_outline() -> None:
     assert bundle.nodes  # includes doc + headings
     assert bundle.edges  # parent and sequence edges
     # projection hints/tags should be present
-    doc_node = next(n for n in proposal.nodes if n["id"].endswith("-document"))
+    doc_node = next(n for n in proposal.nodes if n["meta"]["projection_hints"]["anchor"] == "document")
     assert "projection:markdown" in doc_node["meta"]["tags"]
     assert doc_node["meta"]["projection_hints"]["source"] == "markdown"
+    assert doc_node["meta"]["order"]["position"] == 0
 
     # Expect document node + H1 + 2 H2 headings
     assert len(bundle.nodes) == 4
@@ -40,9 +41,14 @@ def test_parse_markdown_bundle_handles_nested_headings() -> None:
     assert len(section_edges) >= 3
     next_edges = [e for e in proposal.edges if e.get("role") == "next"]
     assert next_edges, "expected sequence edges between sibling sections"
-    # Nested detail should be under Section One
-    parent_edges = [e for e in section_edges if e["to"] == "nested-detail"]
-    assert parent_edges and parent_edges[0]["from"] == "section-one"
+    # Nested detail should be under Section One (check by projection anchor)
+    anchor_by_id = {n["id"]: n["meta"]["projection_hints"]["anchor"] for n in proposal.nodes}
+    parent_edges = [
+        e for e in section_edges if anchor_by_id.get(e["to"]) == "nested-detail"
+    ]
+    assert parent_edges
+    parent_anchor = anchor_by_id.get(parent_edges[0]["from"])
+    assert parent_anchor == "section-one"
     assert "Nested Detail" in proposal.outline
 
 
@@ -51,9 +57,9 @@ def test_parse_markdown_bundle_handles_no_headings() -> None:
     proposal = parse_markdown_bundle(md_path)
 
     # Only document node, no headings
-    assert proposal.bundle.nodes == ["no-headings-document"]
+    assert len(proposal.bundle.nodes) == 1
     assert proposal.bundle.edges == []
-    assert proposal.nodes[0]["id"] == "no-headings-document"
+    assert proposal.nodes[0]["meta"]["projection_hints"]["anchor"] == "document"
     assert proposal.outline == ""
     assert proposal.toc.startswith("Table of Contents:")
 

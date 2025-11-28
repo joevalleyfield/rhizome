@@ -172,15 +172,16 @@ Determinism is anchored by event order and canonical node files.
 5. Light viewer prototype + prompt console.
 6. Begin definition/instance editing workflows.
 
-### ID Stability Appendix (v0.4)
+### ID Stability + Projection Anchors (v0.4+)
 
-- Definitions: stable UUIDs checked into repo; updates retain IDs.
-- Instances: generated UUIDs or deterministic namespaces; regeneration is
-  acceptable if events record provenance.
-- Annotation/layout nodes: UUIDs; may include stable `name`/`slug` for views.
-- Events: UUIDv4 with optional deterministic seed for batch generation.
-
-Helpers: see `src/rhizome/ids.py` (`stable_uuid`, `random_uuid`).
+- Projection identity derives from anchor tuples (`origin`, `path`, `anchor`) as
+  defined in `schema/projection.md`.
+- Definitions/instances/annotations should use deterministic UUIDs seeded by
+  those anchors; names/titles do not change IDs.
+- Projection hints travel in `meta.projection_hints` (nodes) and
+  `metadata.projection` (events) to make reprojection reversible.
+- Ordering uses `meta.order.position` / `key` instead of traversal order.
+- Helpers: see `src/rhizome/ids.py` and `src/rhizome/projection/identity.py`.
 
 ---
 
