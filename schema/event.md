@@ -134,6 +134,11 @@ annotation_created
 annotation_updated
 annotation_deleted
 annotation_reordered
+
+cell_created
+cell_updated
+cell_deleted
+cell_executed
 ```
 
 Additional policy or bundle-level event types MAY be added in later schema
@@ -256,7 +261,23 @@ payload:
   `schema/annotation.md`.
 - Reducers MUST fail if `annotation.id` already exists.
 
-### 2.9 `annotation_updated`
+### 2.9 Cell events
+
+Notebook cell events mirror the schema in `schema/cell_event.md` and let
+reducers project notebook surfaces into the Backbone Graph while preserving
+ordering and execution history.
+
+```text
+cell_created   # create a notebook cell
+cell_updated   # replace cell contents/metadata
+cell_deleted   # remove a cell
+cell_executed  # append immutable execution outputs
+```
+
+Reducers MAY project these into `annotation` nodes (via `node_*` mutations) and
+SHOULD preserve execution history appended by `cell_executed`.
+
+### 2.10 `annotation_updated`
 
 Replaces an existing annotation node (content, metadata, ordering).
 
@@ -271,7 +292,7 @@ payload:
 - `annotation` – REQUIRED. Full replacement annotation node; `id` MUST match
   `prior_id`.
 
-### 2.10 `annotation_deleted`
+### 2.11 `annotation_deleted`
 
 Removes an annotation and its annotation edges.
 
@@ -283,7 +304,7 @@ payload:
 
 - `id` – REQUIRED. Identifier of the annotation to delete.
 
-### 2.11 `annotation_reordered`
+### 2.12 `annotation_reordered`
 
 Lightweight update to adjust ordering without changing annotation content.
 
