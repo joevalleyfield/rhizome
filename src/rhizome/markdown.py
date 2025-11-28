@@ -45,10 +45,12 @@ def parse_markdown_bundle(path: Path) -> BundleProposal:
     nodes = []
     edges = []
     slug_map: Dict[str, str] = {}
+    slug_to_uuid: Dict[str, str] = {}
 
     base_slug = _slug(path.stem)
-    doc_id = f"{base_slug}-document"
     doc_anchor_uuid = anchor_uuid(origin, str(path), "document")
+    doc_id = doc_anchor_uuid
+    slug_to_uuid[base_slug] = doc_anchor_uuid
     nodes.append(
         {
             "id": doc_id,
@@ -71,9 +73,6 @@ def parse_markdown_bundle(path: Path) -> BundleProposal:
         }
     )
 
-    prev_id_at_level: Dict[int, str] = {}
-    last_sibling_at_level: Dict[int, str] = {}
-
     seen_slugs: Dict[str, int] = {}
 
     def _dedupe_slug(base: str) -> str:
@@ -81,13 +80,17 @@ def parse_markdown_bundle(path: Path) -> BundleProposal:
         seen_slugs[base] = count + 1
         return base if count == 0 else f"{base}-{count+1}"
 
+    heading_infos: List[tuple[int, Heading, str, str]] = []
+
+    # First pass: create nodes, build slug/uuid mappings
     for idx, heading in enumerate(headings):
         base_slug = _slug(heading.text)
         node_id = _dedupe_slug(base_slug)
         anchor_uuid_hint = anchor_uuid(origin, str(path), node_id)
+        slug_to_uuid[node_id] = anchor_uuid_hint
         nodes.append(
             {
-                "id": node_id,
+                "id": anchor_uuid_hint,
                 "type": "annotation",
                 "name": heading.text.strip(),
                 "semantic": {"inputs": [], "outputs": [], "edges": []},
@@ -107,6 +110,13 @@ def parse_markdown_bundle(path: Path) -> BundleProposal:
             }
         )
         slug_map[heading.text.strip()] = node_id
+        heading_infos.append((idx, heading, node_id, anchor_uuid_hint))
+
+    # Second pass: build edges with full slug_to_uuid map available
+    prev_id_at_level: Dict[int, str] = {}
+    last_sibling_at_level: Dict[int, str] = {}
+
+    for idx, heading, node_id, anchor_uuid_hint in heading_infos:
 
         level = heading.level
         parent_level = level - 1
@@ -116,7 +126,7 @@ def parse_markdown_bundle(path: Path) -> BundleProposal:
                 "id": f"{node_id}-parent",
                 "type": "annotation",
                 "from": parent_id,
-                "to": node_id,
+                "to": anchor_uuid_hint,
                 "role": "section",
             }
         )
@@ -128,23 +138,24 @@ def parse_markdown_bundle(path: Path) -> BundleProposal:
                     "id": f"{prev_sibling}-next-{node_id}",
                     "type": "annotation",
                     "from": prev_sibling,
-                    "to": node_id,
+                    "to": anchor_uuid_hint,
                     "role": "next",
                 }
             )
-        last_sibling_at_level[level] = node_id
-        prev_id_at_level[level] = node_id
+        last_sibling_at_level[level] = anchor_uuid_hint
+        prev_id_at_level[level] = anchor_uuid_hint
 
         # Link edges to in-doc anchors.
         for link in heading.links:
             if link.startswith("#"):
                 target = _slug(link.lstrip("#"))
+                target_uuid = slug_to_uuid.get(target, target)
                 edges.append(
                     {
                         "id": f"{node_id}-link-{target}",
                         "type": "annotation",
-                        "from": node_id,
-                        "to": target,
+                        "from": anchor_uuid_hint,
+                        "to": target_uuid,
                         "role": "link",
                     }
                 )
@@ -154,12 +165,13 @@ def parse_markdown_bundle(path: Path) -> BundleProposal:
                 tail = line.split(":", 1)[1]
                 for raw_target in tail.replace(",", " ").split():
                     target_slug = _slug(raw_target)
+                    target_uuid = slug_to_uuid.get(target_slug, target_slug)
                     edges.append(
                         {
                             "id": f"{node_id}-uses-{target_slug}",
                             "type": "semantic",
-                            "from": node_id,
-                            "to": target_slug,
+                            "from": anchor_uuid_hint,
+                            "to": target_uuid,
                             "role": "uses",
                         }
                     )

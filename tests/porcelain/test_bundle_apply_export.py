@@ -71,14 +71,21 @@ def test_bundle_apply_and_export_round_trip(tmp_path: Path) -> None:
     graph = reduce_events(BackboneGraph(), replay_events(log_path))
     # Document root is tagged with "document".
     root_id = next(node_id for node_id, node in graph.nodes.items() if "document" in node.meta.tags)
+    anchor_by_id = {
+        node_id: getattr(node.meta, "projection_hints", {}).get("anchor")
+        for node_id, node in graph.nodes.items()
+    }
 
     section_edges = [e for e in graph.edges.values() if e.role == "section" and e.from_id == root_id]
     section_targets = {e.to_id for e in section_edges}
-    assert {"title"} <= section_targets  # H1 under document
+    # H1 under document (resolve by anchor slug)
+    assert any(anchor_by_id.get(tgt) == "title" for tgt in section_targets)
 
     next_edges = {e.from_id: e.to_id for e in graph.edges.values() if e.role == "next"}
     # Expect Section A -> Section B order.
-    assert next_edges["section-a"] == "section-b"
+    section_a_id = next(nid for nid, anchor in anchor_by_id.items() if anchor == "section-a")
+    section_b_id = next(nid for nid, anchor in anchor_by_id.items() if anchor == "section-b")
+    assert next_edges[section_a_id] == section_b_id
 
     # Prepare bundle YAML for export command.
     bundle_yaml = tmp_path / "bundle.yaml"
