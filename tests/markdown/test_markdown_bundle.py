@@ -15,6 +15,7 @@ def test_parse_markdown_bundle_creates_nodes_edges_outline() -> None:
     assert "projection:markdown" in doc_node["meta"]["tags"]
     assert doc_node["meta"]["projection_hints"]["source"] == "markdown"
     assert doc_node["meta"]["projection_hints"]["uuid"]
+    assert doc_node["meta"]["projection_hints"]["slug"]
     assert doc_node["meta"]["order"]["position"] == 0
 
     # Expect document node + H1 + 2 H2 headings
