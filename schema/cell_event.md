@@ -52,7 +52,11 @@ Fields:
 - `language` – OPTIONAL. Language hint (e.g., `python`, `markdown`).
 - `source` – REQUIRED. Full cell contents as a string.
 - `metadata` – OPTIONAL object (execution_count, position/order, tags, collapsed
-  state, UI hints). Keys MUST be deterministic when serialized.
+  state, UI hints). Keys MUST be deterministic when serialized. Supported keys:
+  - `order`: mapping with `position` (int) and optional `key` (string).
+  - `tags`: list of strings (e.g., `notebook:<id>`, `projection:markdown`).
+  - `execution_count`: int hint from kernel/session.
+  - other UI hints are permitted; unknown keys are ignored.
 - `outputs` – OPTIONAL, REQUIRED only for `cell_executed`. List of deterministic
   output records (see Section 3).
 
@@ -129,6 +133,31 @@ payload:
 
 Reducers SHOULD project this as an execution append/update without mutating
 previous outputs.
+
+Example:
+
+```yaml
+id: 96e79c32-7f65-4d8c-8133-8aa3146305f8
+ts: 2025-01-01T00:00:02Z
+type: cell_executed
+actor: notebook_bridge
+context: nb-1
+payload:
+  cell:
+    id: cell:nb-1/c1
+    notebook_id: nb-1
+    cell_id: c1
+    cell_type: code
+    language: python
+    source: x = 1
+    metadata:
+      order: {position: 0}
+      tags: [notebook:nb-1]
+      execution_count: 1
+    outputs:
+      - type: stream
+        text: "hello\n"
+```
 
 ---
 
