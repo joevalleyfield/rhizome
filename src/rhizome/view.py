@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import json
-from dataclasses import asdict
-from typing import Dict, Iterable, List, Optional, Sequence
+from dataclasses import asdict, dataclass
+from typing import Dict, Iterable, List, Optional, Sequence, Tuple, cast
 
 from .bundles import Bundle
 from .event_log import EventLogEntry, deterministic_events
@@ -12,17 +12,189 @@ from .graph import BackboneGraph, deterministic_edges, deterministic_nodes
 from .nodes import Node
 
 
+def _order_parts(order: Optional[Dict[str, object]]) -> List[str]:
+    """Return printable order components in a deterministic order."""
+
+    if not isinstance(order, dict):
+        return []
+    parts: List[str] = []
+    position = order.get("position")
+    key = order.get("key")
+    if isinstance(position, int):
+        parts.append(f"pos={position}")
+    if isinstance(key, str):
+        parts.append(f"key={key}")
+    return parts
+
+
+def _annotation_sort_key(view: AnnotationView) -> Tuple[int, int, int, str, str]:
+    """Sort annotations by position, then key, then id."""
+
+    position: Optional[int] = None
+    key: Optional[str] = None
+    if isinstance(view.order, dict):
+        pos_raw = view.order.get("position")
+        key_raw = view.order.get("key")
+        position = pos_raw if isinstance(pos_raw, int) else None
+        key = key_raw if isinstance(key_raw, str) else None
+
+    return (
+        0 if position is not None else 1,
+        position if position is not None else 0,
+        0 if key is not None else 1,
+        key or "",
+        view.annotation_id,
+    )
+
+
+def _build_annotation_view(annotation: Node, target_id: str, *, role: Optional[str], path: Optional[str]) -> AnnotationView:
+    """Construct a view model for a single annotation attachment."""
+
+    return AnnotationView(
+        annotation_id=annotation.id,
+        target_id=target_id,
+        name=annotation.name,
+        node_type=annotation.type,
+        attachment_role=role,
+        annotation_role=annotation.meta.role,
+        state=annotation.meta.state,
+        thread=annotation.meta.thread,
+        order=annotation.meta.order,
+        projection_hints=annotation.meta.projection_hints,
+        path=path,
+        tags=list(annotation.meta.tags),
+        body_format=annotation.body.format,
+    )
+
+
+def _collect_annotations_by_target(graph: BackboneGraph) -> Dict[str, List[AnnotationView]]:
+    """Group annotations by their target node id with deterministic ordering."""
+
+    annotation_nodes = {nid: node for nid, node in graph.nodes.items() if node.type == "annotation"}
+    attachment_state: Dict[Tuple[str, str, str], Dict[str, object]] = {}
+
+    # Start from embedded annotation edges to pick up paths.
+    for annotation_id, annotation in annotation_nodes.items():
+        for embedded in annotation.semantic.edges:
+            if embedded.kind != "annotation":
+                continue
+            if embedded.to not in graph.nodes:
+                continue
+            key = (annotation_id, embedded.to, embedded.path or "")
+            attachment_state[key] = {
+                "annotation": annotation,
+                "target": embedded.to,
+                "role": embedded.role,
+                "path": embedded.path,
+            }
+
+    # Fold in explicit annotation edges emitted as events, preferring their roles.
+    for _, edge in deterministic_edges(graph):
+        if edge.type != "annotation":
+            continue
+        annotation = annotation_nodes.get(edge.from_id)
+        if annotation is None or edge.to_id not in graph.nodes:
+            continue
+        existing_key = next((key for key in attachment_state if key[0] == edge.from_id and key[1] == edge.to_id), None)
+        key = existing_key or (edge.from_id, edge.to_id, "")
+        state = attachment_state.get(key)
+        if state is None:
+            attachment_state[key] = {"annotation": annotation, "target": edge.to_id, "role": edge.role, "path": None}
+        else:
+            if edge.role and not state.get("role"):
+                state["role"] = edge.role
+
+    grouped: Dict[str, List[AnnotationView]] = {}
+    for key, state in sorted(attachment_state.items()):
+        annotation = cast(Node, state["annotation"])
+        target = cast(str, state["target"])
+        role = state.get("role") if isinstance(state.get("role"), str) else None
+        path = state.get("path") if isinstance(state.get("path"), str) else None
+        view = _build_annotation_view(annotation, target, role=role, path=path)
+        grouped.setdefault(target, []).append(view)
+
+    for items in grouped.values():
+        items.sort(key=_annotation_sort_key)
+
+    return grouped
+
+
+def _annotation_to_mapping(view: AnnotationView) -> Dict[str, object]:
+    """Convert an AnnotationView to a serializable mapping."""
+
+    data: Dict[str, object] = {
+        "id": view.annotation_id,
+        "target": view.target_id,
+        "type": view.node_type,
+        "tags": list(view.tags),
+        "body_format": view.body_format,
+    }
+    if view.name is not None:
+        data["name"] = view.name
+    if view.attachment_role is not None:
+        data["role"] = view.attachment_role
+    if view.annotation_role is not None:
+        data["annotation_role"] = view.annotation_role
+    if view.state is not None:
+        data["state"] = view.state
+    if view.thread is not None:
+        data["thread"] = view.thread
+    if view.order is not None:
+        data["order"] = view.order
+    if view.projection_hints:
+        data["projection_hints"] = view.projection_hints
+    if view.path is not None:
+        data["path"] = view.path
+    return data
+
+
+@dataclass(frozen=True)
+class AnnotationView:
+    """Lightweight view of an annotation attachment."""
+
+    annotation_id: str
+    target_id: str
+    name: Optional[str]
+    node_type: str
+    attachment_role: Optional[str]
+    annotation_role: Optional[str]
+    state: Optional[str]
+    thread: Optional[str]
+    order: Optional[Dict[str, object]]
+    projection_hints: Optional[Dict[str, Optional[str]]]
+    path: Optional[str]
+    tags: Sequence[str]
+    body_format: str
+
+
 def view_graph(graph: BackboneGraph, show_cell_outputs: bool = False) -> str:
     """Render a deterministic text view of the graph."""
     lines: List[str] = []
     node_items = deterministic_nodes(graph)
     edge_items = deterministic_edges(graph)
+    annotations_by_target = _collect_annotations_by_target(graph)
 
     lines.append(f"Nodes ({len(node_items)}):")
     for node_id, node in node_items:
         name_part = f" name={node.name}" if node.name else ""
         lines.append(f"- {node_id} [{node.type}]{name_part}")
         lines.extend(_format_cell_details(node, show_cell_outputs))
+        node_annotations = annotations_by_target.get(node_id, [])
+        if node_annotations:
+            lines.append(f"  Annotations ({len(node_annotations)}):")
+            for annotation in node_annotations:
+                name_annotation = f" name={annotation.name}" if annotation.name else ""
+                role_part = f" role={annotation.attachment_role}" if annotation.attachment_role else ""
+                annotation_role = f" annotation_role={annotation.annotation_role}" if annotation.annotation_role else ""
+                state_part = f" state={annotation.state}" if annotation.state else ""
+                thread_part = f" thread={annotation.thread}" if annotation.thread else ""
+                path_part = f" path={annotation.path}" if annotation.path else ""
+                order_components = _order_parts(annotation.order)
+                order_part = f" order={'/'.join(order_components)}" if order_components else ""
+                lines.append(
+                    f"  - {annotation.annotation_id} [{annotation.node_type}]"
+                    f"{name_annotation}{role_part}{annotation_role}{state_part}{thread_part}{path_part}{order_part}"
+                )
 
     lines.append(f"Edges ({len(edge_items)}):")
     for edge_id, edge in edge_items:
@@ -35,13 +207,30 @@ def view_graph(graph: BackboneGraph, show_cell_outputs: bool = False) -> str:
 def view_graph_dot(graph: BackboneGraph) -> str:
     """Render a DOT representation of the graph."""
     lines: List[str] = ["digraph rhizome {", '  rankdir="LR";']
-    has_cells = any(node.body.format == "cell" for _, node in deterministic_nodes(graph))
-    for node_id, node in deterministic_nodes(graph):
+    node_items = deterministic_nodes(graph)
+    edge_items = deterministic_edges(graph)
+    has_cells = any(node.body.format == "cell" for _, node in node_items)
+    annotation_nodes = {node_id for node_id, node in node_items if node.type == "annotation"}
+    annotations_by_target = _collect_annotations_by_target(graph)
+    annotation_lookup = {(item.annotation_id, item.target_id): item for items in annotations_by_target.values() for item in items}
+
+    for node_id, node in node_items:
         attrs = _dot_attrs_for_node(node_id, node)
         lines.append(f'  "{node_id}" [{attrs}];')
-    for edge_id, edge in deterministic_edges(graph):
-        label = edge.role or edge.type
-        lines.append(f'  "{edge.from_id}" -> "{edge.to_id}" [label="{label}"];')
+    for edge_id, edge in edge_items:
+        annotation_view = annotation_lookup.get((edge.from_id, edge.to_id))
+        label_parts = [edge.role or edge.type]
+        if annotation_view and annotation_view.path:
+            label_parts.append(annotation_view.path)
+        order_parts = _order_parts(annotation_view.order) if annotation_view else []
+        if order_parts:
+            label_parts.append("/".join(order_parts))
+        label = " | ".join(part for part in label_parts if part)
+        attributes = [f'label="{label}"']
+        if edge.type == "annotation" or edge.from_id in annotation_nodes:
+            attributes.append('style="dashed"')
+            attributes.append('color="gray50"')
+        lines.append(f'  "{edge.from_id}" -> "{edge.to_id}" [{" ".join(attributes)}];')
     if has_cells:
         lines.append('  subgraph cluster_legend {')
         lines.append('    label="Legend"; style="dashed";')
@@ -131,7 +320,14 @@ def graph_to_dict(graph: BackboneGraph) -> Dict[str, object]:
         )
 
     edges = [asdict(edge) for _, edge in deterministic_edges(graph)]
-    return {"nodes": nodes, "edges": edges}
+    annotations = {
+        target: [_annotation_to_mapping(item) for item in items]
+        for target, items in sorted(_collect_annotations_by_target(graph).items())
+    }
+    result: Dict[str, object] = {"nodes": nodes, "edges": edges}
+    if annotations:
+        result["annotations"] = annotations
+    return result
 
 
 def events_to_list(events: Iterable[EventLogEntry]) -> List[Dict[str, object]]:
@@ -189,6 +385,15 @@ def _dot_attrs_for_node(node_id: str, node: Node) -> str:
                 label_parts.append(f"[{language}]")
             label = "\\n".join(label_parts)
             return f'label="{label}" shape="box" style="rounded"'
+
+    if node.type == "annotation":
+        label = node.name or node_id
+        role_hint = getattr(node.meta, "role", None)
+        label_parts = [label, "(annotation)"]
+        if isinstance(role_hint, str) and role_hint:
+            label_parts.append(f"[{role_hint}]")
+        joined = "\\n".join(label_parts)
+        return f'label="{joined}" shape="note" style="dashed" color="gray40"'
 
     label = node.name or node_id
     return f'label="{label}\\n({node.type})"'
