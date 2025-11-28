@@ -20,6 +20,7 @@ This contract becomes the backbone for notebook semantics, tooling, the reducer 
 - Additions to `schema/node.md`.
 - Additions to `schema/event.md` (annotation payload vocabulary).
 - Projection test suite scaffolding under `tests/reducer/annotations/`.
+ - Reducer integration doc (`docs/tasks/open/annotation_reducer_integration.md`) and minimal hook in reducer core.
 
 ## Acceptance
 The contract is clear enough that:
@@ -31,7 +32,10 @@ The contract is clear enough that:
 - Drafted `schema/annotation.md` defining envelope, addressing, ordering, projection hints, and mutation vocabulary.
 - Extended `schema/node.md` metadata with annotation role/state/thread, projection hints, ordering, and lineage hooks.
 - Added annotation event types and metadata support to `schema/event.md`.
+ - Reducer accepts annotation create/update/delete/reorder events and preserves `meta.order`.
+ - Projection hints (including `slug`/`uuid`) flow through bundle acceptance/porcelain.
 
 ## Follow-ups / Dependencies
 - `meta.order` is now mapping-only; any external/legacy logs that use integer order must be regenerated before replay.
 - Align snapshot/view goldens with the new annotation metadata shape whenever external fixtures are refreshed.
+ - Wire meta event handling (meta_attached/meta_detached) to honor annotation contract without breaking projection hints.

@@ -239,9 +239,8 @@ def apply_event(graph: BackboneGraph, event: EventLogEntry) -> None:
             )
         )
     elif etype in {"meta_attached", "meta_detached"}:
-        # For Schema v0 we treat meta events as no-ops at the core graph
-        # level. Higher layers may interpret them and project into views.
-        return
+        from rhizome.reducer.annotations import apply_meta_event
+        apply_meta_event(graph, event)
     else:
         raise ValueError(f"unsupported event type for reducer: {etype}")
 
