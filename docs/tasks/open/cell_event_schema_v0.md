@@ -25,3 +25,16 @@ Define the event shapes for create/update/delete/execute of notebook cells so th
 Event replay must reconstruct the same notebook state as a direct load.
 Outputs must be represented without depending on UI conventions.
 
+## Progress
+
+- Reducer already projects `cell_*` events into annotation nodes with execution
+  history (`src/rhizome/graph.py`).
+- Tests cover replay/snapshot parity in `tests/notebook/test_cell_replay_snapshot.py`.
+- Notebook bridge emits metadata.order and projection tags aligned with reducer shape.
+
+## Follow-ups
+
+- Add schema examples + fixtures under `tests/notebook/cell_events/`.
+- Lock `schema/cell_event.md` against reducer expectations (ordering, outputs).
+- Add `src/rhizome/reducer/notebook_cells.py` as a thin wrapper around the
+  existing reducer logic for clarity and future expansion.
