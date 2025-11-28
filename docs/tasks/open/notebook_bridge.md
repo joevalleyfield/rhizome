@@ -120,7 +120,7 @@ def session_to_events(session: NotebookSession) -> List[EventDict]:
 1.  **Unit Tests (`tests/notebook/test_bridge.py`)**:
     *   Create a dummy `NotebookSession`.
     *   Verify `session_to_events` produces correct `node_created` and `edge_created` events.
-    *   Assert metadata carries `session:<id>` tags and positional `order` for cells.
+    *   Assert metadata carries `notebook:<id>` tags and positional `order` for cells.
     *   Verify sequence edges link cells correctly.
 
 2.  **Behavior Tests (`features/notebook.feature`)**:

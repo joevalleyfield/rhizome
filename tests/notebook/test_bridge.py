@@ -28,7 +28,7 @@ def test_session_to_events_single_cell():
     assert node["type"] == "annotation"
     assert node["body"]["content"] == "print('hello')"
     assert "notebook_cell" in node["meta"]["tags"]
-    assert node["meta"]["order"] == 0
+    assert node["meta"]["order"] == {"position": 0}
 
 
 def test_session_to_events_multiple_cells_linked():
@@ -71,7 +71,7 @@ def test_session_to_events_multiple_cells_linked():
 
     # Order tags should reflect position
     orders = [ev["payload"]["node"]["meta"]["order"] for ev in events if ev["type"] == "node_created"]
-    assert orders == [0, 1, 2]
+    assert orders == [{"position": 0}, {"position": 1}, {"position": 2}]
 
 
 def test_session_to_events_id_stability():

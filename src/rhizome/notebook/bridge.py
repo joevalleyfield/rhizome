@@ -69,10 +69,10 @@ def session_to_events(session: NotebookSession) -> List[Dict[str, object]]:
                 "content": cell.source,
             },
             "meta": {
-                "tags": ["notebook_cell", f"cell_type:{cell.cell_type}", f"session:{session.id}"],
+                "tags": ["notebook_cell", f"cell_type:{cell.cell_type}", f"notebook:{session.id}"],
                 "created": _now_iso(),
                 "modified": None,
-                "order": idx,
+                "order": {"position": idx},
             },
         }
 

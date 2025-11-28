@@ -53,9 +53,9 @@ def step_node_has_meta_tag(context, node_id, tag):
 def step_node_has_meta_order(context, node_id, order):
     node = context.graph.nodes.get(node_id)
     assert node is not None, f"node {node_id} missing"
-    # order is stored under meta.tags? Actually order is in meta.attr
-    # Our Node model stores MetaSection.created/modified/tags only; order is not part of MetaSection.
-    # But in notebook bridge we set order on meta (attribute). For now we allow attribute access.
-    # Behave will check via node.meta.__dict__ to avoid coupling to dataclass internals.
     meta_order = getattr(node.meta, "order", None)
-    assert meta_order == order, f"expected order {order}, got {meta_order}"
+    if isinstance(meta_order, dict):
+        position = meta_order.get("position")
+        assert position == order, f"expected order position {order}, got {position}"
+    else:
+        assert meta_order == order, f"expected order {order}, got {meta_order}"

@@ -155,7 +155,7 @@ All code lives under `src/` and is importable as the `rhizome` package.
     and emits `edge_deleted` for incident edges, then `node_deleted`; `--force`
     is required when incident edges are present.
 - **Notebook bridge**
-  - `session_to_events` emits annotation nodes for cells with `session:<id>`
+  - `session_to_events` emits annotation nodes for cells with `notebook:<id>`
     tags and `order` metadata; Behave/pytest cover sequential links and
     metadata.
 
