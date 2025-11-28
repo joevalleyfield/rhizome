@@ -18,6 +18,7 @@ from rhizome.event_log import EventDict
 from rhizome.graph import BackboneGraph
 from rhizome.ids import random_uuid
 from rhizome.nodes import Node, NodeValidationError, node_from_dict
+from rhizome.projection.resolve import index_by_projection_uuid, resolve_node_any
 
 
 MessageLevel = Literal["ERROR", "SUGGEST", "CHOICE"]
@@ -185,11 +186,14 @@ def validate_bundle(proposal: ProposalView, canonical: BackboneGraph) -> List[Va
 
     messages: List[ValidationMessage] = []
 
+    by_uuid = index_by_projection_uuid(canonical.nodes.values())
+    by_uuid.update(index_by_projection_uuid(proposal.nodes.values()))
+
     # Bundle membership sanity.
     bundle_node_ids = set(proposal.bundle.nodes)
     bundle_edge_ids = set(proposal.bundle.edges)
     for node_id in bundle_node_ids:
-        if node_id not in proposal.nodes and node_id not in canonical.nodes:
+        if node_id not in proposal.nodes and node_id not in canonical.nodes and node_id not in by_uuid:
             messages.append(
                 ValidationMessage(
                     level="ERROR",
@@ -197,15 +201,23 @@ def validate_bundle(proposal: ProposalView, canonical: BackboneGraph) -> List[Va
                     text=f"bundle lists node '{node_id}' but proposal/canonical state is missing it",
                 )
             )
-    for node_id in proposal.nodes:
-        if node_id not in bundle_node_ids:
-            messages.append(
-                ValidationMessage(
-                    level="ERROR",
-                    bucket="internal_inconsistent",
-                    text=f"proposal includes node '{node_id}' not declared in bundle.nodes",
-                )
+    for node_id, node in proposal.nodes.items():
+        declared = node_id in bundle_node_ids
+        uuid_hint = None
+        hints = getattr(node.meta, "projection_hints", None)
+        if isinstance(hints, dict):
+            uuid_val = hints.get("uuid")
+            if isinstance(uuid_val, str):
+                uuid_hint = uuid_val
+        if declared or (uuid_hint and uuid_hint in bundle_node_ids):
+            continue
+        messages.append(
+            ValidationMessage(
+                level="ERROR",
+                bucket="internal_inconsistent",
+                text=f"proposal includes node '{node_id}' not declared in bundle.nodes",
             )
+        )
 
     for edge_id in bundle_edge_ids:
         if edge_id not in proposal.edges and edge_id not in canonical.edges:
@@ -248,9 +260,16 @@ def validate_bundle(proposal: ProposalView, canonical: BackboneGraph) -> List[Va
                     stack.append(neighbor)
         return False
 
+    by_uuid = index_by_projection_uuid(canonical.nodes.values())
+    by_uuid.update(index_by_projection_uuid(proposal.nodes.values()))
+
     for edge in proposal.edges.values():
-        # Endpoint existence: must be in proposal or canonical.
-        if edge.from_id not in proposal.nodes and edge.from_id not in canonical.nodes:
+        # Endpoint existence: must be in proposal or canonical (by id or projection uuid).
+        from_missing = edge.from_id not in proposal.nodes and edge.from_id not in canonical.nodes
+        to_missing = edge.to_id not in proposal.nodes and edge.to_id not in canonical.nodes
+        from_resolved = edge.from_id in by_uuid
+        to_resolved = edge.to_id in by_uuid
+        if from_missing and not from_resolved:
             messages.append(
                 ValidationMessage(
                     level="ERROR",
@@ -259,7 +278,7 @@ def validate_bundle(proposal: ProposalView, canonical: BackboneGraph) -> List[Va
                 )
             )
             continue
-        if edge.to_id not in proposal.nodes and edge.to_id not in canonical.nodes:
+        if to_missing and not to_resolved:
             messages.append(
                 ValidationMessage(
                     level="ERROR",
@@ -351,6 +370,7 @@ def _emit_events(
 ) -> List[EventDict]:
     ts = timestamp or _now_iso()
     events: List[EventDict] = []
+    uuid_map = {uuid: node.id for uuid, node in index_by_projection_uuid(proposal.nodes.values()).items()}
 
     # Nodes: updates first to ensure edges always point at present nodes.
     for node_id in sorted(proposal.nodes):
@@ -381,6 +401,8 @@ def _emit_events(
         edge = proposal.edges[edge_id]
         if edge_id in canonical.edges:
             continue  # Collision handled in validation; identical edges become no-op.
+        from_id = uuid_map.get(edge.from_id, edge.from_id)
+        to_id = uuid_map.get(edge.to_id, edge.to_id)
         events.append(
             {
                 "id": random_uuid(),
@@ -394,8 +416,8 @@ def _emit_events(
                     "edge": {
                         "id": edge.id,
                         "type": edge.type,
-                        "from": edge.from_id,
-                        "to": edge.to_id,
+                        "from": from_id,
+                        "to": to_id,
                         **({"role": edge.role} if edge.role is not None else {}),
                     }
                 },
