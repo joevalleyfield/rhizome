@@ -11,7 +11,7 @@ from markdown_it import MarkdownIt
 from markdown_it.token import Token
 
 from rhizome.bundles import Bundle
-from rhizome.projection.identity import tag_for_origin
+from rhizome.projection.identity import anchor_uuid, tag_for_origin
 
 
 @dataclass
@@ -48,6 +48,7 @@ def parse_markdown_bundle(path: Path) -> BundleProposal:
 
     base_slug = _slug(path.stem)
     doc_id = f"{base_slug}-document"
+    doc_anchor_uuid = anchor_uuid(origin, str(path), "document")
     nodes.append(
         {
             "id": doc_id,
@@ -57,7 +58,12 @@ def parse_markdown_bundle(path: Path) -> BundleProposal:
             "body": {"format": "markdown", "content": text},
             "meta": {
                 "tags": ["document", projection_tag],
-                "projection_hints": {"source": origin, "path": str(path), "anchor": "document"},
+                "projection_hints": {
+                    "source": origin,
+                    "path": str(path),
+                    "anchor": "document",
+                    "uuid": doc_anchor_uuid,
+                },
                 "order": {"position": 0},
                 **({"frontmatter": frontmatter} if frontmatter else {}),
             },
@@ -77,6 +83,7 @@ def parse_markdown_bundle(path: Path) -> BundleProposal:
     for idx, heading in enumerate(headings):
         base_slug = _slug(heading.text)
         node_id = _dedupe_slug(base_slug)
+        anchor_uuid_hint = anchor_uuid(origin, str(path), node_id)
         nodes.append(
             {
                 "id": node_id,
@@ -86,7 +93,12 @@ def parse_markdown_bundle(path: Path) -> BundleProposal:
                 "body": {"format": "markdown", "content": heading.body.strip() or heading.text.strip()},
                 "meta": {
                     "tags": ["heading", f"h{heading.level}", projection_tag],
-                    "projection_hints": {"source": origin, "path": str(path), "anchor": node_id},
+                    "projection_hints": {
+                        "source": origin,
+                        "path": str(path),
+                        "anchor": node_id,
+                        "uuid": anchor_uuid_hint,
+                    },
                     "order": {"position": idx + 1},
                     **({"links": heading.links} if heading.links else {}),
                 },
