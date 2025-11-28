@@ -120,6 +120,8 @@ Projection rules define:
 - re-projection invariants
 - deterministic replay
 - attachment of annotations and event metadata
+- anchor tuples (`origin`, `path`, `anchor`) that feed stable IDs and
+  `projection_hints` / event metadata (see `schema/projection.md`)
 
 This layer makes Rhizome deterministic and tool-agnostic.
 

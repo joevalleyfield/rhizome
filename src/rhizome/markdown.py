@@ -11,6 +11,7 @@ from markdown_it import MarkdownIt
 from markdown_it.token import Token
 
 from rhizome.bundles import Bundle
+from rhizome.projection.identity import tag_for_origin
 
 
 @dataclass
@@ -38,6 +39,9 @@ def parse_markdown_bundle(path: Path) -> BundleProposal:
     frontmatter, text = _split_frontmatter(raw_text)
     headings = _extract_headings(text)
 
+    origin = "markdown"
+    projection_tag = tag_for_origin(origin)
+
     nodes = []
     edges = []
     slug_map: Dict[str, str] = {}
@@ -51,7 +55,11 @@ def parse_markdown_bundle(path: Path) -> BundleProposal:
             "name": f"{path.stem} document",
             "semantic": {"inputs": [], "outputs": [], "edges": []},
             "body": {"format": "markdown", "content": text},
-            "meta": {"tags": ["document"], **({"frontmatter": frontmatter} if frontmatter else {})},
+            "meta": {
+                "tags": ["document", projection_tag],
+                "projection_hints": {"source": origin, "path": str(path), "anchor": "document"},
+                **({"frontmatter": frontmatter} if frontmatter else {}),
+            },
         }
     )
 
@@ -75,7 +83,11 @@ def parse_markdown_bundle(path: Path) -> BundleProposal:
                 "name": heading.text.strip(),
                 "semantic": {"inputs": [], "outputs": [], "edges": []},
                 "body": {"format": "markdown", "content": heading.body.strip() or heading.text.strip()},
-                "meta": {"tags": ["heading", f"h{heading.level}"], **({"links": heading.links} if heading.links else {})},
+                "meta": {
+                    "tags": ["heading", f"h{heading.level}", projection_tag],
+                    "projection_hints": {"source": origin, "path": str(path), "anchor": node_id},
+                    **({"links": heading.links} if heading.links else {}),
+                },
             }
         )
         slug_map[heading.text.strip()] = node_id

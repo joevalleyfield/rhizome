@@ -10,6 +10,10 @@ def test_parse_markdown_bundle_creates_nodes_edges_outline() -> None:
     bundle = proposal.bundle
     assert bundle.nodes  # includes doc + headings
     assert bundle.edges  # parent and sequence edges
+    # projection hints/tags should be present
+    doc_node = next(n for n in proposal.nodes if n["id"].endswith("-document"))
+    assert "projection:markdown" in doc_node["meta"]["tags"]
+    assert doc_node["meta"]["projection_hints"]["source"] == "markdown"
 
     # Expect document node + H1 + 2 H2 headings
     assert len(bundle.nodes) == 4
