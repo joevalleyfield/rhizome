@@ -86,25 +86,28 @@ def _ensure_dirs(nodes_dir: Path) -> None:
     nodes_dir.mkdir(parents=True, exist_ok=True)
 
 
-def _index_nodes(nodes_dir: Path) -> Tuple[Dict[str, Node], Dict[str, Node], Dict[str, Node]]:
+def _index_nodes(nodes_dir: Path) -> Tuple[Dict[str, Node], Dict[str, Node], Dict[str, Node], Dict[str, Node]]:
     by_id: Dict[str, Node] = {}
     by_name: Dict[str, Node] = {}
     by_name_lower: Dict[str, Node] = {}
+    by_projection_uuid: Dict[str, Node] = {}
     if not nodes_dir.exists():
-        return by_id, by_name, by_name_lower
+        return by_id, by_name, by_name_lower, by_projection_uuid
     for path in sorted(nodes_dir.glob("*.yaml")):
         node = load_node(path)
         by_id[node.id] = node
         if node.name:
             by_name[node.name] = node
             by_name_lower[node.name.lower()] = node
-    return by_id, by_name, by_name_lower
+        if node.meta.projection_hints and node.meta.projection_hints.get("uuid"):
+            by_projection_uuid[node.meta.projection_hints["uuid"]] = node  # type: ignore[index]
+    return by_id, by_name, by_name_lower, by_projection_uuid
 
 
 def _resolve_node(
     identifier: str, nodes_dir: Path, *, allow_prefix: bool = True, allow_prompt: bool = True
 ) -> Node:
-    by_id, by_name, by_name_lower = _index_nodes(nodes_dir)
+    by_id, by_name, by_name_lower, by_projection_uuid = _index_nodes(nodes_dir)
 
     ident_lower = identifier.lower()
     if identifier in by_id:
@@ -113,6 +116,8 @@ def _resolve_node(
         return by_name[identifier]
     if ident_lower in by_name_lower:
         return by_name_lower[ident_lower]
+    if identifier in by_projection_uuid:
+        return by_projection_uuid[identifier]
 
     prefix_matches = []
     name_prefix_matches = []
@@ -121,6 +126,9 @@ def _resolve_node(
         prefix_matches = [node for node_id, node in by_id.items() if node_id.lower().startswith(ident_lower)]
         name_prefix_matches = [node for name, node in by_name.items() if name.lower().startswith(ident_lower)]
         suffix_matches = [node for name, node in by_name.items() if name.lower().endswith(ident_lower)]
+        prefix_matches.extend(
+            node for uuid_val, node in by_projection_uuid.items() if uuid_val.lower().startswith(ident_lower)
+        )
 
     candidates = {node.id: node for node in prefix_matches + name_prefix_matches + suffix_matches}.values()
     if len(candidates) == 1:
