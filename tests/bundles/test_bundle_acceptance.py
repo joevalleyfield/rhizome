@@ -109,7 +109,11 @@ def test_markdown_proposal_round_trip_into_graph() -> None:
     assert [e["type"] for e in result.events].count("edge_created") == len(proposal.bundle.edges)
 
     for event_dict in result.events:
-        apply_event(canonical, EventLogEntry.from_dict(event_dict))
+        entry = EventLogEntry.from_dict(event_dict)
+        apply_event(canonical, entry)
+        if entry.type == "node_created":
+            hints = entry.payload["node"]["meta"].get("projection_hints", {})  # type: ignore[index]
+            assert hints.get("uuid"), "projection uuid hint should be present"
 
     assert set(canonical.nodes.keys()) == set(proposal.bundle.nodes)
     assert set(edge.id for edge in canonical.edges.values()) == set(proposal.bundle.edges)

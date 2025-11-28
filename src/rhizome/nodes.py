@@ -184,7 +184,7 @@ def _parse_meta(raw: object) -> MetaSection:
         if not isinstance(projection_hints_raw, dict):
             raise NodeValidationError("meta.projection_hints must be a mapping")
         projection_hints = {}
-        for key in ("source", "path", "anchor"):
+        for key in ("source", "path", "anchor", "uuid"):
             value = projection_hints_raw.get(key)
             if value is not None and not isinstance(value, str):
                 raise NodeValidationError(f"meta.projection_hints.{key} must be a string if provided")
