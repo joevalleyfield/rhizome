@@ -98,14 +98,14 @@ Structured context for projection, execution, and provenance:
 ```yaml
 metadata:
   projection:
-    origin: <string?>     # e.g. markdown, notebook, bundle
-    path: <string?>       # path within projection source
-    anchor: <string?>     # stable anchor identifier within projection
-  domain: <string?>       # execution domain (e.g. python-kernel, shell)
+    origin: <string?> # e.g. markdown, notebook, bundle
+    path: <string?> # path within projection source
+    anchor: <string?> # stable anchor identifier within projection
+  domain: <string?> # execution domain (e.g. python-kernel, shell)
   continuation: <string?> # continuation/session token
-  provenance: <string?>   # free-form origin or tool id
-  intent: <string?>       # optional semantic intent label
-  extensions: <object?>   # implementation-specific metadata
+  provenance: <string?> # free-form origin or tool id
+  intent: <string?> # optional semantic intent label
+  extensions: <object?> # implementation-specific metadata
 ```
 
 Reducers MAY use `metadata.projection` to maintain identity stability during

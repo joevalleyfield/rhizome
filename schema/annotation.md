@@ -23,8 +23,9 @@ execution domains.
 
 ## 2. Annotation Envelope
 
-Annotations are represented as `type: annotation` nodes that follow the canonical
-node envelope (see `schema/node.md`) plus the annotation-specific fields below.
+Annotations are represented as `type: annotation` nodes that follow the
+canonical node envelope (see `schema/node.md`) plus the annotation-specific
+fields below.
 
 Top-level keys (canonical order):
 
@@ -64,8 +65,8 @@ semantic:
   edges:
     - kind: annotation
       to: <uuid-v4-string> # target node or event id
-      role: <string?>      # optional attachment role (e.g. on_input, on_output)
-      path: <string?>      # optional projection path (e.g. cell:3/output)
+      role: <string?> # optional attachment role (e.g. on_input, on_output)
+      path: <string?> # optional projection path (e.g. cell:3/output)
 ```
 
 Reducers MUST treat `kind: annotation` edges as non-semantic; they do not
@@ -78,7 +79,7 @@ Projection hints keep annotations stable across reprojection:
 ```yaml
 projection_hints:
   source: <string?> # projection origin (e.g. markdown, notebook, bundle)
-  path: <string?>   # projection path within source
+  path: <string?> # projection path within source
   anchor: <string?> # stable anchor within the projection (e.g. heading id)
 ```
 
@@ -93,7 +94,7 @@ target:
 ```yaml
 order:
   position: <integer?> # explicit ordering value
-  key: <string?>       # optional derived stable key (e.g. anchor + local index)
+  key: <string?> # optional derived stable key (e.g. anchor + local index)
 ```
 
 Reducers SHOULD sort annotations first by `position` when present, otherwise by
@@ -107,7 +108,7 @@ Lineage references allow annotations to evolve without losing history:
 ```yaml
 lineage:
   parent: <uuid-v4-string?> # prior annotation id
-  thread: <string?>         # shared with `meta.thread` when logical
+  thread: <string?> # shared with `meta.thread` when logical
 ```
 
 Reducers MUST NOT infer lineage; it is advisory metadata. Tools SHOULD preserve
@@ -122,9 +123,9 @@ Reducers MUST NOT infer lineage; it is advisory metadata. Tools SHOULD preserve
 - **Attachment address:** defined by the `annotation` edge target plus optional
   `path` and `role`. This allows multiple annotations on the same node to remain
   distinguishable.
-- **Projection anchoring:** `projection_hints.path` and `projection_hints.anchor`
-  provide deterministic remapping between source positions and graph
-  attachments.
+- **Projection anchoring:** `projection_hints.path` and
+  `projection_hints.anchor` provide deterministic remapping between source
+  positions and graph attachments.
 
 Identity stability rules:
 
@@ -175,4 +176,4 @@ Future versions may:
 - extend lineage to multi-parent merges.
 
 Current rules remain minimal to unblock reducers, viewers, and notebook
-integration while keeping replay deterministic.**
+integration while keeping replay deterministic.\*\*

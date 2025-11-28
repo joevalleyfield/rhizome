@@ -86,8 +86,8 @@ emitted events satisfy:
 
 1. Semantic DAG constraints
    - A semantic edge may not introduce a cycle.
-   - `_ensure_no_semantic_cycle` is authoritative; porcelain runs DAG checks before
-     emitting the event.
+   - `_ensure_no_semantic_cycle` is authoritative; porcelain runs DAG checks
+     before emitting the event.
 
 1. No duplicate edges
    - Edge IDs must be unique.
