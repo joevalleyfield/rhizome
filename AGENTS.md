@@ -66,6 +66,35 @@ motivation, the files touched, and any schema migrations or compatibility notes.
 Attach screenshots or short terminal transcripts for CLI-facing changes, and
 call out follow-up work explicitly so other agents can queue behind you.
 
+### Commit-Type Hierarchy (Conventional Commits, Rhizome Variant)
+
+Rhizome treats Conventional Commits as a semantic *hierarchy*, not as mutually
+exclusive buckets. Atomicity takes precedence over purity: a single logical
+change may span multiple concerns, but the prefix must reflect the **highest
+impact** of that change.
+
+The hierarchy is:
+
+1. **BREAKING:** any change that requires user-facing migration  
+2. **feat:** introduces new capability or surface area  
+3. **fix:** corrects faulty behavior  
+4. **perf / refactor:** internal improvements without altering semantics  
+5. **test / docs:** verification or documentation changes  
+6. **chore:** non-functional repository maintenance (misc files, tooling scaffolding)
+
+Rules:
+
+- A commit may include lower-tier concerns, but its prefix must match the
+  highest-tier effect.  
+- `docs:` is reserved for documentation-only changes.  
+- `test:` is reserved for test-only changes.  
+- `refactor:` implies no behavioral change.  
+- `chore:` is strictly for housekeeping not covered by build/ci/perf/refactor.  
+- `tasks:` is a Rhizome-specific type used when introducing or closing a task.
+
+This model preserves commit atomicity while still giving agents and automation
+a reliable semantic signal.
+
 ## Security & Configuration Tips
 
 Do not check secrets into the repo; load API keys for local models via a
