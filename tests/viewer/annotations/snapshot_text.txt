@@ -1,0 +1,18 @@
+Nodes (6):
+- ann-alpha-0 [annotation] name=Alpha leading
+- ann-alpha-1 [annotation] name=Alpha follow-up
+- ann-alpha-key [annotation] name=Alpha keyed
+- ann-beta [annotation] name=Beta note
+- target-alpha [definition] name=Target Alpha
+  Annotations (3):
+  - ann-alpha-0 [annotation] name=Alpha leading role=comment order=pos=0/key=alpha#0
+  - ann-alpha-1 [annotation] name=Alpha follow-up role=comment order=pos=2
+  - ann-alpha-key [annotation] name=Alpha keyed role=review order=key=alpha#k
+- target-beta [definition] name=Target Beta
+  Annotations (1):
+  - ann-beta [annotation] name=Beta note role=review
+Edges (4):
+- edge-alpha-0: ann-alpha-0 -> target-alpha [annotation] role=comment
+- edge-alpha-1: ann-alpha-1 -> target-alpha [annotation] role=comment
+- edge-alpha-key: ann-alpha-key -> target-alpha [annotation] role=review
+- edge-beta: ann-beta -> target-beta [annotation] role=review

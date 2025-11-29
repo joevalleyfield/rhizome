@@ -1,0 +1,182 @@
+{
+  "edges": {
+    "edge-alpha-0": {
+      "from": "ann-alpha-0",
+      "id": "edge-alpha-0",
+      "role": "comment",
+      "to": "target-alpha",
+      "type": "annotation"
+    },
+    "edge-alpha-1": {
+      "from": "ann-alpha-1",
+      "id": "edge-alpha-1",
+      "role": "comment",
+      "to": "target-alpha",
+      "type": "annotation"
+    },
+    "edge-alpha-key": {
+      "from": "ann-alpha-key",
+      "id": "edge-alpha-key",
+      "role": "review",
+      "to": "target-alpha",
+      "type": "annotation"
+    },
+    "edge-beta": {
+      "from": "ann-beta",
+      "id": "edge-beta",
+      "role": "review",
+      "to": "target-beta",
+      "type": "annotation"
+    }
+  },
+  "nodes": {
+    "ann-alpha-0": {
+      "body": {
+        "content": "First alpha note.",
+        "format": "markdown"
+      },
+      "id": "ann-alpha-0",
+      "meta": {
+        "order": {
+          "key": "alpha#0",
+          "position": 0
+        },
+        "tags": [
+          "annotation"
+        ]
+      },
+      "name": "Alpha leading",
+      "semantic": {
+        "edges": [
+          {
+            "kind": "annotation",
+            "path": "body:0",
+            "role": "comment",
+            "to": "target-alpha"
+          }
+        ],
+        "inputs": [],
+        "outputs": []
+      },
+      "type": "annotation"
+    },
+    "ann-alpha-1": {
+      "body": {
+        "content": "Second alpha note.",
+        "format": "markdown"
+      },
+      "id": "ann-alpha-1",
+      "meta": {
+        "order": {
+          "position": 2
+        },
+        "tags": [
+          "annotation"
+        ]
+      },
+      "name": "Alpha follow-up",
+      "semantic": {
+        "edges": [
+          {
+            "kind": "annotation",
+            "path": "body:1",
+            "role": "comment",
+            "to": "target-alpha"
+          }
+        ],
+        "inputs": [],
+        "outputs": []
+      },
+      "type": "annotation"
+    },
+    "ann-alpha-key": {
+      "body": {
+        "content": "Keyed alpha note.",
+        "format": "markdown"
+      },
+      "id": "ann-alpha-key",
+      "meta": {
+        "order": {
+          "key": "alpha#k"
+        },
+        "tags": [
+          "annotation"
+        ]
+      },
+      "name": "Alpha keyed",
+      "semantic": {
+        "edges": [
+          {
+            "kind": "annotation",
+            "path": null,
+            "role": "review",
+            "to": "target-alpha"
+          }
+        ],
+        "inputs": [],
+        "outputs": []
+      },
+      "type": "annotation"
+    },
+    "ann-beta": {
+      "body": {
+        "content": "Beta note body.",
+        "format": "markdown"
+      },
+      "id": "ann-beta",
+      "meta": {
+        "tags": [
+          "annotation"
+        ]
+      },
+      "name": "Beta note",
+      "semantic": {
+        "edges": [
+          {
+            "kind": "annotation",
+            "path": "section:beta",
+            "role": null,
+            "to": "target-beta"
+          }
+        ],
+        "inputs": [],
+        "outputs": []
+      },
+      "type": "annotation"
+    },
+    "target-alpha": {
+      "body": {
+        "content": "Alpha body",
+        "format": "markdown"
+      },
+      "id": "target-alpha",
+      "meta": {
+        "tags": []
+      },
+      "name": "Target Alpha",
+      "semantic": {
+        "edges": [],
+        "inputs": [],
+        "outputs": []
+      },
+      "type": "definition"
+    },
+    "target-beta": {
+      "body": {
+        "content": "Beta body",
+        "format": "markdown"
+      },
+      "id": "target-beta",
+      "meta": {
+        "tags": []
+      },
+      "name": "Target Beta",
+      "semantic": {
+        "edges": [],
+        "inputs": [],
+        "outputs": []
+      },
+      "type": "definition"
+    }
+  }
+}

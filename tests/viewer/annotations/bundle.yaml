@@ -1,0 +1,10 @@
+id: bundle-annotations
+name: annotations-subset
+nodes:
+  - target-alpha
+  - ann-alpha-0
+edges:
+  - edge-alpha-0
+events: []
+metadata:
+  description: subset with one annotation attachment

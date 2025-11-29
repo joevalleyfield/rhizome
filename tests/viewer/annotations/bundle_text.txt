@@ -1,0 +1,17 @@
+Bundle bundle-annotations name=annotations-subset
+Nodes (2):
+- ann-alpha-0
+- target-alpha
+Edges (1):
+- edge-alpha-0
+Events (0):
+Metadata:
+- description: subset with one annotation attachment
+
+Nodes (2):
+- ann-alpha-0 [annotation] name=Alpha leading
+- target-alpha [definition] name=Target Alpha
+  Annotations (1):
+  - ann-alpha-0 [annotation] name=Alpha leading role=comment annotation_role=hint state=draft thread=alpha-thread path=body:0 order=pos=0/key=alpha#0
+Edges (1):
+- edge-alpha-0: ann-alpha-0 -> target-alpha [annotation] role=comment
