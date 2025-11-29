@@ -319,7 +319,19 @@ def graph_to_dict(graph: BackboneGraph) -> Dict[str, object]:
             }
         )
 
-    edges = [asdict(edge) for _, edge in deterministic_edges(graph)]
+    edges: List[Dict[str, object]] = []
+    for _, edge in deterministic_edges(graph):
+        edge_map: Dict[str, object] = {
+            "id": edge.id,
+            "type": edge.type,
+            "from_id": edge.from_id,
+            "to_id": edge.to_id,
+        }
+        if edge.role is not None:
+            edge_map["role"] = edge.role
+        if edge.projection:
+            edge_map["projection"] = edge.projection
+        edges.append(edge_map)
     annotations = {
         target: [_annotation_to_mapping(item) for item in items]
         for target, items in sorted(_collect_annotations_by_target(graph).items())

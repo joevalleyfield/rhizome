@@ -27,6 +27,7 @@ class GraphEdge:
     from_id: str
     to_id: str
     role: Optional[str] = None
+    projection: Optional[Dict[str, object]] = None
 
 
 @dataclass
@@ -165,6 +166,7 @@ def apply_event(graph: BackboneGraph, event: EventLogEntry) -> None:
         from_id = edge_obj.get("from")
         to_id = edge_obj.get("to")
         role = edge_obj.get("role")
+        projection = edge_obj.get("projection") if isinstance(edge_obj.get("projection"), dict) else None
         if not isinstance(edge_id, str):
             raise ValueError("edge.id must be a string")
         if not isinstance(edge_type, str):
@@ -178,6 +180,7 @@ def apply_event(graph: BackboneGraph, event: EventLogEntry) -> None:
                 from_id=from_id,
                 to_id=to_id,
                 role=role if isinstance(role, str) else None,
+                projection=projection,
             )
         )
     elif etype == "edge_deleted":

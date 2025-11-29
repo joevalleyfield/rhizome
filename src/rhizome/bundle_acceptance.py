@@ -43,6 +43,7 @@ class ProposedEdge:
     from_id: str
     to_id: str
     role: Optional[str] = None
+    projection: Optional[Dict[str, object]] = None
 
 
 @dataclass
@@ -85,7 +86,8 @@ def _edge_from_dict(mapping: Dict[str, object]) -> ProposedEdge:
         raise ValueError("edge.from and edge.to must be strings")
     if role is not None and not isinstance(role, str):
         raise ValueError("edge.role must be a string if provided")
-    return ProposedEdge(id=edge_id, type=edge_type, from_id=from_id, to_id=to_id, role=role)
+    projection = mapping.get("projection") if isinstance(mapping.get("projection"), dict) else None
+    return ProposedEdge(id=edge_id, type=edge_type, from_id=from_id, to_id=to_id, role=role, projection=projection)
 
 
 def _coerce_bundle(mapping: Dict[str, object]) -> Bundle:
@@ -419,6 +421,7 @@ def _emit_events(
                         "from": from_id,
                         "to": to_id,
                         **({"role": edge.role} if edge.role is not None else {}),
+                        **({"projection": edge.projection} if edge.projection else {}),
                     }
                 },
             }

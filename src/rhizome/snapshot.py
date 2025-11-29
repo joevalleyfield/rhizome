@@ -114,6 +114,8 @@ def _edge_to_mapping(edge: GraphEdge) -> Dict[str, object]:
     }
     if edge.role is not None:
         data["role"] = edge.role
+    if getattr(edge, "projection", None):
+        data["projection"] = edge.projection
     return data
 
 
@@ -196,4 +198,5 @@ def _edge_from_mapping(mapping: Dict[str, object]) -> GraphEdge:
         from_id=str(mapping.get("from")),
         to_id=str(mapping.get("to")),
         role=str(mapping.get("role")) if mapping.get("role") is not None else None,
+        projection=mapping.get("projection") if isinstance(mapping.get("projection"), dict) else None,
     )
