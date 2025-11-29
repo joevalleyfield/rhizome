@@ -17,3 +17,11 @@ Provide a minimal API surface so CLI / porcelain / external tools can attach ann
 
 ## Acceptance
 Tools can add annotations reliably without requiring reducer knowledge.
+
+## Implementation Plan
+1) Define CLI surface in `src/rhizome/cli/annotation.py`: create the `append-annotation` command, parse node id/type plus annotation payload, and return clear errors for invalid targets.  
+2) Add an internal helper to emit annotation events: keep reducer-agnostic validation, ensure deterministic rejection, and support definition vs instance node categories.  
+3) Document the command under `docs/cli/`: usage, arguments, examples, and error behaviors.  
+4) Add unit coverage in `tests/cli/annotation/`: happy path for both node categories, invalid attachments, and serialization of payloads.  
+5) Wire into any existing CLI entry point or dispatcher so `append-annotation` is discoverable and testable end-to-end.  
+6) Add Behave feature coverage (when CLI surface stabilizes): CLI invocation succeeds on definition and instance nodes and deterministically rejects invalid attachments.
