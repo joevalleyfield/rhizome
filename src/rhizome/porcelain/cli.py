@@ -111,8 +111,9 @@ def _resolve_node(
     by_id, by_name, by_name_lower, by_projection_uuid = _index_nodes(nodes_dir)
 
     ident_lower = identifier.lower()
+    name_matches = [node for node in by_id.values() if (node.name or "").lower() == ident_lower]
     found = resolve_node_any(identifier, by_id=by_id, by_name=by_name_lower, by_uuid=by_projection_uuid)
-    if found:
+    if found and len(name_matches) <= 1:
         return found
 
     prefix_matches = []
@@ -126,16 +127,29 @@ def _resolve_node(
             node for uuid_val, node in by_projection_uuid.items() if uuid_val.lower().startswith(ident_lower)
         )
 
-    candidates = {node.id: node for node in prefix_matches + name_prefix_matches + suffix_matches}.values()
+    candidates = {node.id: node for node in name_matches + prefix_matches + name_prefix_matches + suffix_matches}.values()
     if len(candidates) == 1:
         return next(iter(candidates))
+    def _format_hint(node: Node) -> str:
+        hints = getattr(node.meta, "projection_hints", {}) or {}
+        parts = []
+        if isinstance(hints, dict):
+            if hints.get("anchor"):
+                parts.append(f"anchor={hints['anchor']}")
+            if hints.get("uuid"):
+                parts.append(f"uuid={hints['uuid']}")
+            if hints.get("path"):
+                parts.append(f"path={hints['path']}")
+        hint_str = f" ({'; '.join(parts)})" if parts else ""
+        return f"{node.name or node.id}{hint_str}"
+
     if candidates:
         options = sorted(candidates, key=lambda n: (n.name or n.id))
-        names = ", ".join(n.name or n.id for n in options)
+        names = ", ".join(_format_hint(n) for n in options)
         if allow_prompt and sys.stdin.isatty():
             print(f"Ambiguous node '{identifier}'. Options:")
             for idx, node in enumerate(options, start=1):
-                print(f"{idx}) {node.name or node.id}")
+                print(f"{idx}) {_format_hint(node)}")
             try:
                 choice = input("Select number (or press Enter to abort): ").strip()
             except (EOFError, KeyboardInterrupt):
