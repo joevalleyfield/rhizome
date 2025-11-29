@@ -53,7 +53,10 @@ These create DAG-checked semantic edges.
 ### **Attach annotations**
 
 ```bash
-rhizome annotate calculate_speed --md notes/compare.md
+rhizome append-annotation calculate_speed \
+  --body "$(cat notes/compare.md)" \
+  --attachment-role review \
+  --annotation-role comment
 ```
 
 ### **Run flows**
@@ -156,7 +159,7 @@ rhizome link story uses mechanic
 
 # 3) Attach a markdown annotation to story
 echo "Annotated via porcelain" > notes/comment.md
-rhizome annotate story --md notes/comment.md
+rhizome append-annotation story --body "$(cat notes/comment.md)" --annotation-role comment
 
 # 4) Materialize a snapshot from the log
 rhizome snapshot save --log events.jsonl --out snapshot.json

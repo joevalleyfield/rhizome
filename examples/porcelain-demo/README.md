@@ -21,7 +21,7 @@ echo "Annotated via porcelain demo" > notes/comment.md
 rhizome new definition story
 rhizome new definition mechanic
 rhizome link story uses mechanic
-rhizome annotate story --md notes/comment.md
+rhizome append-annotation story --body "$(cat notes/comment.md)"
 rhizome snapshot save --log events.jsonl --out snapshot.json
 rhizome graph view --snapshot snapshot.json --format dot
 ```

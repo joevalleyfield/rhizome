@@ -16,6 +16,13 @@ from typing import Dict, Iterable, Tuple
 import json
 
 from rhizome.bundle_acceptance import plan_bundle_acceptance, proposal_from_dict
+from rhizome.cli.annotation import (
+    AnnotationAttachmentError,
+    AnnotationInput,
+    append_annotation_event,
+    build_annotation_node,
+    persist_annotation,
+)
 from rhizome.event_log import append_events, replay_events
 from rhizome.graph import BackboneGraph, reduce_events, GraphEdge
 from rhizome.ids import random_uuid
@@ -167,7 +174,83 @@ def _resolve_node(
     raise SystemExit(f"unknown node: {identifier}")
 
 
+def _load_annotation_body(args: argparse.Namespace) -> str:
+    if args.body is not None:
+        body_content = args.body
+    elif args.body_file:
+        if not args.body_file.exists():
+            raise SystemExit(f"body file not found: {args.body_file}")
+        body_content = args.body_file.read_text(encoding="utf-8")
+    else:
+        raise SystemExit("append-annotation requires --body or --body-file")
 
+    if not body_content.strip():
+        raise SystemExit("annotation body cannot be empty")
+    return body_content
+
+
+def _projection_hints_from_args(args: argparse.Namespace) -> Dict[str, str]:
+    hints = {
+        "source": args.projection_source,
+        "path": args.projection_path,
+        "anchor": args.projection_anchor,
+        "slug": args.projection_slug,
+        "uuid": args.projection_uuid,
+    }
+    return {k: v for k, v in hints.items() if v is not None and str(v).strip()}
+
+
+def _order_from_args(args: argparse.Namespace) -> Dict[str, object]:
+    order: Dict[str, object] = {}
+    if args.order_position is not None:
+        order["position"] = args.order_position
+    if args.order_key:
+        order["key"] = args.order_key
+    return order
+
+
+def _handle_append_annotation(args: argparse.Namespace) -> int:
+    nodes_dir: Path = args.nodes_dir
+    log_path: Path = args.log
+    _ensure_dirs(nodes_dir)
+
+    target = _resolve_node(args.target, nodes_dir, allow_prefix=args.allow_prefix, allow_prompt=args.prompt)
+
+    body_content = _load_annotation_body(args)
+    projection_hints = _projection_hints_from_args(args)
+    order = _order_from_args(args) or None
+    ts = _now_iso()
+
+    params = AnnotationInput(
+        target_id=target.id,
+        target_type=target.type,
+        body_format=args.format,
+        body_content=body_content,
+        name=args.name,
+        attachment_role=args.attachment_role,
+        attachment_path=args.path,
+        annotation_role=args.annotation_role,
+        state=args.state,
+        thread=args.thread,
+        tags=args.tag,
+        projection_hints=projection_hints or None,
+        order=order,
+        created_ts=ts,
+    )
+    try:
+        annotation = build_annotation_node(params)
+    except AnnotationAttachmentError as exc:
+        raise SystemExit(str(exc)) from exc
+
+    try:
+        path = persist_annotation(nodes_dir, annotation)
+    except AnnotationAttachmentError as exc:
+        raise SystemExit(str(exc)) from exc
+
+    append_annotation_event(log_path, annotation, actor=args.actor, context=args.context, ts=ts)
+    print(f"annotation {annotation.id} -> {target.name or target.id}")
+    print(path)
+    return 0
 
 
 def _handle_link(args: argparse.Namespace) -> int:
@@ -208,11 +291,36 @@ def _handle_link(args: argparse.Namespace) -> int:
     _append_event(log_path, "edge_created", {"edge": edge})
     print(f"linked {source.name or source.id} {args.verb} {target.name or target.id}")
     return 0
-
-
-
-
-
+ 
+ 
+def _add_append_annotation(
+    subparsers: argparse._SubParsersAction[argparse.ArgumentParser]
+) -> None:
+    annotate = subparsers.add_parser("append-annotation", help="attach an annotation to a node")
+    _add_common_workspace(annotate)
+    annotate.add_argument("target", help="target node name or UUID")
+    annotate.add_argument("--name", help="annotation name")
+    body_group = annotate.add_mutually_exclusive_group(required=True)
+    body_group.add_argument("--body", help="annotation body content (inline)")
+    body_group.add_argument("--body-file", type=Path, help="annotation body content from a file")
+    annotate.add_argument("--format", default="markdown", help="annotation body format (default: markdown)")
+    annotate.add_argument("--attachment-role", help="role for the attachment edge (e.g., comment, review)")
+    annotate.add_argument("--path", help="attachment path within the target (e.g., anchor or projection path)")
+    annotate.add_argument("--annotation-role", help="annotation-level role metadata (e.g., comment, hint, review)")
+    annotate.add_argument("--state", help="annotation state (e.g., draft, resolved)")
+    annotate.add_argument("--thread", help="thread identifier for grouping annotations")
+    annotate.add_argument("--tag", action="append", help="additional tag to include on the annotation")
+    annotate.add_argument("--order-position", type=int, help="deterministic ordering position")
+    annotate.add_argument("--order-key", help="deterministic ordering key")
+    annotate.add_argument("--projection-source", help="projection source hint for the annotation")
+    annotate.add_argument("--projection-path", help="projection path hint for the annotation")
+    annotate.add_argument("--projection-anchor", help="projection anchor hint for the annotation")
+    annotate.add_argument("--projection-slug", help="projection slug hint for the annotation")
+    annotate.add_argument("--projection-uuid", help="projection UUID hint for the annotation")
+    annotate.add_argument("--actor", help="actor string for emitted events")
+    annotate.add_argument("--context", help="context string for emitted events")
+ 
+ 
 
 
 
@@ -819,6 +927,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="allow name/ID prefix and suffix matching instead of exact names",
     )
 
+    _add_append_annotation(subparsers)
     _add_edit(subparsers)
     _add_rename(subparsers)
     _add_delete(subparsers)
@@ -842,6 +951,8 @@ def main(argv: list[str] | None = None) -> int:
         if not hasattr(args, attr):
             setattr(args, attr, allow_prefix)
 
+    if args.command == "append-annotation":
+        return _handle_append_annotation(args)
     if args.command == "link":
         return _handle_link(args)
     if args.command == "rename":

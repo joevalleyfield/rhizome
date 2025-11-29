@@ -41,7 +41,7 @@ rhizome --help
 *   `rhizome new definition <name>`: Create a new definition node.
 *   `rhizome new instance <name> --of <definition>`: Create a new instance node.
 *   `rhizome link <source> <verb> <target>`: Create a semantic edge between two nodes.
-*   `rhizome annotate <target> --md <markdown_file>`: Annotate a node with a Markdown file.
+*   `rhizome append-annotation <target> --body "<content>"`: Attach an annotation to a node (accepts `--body-file`).
 *   `rhizome graph view --log events.jsonl`: View the graph from an event log.
 *   `rhizome snapshot save --log events.jsonl --out snapshot.json`: Create a snapshot of the graph.
 

@@ -17,6 +17,9 @@ events.
   emits a `node_updated` event.
 - `rhizome link SOURCE VERB TARGET`: Creates a DAG-checked semantic edge and
   emits `edge_created`.
+- `rhizome append-annotation TARGET --body/--body-file ...`: Creates an
+  annotation node attached to a target via an annotation edge and emits
+  `annotation_created`.
 - `rhizome rename NAME NEW_NAME`: Renames a node, updates its YAML, and emits
   `node_updated`.
 - `rhizome delete NAME`: Deletes a node and its incident edges, emitting
@@ -53,6 +56,9 @@ These commands perform mechanical operations without expressing author intent.
   rewrites the node YAML deterministically.
 - `link` creates semantic edges with DAG enforcement, rejecting cycles and
   duplicates.
+- `append-annotation` writes an annotation YAML with an `annotation` edge
+  pointing to the target and emits `annotation_created`. Body is required; tags
+  always include `annotation` (extras deduped).
 - `rename` updates node name, rewrites the YAML, and emits `node_updated`.
 - `delete` removes a node YAML and emits `edge_deleted` for incident edges
   (based on the current log state), then `node_deleted`; requires `--force` when
@@ -91,6 +97,7 @@ This table summarizes the behavior of each porcelain command.
 | `bundle export` | No           | No          | N/A                 | N/A    | N/A                       |
 | `edit`          | Yes          | Yes         | Yes                 | Yes    | Node Existence            |
 | `link`          | Yes          | No          | Yes                 | Yes    | DAG, Node Existence       |
+| `append-annotation` | Yes      | Yes         | Yes                 | Yes    | Target Existence          |
 | `rename`        | Yes          | Yes         | Yes                 | Yes    | Node Uniqueness           |
 | `delete`        | Yes          | Yes         | Yes                 | Yes    | Node/Edge Existence       |
 

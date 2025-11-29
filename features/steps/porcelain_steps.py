@@ -198,6 +198,42 @@ def step_event_log_contains_type(context, etype: str) -> None:  # type: ignore[n
     assert any(ev.get("type") == etype for ev in lines), f"expected at least one {etype} in log"
 
 
+@then('the event log should include an annotation attached to "{target_name}"')
+def step_event_log_annotation_attached(context, target_name: str) -> None:  # type: ignore[no-untyped-def]
+    workdir: Path = getattr(context, "working_dir", Path("."))
+    log_path = workdir / "events.jsonl"
+    assert log_path.exists(), "expected events.jsonl to exist"
+    events = [json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+
+    name_to_id = {}
+    for event in events:
+        if event.get("type") == "node_created":
+            node = event.get("payload", {}).get("node", {})
+            if isinstance(node, dict) and "name" in node and "id" in node:
+                name_to_id[node["name"]] = node["id"]
+
+    target_id = name_to_id.get(target_name, target_name)
+    matches = []
+    for event in events:
+        if event.get("type") != "annotation_created":
+            continue
+        annotation = event.get("payload", {}).get("annotation")
+        if not isinstance(annotation, dict):
+            continue
+        semantic = annotation.get("semantic", {})
+        edges = semantic.get("edges", []) if isinstance(semantic, dict) else []
+        for edge in edges:
+            if (
+                isinstance(edge, dict)
+                and edge.get("kind") == "annotation"
+                and edge.get("to") == target_id
+            ):
+                matches.append(event)
+                break
+
+    assert matches, f"expected annotation targeting {target_name}"
+
+
 @then('the file "{path}" should contain "{text}"')
 def step_file_contains_text(context, path: str, text: str) -> None:  # type: ignore[no-untyped-def]
     workdir: Path = getattr(context, "working_dir", Path("."))
