@@ -150,6 +150,31 @@ Annotation mutations flow through the event log (see `schema/event.md`):
 Reducers MUST treat these as the authoritative source of annotation state and
 ordering.
 
+### 4.1 Projection metadata on attachment edges
+
+When a projection emits annotation edges (for example, Markdown headings → graph
+sections), the edge payload MAY include a `projection` mapping to preserve
+source context:
+
+```yaml
+edge:
+  id: <string>
+  type: annotation
+  from: <annotation-id>
+  to: <target-id>
+  role: <string?>
+  projection:
+    source: <string?> # e.g. markdown
+    path: <string?>   # projection path for the source
+    anchor: <string?> # source-local anchor (heading text/slug)
+    slug: <string?>   # optional slug used during projection
+    uuid: <string?>   # optional projection-uuid when available
+```
+
+Reducers SHOULD preserve this projection metadata on edges and in snapshots so
+that viewers and identity-resolution layers can debug and reconcile projections
+without guessing.
+
 ---
 
 ## 5. Reducer Expectations
