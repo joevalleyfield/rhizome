@@ -1,91 +1,81 @@
 """Unit tests for the Notebook Bridge adapter."""
 
-import pytest
 from rhizome.notebook.bridge import NotebookCell, NotebookSession, session_to_events
 
 
 def test_session_to_events_empty():
-    """Test that an empty session produces no events."""
+    """An empty session produces no events."""
     session = NotebookSession(id="test-session", cells=[])
     events = session_to_events(session)
     assert events == []
 
 
-def test_session_to_events_single_cell():
-    """Test that a single cell produces a node_created event."""
-    cell = NotebookCell(id="cell-1", cell_type="code", source="print('hello')")
-    session = NotebookSession(id="test-session", cells=[cell])
-    
+def test_session_to_events_snapshot_with_edges():
+    """A session with cells emits annotation nodes plus sequence edges."""
+    cell1 = NotebookCell(id="cell-1", cell_type="markdown", source="# Intro")
+    cell2 = NotebookCell(id="cell-2", cell_type="code", source="print('hi')")
+    session = NotebookSession(id="nb-1", cells=[cell1, cell2])
+
     events = session_to_events(session)
-    assert len(events) == 1
-    
-    event = events[0]
-    assert event["type"] == "node_created"
-    assert event["context"] == "test-session"
-    
-    node = event["payload"]["node"]
-    assert node["id"] == "cell-1"
-    assert node["type"] == "annotation"
-    assert node["body"]["content"] == "print('hello')"
-    assert "notebook_cell" in node["meta"]["tags"]
-    assert node["meta"]["order"] == {"position": 0}
+
+    assert [e["type"] for e in events] == ["node_created", "node_created", "edge_created"]
+
+    node_1 = events[0]["payload"]["node"]
+    assert node_1["meta"]["tags"][:2] == ["notebook_cell", "cell_type:markdown"]
+    assert node_1["meta"]["projection_hints"]["anchor"] == "cell-1"
+    assert node_1["meta"]["order"] == {"position": 0}
+
+    edge = events[2]["payload"]["edge"]
+    assert edge["type"] == "annotation"
+    assert edge["from"] == "cell-1"
+    assert edge["to"] == "cell-2"
+    assert edge["role"] == "next"
+    assert edge["meta"]["tags"] == ["notebook_sequence"]
+    assert events[2]["metadata"]["projection"]["anchor"] == "cell-2"
 
 
-def test_session_to_events_multiple_cells_linked():
-    """Test that multiple cells are linked sequentially."""
-    cell1 = NotebookCell(id="c1", cell_type="markdown", source="# Header")
-    cell2 = NotebookCell(id="c2", cell_type="code", source="x = 1")
-    cell3 = NotebookCell(id="c3", cell_type="code", source="print(x)")
-    
-    session = NotebookSession(id="sess-1", cells=[cell1, cell2, cell3])
-    events = session_to_events(session)
-    
-    # Expect:
-    # 1. node_created (c1)
-    # 2. node_created (c2)
-    # 3. edge_created (c1 -> c2)
-    # 4. node_created (c3)
-    # 5. edge_created (c2 -> c3)
-    assert len(events) == 5
-    
-    # Verify types
-    types = [e["type"] for e in events]
-    assert types == [
-        "node_created",
-        "node_created",
-        "edge_created",
-        "node_created",
-        "edge_created"
-    ]
-    
-    # Verify edges
-    edge1 = events[2]["payload"]["edge"]
-    assert edge1["from"] == "c1"
-    assert edge1["to"] == "c2"
-    assert edge1["role"] == "next"
-    
-    edge2 = events[4]["payload"]["edge"]
-    assert edge2["from"] == "c2"
-    assert edge2["to"] == "c3"
-    assert edge2["role"] == "next"
+def test_session_to_events_updates_and_deletes():
+    """Differences between sessions produce update/create/delete events."""
+    previous = NotebookSession(
+        id="nb-2",
+        cells=[
+            NotebookCell(id="a", cell_type="code", source="x = 1"),
+            NotebookCell(id="b", cell_type="markdown", source="text"),
+        ],
+    )
+    current = NotebookSession(
+        id="nb-2",
+        cells=[
+            NotebookCell(id="b", cell_type="markdown", source="updated"),
+            NotebookCell(id="c", cell_type="code", source="print('new')"),
+        ],
+    )
 
-    # Order tags should reflect position
-    orders = [ev["payload"]["node"]["meta"]["order"] for ev in events if ev["type"] == "node_created"]
-    assert orders == [{"position": 0}, {"position": 1}, {"position": 2}]
+    events = session_to_events(current, previous=previous)
+
+    assert {e["type"] for e in events} == {"node_updated", "node_created", "edge_created", "node_deleted"}
+    update_event = next(e for e in events if e["type"] == "node_updated")
+    assert update_event["payload"]["prior_id"] == "b"
+    created = next(e for e in events if e["type"] == "node_created")
+    assert created["payload"]["node"]["id"] == "c"
+    deletion = next(e for e in events if e["type"] == "node_deleted")
+    assert deletion["payload"]["id"] == "a"
 
 
 def test_session_to_events_id_stability():
-    """Test that processing the same session twice produces identical event IDs."""
-    cell1 = NotebookCell(id="c1", cell_type="code", source="x=1")
-    cell2 = NotebookCell(id="c2", cell_type="code", source="y=2")
-    session = NotebookSession(id="stable-session", cells=[cell1, cell2])
+    """Processing the same session twice yields identical event IDs."""
+    session = NotebookSession(
+        id="stable-session",
+        cells=[
+            NotebookCell(id="c1", cell_type="code", source="x=1"),
+            NotebookCell(id="c2", cell_type="code", source="y=2"),
+        ],
+    )
 
     events1 = session_to_events(session)
     events2 = session_to_events(session)
 
-    assert len(events1) == len(events2)
-    for e1, e2 in zip(events1, events2):
-        assert e1["id"] == e2["id"]
-        # Also check that edge IDs are stable
-        if e1["type"] == "edge_created":
-            assert e1["payload"]["edge"]["id"] == e2["payload"]["edge"]["id"]
+    assert [e["id"] for e in events1] == [e["id"] for e in events2]
+    edge_ids_1 = [e["payload"]["edge"]["id"] for e in events1 if e["type"] == "edge_created"]
+    edge_ids_2 = [e["payload"]["edge"]["id"] for e in events2 if e["type"] == "edge_created"]
+    assert edge_ids_1 == edge_ids_2

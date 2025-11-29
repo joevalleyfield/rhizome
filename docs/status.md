@@ -156,8 +156,9 @@ All code lives under `src/` and is importable as the `rhizome` package.
     is required when incident edges are present.
 - **Notebook bridge**
   - `session_to_events` emits annotation nodes for cells with `notebook:<id>`
-    tags and `order` metadata; Behave/pytest cover sequential links and
-    metadata.
+    tags, projection metadata, and `order` hints; it also emits updates,
+    deletions, and annotation `next` edges for sequencing. Behave/pytest cover
+    sequential links and metadata.
 
 ---
 

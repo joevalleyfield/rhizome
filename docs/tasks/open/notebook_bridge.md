@@ -130,3 +130,13 @@ def session_to_events(session: NotebookSession) -> List[EventDict]:
     *   Then the graph contains 2 annotation nodes.
     *   And the nodes are linked sequentially.
     *   And nodes include the session tag and ordered metadata to preserve notebook ordering.
+
+## Implementation Plan (ready to execute)
+
+- [x] **Schema alignment**: Confirm `schema/event.md` and `schema/projection.md` fields needed for notebook events (bundle context, annotation nodes, sequence edges). Add any missing example payloads if gaps appear during implementation.
+- [x] **Adapter scaffolding**: Create `src/rhizome/notebook/bridge.py` with `NotebookCell`, `NotebookSession`, and `session_to_events` plus helpers for deterministic IDs and ordering metadata.
+- [x] **Unit coverage**: Add `tests/notebook/test_bridge.py` covering event emission for create/update/delete, bundle context tagging, and sequence edges.
+- [x] **Behave scenario**: Add `features/notebook.feature` + steps asserting replay regenerates two-cell structure with ordering and session annotations.
+- [x] **Docs touch-up**: Backfill any new semantics into `README.md` / `schema` references (e.g., bundle-as-context note for notebooks).
+
+Status: Unblocked (architecture layers landed); ready to implement.

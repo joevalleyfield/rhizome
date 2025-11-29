@@ -1,7 +1,8 @@
 """Notebook Bridge Adapter.
 
-This module defines the data structures for a notebook session and the logic to
-transform it into a stream of Rhizome events.
+Transforms notebook sessions into Rhizome events with deterministic IDs,
+ordering, and projection metadata so the reducer can reconstruct notebook
+structure reliably.
 """
 
 from __future__ import annotations
@@ -34,85 +35,147 @@ def _now_iso() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
-def session_to_events(session: NotebookSession) -> List[Dict[str, object]]:
+def _session_namespace(session_id: str) -> uuid.UUID:
+    """Namespace for deterministic IDs tied to a session."""
+
+    return uuid.uuid5(uuid.NAMESPACE_URL, f"rhizome:notebook:{session_id}")
+
+
+def _event_metadata(session: NotebookSession, anchor: str) -> Dict[str, object]:
+    """Common projection/execution metadata for notebook events."""
+
+    return {
+        "projection": {
+            "origin": "notebook",
+            "path": session.name or session.id,
+            "anchor": anchor,
+        },
+        "domain": "notebook",
+        "continuation": session.id,
+        "provenance": "notebook_bridge",
+    }
+
+
+def _cell_node(cell: NotebookCell, session: NotebookSession, position: int, ts: str) -> Dict[str, object]:
+    """Render a notebook cell as an annotation node payload."""
+
+    return {
+        "type": "annotation",
+        "id": cell.id,
+        "name": None,
+        "semantic": {
+            "inputs": [],
+            "outputs": [],
+            "edges": [],
+        },
+        "body": {
+            "format": "markdown" if cell.cell_type == "markdown" else "python",
+            "content": cell.source,
+        },
+        "meta": {
+            "tags": [
+                "notebook_cell",
+                f"cell_type:{cell.cell_type}",
+                f"notebook:{session.id}",
+            ],
+            "created": ts,
+            "modified": ts,
+            "order": {"position": position},
+            "projection_hints": {
+                "source": "notebook",
+                "path": session.name or session.id,
+                "anchor": cell.id,
+            },
+        },
+    }
+
+
+def session_to_events(session: NotebookSession, previous: Optional[NotebookSession] = None) -> List[Dict[str, object]]:
     """Transform a notebook session into a list of Rhizome events.
 
     Generates:
-    - node_created events for each cell (type: annotation)
-    - edge_created events linking cells sequentially (role: next)
+    - node_created / node_updated / node_deleted events for cell lifecycle
+    - edge_created events linking cells sequentially (type: annotation, role: next)
 
-    IDs are deterministic based on the session ID and cell IDs.
+    IDs are deterministic based on the session ID, cell IDs, and content to keep
+    replays stable.
     """
     events: List[Dict[str, object]] = []
-    
-    # Create a namespace for this session to ensure stability
-    # We use the session ID as the seed for the namespace
-    session_ns = uuid.uuid5(uuid.NAMESPACE_URL, f"rhizome:session:{session.id}")
+    session_ns = _session_namespace(session.id)
+    ts = _now_iso()
 
-    # Track the previous cell ID to create sequence edges
+    previous_by_id: Dict[str, NotebookCell] = {cell.id: cell for cell in (previous.cells if previous else [])}
+
+    # Handle creates and updates in current order so sequence edges can link.
     prev_cell_id: Optional[str] = None
-
     for idx, cell in enumerate(session.cells):
-        # 1. Create the cell node
-        # We treat cells as 'annotation' nodes containing the source code/text.
-        node_payload = {
-            "type": "annotation",
-            "id": cell.id,
-            "name": None,  # Cells usually don't have names
-            "semantic": {
-                "inputs": [],
-                "outputs": [],
-                "edges": [],
-            },
-            "body": {
-                "format": "markdown" if cell.cell_type == "markdown" else "text",
-                "content": cell.source,
-            },
-            "meta": {
-                "tags": ["notebook_cell", f"cell_type:{cell.cell_type}", f"notebook:{session.id}"],
-                "created": _now_iso(),
-                "modified": None,
-                "order": {"position": idx},
-            },
-        }
-
-        # Deterministic event ID for node creation
-        event_id = str(uuid.uuid5(session_ns, f"event:node_created:{cell.id}"))
-
-        events.append({
-            "id": event_id,
-            "ts": _now_iso(),
-            "type": "node_created",
+        event_base = {
+            "ts": ts,
             "actor": "notebook_bridge",
             "context": session.id,
-            "payload": {"node": node_payload},
-        })
+            "metadata": _event_metadata(session, cell.id),
+        }
 
-        # 2. Link to previous cell if exists
+        node_payload = _cell_node(cell, session, idx, ts)
+        if cell.id in previous_by_id:
+            prior = previous_by_id[cell.id]
+            if prior.cell_type != cell.cell_type or prior.source != cell.source:
+                events.append(
+                    {
+                        **event_base,
+                        "id": str(uuid.uuid5(session_ns, f"event:node_updated:{cell.id}:{cell.source}")),
+                        "type": "node_updated",
+                        "payload": {"prior_id": cell.id, "node": node_payload},
+                    }
+                )
+        else:
+            events.append(
+                {
+                    **event_base,
+                    "id": str(uuid.uuid5(session_ns, f"event:node_created:{cell.id}:{cell.source}")),
+                    "type": "node_created",
+                    "payload": {"node": node_payload},
+                }
+            )
+
         if prev_cell_id:
-            # Deterministic edge ID
             edge_id = str(uuid.uuid5(session_ns, f"edge:{prev_cell_id}:{cell.id}"))
-            
-            edge_payload = {
-                "id": edge_id,
-                "type": "semantic",
-                "from": prev_cell_id,
-                "to": cell.id,
-                "role": "next",
-            }
-
-            # Deterministic event ID for edge creation
-            edge_event_id = str(uuid.uuid5(session_ns, f"event:edge_created:{prev_cell_id}:{cell.id}"))
-
-            events.append({
-                "id": edge_event_id,
-                "ts": _now_iso(),
-                "type": "edge_created",
-                "actor": "notebook_bridge",
-                "context": session.id,
-                "payload": {"edge": edge_payload},
-            })
+            events.append(
+                {
+                    **event_base,
+                    "id": str(uuid.uuid5(session_ns, f"event:edge_created:{prev_cell_id}:{cell.id}")),
+                    "type": "edge_created",
+                    "payload": {
+                        "edge": {
+                            "id": edge_id,
+                            "type": "annotation",
+                            "from": prev_cell_id,
+                            "to": cell.id,
+                            "role": "next",
+                            "meta": {
+                                "tags": ["notebook_sequence"],
+                                "created": ts,
+                            },
+                        }
+                    },
+                }
+            )
 
         prev_cell_id = cell.id
+
+    # Handle deletions for cells that disappeared.
+    current_ids = {cell.id for cell in session.cells}
+    for removed_id in sorted(set(previous_by_id.keys()) - current_ids):
+        events.append(
+            {
+                "id": str(uuid.uuid5(session_ns, f"event:node_deleted:{removed_id}")),
+                "ts": ts,
+                "type": "node_deleted",
+                "actor": "notebook_bridge",
+                "context": session.id,
+                "metadata": _event_metadata(session, removed_id),
+                "payload": {"id": removed_id},
+            }
+        )
 
     return events
