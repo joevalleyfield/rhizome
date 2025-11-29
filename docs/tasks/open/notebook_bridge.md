@@ -138,5 +138,6 @@ def session_to_events(session: NotebookSession) -> List[EventDict]:
 - [x] **Unit coverage**: Add `tests/notebook/test_bridge.py` covering event emission for create/update/delete, bundle context tagging, and sequence edges.
 - [x] **Behave scenario**: Add `features/notebook.feature` + steps asserting replay regenerates two-cell structure with ordering and session annotations.
 - [x] **Docs touch-up**: Backfill any new semantics into `README.md` / `schema` references (e.g., bundle-as-context note for notebooks).
+- [x] **Wire into flows**: `python -m rhizome.tools.notebook_bridge --in notebook.ipynb --log events.jsonl` bridges sessions (with optional `--prev` for diffs) and appends events to the log.
 
-Status: Unblocked (architecture layers landed); ready to implement.
+Status: Ready to close (bridge adapter, CLI, tests, docs done).

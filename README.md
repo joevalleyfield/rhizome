@@ -88,6 +88,17 @@ python -m rhizome.tools.viewer bundle --bundle bundle.yaml --log events.jsonl
 # Bundle subgraph DOT (needs a graph source)
 python -m rhizome.tools.viewer bundle --bundle bundle.yaml \
        --snapshot snapshot.json --format dot
+
+# Notebook sessions → events (nonlinear replay)
+
+Bridge a notebook JSON/ipynb into replayable events (optional `--prev` for diffs):
+
+```bash
+python -m rhizome.tools.notebook_bridge \
+  --in my_notebook.ipynb \
+  --log events.jsonl \
+  --actor alice@example.com
+```
 ```
 
 ### **Snapshot the entire graph**
