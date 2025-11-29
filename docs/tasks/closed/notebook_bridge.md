@@ -1,4 +1,4 @@
-# Task: Notebook Bridge (v0.9 Arc)
+# Task: Notebook Bridge (v0.9 Arc) — Completed
 
 ## Goal
 
@@ -131,13 +131,12 @@ def session_to_events(session: NotebookSession) -> List[EventDict]:
     *   And the nodes are linked sequentially.
     *   And nodes include the session tag and ordered metadata to preserve notebook ordering.
 
-## Implementation Plan (ready to execute)
+## Completion Notes
 
-- [x] **Schema alignment**: Confirm `schema/event.md` and `schema/projection.md` fields needed for notebook events (bundle context, annotation nodes, sequence edges). Add any missing example payloads if gaps appear during implementation.
-- [x] **Adapter scaffolding**: Create `src/rhizome/notebook/bridge.py` with `NotebookCell`, `NotebookSession`, and `session_to_events` plus helpers for deterministic IDs and ordering metadata.
-- [x] **Unit coverage**: Add `tests/notebook/test_bridge.py` covering event emission for create/update/delete, bundle context tagging, and sequence edges.
-- [x] **Behave scenario**: Add `features/notebook.feature` + steps asserting replay regenerates two-cell structure with ordering and session annotations.
-- [x] **Docs touch-up**: Backfill any new semantics into `README.md` / `schema` references (e.g., bundle-as-context note for notebooks).
-- [x] **Wire into flows**: `python -m rhizome.tools.notebook_bridge --in notebook.ipynb --log events.jsonl` bridges sessions (with optional `--prev` for diffs) and appends events to the log.
+- Added the `NotebookSession` → event pipeline with deterministic IDs, projection metadata, and create/update/delete handling (`src/rhizome/notebook/bridge.py`).
+- Sequencing uses annotation `next` edges; ordering lives in `meta.order`.
+- CLI wiring: `python -m rhizome.tools.notebook_bridge --in notebook.ipynb --log events.jsonl [--prev prev.ipynb] [--actor you]`.
+- Coverage: pytest unit tests (`tests/notebook/test_bridge.py`, `tests/notebook/test_notebook_bridge_cli.py`) and Behave scenario (`features/notebook.feature`).
+- Docs refreshed (`README.md`, `docs/status.md`).
 
-Status: Ready to close (bridge adapter, CLI, tests, docs done).
+Status: Closed.
