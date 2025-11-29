@@ -169,6 +169,9 @@ def _node_from_mapping(mapping: Dict[str, object]) -> Node:
     else:
         order_value = None
 
+    projection_hints = meta_raw.get("projection_hints") if isinstance(meta_raw.get("projection_hints"), dict) else None
+    lineage_value = meta_raw.get("lineage") if isinstance(meta_raw.get("lineage"), dict) else None
+
     meta = MetaSection(
         tags=tags,
         created=str(meta_raw["created"]) if "created" in meta_raw else None,
@@ -177,8 +180,8 @@ def _node_from_mapping(mapping: Dict[str, object]) -> Node:
         role=str(meta_raw["role"]) if "role" in meta_raw and meta_raw["role"] is not None else None,
         state=str(meta_raw["state"]) if "state" in meta_raw and meta_raw["state"] is not None else None,
         thread=str(meta_raw["thread"]) if "thread" in meta_raw and meta_raw["thread"] is not None else None,
-        projection_hints=meta_raw.get("projection_hints") if isinstance(meta_raw.get("projection_hints"), dict) else None,
-        lineage=meta_raw.get("lineage") if isinstance(meta_raw.get("lineage"), dict) else None,
+        projection_hints=projection_hints,
+        lineage=lineage_value,
     )
 
     return Node(
