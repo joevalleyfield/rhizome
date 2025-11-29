@@ -207,25 +207,22 @@ def _handle_bundle_export(args: argparse.Namespace) -> int:
 
     nodes_dir: Path = args.nodes_dir
     _ensure_dirs(nodes_dir)
-    
+
     bundle = load_bundle(args.bundle)
 
     graph = _graph_from_log(args.log)
 
-    # Load all nodes in the bundle, prefer on-disk nodes and fall back to graph state.
+    # Load all nodes in the bundle, prefer on-disk nodes and fall back to graph state (projection uuid-aware).
     nodes: Dict[str, Node] = {}
+    by_id, by_name, by_name_lower, by_projection_uuid = _index_nodes(nodes_dir)
     for node_id in bundle.nodes:
-        loaded = None
-        try:
-            loaded = _resolve_node(node_id, nodes_dir, allow_prefix=False, allow_prompt=False)
-        except SystemExit:
-            loaded = None
+        loaded = resolve_node_any(node_id, by_id=by_id, by_name=by_name_lower, by_uuid=by_projection_uuid)
         if loaded is None and node_id in graph.nodes:
             loaded = graph.nodes[node_id]
         if loaded is None:
             print(f"warning: node {node_id} not found on disk or in graph", file=sys.stderr)
             continue
-        nodes[node_id] = loaded
+        nodes[loaded.id] = loaded
 
     # Load all edges in the bundle
     bundle_edge_ids = set(bundle.edges)
