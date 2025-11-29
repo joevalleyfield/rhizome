@@ -167,7 +167,7 @@ class AnnotationView:
     body_format: str
 
 
-def view_graph(graph: BackboneGraph, show_cell_outputs: bool = False) -> str:
+def view_graph(graph: BackboneGraph, show_cell_outputs: bool = False, show_projection: bool = False) -> str:
     """Render a deterministic text view of the graph."""
     lines: List[str] = []
     node_items = deterministic_nodes(graph)
@@ -199,12 +199,15 @@ def view_graph(graph: BackboneGraph, show_cell_outputs: bool = False) -> str:
     lines.append(f"Edges ({len(edge_items)}):")
     for edge_id, edge in edge_items:
         role_part = f" role={edge.role}" if edge.role else ""
-        lines.append(f"- {edge_id}: {edge.from_id} -> {edge.to_id} [{edge.type}]{role_part}")
+        projection_part = ""
+        if show_projection and getattr(edge, "projection", None):
+            projection_part = f" projection={json.dumps(edge.projection, sort_keys=True, ensure_ascii=False)}"
+        lines.append(f"- {edge_id}: {edge.from_id} -> {edge.to_id} [{edge.type}]{role_part}{projection_part}")
 
     return "\n".join(lines)
 
 
-def view_graph_dot(graph: BackboneGraph) -> str:
+def view_graph_dot(graph: BackboneGraph, show_projection: bool = False) -> str:
     """Render a DOT representation of the graph."""
     lines: List[str] = ["digraph rhizome {", '  rankdir="LR";']
     node_items = deterministic_nodes(graph)
@@ -225,6 +228,15 @@ def view_graph_dot(graph: BackboneGraph) -> str:
         order_parts = _order_parts(annotation_view.order) if annotation_view else []
         if order_parts:
             label_parts.append("/".join(order_parts))
+        if show_projection and edge.projection:
+            projection_bits = []
+            if isinstance(edge.projection, dict):
+                for key in ("source", "path", "anchor", "slug", "uuid"):
+                    val = edge.projection.get(key)
+                    if val:
+                        projection_bits.append(f"{key}={val}")
+            if projection_bits:
+                label_parts.append(f"projection({';'.join(projection_bits)})")
         label = " | ".join(part for part in label_parts if part)
         attributes = [f'label="{label}"']
         if edge.type == "annotation" or edge.from_id in annotation_nodes:
