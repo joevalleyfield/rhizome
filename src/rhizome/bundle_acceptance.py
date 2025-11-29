@@ -183,6 +183,17 @@ def coerce_proposal(proposal: object) -> ProposalView:
     raise ValueError("unsupported proposal type")
 
 
+def _resolve_with_projection_uuid(target: str, *, by_id: Dict[str, Node], by_uuid: Dict[str, Node]) -> Optional[str]:
+    """Return the resolved node id, preferring projection uuid matches when ids differ."""
+
+    if target in by_id:
+        return target
+    node = by_uuid.get(target)
+    if node:
+        return node.id
+    return None
+
+
 def validate_bundle(proposal: ProposalView, canonical: BackboneGraph) -> List[ValidationMessage]:
     """Validate a proposal against canonical state."""
 
@@ -267,11 +278,9 @@ def validate_bundle(proposal: ProposalView, canonical: BackboneGraph) -> List[Va
 
     for edge in proposal.edges.values():
         # Endpoint existence: must be in proposal or canonical (by id or projection uuid).
-        from_missing = edge.from_id not in proposal.nodes and edge.from_id not in canonical.nodes
-        to_missing = edge.to_id not in proposal.nodes and edge.to_id not in canonical.nodes
-        from_resolved = edge.from_id in by_uuid
-        to_resolved = edge.to_id in by_uuid
-        if from_missing and not from_resolved:
+        from_resolved = _resolve_with_projection_uuid(edge.from_id, by_id=proposal.nodes | canonical.nodes, by_uuid=by_uuid)
+        to_resolved = _resolve_with_projection_uuid(edge.to_id, by_id=proposal.nodes | canonical.nodes, by_uuid=by_uuid)
+        if from_resolved is None:
             messages.append(
                 ValidationMessage(
                     level="ERROR",
@@ -280,7 +289,7 @@ def validate_bundle(proposal: ProposalView, canonical: BackboneGraph) -> List[Va
                 )
             )
             continue
-        if to_missing and not to_resolved:
+        if to_resolved is None:
             messages.append(
                 ValidationMessage(
                     level="ERROR",
