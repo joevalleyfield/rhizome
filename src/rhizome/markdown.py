@@ -128,6 +128,11 @@ def parse_markdown_bundle(path: Path) -> BundleProposal:
                 "from": parent_id,
                 "to": anchor_uuid_hint,
                 "role": "section",
+                "projection": {
+                    "source": origin,
+                    "path": str(path),
+                    "anchor": heading.text.strip(),
+                },
             }
         )
 
@@ -140,6 +145,11 @@ def parse_markdown_bundle(path: Path) -> BundleProposal:
                     "from": prev_sibling,
                     "to": anchor_uuid_hint,
                     "role": "next",
+                    "projection": {
+                        "source": origin,
+                        "path": str(path),
+                        "anchor": heading.text.strip(),
+                    },
                 }
             )
         last_sibling_at_level[level] = anchor_uuid_hint
@@ -157,6 +167,11 @@ def parse_markdown_bundle(path: Path) -> BundleProposal:
                         "from": anchor_uuid_hint,
                         "to": target_uuid,
                         "role": "link",
+                        "projection": {
+                            "source": origin,
+                            "path": str(path),
+                            "anchor": heading.text.strip(),
+                        },
                     }
                 )
         # Semantic "uses" edges from body lines like "uses: target"
@@ -173,6 +188,11 @@ def parse_markdown_bundle(path: Path) -> BundleProposal:
                             "from": anchor_uuid_hint,
                             "to": target_uuid,
                             "role": "uses",
+                            "projection": {
+                                "source": origin,
+                                "path": str(path),
+                                "anchor": heading.text.strip(),
+                            },
                         }
                     )
 
