@@ -93,6 +93,11 @@ def _node_to_mapping(node: Node) -> Dict[str, object]:
             **({"created": node.meta.created} if node.meta.created else {}),
             **({"modified": node.meta.modified} if node.meta.modified else {}),
             **({"order": node.meta.order} if node.meta.order is not None else {}),
+            **({"role": node.meta.role} if node.meta.role is not None else {}),
+            **({"state": node.meta.state} if node.meta.state is not None else {}),
+            **({"thread": node.meta.thread} if node.meta.thread is not None else {}),
+            **({"projection_hints": node.meta.projection_hints} if node.meta.projection_hints else {}),
+            **({"lineage": node.meta.lineage} if node.meta.lineage else {}),
         },
     }
     if data["name"] is None:
@@ -167,6 +172,11 @@ def _node_from_mapping(mapping: Dict[str, object]) -> Node:
         created=str(meta_raw["created"]) if "created" in meta_raw else None,
         modified=str(meta_raw["modified"]) if "modified" in meta_raw else None,
         order=order_value,
+        role=str(meta_raw["role"]) if "role" in meta_raw and meta_raw["role"] is not None else None,
+        state=str(meta_raw["state"]) if "state" in meta_raw and meta_raw["state"] is not None else None,
+        thread=str(meta_raw["thread"]) if "thread" in meta_raw and meta_raw["thread"] is not None else None,
+        projection_hints=meta_raw.get("projection_hints") if isinstance(meta_raw.get("projection_hints"), dict) else None,
+        lineage=meta_raw.get("lineage") if isinstance(meta_raw.get("lineage"), dict) else None,
     )
 
     return Node(

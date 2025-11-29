@@ -41,9 +41,19 @@
           "key": "alpha#0",
           "position": 0
         },
+        "projection_hints": {
+          "anchor": "alpha-0",
+          "path": null,
+          "slug": null,
+          "source": "markdown",
+          "uuid": null
+        },
+        "role": "hint",
+        "state": "draft",
         "tags": [
           "annotation"
-        ]
+        ],
+        "thread": "alpha-thread"
       },
       "name": "Alpha leading",
       "semantic": {
@@ -70,9 +80,19 @@
         "order": {
           "position": 2
         },
+        "projection_hints": {
+          "anchor": "alpha-1",
+          "path": null,
+          "slug": null,
+          "source": "markdown",
+          "uuid": null
+        },
+        "role": "comment",
+        "state": "open",
         "tags": [
           "annotation"
-        ]
+        ],
+        "thread": "alpha-thread"
       },
       "name": "Alpha follow-up",
       "semantic": {
@@ -99,6 +119,14 @@
         "order": {
           "key": "alpha#k"
         },
+        "projection_hints": {
+          "anchor": "alpha-key",
+          "path": null,
+          "slug": null,
+          "source": "markdown",
+          "uuid": null
+        },
+        "role": "review",
         "tags": [
           "annotation"
         ]
@@ -125,6 +153,15 @@
       },
       "id": "ann-beta",
       "meta": {
+        "projection_hints": {
+          "anchor": "beta-0",
+          "path": null,
+          "slug": null,
+          "source": "markdown",
+          "uuid": null
+        },
+        "role": "review",
+        "state": "resolved",
         "tags": [
           "annotation"
         ]

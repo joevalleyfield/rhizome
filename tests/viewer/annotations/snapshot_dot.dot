@@ -1,9 +1,9 @@
 digraph rhizome {
   rankdir="LR";
-  "ann-alpha-0" [label="Alpha leading\n(annotation)" shape="note" style="dashed" color="gray40"];
-  "ann-alpha-1" [label="Alpha follow-up\n(annotation)" shape="note" style="dashed" color="gray40"];
-  "ann-alpha-key" [label="Alpha keyed\n(annotation)" shape="note" style="dashed" color="gray40"];
-  "ann-beta" [label="Beta note\n(annotation)" shape="note" style="dashed" color="gray40"];
+  "ann-alpha-0" [label="Alpha leading\n(annotation)\n[hint]" shape="note" style="dashed" color="gray40"];
+  "ann-alpha-1" [label="Alpha follow-up\n(annotation)\n[comment]" shape="note" style="dashed" color="gray40"];
+  "ann-alpha-key" [label="Alpha keyed\n(annotation)\n[review]" shape="note" style="dashed" color="gray40"];
+  "ann-beta" [label="Beta note\n(annotation)\n[review]" shape="note" style="dashed" color="gray40"];
   "target-alpha" [label="Target Alpha\n(definition)"];
   "target-beta" [label="Target Beta\n(definition)"];
   "ann-alpha-0" -> "target-alpha" [label="comment | pos=0/key=alpha#0" style="dashed" color="gray50"];
