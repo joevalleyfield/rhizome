@@ -20,6 +20,7 @@ from rhizome.event_log import append_events, replay_events
 from rhizome.graph import BackboneGraph, reduce_events, GraphEdge
 from rhizome.ids import random_uuid
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticEdge, SemanticSection, dump_node, load_node, node_from_dict
+from rhizome.projection.resolve import resolve_node_any
 from rhizome.snapshot import load_snapshot, save_snapshot
 from rhizome.view import view_graph, view_graph_dot
 
@@ -110,14 +111,9 @@ def _resolve_node(
     by_id, by_name, by_name_lower, by_projection_uuid = _index_nodes(nodes_dir)
 
     ident_lower = identifier.lower()
-    if identifier in by_id:
-        return by_id[identifier]
-    if identifier in by_name:
-        return by_name[identifier]
-    if ident_lower in by_name_lower:
-        return by_name_lower[ident_lower]
-    if identifier in by_projection_uuid:
-        return by_projection_uuid[identifier]
+    found = resolve_node_any(identifier, by_id=by_id, by_name=by_name_lower, by_uuid=by_projection_uuid)
+    if found:
+        return found
 
     prefix_matches = []
     name_prefix_matches = []
