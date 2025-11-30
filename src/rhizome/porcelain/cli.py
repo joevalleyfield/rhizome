@@ -119,24 +119,41 @@ def _resolve_node(
 
     ident_lower = identifier.lower()
     name_matches = [node for node in by_id.values() if (node.name or "").lower() == ident_lower]
-    found = resolve_node_any(identifier, by_id=by_id, by_name=by_name_lower, by_uuid=by_projection_uuid)
+    found = resolve_node_any(
+        identifier, by_id=by_id, by_name=by_name, by_name_lower=by_name_lower, by_uuid=by_projection_uuid
+    )
     if found and len(name_matches) <= 1:
         return found
 
-    prefix_matches = []
-    name_prefix_matches = []
-    suffix_matches = []
+    def _add_unique(seq: list[Node], nodes: Iterable[Node]) -> None:
+        for node in nodes:
+            if node not in seq:
+                seq.append(node)
+
+    candidates: list[Node] = []
+    if len(name_matches) > 1:
+        _add_unique(candidates, name_matches)
     if allow_prefix:
-        prefix_matches = [node for node_id, node in by_id.items() if node_id.lower().startswith(ident_lower)]
-        name_prefix_matches = [node for name, node in by_name.items() if name.lower().startswith(ident_lower)]
-        suffix_matches = [node for name, node in by_name.items() if name.lower().endswith(ident_lower)]
-        prefix_matches.extend(
-            node for uuid_val, node in by_projection_uuid.items() if uuid_val.lower().startswith(ident_lower)
+        _add_unique(
+            candidates,
+            (node for uuid_val, node in by_projection_uuid.items() if uuid_val.lower().startswith(ident_lower)),
+        )
+        _add_unique(
+            candidates,
+            (node for node_id, node in by_id.items() if node_id.lower().startswith(ident_lower)),
+        )
+        _add_unique(
+            candidates, (node for name, node in by_name.items() if name.lower().startswith(ident_lower))
+        )
+        _add_unique(
+            candidates, (node for name, node in by_name.items() if name.lower().endswith(ident_lower))
+        )
+        _add_unique(
+            candidates, (node for name, node in by_name_lower.items() if name.startswith(ident_lower))
         )
 
-    candidates = {node.id: node for node in name_matches + prefix_matches + name_prefix_matches + suffix_matches}.values()
     if len(candidates) == 1:
-        return next(iter(candidates))
+        return candidates[0]
     def _format_hint(node: Node) -> str:
         hints = getattr(node.meta, "projection_hints", {}) or {}
         parts = []
@@ -338,7 +355,9 @@ def _handle_bundle_export(args: argparse.Namespace) -> int:
     nodes: Dict[str, Node] = {}
     by_id, by_name, by_name_lower, by_projection_uuid = _index_nodes(nodes_dir)
     for node_id in bundle.nodes:
-        loaded = resolve_node_any(node_id, by_id=by_id, by_name=by_name_lower, by_uuid=by_projection_uuid)
+        loaded = resolve_node_any(
+            node_id, by_id=by_id, by_name=by_name, by_name_lower=by_name_lower, by_uuid=by_projection_uuid
+        )
         if loaded is None and node_id in graph.nodes:
             loaded = graph.nodes[node_id]
         if loaded is None:

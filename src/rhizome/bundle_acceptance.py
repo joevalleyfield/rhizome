@@ -186,11 +186,11 @@ def coerce_proposal(proposal: object) -> ProposalView:
 def _resolve_with_projection_uuid(target: str, *, by_id: Dict[str, Node], by_uuid: Dict[str, Node]) -> Optional[str]:
     """Return the resolved node id, preferring projection uuid matches when ids differ."""
 
-    if target in by_id:
-        return target
     node = by_uuid.get(target)
     if node:
         return node.id
+    if target in by_id:
+        return target
     return None
 
 

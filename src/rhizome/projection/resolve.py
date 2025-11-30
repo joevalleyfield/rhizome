@@ -20,13 +20,18 @@ def index_by_projection_uuid(nodes: Iterable[Node]) -> Dict[str, Node]:
     return out
 
 
-def resolve_node_any(identifier: str, *, by_id: Dict[str, Node], by_name: Dict[str, Node], by_uuid: Dict[str, Node]) -> Optional[Node]:
-    """Resolve a node by id, name, or projection uuid."""
+def resolve_node_any(
+    identifier: str, *, by_id: Dict[str, Node], by_name: Dict[str, Node], by_name_lower: Dict[str, Node], by_uuid: Dict[str, Node]
+) -> Optional[Node]:
+    """Resolve a node by projection uuid first, then id, name, lower(name)."""
 
+    ident_lower = identifier.lower()
+    if identifier in by_uuid:
+        return by_uuid[identifier]
     if identifier in by_id:
         return by_id[identifier]
     if identifier in by_name:
         return by_name[identifier]
-    if identifier in by_uuid:
-        return by_uuid[identifier]
+    if ident_lower in by_name_lower:
+        return by_name_lower[ident_lower]
     return None

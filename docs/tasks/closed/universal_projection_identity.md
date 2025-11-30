@@ -20,3 +20,9 @@ Extend anchor → UUID identity derivation to every projection and make porcelai
 
 - New/updated tests demonstrate UUID-first resolution across projections and porcelain commands.
 - Bundle acceptance passes when using UUID-only references; fails with clear errors when hints are missing or invalid.
+
+## Status
+
+- Implemented anchor-based UUID hints in markdown (existing), notebook bridge, and flow instantiation; emitted nodes carry `source/path/anchor/uuid`.
+- Porcelain resolution is UUID-first; bundle acceptance prefers projection UUIDs.
+- Tests: `python -m pytest tests/notebook/test_bridge.py tests/flows/test_flow_projection_identity.py tests/porcelain/test_projection_resolution.py tests/porcelain/test_resolution_prompt_hints.py`.

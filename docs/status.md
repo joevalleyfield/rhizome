@@ -1,10 +1,9 @@
 # Rhizome Implementation Status
 
 This document tracks the current implementation surface of the Rhizome
-prototype, aligned with the architecture and roadmap docs.
-
-It is intentionally high-level and code-agnostic so other agents (and humans)
-can quickly see what exists, what is wired together, and which MVPs are next.
+prototype and near-term execution focus. It is intentionally high-level and
+code-agnostic so other agents (and humans) can quickly see what exists, what is
+wired together, and which MVPs are next.
 
 ---
 
@@ -245,8 +244,8 @@ The seam analysis reordered priorities. The authoritative sequence lives in
 `docs/tasks/open/*.md`. Brief state + what’s next:
 
 - **Identity + projection foundations (Phase 1)**
-  - Universal projection UUIDs and harmonized metadata are not yet implemented.
-  - Tasks: `universal_projection_identity.md`, `projection_metadata_harmonization.md`.
+  - Universal projection UUIDs landed; harmonized metadata remains.
+  - Tasks: `docs/tasks/closed/universal_projection_identity.md`, `projection_metadata_harmonization.md`.
 
 - **Safety rails (Phase 2)**
   - Bundle acceptance is currently permissive; reducer invariants only partially enforced.

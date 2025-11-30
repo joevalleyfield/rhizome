@@ -12,6 +12,8 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Dict, List, Optional
 
+from rhizome.projection.identity import anchor_uuid
+
 
 @dataclass
 class NotebookCell:
@@ -59,6 +61,9 @@ def _event_metadata(session: NotebookSession, anchor: str) -> Dict[str, object]:
 def _cell_node(cell: NotebookCell, session: NotebookSession, position: int, ts: str) -> Dict[str, object]:
     """Render a notebook cell as an annotation node payload."""
 
+    projection_path = session.name or session.id
+    cell_uuid = anchor_uuid("notebook", projection_path, cell.id)
+
     return {
         "type": "annotation",
         "id": cell.id,
@@ -83,8 +88,9 @@ def _cell_node(cell: NotebookCell, session: NotebookSession, position: int, ts: 
             "order": {"position": position},
             "projection_hints": {
                 "source": "notebook",
-                "path": session.name or session.id,
+                "path": projection_path,
                 "anchor": cell.id,
+                "uuid": cell_uuid,
             },
         },
     }

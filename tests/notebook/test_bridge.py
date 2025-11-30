@@ -1,6 +1,7 @@
 """Unit tests for the Notebook Bridge adapter."""
 
 from rhizome.notebook.bridge import NotebookCell, NotebookSession, session_to_events
+from rhizome.projection.identity import anchor_uuid
 
 
 def test_session_to_events_empty():
@@ -23,6 +24,7 @@ def test_session_to_events_snapshot_with_edges():
     node_1 = events[0]["payload"]["node"]
     assert node_1["meta"]["tags"][:2] == ["notebook_cell", "cell_type:markdown"]
     assert node_1["meta"]["projection_hints"]["anchor"] == "cell-1"
+    assert node_1["meta"]["projection_hints"]["uuid"] == anchor_uuid("notebook", "nb-1", "cell-1")
     assert node_1["meta"]["order"] == {"position": 0}
 
     edge = events[2]["payload"]["edge"]

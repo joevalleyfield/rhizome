@@ -20,6 +20,7 @@ import yaml
 
 from rhizome.event_log import EventDict, append_events
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection, load_node
+from rhizome.projection.identity import anchor_uuid
 
 
 def build_flow(spec_path: Path, output_dir: Path) -> List[EventDict]:
@@ -62,7 +63,8 @@ def build_flow(spec_path: Path, output_dir: Path) -> List[EventDict]:
     definitions_dir = _resolve_definitions_dir(spec_path, spec.get("definitions_dir", ""))
     ts = spec.get("timestamp") or datetime.now(timezone.utc).isoformat()
 
-    instance_nodes = _instantiate_nodes(spec["nodes"], definitions_dir, output_dir)
+    projection_path = str(spec_path)
+    instance_nodes = _instantiate_nodes(spec["nodes"], definitions_dir, output_dir, projection_path)
     edges = spec.get("edges", [])
 
     events: List[EventDict] = []
@@ -123,7 +125,9 @@ def _resolve_definitions_dir(spec_path: Path, value: object) -> Path:
     raise FileNotFoundError(f"definitions_dir path not found: {value}")
 
 
-def _instantiate_nodes(nodes_spec: Iterable[Dict[str, object]], definitions_dir: Path, output_dir: Path) -> List[Node]:
+def _instantiate_nodes(
+    nodes_spec: Iterable[Dict[str, object]], definitions_dir: Path, output_dir: Path, projection_path: str
+) -> List[Node]:
     instance_nodes: List[Node] = []
     for entry in nodes_spec:
         if not isinstance(entry, dict):
@@ -143,7 +147,18 @@ def _instantiate_nodes(nodes_spec: Iterable[Dict[str, object]], definitions_dir:
             edges=[],
         )
         body = BodySection(format=definition.body.format, content=entry.get("body", definition.body.content))
-        meta = MetaSection(tags=list(definition.meta.tags), created=None, modified=None)
+        hint_uuid = anchor_uuid("flow", projection_path, node_id)
+        meta = MetaSection(
+            tags=list(definition.meta.tags),
+            created=None,
+            modified=None,
+            projection_hints={
+                "source": "flow",
+                "path": projection_path,
+                "anchor": node_id,
+                "uuid": hint_uuid,
+            },
+        )
         instance = Node(
             type="instance",
             id=node_id,
@@ -218,6 +233,7 @@ def _node_to_mapping(node: Node) -> Dict[str, object]:
             "tags": list(node.meta.tags),
             **({"created": node.meta.created} if node.meta.created else {}),
             **({"modified": node.meta.modified} if node.meta.modified else {}),
+            **({"projection_hints": node.meta.projection_hints} if getattr(node.meta, "projection_hints", None) else {}),
         },
     }
     if data["name"] is None:
