@@ -19,6 +19,10 @@ wired together, and which MVPs are next.
   - `schema/event.md` – Event schema (append-only, hash-chained log).
   - `schema/reducer.md` – reducer invariants (event handling, semantic DAG).
   - `docs/node_format.md` – earlier sketch of node structure.
+- **Source-Tree Projection**
+  - `schema/source-tree-projection.md` – node-per-file authoritative surface
+    with anchor UUIDs, structural section/next edges, and deterministic event
+    emission.
 
 - **Heuristics / Parsing (design)**
   - `docs/parsing_and_heuristics.md` – outlines how importers like Pandoc/AST
@@ -127,7 +131,8 @@ All code lives under `src/` and is importable as the `rhizome` package.
   - `graph --log events.jsonl --format text|dot|json` or
     `--snapshot snapshot.json`.
   - `events --log events.jsonl --format text|json`.
-  - `bundle --bundle bundle.yaml [--log events.jsonl|--snapshot snapshot.json] --format text|dot|json`.
+  - `bundle --bundle bundle.yaml [--log events.jsonl|--snapshot snapshot.json]
+    --format text|dot|json`.
   - Enforces required inputs for bundle DOT/JSON; stable ordering shared with
     reducer-facing helpers.
 
@@ -158,7 +163,8 @@ All code lives under `src/` and is importable as the `rhizome` package.
     tags, projection metadata, and `order` hints; it also emits updates,
     deletions, and annotation `next` edges for sequencing. Behave/pytest cover
     sequential links and metadata. CLI wiring:
-    `python -m rhizome.tools.notebook_bridge --in notebook.ipynb --log events.jsonl [--prev prev.ipynb]`.
+    `python -m rhizome.tools.notebook_bridge --in notebook.ipynb --log
+    events.jsonl [--prev prev.ipynb]`.
 
 ---
 
@@ -244,24 +250,33 @@ The seam analysis reordered priorities. The authoritative sequence lives in
 `docs/tasks/open/*.md`. Brief state + what’s next:
 
 - **Identity + projection foundations (Phase 1)**
-  - Universal projection UUIDs landed; projection metadata harmonized via shared validator across markdown, notebook, flow, bundle acceptance, and porcelain.
-  - Tasks: `docs/tasks/closed/universal_projection_identity.md`, `docs/tasks/closed/projection_metadata_harmonization.md`.
+  - Universal projection UUIDs landed; projection metadata harmonized via shared
+    validator across markdown, notebook, flow, bundle acceptance, and porcelain.
+  - Tasks: `docs/tasks/closed/universal_projection_identity.md`,
+    `docs/tasks/closed/projection_metadata_harmonization.md`.
 
 - **Safety rails (Phase 2)**
-  - Bundle acceptance upgraded with projection validation, edge type checks, semantic cycle detection, and section-tree ordering; reducer now validates edge projection metadata on replay.
-  - Tasks: `docs/tasks/closed/bundle_acceptance_upgrade.md`, `docs/tasks/closed/reducer_invariant_enforcement.md`.
+  - Bundle acceptance upgraded with projection validation, edge type checks,
+    semantic cycle detection, and section-tree ordering; reducer now validates
+    edge projection metadata on replay.
+  - Tasks: `docs/tasks/closed/bundle_acceptance_upgrade.md`,
+    `docs/tasks/closed/reducer_invariant_enforcement.md`.
 
 - **Notebook semantics + porcelain alignment (Phases 3–4)**
-  - Notebook bridge emits events with projection UUIDs validated on output; richer event families remain future work.
-  - Porcelain resolution now UUID-first with projection-aware matching; CLI operations unchanged.
-  - Tasks: `docs/tasks/closed/notebook_bridge_identity_semantics.md`, `docs/tasks/closed/porcelain_contract_normalization.md`.
+  - Notebook bridge emits events with projection UUIDs validated on output;
+    richer event families remain future work.
+  - Porcelain resolution now UUID-first with projection-aware matching; CLI
+    operations unchanged.
+  - Tasks: `docs/tasks/closed/notebook_bridge_identity_semantics.md`,
+    `docs/tasks/closed/porcelain_contract_normalization.md`.
 
 - **Determinism + authoritative surfaces (Phases 5–7)**
   - Viewer projection display aligned; snapshot outputs remain deterministic.
-  - Flow instantiation refreshed with UUID identity, projection metadata, and reducer checks.
+  - Flow instantiation refreshed with UUID identity, projection metadata, and
+    reducer checks.
   - Source-tree projection not yet started.
-  - Tasks: `docs/tasks/closed/viewer_snapshot_determinism.md`, `docs/tasks/closed/flow_instantiation_refresh.md`,
-    `source_tree_projection.md`.
+  - Tasks: `docs/tasks/closed/viewer_snapshot_determinism.md`,
+    `docs/tasks/closed/flow_instantiation_refresh.md`, `source_tree_projection.md`.
 
 - **Post-1.0**
   - Notebook projection sits downstream of the source-tree projection.
