@@ -966,7 +966,9 @@ def _add_bundle(subparsers: argparse._SubParsersAction[argparse.ArgumentParser])
     )
 
     provenance = bundle_sub.add_parser(
-        "provenance", help="filter a log to bundle-related events (provenance slice)"
+        "provenance",
+        aliases=["sublog"],
+        help="filter a log to bundle-related events (provenance slice)",
     )
     _add_common_workspace(provenance)
     provenance.add_argument("--bundle", type=Path, required=True, help="bundle YAML to load")
@@ -1058,7 +1060,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "bundle":
         if args.bundle_command == "accept":
             return _handle_bundle_accept(args)
-        if args.bundle_command == "provenance":
+        if args.bundle_command in ("provenance", "sublog"):
             return _handle_bundle_sublog(args)
         if args.bundle_command == "export":
             return _handle_bundle_export(args)

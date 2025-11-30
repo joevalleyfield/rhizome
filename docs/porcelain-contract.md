@@ -72,7 +72,8 @@ These commands perform mechanical operations without expressing author intent.
     falling back to name/id order if `next` links are missing or cyclic
   - emits a markdown document to `--out` without mutating state
 - `bundle provenance` implements the **provenance** operator (bundle→sublog):
-  filters logs by bundle and preserves hash chaining so the slice is replayable.
+  filters logs by bundle and preserves hash chaining so the slice is replayable
+  (alias: `bundle sublog`).
 - `flow build` instantiates specs under `--out` with `events.jsonl` +
   `node_*.yaml`.
 
