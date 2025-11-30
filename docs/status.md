@@ -253,8 +253,8 @@ The seam analysis reordered priorities. The authoritative sequence lives in
 
 - **Notebook semantics + porcelain alignment (Phases 3–4)**
   - Notebook bridge emits events with projection UUIDs validated on output; richer event families remain future work.
-  - Porcelain resolves by name/id; needs UUID-first and projection-aware search.
-  - Tasks: `docs/tasks/closed/notebook_bridge_identity_semantics.md`, `docs/tasks/open/porcelain_contract_normalization.md`.
+  - Porcelain resolution now UUID-first with projection-aware matching; CLI operations unchanged.
+  - Tasks: `docs/tasks/closed/notebook_bridge_identity_semantics.md`, `docs/tasks/closed/porcelain_contract_normalization.md`.
 
 - **Determinism + authoritative surfaces (Phases 5–7)**
   - Viewer/snapshot outputs are deterministic but not projection-aware.

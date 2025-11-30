@@ -23,3 +23,21 @@ def test_resolve_node_prefers_projection_uuid(tmp_path: Path) -> None:
 
     resolved = _resolve_node("uuid-123", nodes_dir, allow_prefix=False, allow_prompt=False)
     assert resolved.id == "node-1"
+
+
+def test_resolve_node_allows_uuid_prefix(tmp_path: Path) -> None:
+    nodes_dir = tmp_path / "nodes"
+    nodes_dir.mkdir(parents=True, exist_ok=True)
+    node = Node(
+        type="definition",
+        id="node-2",
+        name=None,
+        semantic=SemanticSection(inputs=[], outputs=[], edges=[]),
+        body=BodySection(format="markdown", content="body"),
+        meta=MetaSection(tags=["test"], projection_hints={"uuid": "abcd-1234", "anchor": "slug", "source": "markdown"}),
+    )
+    from rhizome.nodes import dump_node
+
+    dump_node(node, nodes_dir / "node-2.yaml")
+    resolved = _resolve_node("abcd", nodes_dir, allow_prefix=True, allow_prompt=False)
+    assert resolved.id == "node-2"
