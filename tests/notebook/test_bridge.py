@@ -26,6 +26,7 @@ def test_session_to_events_snapshot_with_edges():
     assert node_1["meta"]["projection_hints"]["anchor"] == "cell-1"
     assert node_1["meta"]["projection_hints"]["uuid"] == anchor_uuid("notebook", "nb-1", "cell-1")
     assert node_1["meta"]["order"] == {"position": 0}
+    assert events[0]["metadata"]["projection"]["uuid"] == anchor_uuid("notebook", "nb-1", "cell-1")
 
     edge = events[2]["payload"]["edge"]
     assert edge["type"] == "annotation"
@@ -34,6 +35,7 @@ def test_session_to_events_snapshot_with_edges():
     assert edge["role"] == "next"
     assert edge["meta"]["tags"] == ["notebook_sequence"]
     assert events[2]["metadata"]["projection"]["anchor"] == "cell-2"
+    assert events[2]["metadata"]["projection"]["uuid"] == anchor_uuid("notebook", "nb-1", "cell-2")
 
 
 def test_session_to_events_updates_and_deletes():

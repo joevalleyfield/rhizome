@@ -126,15 +126,17 @@ def session_to_events(session: NotebookSession, previous: Optional[NotebookSessi
     ts = _now_iso()
 
     previous_by_id: Dict[str, NotebookCell] = {cell.id: cell for cell in (previous.cells if previous else [])}
+    projection_path = session.name or session.id
 
     # Handle creates and updates in current order so sequence edges can link.
     prev_cell_id: Optional[str] = None
     for idx, cell in enumerate(session.cells):
+        cell_uuid = anchor_uuid("notebook", projection_path, cell.id)
         event_base = {
             "ts": ts,
             "actor": "notebook_bridge",
             "context": session.id,
-            "metadata": _event_metadata(session, cell.id),
+            "metadata": _event_metadata(session, cell.id, uuid_hint=cell_uuid),
         }
 
         node_payload = _cell_node(cell, session, idx, ts)

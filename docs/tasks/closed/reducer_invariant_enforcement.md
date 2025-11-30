@@ -14,6 +14,10 @@ Enforce lifecycle, ordering, structural, and projection metadata invariants duri
 - Reducer validates edge projection metadata during replay using the shared validator, rejecting unknown/invalid fields.
 - Added replay safeguards for malformed edges; regression tests cover missing fields and bad projection metadata in reducer.
 
+## Notes
+
+- Notebook bridge projection metadata now includes UUIDs in event envelopes to keep downstream identity resolution consistent with projection hints.
+
 ## Verification
 
 - `./ci-local.sh`
