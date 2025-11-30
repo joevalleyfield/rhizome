@@ -10,7 +10,7 @@ Dense phase ordering with links to the concrete tasks. All phases have been exec
 6) Optional Pre-1.0 Polish: [flow_instantiation_refresh.md](./flow_instantiation_refresh.md)  
 7) Authoritative Surface: [source_tree_projection.md](./source_tree_projection.md)  
 8) Post-1.0: [notebook_projection.md](./notebook_projection.md)  
-9) Follow-on Surface: [conversation_projection.md](../open/conversation_projection.md)
+9) Follow-on Surface: [conversation_projection.md](./conversation_projection.md)
 
 ## Outcome
 

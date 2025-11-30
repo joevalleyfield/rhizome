@@ -100,6 +100,23 @@ python -m rhizome.tools.notebook_bridge \
   --actor alice@example.com
 ```
 
+### **Conversation transcripts → projection events**
+
+Project a ChatGPT transcript (e.g., Tampermonkey export) to either append-only message events or structural nodes/edges:
+
+```bash
+# Event-log mode (default)
+python -m rhizome.tools.conversation_bundle \
+  --md tests/data/transcript/cliptools_sample.md \
+  --out artifacts/conversation_events.json
+
+# Structural node/edge mode
+python -m rhizome.tools.conversation_bundle \
+  --md tests/data/transcript/cliptools_sample.md \
+  --out artifacts/conversation_structural.json \
+  --mode structural
+```
+
 ### **Snapshot the entire graph**
 
 ```bash
