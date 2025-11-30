@@ -139,6 +139,10 @@ All code lives under `src/` and is importable as the `rhizome` package.
 - **Bundle CLI**
   - Module: `rhizome.tools.bundle`
   - `sublog --bundle bundle.yaml --log events.jsonl --out sublog.jsonl`.
+- **Source-Tree Projection CLI**
+  - Module: `rhizome.tools.source_tree`
+  - Plans/applies node-per-file changes from `--nodes-dir` into events and
+    optional snapshots; dry-run via `--format json|text`, apply via `--apply`.
 
 - **Markdown→Bundle CLI**
   - Module: `rhizome.tools.markdown_bundle`

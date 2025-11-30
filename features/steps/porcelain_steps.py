@@ -7,6 +7,8 @@ import sys
 from pathlib import Path
 
 from behave import given, then, when
+from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection, dump_node
+from rhizome.projection.identity import anchor_uuid
 
 
 def _run_cli(context, command: str) -> None:  # type: ignore[no-untyped-def]
@@ -196,6 +198,90 @@ def step_event_log_contains_type(context, etype: str) -> None:  # type: ignore[n
     assert log_path.exists(), "expected events.jsonl to exist"
     lines = [json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines() if line.strip()]
     assert any(ev.get("type") == etype for ev in lines), f"expected at least one {etype} in log"
+
+
+@when('I run raw command "{command}"')
+def step_run_raw_command(context, command: str) -> None:  # type: ignore[no-untyped-def]
+    workdir: Path = getattr(context, "working_dir", Path("."))
+    parts = shlex.split(command)
+    proc = subprocess.run(  # nosec: B603
+        parts,
+        cwd=workdir,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        check=False,
+    )
+    context.last_returncode = proc.returncode  # type: ignore[attr-defined]
+    context.last_stdout = proc.stdout  # type: ignore[attr-defined]
+    context.last_stderr = proc.stderr  # type: ignore[attr-defined]
+    context.last_command = command  # type: ignore[attr-defined]
+    assert proc.returncode == 0, f"Command failed ({command}): {proc.stderr}"
+
+
+@when("I run raw command")
+def step_run_raw_command_block(context) -> None:  # type: ignore[no-untyped-def]
+    command = context.text.strip()
+    step_run_raw_command(context, command)
+
+
+@given('a node file "{path}" with body "{body}"')
+def step_write_node_file(context, path: str, body: str) -> None:  # type: ignore[no-untyped-def]
+    base_dir: Path = getattr(context, "working_dir", Path("."))
+    file_path = base_dir / path
+    file_path.parent.mkdir(parents=True, exist_ok=True)
+    rel_posix = file_path.relative_to(base_dir).as_posix()
+    anchor = file_path.stem
+    node_id = anchor_uuid("source_tree", rel_posix, anchor)
+    node = Node(
+        type="annotation",
+        id=node_id,
+        name=anchor,
+        semantic=SemanticSection(inputs=[], outputs=[], edges=[]),
+        body=BodySection(format="markdown", content=body),
+        meta=MetaSection(
+            tags=["projection:source_tree"],
+            projection_hints={
+                "source": "source_tree",
+                "path": rel_posix,
+                "anchor": anchor,
+                "slug": anchor,
+                "uuid": node_id,
+            },
+        ),
+    )
+    dump_node(node, file_path)
+    context.cleanup_paths.append(file_path.parent)  # type: ignore[attr-defined]
+
+
+@when('I overwrite node file "{path}" with body "{body}"')
+def step_overwrite_node_file(context, path: str, body: str) -> None:  # type: ignore[no-untyped-def]
+    step_write_node_file(context, path, body)
+
+
+@when('I delete file "{path}"')
+def step_delete_file(context, path: str) -> None:  # type: ignore[no-untyped-def]
+    base_dir: Path = getattr(context, "working_dir", Path("."))
+    file_path = base_dir / path
+    if not file_path.exists():
+        raise AssertionError(f"file not found: {path}")
+    file_path.unlink()
+
+
+@then('the event log should contain exactly {count:d} lines')
+def step_event_log_line_count(context, count: int) -> None:  # type: ignore[no-untyped-def]
+    workdir: Path = getattr(context, "working_dir", Path("."))
+    log_path = workdir / "events.jsonl"
+    assert log_path.exists(), "expected events.jsonl to exist"
+    lines = [ln for ln in log_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    assert len(lines) == count, f"expected {count} lines, got {len(lines)}"
+
+
+@then('the file "{path}" should exist')
+def step_file_exists(context, path: str) -> None:  # type: ignore[no-untyped-def]
+    base_dir: Path = getattr(context, "working_dir", Path("."))
+    file_path = base_dir / path
+    assert file_path.exists(), f"expected {path} to exist"
 
 
 @then('the event log should include an annotation attached to "{target_name}"')

@@ -176,6 +176,9 @@ rhizome snapshot save --log events.jsonl --out snapshot.json
 
 # 5) View as DOT
 rhizome graph view --snapshot snapshot.json --format dot
+
+# 6) Reconcile nodes/ into events (source-tree projection)
+rhizome projection source-tree --nodes-dir nodes --log events.jsonl --apply
 ```
 
 You should see DOT output that references both nodes. The same flow powers the

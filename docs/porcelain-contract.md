@@ -63,6 +63,9 @@ These commands perform mechanical operations without expressing author intent.
 - `delete` removes a node YAML and emits `edge_deleted` for incident edges
   (based on the current log state), then `node_deleted`; requires `--force` when
   incident edges are present to avoid accidental deletions.
+- `projection source-tree` reconciles `--nodes-dir` against canonical state:
+  dry-run by default with `--format text|json`, applies changes with `--apply`,
+  and can emit a post-apply snapshot via `--snapshot`.
 - `bundle export` reconstructs markdown from a bundle slice:
   - root: first node tagged `document`
   - children ordered via `section` edges, then `next` edges among siblings,

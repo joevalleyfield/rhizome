@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Iterable, Tuple
 
+
 import json
 
 from rhizome.bundle_acceptance import plan_bundle_acceptance, proposal_from_dict
@@ -28,6 +29,7 @@ from rhizome.graph import BackboneGraph, reduce_events, GraphEdge
 from rhizome.ids import random_uuid
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticEdge, SemanticSection, dump_node, load_node, node_from_dict
 from rhizome.projection.resolve import resolve_node_any
+from rhizome.projection.source_tree import plan_source_tree_changes
 from rhizome.snapshot import load_snapshot, save_snapshot
 from rhizome.view import view_graph, view_graph_dot
 
@@ -765,6 +767,13 @@ def _graph_from_log(log_path: Path) -> BackboneGraph:
     return reduce_events(graph, events)
 
 
+def _load_canonical(log_path: Path) -> BackboneGraph:
+    try:
+        return _graph_from_log(log_path)
+    except FileNotFoundError:
+        return BackboneGraph()
+
+
 def _handle_graph_view(args: argparse.Namespace) -> int:
     if args.snapshot is None and args.log is None:
         raise SystemExit("graph view requires --snapshot or --log")
@@ -783,6 +792,41 @@ def _handle_snapshot_save(args: argparse.Namespace) -> int:
     graph = _graph_from_log(args.log)
     save_snapshot(graph, args.out)
     print(args.out)
+    return 0
+
+
+def _handle_projection_source_tree(args: argparse.Namespace) -> int:
+    nodes_dir: Path = args.nodes_dir
+    log_path: Path = args.log
+    nodes_dir.mkdir(parents=True, exist_ok=True)
+
+    canonical = _load_canonical(log_path)
+    events = plan_source_tree_changes(
+        nodes_dir,
+        canonical,
+        timestamp=args.timestamp,
+        actor=args.actor,
+        context=args.context,
+    )
+
+    if not args.apply:
+        if args.format == "json":
+            print(json.dumps(events, indent=2, ensure_ascii=False))
+        else:
+            print(f"{len(events)} event(s) planned")
+        return 0
+
+    if not events:
+        print("no source-tree changes detected")
+        return 0
+
+    appended = append_events(log_path, events)
+    reduce_events(canonical, appended)
+    if args.snapshot:
+        save_snapshot(canonical, args.snapshot)
+        print(args.snapshot)
+
+    print(f"appended {len(appended)} event(s)")
     return 0
 
 
@@ -941,6 +985,20 @@ def _add_flow(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -
     build.add_argument("--out", type=Path, required=True, help="output directory for events/artifacts")
 
 
+def _add_projection(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    projection = subparsers.add_parser("projection", help="projection operations")
+    projection_sub = projection.add_subparsers(dest="projection_command", required=True)
+
+    source_tree = projection_sub.add_parser("source-tree", help="reconcile nodes/ files into events")
+    _add_common_workspace(source_tree)
+    source_tree.add_argument("--format", choices=["text", "json"], default="text", help="dry-run output format")
+    source_tree.add_argument("--apply", action="store_true", help="append events (default: dry-run)")
+    source_tree.add_argument("--snapshot", type=Path, help="optional snapshot path after apply")
+    source_tree.add_argument("--actor", help="actor string for emitted events")
+    source_tree.add_argument("--context", help="context string for emitted events")
+    source_tree.add_argument("--timestamp", help="optional ISO timestamp override for emitted events")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="rhizome", description="Rhizome porcelain CLI")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -962,6 +1020,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_log(subparsers)
     _add_bundle(subparsers)
     _add_flow(subparsers)
+    _add_projection(subparsers)
 
     return parser
 
@@ -1004,6 +1063,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "flow":
         if args.flow_command == "build":
             return _handle_flow_build(args)
+    if args.command == "projection":
+        if args.projection_command == "source-tree":
+            return _handle_projection_source_tree(args)
     parser.error(f"unknown command: {args.command}")
     return 1
 

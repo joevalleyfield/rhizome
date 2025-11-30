@@ -1,0 +1,320 @@
+"""Source-tree projection planner.
+
+Walks a workspace node directory, normalizes projection identity, derives
+structural section/next edges, and emits deterministic events relative to a
+canonical graph.
+"""
+
+from __future__ import annotations
+
+from collections import defaultdict
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+
+from rhizome.event_log import EventDict
+from rhizome.graph import BackboneGraph, GraphEdge
+from rhizome.ids import random_uuid
+from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection, load_node
+from rhizome.projection.identity import anchor_uuid
+
+
+ORIGIN = "source_tree"
+
+
+@dataclass(frozen=True)
+class _PlannedNode:
+    node: Node
+    path: str  # workspace-relative POSIX path
+
+
+def _now_iso() -> str:
+    return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def _posix(path: Path) -> str:
+    return path.as_posix()
+
+
+def _projection_hints(path: str, anchor: str, node_id: str) -> Dict[str, str]:
+    return {
+        "source": ORIGIN,
+        "path": path,
+        "anchor": anchor,
+        "slug": anchor,
+        "uuid": node_id,
+    }
+
+
+def _normalize_node(node: Node, *, rel_path: str, anchor: str) -> Node:
+    node_id = anchor_uuid(ORIGIN, rel_path, anchor)
+    existing_hints = node.meta.projection_hints or {}
+    hints = {**existing_hints, **_projection_hints(rel_path, anchor, node_id)}
+    tags = set(node.meta.tags)
+    tags.add(f"projection:{ORIGIN}")
+    return Node(
+        type=node.type,
+        id=node_id,
+        name=node.name or anchor,
+        semantic=node.semantic,
+        body=node.body,
+        meta=MetaSection(
+            tags=sorted(tags),
+            created=node.meta.created,
+            modified=node.meta.modified,
+            role=node.meta.role,
+            state=node.meta.state,
+            thread=node.meta.thread,
+            projection_hints=hints,
+            order=node.meta.order,
+            lineage=node.meta.lineage,
+        ),
+    )
+
+
+def _container_node(path: str, anchor: str) -> Node:
+    node_id = anchor_uuid(ORIGIN, path, anchor)
+    return Node(
+        type="annotation",
+        id=node_id,
+        name=anchor,
+        semantic=SemanticSection(inputs=[], outputs=[], edges=[]),
+        body=BodySection(format="markdown", content=""),
+        meta=MetaSection(
+            tags=[f"projection:{ORIGIN}", "directory"],
+            projection_hints=_projection_hints(path, anchor, node_id),
+        ),
+    )
+
+
+def _load_workspace(nodes_dir: Path) -> Tuple[Dict[str, _PlannedNode], Dict[str, str]]:
+    """Load all node files and synthetic containers keyed by node id."""
+
+    workspace = nodes_dir.parent
+    planned: Dict[str, _PlannedNode] = {}
+    path_for_id: Dict[str, str] = {}
+
+    # Gather real node files.
+    for file_path in sorted(nodes_dir.rglob("*.yaml")):
+        rel_path = _posix(file_path.relative_to(workspace))
+        anchor = file_path.stem
+        loaded = load_node(file_path)
+        normalized = _normalize_node(loaded, rel_path=rel_path, anchor=anchor)
+        planned[normalized.id] = _PlannedNode(node=normalized, path=rel_path)
+        path_for_id[normalized.id] = rel_path
+
+    # Containers: every directory in the tree plus root "."
+    directories = set()
+    for rel in path_for_id.values():
+        parent = Path(rel).parent
+        while True:
+            directories.add(parent)
+            if parent == Path("."):
+                break
+            parent = parent.parent
+    if not directories:
+        directories.add(Path("."))
+
+    for directory in sorted(directories):
+        path_str = _posix(directory)
+        anchor = "root" if path_str == "." else directory.name
+        container = _container_node(path_str, anchor)
+        planned.setdefault(container.id, _PlannedNode(node=container, path=path_str))
+        path_for_id.setdefault(container.id, path_str)
+
+    return planned, path_for_id
+
+
+def _sorted_node_ids(planned: Dict[str, _PlannedNode]) -> List[str]:
+    return [node_id for node_id, _ in sorted(planned.items(), key=lambda item: item[1].path)]
+
+
+def _order_key(node: Node, path: str) -> Tuple[int, int, str, str]:
+    order = node.meta.order or {}
+    position = order.get("position")
+    key = order.get("key") or ""
+    prefix = 0 if position is not None else 1
+    return (prefix, position if position is not None else 0, key, path)
+
+
+def _derive_structural_edges(planned: Dict[str, _PlannedNode], path_for_id: Dict[str, str]) -> Dict[str, GraphEdge]:
+    edges: Dict[str, GraphEdge] = {}
+    children: Dict[str, List[str]] = defaultdict(list)
+    id_for_path = {v: k for k, v in path_for_id.items()}
+
+    for node_id, planned_node in planned.items():
+        path = Path(planned_node.path)
+        if path == Path("."):
+            continue
+        parent = path.parent
+        parent_path = _posix(parent) if parent != Path("") else "."
+        parent_id = id_for_path.get(parent_path)
+        if parent_id:
+            children[parent_path].append(planned_node.path)
+            edge_id = anchor_uuid(ORIGIN, f"{parent_path}->{planned_node.path}", "section")
+            edges[edge_id] = GraphEdge(
+                id=edge_id,
+                type="annotation",
+                from_id=parent_id,
+                to_id=node_id,
+                role="section",
+                projection=_projection_hints(planned_node.path, Path(planned_node.path).stem, node_id),
+            )
+
+    # Next edges within each sibling set.
+    for parent_path, child_paths in children.items():
+        sorted_children = sorted(child_paths, key=lambda p: _order_key(planned[id_for_path[p]].node, p))
+        for idx in range(len(sorted_children) - 1):
+            current_path = sorted_children[idx]
+            next_path = sorted_children[idx + 1]
+            current_id = id_for_path[current_path]
+            next_id = id_for_path[next_path]
+            edge_id = anchor_uuid(ORIGIN, f"{current_path}->{next_path}", "next")
+            edges[edge_id] = GraphEdge(
+                id=edge_id,
+                type="annotation",
+                from_id=current_id,
+                to_id=next_id,
+                role="next",
+                projection=_projection_hints(current_path, Path(current_path).stem, current_id),
+            )
+
+    return edges
+
+
+def _node_to_mapping(node: Node) -> Dict[str, object]:
+    return {
+        "type": node.type,
+        "id": node.id,
+        **({"name": node.name} if node.name is not None else {}),
+        "semantic": {
+            "inputs": [
+                {
+                    "name": port.name,
+                    **({"type": port.type} if port.type is not None else {}),
+                    **({"description": port.description} if port.description is not None else {}),
+                }
+                for port in node.semantic.inputs
+            ],
+            "outputs": [
+                {
+                    "name": port.name,
+                    **({"type": port.type} if port.type is not None else {}),
+                    **({"description": port.description} if port.description is not None else {}),
+                }
+                for port in node.semantic.outputs
+            ],
+            "edges": [
+                {"kind": edge.kind, "to": edge.to, **({"role": edge.role} if edge.role is not None else {})}
+                for edge in node.semantic.edges
+            ],
+        },
+        "body": {"format": node.body.format, "content": node.body.content},
+        "meta": {
+            "tags": list(node.meta.tags),
+            **({"created": node.meta.created} if node.meta.created is not None else {}),
+            **({"modified": node.meta.modified} if node.meta.modified is not None else {}),
+            **({"role": node.meta.role} if node.meta.role is not None else {}),
+            **({"state": node.meta.state} if node.meta.state is not None else {}),
+            **({"thread": node.meta.thread} if node.meta.thread is not None else {}),
+            **({"order": node.meta.order} if node.meta.order is not None else {}),
+            **({"projection_hints": node.meta.projection_hints} if node.meta.projection_hints else {}),
+            **({"lineage": node.meta.lineage} if node.meta.lineage is not None else {}),
+        },
+    }
+
+
+def _edge_to_mapping(edge: GraphEdge) -> Dict[str, object]:
+    return {
+        "id": edge.id,
+        "type": edge.type,
+        "from": edge.from_id,
+        "to": edge.to_id,
+        **({"role": edge.role} if edge.role is not None else {}),
+        **({"projection": edge.projection} if edge.projection is not None else {}),
+    }
+
+
+def _event(event_type: str, payload: Dict[str, object], ts: str, actor: Optional[str], context: Optional[str]) -> EventDict:
+    return {
+        "id": random_uuid(),
+        "ts": ts,
+        "type": event_type,
+        "actor": actor,
+        "context": context,
+        "prev": None,
+        "hash": "",
+        "payload": payload,
+    }
+
+
+def _is_source_tree_node(node: Node) -> bool:
+    hints = node.meta.projection_hints or {}
+    if hints.get("source") == ORIGIN:
+        return True
+    return f"projection:{ORIGIN}" in node.meta.tags
+
+
+def _is_source_tree_edge(edge: GraphEdge) -> bool:
+    if edge.role not in {"section", "next"}:
+        return False
+    projection = edge.projection or {}
+    return projection.get("source") == ORIGIN
+
+
+def plan_source_tree_changes(
+    nodes_dir: Path,
+    canonical: BackboneGraph,
+    *,
+    timestamp: Optional[str] = None,
+    actor: Optional[str] = None,
+    context: Optional[str] = None,
+) -> List[EventDict]:
+    """Plan deterministic events to reconcile nodes_dir with canonical graph."""
+
+    planned_nodes, path_for_id = _load_workspace(nodes_dir)
+    desired_edges = _derive_structural_edges(planned_nodes, path_for_id)
+    ts = timestamp or _now_iso()
+
+    events: List[EventDict] = []
+
+    # Creates/updates
+    for node_id in _sorted_node_ids(planned_nodes):
+        node = planned_nodes[node_id].node
+        payload = {"node": _node_to_mapping(node)}
+        if node_id in canonical.nodes:
+            current = _node_to_mapping(canonical.nodes[node_id])
+            if current == payload["node"]:
+                continue
+            payload["prior_id"] = node_id
+            etype = "node_updated"
+        else:
+            etype = "node_created"
+        events.append(_event(etype, payload, ts, actor, context))
+
+    for edge_id, edge in sorted(desired_edges.items()):
+        if edge_id in canonical.edges:
+            existing = canonical.edges[edge_id]
+            if (
+                existing.type == edge.type
+                and existing.from_id == edge.from_id
+                and existing.to_id == edge.to_id
+                and existing.role == edge.role
+                and (existing.projection or {}) == (edge.projection or {})
+            ):
+                continue
+        events.append(_event("edge_created", {"edge": _edge_to_mapping(edge)}, ts, actor, context))
+
+    # Deletions
+    delete_nodes = sorted(node_id for node_id, node in canonical.nodes.items() if _is_source_tree_node(node) and node_id not in planned_nodes)
+    for node_id in delete_nodes:
+        events.append(_event("node_deleted", {"id": node_id}, ts, actor, context))
+
+    delete_edges = sorted(
+        edge_id for edge_id, edge in canonical.edges.items() if _is_source_tree_edge(edge) and edge_id not in desired_edges
+    )
+    for edge_id in delete_edges:
+        events.append(_event("edge_deleted", {"id": edge_id}, ts, actor, context))
+
+    return events

@@ -1,0 +1,28 @@
+# Source-tree projection CLI
+
+Feature: Source-tree projection CLI
+
+  Background:
+    Given a fresh porcelain workspace
+
+  Scenario: Apply source-tree projection and replay is a no-op
+    Given a node file "nodes/alpha.yaml" with body "Alpha"
+    And a node file "nodes/beta.yaml" with body "Beta"
+    When I run "projection source-tree --nodes-dir nodes --log events.jsonl --apply"
+    Then the event log should contain at least one "node_created"
+    And the event log should contain at least one "edge_created"
+    When I run "projection source-tree --nodes-dir nodes --log events.jsonl"
+    And I run "projection source-tree --nodes-dir nodes --log events.jsonl --apply"
+    Then the event log should contain exactly 8 lines
+
+  Scenario: Update and delete apply via projection with snapshot
+    Given a fresh porcelain workspace
+    And a node file "nodes/alpha.yaml" with body "Alpha"
+    And a node file "nodes/beta.yaml" with body "Beta"
+    When I run "projection source-tree --nodes-dir nodes --log events.jsonl --apply"
+    And I overwrite node file "nodes/alpha.yaml" with body "Alpha updated"
+    And I delete file "nodes/beta.yaml"
+    And I run "projection source-tree --apply --snapshot snapshot.json"
+    Then the event log should contain at least one "node_updated"
+    And the event log should contain at least one "node_deleted"
+    And the file "snapshot.json" should exist

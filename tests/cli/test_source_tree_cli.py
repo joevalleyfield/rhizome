@@ -1,0 +1,115 @@
+from __future__ import annotations
+
+import subprocess
+from pathlib import Path
+
+from rhizome.event_log import replay_events
+from rhizome.graph import BackboneGraph, reduce_events
+from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection, dump_node
+from rhizome.projection.identity import anchor_uuid
+
+
+def _write_node(workspace: Path, rel_path: str, body: str) -> None:
+    path = workspace / rel_path
+    path.parent.mkdir(parents=True, exist_ok=True)
+    anchor = Path(rel_path).stem
+    node_id = anchor_uuid("source_tree", rel_path.replace("\\", "/"), anchor)
+    node = Node(
+        type="annotation",
+        id=node_id,
+        name=anchor,
+        semantic=SemanticSection(inputs=[], outputs=[], edges=[]),
+        body=BodySection(format="markdown", content=body),
+        meta=MetaSection(
+            tags=["projection:source_tree"],
+            projection_hints={
+                "source": "source_tree",
+                "path": rel_path.replace("\\", "/"),
+                "anchor": anchor,
+                "uuid": node_id,
+            },
+        ),
+    )
+    dump_node(node, path)
+
+
+def test_source_tree_cli_apply(tmp_path: Path) -> None:
+    workspace = tmp_path
+    nodes_dir = workspace / "nodes"
+    _write_node(workspace, "nodes/alpha.yaml", "Alpha")
+    _write_node(workspace, "nodes/beta.yaml", "Beta")
+
+    log_path = workspace / "events.jsonl"
+    proc = subprocess.run(  # nosec: B603
+        [
+            "python",
+            "-m",
+            "rhizome.tools.source_tree",
+            "--nodes-dir",
+            str(nodes_dir),
+            "--log",
+            str(log_path),
+            "--apply",
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr.decode("utf-8")
+
+    graph = reduce_events(BackboneGraph(), replay_events(log_path))
+    alpha_id = anchor_uuid("source_tree", "nodes/alpha.yaml", "alpha")
+    beta_id = anchor_uuid("source_tree", "nodes/beta.yaml", "beta")
+    root_id = anchor_uuid("source_tree", ".", "root")
+    nodes_dir_id = anchor_uuid("source_tree", "nodes", "nodes")
+
+    for node_id in (alpha_id, beta_id, root_id, nodes_dir_id):
+        assert node_id in graph.nodes
+
+    section_edges = {(e.from_id, e.to_id) for e in graph.edges.values() if e.role == "section"}
+    assert (root_id, nodes_dir_id) in section_edges
+    assert (nodes_dir_id, alpha_id) in section_edges
+    assert (nodes_dir_id, beta_id) in section_edges
+
+
+def test_source_tree_cli_noop(tmp_path: Path) -> None:
+    workspace = tmp_path
+    nodes_dir = workspace / "nodes"
+    _write_node(workspace, "nodes/alpha.yaml", "Alpha")
+
+    log_path = workspace / "events.jsonl"
+    first = subprocess.run(  # nosec: B603
+        [
+            "python",
+            "-m",
+            "rhizome.tools.source_tree",
+            "--nodes-dir",
+            str(nodes_dir),
+            "--log",
+            str(log_path),
+            "--apply",
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+    )
+    assert first.returncode == 0, first.stderr.decode("utf-8")
+    initial_size = log_path.read_text(encoding="utf-8")
+
+    second = subprocess.run(  # nosec: B603
+        [
+            "python",
+            "-m",
+            "rhizome.tools.source_tree",
+            "--nodes-dir",
+            str(nodes_dir),
+            "--log",
+            str(log_path),
+            "--apply",
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+    )
+    assert second.returncode == 0, second.stderr.decode("utf-8")
+    assert log_path.read_text(encoding="utf-8") == initial_size

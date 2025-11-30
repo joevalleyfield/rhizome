@@ -1,0 +1,150 @@
+"""Source-tree projection tests (work backward from behaviors)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Iterable, List
+
+from rhizome.event_log import EventLogEntry
+from rhizome.graph import BackboneGraph, GraphEdge, reduce_events
+from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection, dump_node
+from rhizome.projection.identity import anchor_uuid
+from rhizome.projection.source_tree import plan_source_tree_changes
+
+
+TS = "2024-01-01T00:00:00Z"
+
+
+def _write_node(workspace: Path, rel_path: str, *, body: str, order: dict | None = None) -> Path:
+    """Materialize a node YAML at workspace/rel_path."""
+
+    path = workspace / rel_path
+    path.parent.mkdir(parents=True, exist_ok=True)
+    anchor = Path(rel_path).stem
+    node_id = anchor_uuid("source_tree", rel_path.replace("\\", "/"), anchor)
+    projection_hints = {
+        "source": "source_tree",
+        "path": rel_path.replace("\\", "/"),
+        "anchor": anchor,
+        "uuid": node_id,
+    }
+    node = Node(
+        type="annotation",
+        id=node_id,
+        name=anchor,
+        semantic=SemanticSection(inputs=[], outputs=[], edges=[]),
+        body=BodySection(format="markdown", content=body),
+        meta=MetaSection(tags=["projection:source_tree"], projection_hints=projection_hints, order=order),
+    )
+    dump_node(node, path)
+    return path
+
+
+def _reduce(events: Iterable[dict]) -> BackboneGraph:
+    graph = BackboneGraph()
+    entries = [EventLogEntry.from_dict(evt) for evt in events]
+    reduce_events(graph, entries)
+    return graph
+
+
+def _edge_lookup(graph: BackboneGraph, *, role: str | None = None) -> List[GraphEdge]:
+    edges = list(graph.edges.values())
+    if role is not None:
+        edges = [e for e in edges if e.role == role]
+    return edges
+
+
+def test_source_tree_creation_emits_nodes_and_structural_edges(tmp_path: Path) -> None:
+    workspace = tmp_path
+    nodes_dir = workspace / "nodes"
+    _write_node(workspace, "nodes/alpha.yaml", body="Alpha")
+    _write_node(workspace, "nodes/beta.yaml", body="Beta")
+
+    events = plan_source_tree_changes(nodes_dir, canonical=BackboneGraph(), timestamp=TS)
+    graph = _reduce(events)
+
+    root_id = anchor_uuid("source_tree", ".", "root")
+    assert root_id in graph.nodes
+
+    alpha_path = "nodes/alpha.yaml"
+    beta_path = "nodes/beta.yaml"
+    alpha_id = anchor_uuid("source_tree", alpha_path, "alpha")
+    beta_id = anchor_uuid("source_tree", beta_path, "beta")
+    nodes_dir_id = anchor_uuid("source_tree", "nodes", "nodes")
+
+    for node_id, path in ((alpha_id, alpha_path), (beta_id, beta_path)):
+        assert node_id in graph.nodes
+        node = graph.nodes[node_id]
+        hints = node.meta.projection_hints or {}
+        assert hints["source"] == "source_tree"
+        assert hints["path"] == path
+        assert hints["anchor"] == Path(path).stem
+        assert hints["uuid"] == node_id
+
+    section_edges = _edge_lookup(graph, role="section")
+    assert {(e.from_id, e.to_id) for e in section_edges} >= {(root_id, nodes_dir_id), (nodes_dir_id, alpha_id), (nodes_dir_id, beta_id)}
+    next_edges = _edge_lookup(graph, role="next")
+    assert {(e.from_id, e.to_id) for e in next_edges} == {(alpha_id, beta_id)}
+
+
+def test_source_tree_updates_emit_node_updated(tmp_path: Path) -> None:
+    workspace = tmp_path
+    nodes_dir = workspace / "nodes"
+    alpha_path = _write_node(workspace, "nodes/alpha.yaml", body="Alpha v1")
+    _write_node(workspace, "nodes/beta.yaml", body="Beta v1")
+
+    initial_events = plan_source_tree_changes(nodes_dir, canonical=BackboneGraph(), timestamp=TS)
+    canonical = _reduce(initial_events)
+
+    alpha_path.write_text(alpha_path.read_text().replace("v1", "v2"), encoding="utf-8")
+
+    new_events = plan_source_tree_changes(nodes_dir, canonical=canonical, timestamp=TS)
+    types = [evt["type"] for evt in new_events]
+    assert types == ["node_updated"]
+
+    updated_graph = _reduce(initial_events + new_events)
+    alpha_id = anchor_uuid("source_tree", "nodes/alpha.yaml", "alpha")
+    assert updated_graph.nodes[alpha_id].body.content == "Alpha v2"
+
+
+def test_source_tree_delete_emits_edge_and_node_deletes(tmp_path: Path) -> None:
+    workspace = tmp_path
+    nodes_dir = workspace / "nodes"
+    alpha_path = _write_node(workspace, "nodes/alpha.yaml", body="Alpha")
+    beta_path = _write_node(workspace, "nodes/beta.yaml", body="Beta")
+
+    initial_events = plan_source_tree_changes(nodes_dir, canonical=BackboneGraph(), timestamp=TS)
+    canonical = _reduce(initial_events)
+
+    beta_path.unlink()
+
+    delete_events = plan_source_tree_changes(nodes_dir, canonical=canonical, timestamp=TS)
+    types = [evt["type"] for evt in delete_events]
+    assert types[0] == "node_deleted"
+
+    final_graph = _reduce(initial_events + delete_events)
+    beta_id = anchor_uuid("source_tree", "nodes/beta.yaml", "beta")
+    assert beta_id not in final_graph.nodes
+    for edge in final_graph.edges.values():
+        assert edge.from_id != beta_id and edge.to_id != beta_id
+
+
+def test_nested_directories_respect_order_hints(tmp_path: Path) -> None:
+    workspace = tmp_path
+    nodes_dir = workspace / "nodes"
+    _write_node(workspace, "nodes/area/first.yaml", body="First", order={"position": 2})
+    _write_node(workspace, "nodes/area/second.yaml", body="Second", order={"position": 1})
+
+    events = plan_source_tree_changes(nodes_dir, canonical=BackboneGraph(), timestamp=TS)
+    graph = _reduce(events)
+
+    first_id = anchor_uuid("source_tree", "nodes/area/first.yaml", "first")
+    second_id = anchor_uuid("source_tree", "nodes/area/second.yaml", "second")
+    nodes_dir_id = anchor_uuid("source_tree", "nodes", "nodes")
+    parent_id = anchor_uuid("source_tree", "nodes/area", "area")
+
+    section_edges = _edge_lookup(graph, role="section")
+    assert {(e.from_id, e.to_id) for e in section_edges} >= {(nodes_dir_id, parent_id), (parent_id, first_id), (parent_id, second_id)}
+
+    next_edges = _edge_lookup(graph, role="next")
+    assert {(e.from_id, e.to_id) for e in next_edges} == {(second_id, first_id)}
