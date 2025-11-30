@@ -210,6 +210,31 @@ def validate_bundle(proposal: ProposalView, canonical: BackboneGraph) -> List[Va
     by_uuid = index_by_projection_uuid(canonical.nodes.values())
     by_uuid.update(index_by_projection_uuid(proposal.nodes.values()))
 
+    # Projection UUID stability: proposal/canonical cannot disagree on the same uuid.
+    uuid_to_node: Dict[str, str] = {}
+    for node in canonical.nodes.values():
+        hints = getattr(node.meta, "projection_hints", {}) or {}
+        uuid_val = hints.get("uuid")
+        if isinstance(uuid_val, str):
+            uuid_to_node[uuid_val] = node.id
+    for node in proposal.nodes.values():
+        hints = getattr(node.meta, "projection_hints", {}) or {}
+        uuid_val = hints.get("uuid")
+        if not isinstance(uuid_val, str):
+            continue
+        existing = uuid_to_node.get(uuid_val)
+        if existing is None:
+            uuid_to_node[uuid_val] = node.id
+            continue
+        if existing != node.id:
+            messages.append(
+                ValidationMessage(
+                    level="ERROR",
+                    bucket="canonical_conflict",
+                    text=f"projection uuid '{uuid_val}' already claimed by node '{existing}' (saw '{node.id}')",
+                )
+            )
+
     # Bundle membership sanity.
     bundle_node_ids = set(proposal.bundle.nodes)
     bundle_edge_ids = set(proposal.bundle.edges)
@@ -284,7 +309,21 @@ def validate_bundle(proposal: ProposalView, canonical: BackboneGraph) -> List[Va
     by_uuid = index_by_projection_uuid(canonical.nodes.values())
     by_uuid.update(index_by_projection_uuid(proposal.nodes.values()))
 
+    allowed_edge_types = {"semantic", "annotation", "layout", "meta"}
+    section_parent: Dict[str, str] = {}
+    section_children: Dict[str, set[str]] = {}
+
     for edge in proposal.edges.values():
+        if edge.type not in allowed_edge_types:
+            messages.append(
+                ValidationMessage(
+                    level="ERROR",
+                    bucket="internal_inconsistent",
+                    text=f"edge '{edge.id}' has unsupported type '{edge.type}'",
+                )
+            )
+            continue
+
         # Endpoint existence: must be in proposal or canonical (by id or projection uuid).
         from_resolved = _resolve_with_projection_uuid(edge.from_id, by_id=proposal.nodes | canonical.nodes, by_uuid=by_uuid)
         to_resolved = _resolve_with_projection_uuid(edge.to_id, by_id=proposal.nodes | canonical.nodes, by_uuid=by_uuid)
@@ -307,6 +346,8 @@ def validate_bundle(proposal: ProposalView, canonical: BackboneGraph) -> List[Va
             )
             continue
 
+        from_node = proposal.nodes.get(from_resolved) or canonical.nodes.get(from_resolved)
+        to_node = proposal.nodes.get(to_resolved) or canonical.nodes.get(to_resolved)
         if edge.type == "semantic":
             if _would_cycle(edge.from_id, edge.to_id):
                 messages.append(
@@ -318,6 +359,20 @@ def validate_bundle(proposal: ProposalView, canonical: BackboneGraph) -> List[Va
                 )
                 continue
             semantic_adjacency.setdefault(edge.from_id, set()).add(edge.to_id)
+        elif edge.type == "annotation":
+            if edge.role == "section":
+                parent = edge.from_id
+                child = edge.to_id
+                if child in section_parent and section_parent[child] != parent:
+                    messages.append(
+                        ValidationMessage(
+                            level="ERROR",
+                            bucket="internal_inconsistent",
+                            text=f"annotation section edge '{edge.id}' would give '{child}' multiple parents ({section_parent[child]}, {parent})",
+                        )
+                    )
+                section_parent.setdefault(child, parent)
+                section_children.setdefault(parent, set()).add(child)
 
     # Edge collisions with canonical state.
     for edge_id, edge in proposal.edges.items():
@@ -337,6 +392,28 @@ def validate_bundle(proposal: ProposalView, canonical: BackboneGraph) -> List[Va
                     text=f"edge '{edge_id}' collides with canonical edge of the same id",
                 )
             )
+
+    # Section tree cycle detection (annotation section edges should form a tree).
+    def _section_cycle(start: str, parent_map: Dict[str, str]) -> bool:
+        seen: set[str] = set()
+        current = start
+        while current in parent_map:
+            if current in seen:
+                return True
+            seen.add(current)
+            current = parent_map[current]
+        return False
+
+    for child in section_parent:
+        if _section_cycle(child, section_parent):
+            messages.append(
+                ValidationMessage(
+                    level="ERROR",
+                    bucket="internal_inconsistent",
+                    text=f"annotation section edges introduce a cycle involving '{child}'",
+                )
+            )
+            break
 
     return messages
 
@@ -461,7 +538,12 @@ def plan_bundle_acceptance(
     ``events`` list is empty.
     """
 
-    parsed = coerce_proposal(proposal)
+    try:
+        parsed = coerce_proposal(proposal)
+    except ValueError as exc:
+        message = ValidationMessage(level="ERROR", bucket="internal_inconsistent", text=f"invalid proposal: {exc}")
+        empty = ProposalView(bundle=Bundle(id="invalid", name=None, nodes=[], edges=[], events=[], metadata={}), nodes={}, edges={})
+        return BundleAcceptanceResult(proposal=empty, messages=[message], events=[])
     messages = validate_bundle(parsed, canonical)
     events: List[EventDict] = []
     if not any(m.level == "ERROR" for m in messages):

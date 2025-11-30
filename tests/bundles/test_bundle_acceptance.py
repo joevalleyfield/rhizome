@@ -5,6 +5,7 @@ from rhizome.bundles import Bundle
 from rhizome.event_log import EventLogEntry, replay_events
 from rhizome.graph import BackboneGraph, apply_event, reduce_events
 from rhizome.markdown import BundleProposal, parse_markdown_bundle
+from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection
 
 
 def _canonical_graph() -> BackboneGraph:
@@ -165,3 +166,123 @@ def test_edge_pointing_to_missing_node_is_rejected() -> None:
     assert not result.valid
     assert result.events == []
     assert any("missing from_id" in msg.text or "missing to_id" in msg.text for msg in result.messages)
+
+
+def test_rejects_unknown_edge_type() -> None:
+    canonical = BackboneGraph()
+    bundle = Bundle(id="bundle-unknown-edge", name=None, nodes=["n1", "n2"], edges=["e-unk"], events=[], metadata={})
+    proposal = BundleProposal(
+        bundle=bundle,
+        nodes=[
+            {
+                "type": "definition",
+                "id": "n1",
+                "semantic": {"inputs": [], "outputs": [], "edges": []},
+                "body": {"format": "markdown", "content": "a"},
+                "meta": {"tags": []},
+            },
+            {
+                "type": "definition",
+                "id": "n2",
+                "semantic": {"inputs": [], "outputs": [], "edges": []},
+                "body": {"format": "markdown", "content": "b"},
+                "meta": {"tags": []},
+            },
+        ],
+        edges=[{"id": "e-unk", "type": "unknown", "from": "n1", "to": "n2"}],
+        outline="",
+        toc="",
+        slug_map={},
+    )
+    result = plan_bundle_acceptance(proposal, canonical)
+    assert not result.valid
+    assert any("unsupported type" in msg.text for msg in result.messages)
+
+
+def test_annotation_edge_allows_non_annotation_source() -> None:
+    canonical = BackboneGraph()
+    bundle = Bundle(id="bundle-annot-source", name=None, nodes=["def-1", "ann-1"], edges=["edge-ann"], events=[], metadata={})
+    proposal = BundleProposal(
+        bundle=bundle,
+        nodes=[
+            {
+                "type": "definition",
+                "id": "def-1",
+                "semantic": {"inputs": [], "outputs": [], "edges": []},
+                "body": {"format": "markdown", "content": "d"},
+                "meta": {"tags": []},
+            },
+            {
+                "type": "annotation",
+                "id": "ann-1",
+                "semantic": {"inputs": [], "outputs": [], "edges": []},
+                "body": {"format": "markdown", "content": "a"},
+                "meta": {"tags": []},
+            },
+        ],
+        edges=[
+            {"id": "edge-ann", "type": "annotation", "from": "def-1", "to": "ann-1", "role": "section"},
+        ],
+        outline="",
+        toc="",
+        slug_map={},
+    )
+    result = plan_bundle_acceptance(proposal, canonical)
+    assert result.valid
+
+
+def test_section_edges_cannot_give_multiple_parents() -> None:
+    canonical = BackboneGraph()
+    bundle = Bundle(id="bundle-section-cycle", name=None, nodes=["p1", "p2", "child"], edges=["e1", "e2"], events=[], metadata={})
+    proposal = BundleProposal(
+        bundle=bundle,
+        nodes=[
+            {"type": "annotation", "id": "p1", "semantic": {"inputs": [], "outputs": [], "edges": []}, "body": {"format": "markdown", "content": "p1"}, "meta": {"tags": []}},
+            {"type": "annotation", "id": "p2", "semantic": {"inputs": [], "outputs": [], "edges": []}, "body": {"format": "markdown", "content": "p2"}, "meta": {"tags": []}},
+            {"type": "annotation", "id": "child", "semantic": {"inputs": [], "outputs": [], "edges": []}, "body": {"format": "markdown", "content": "child"}, "meta": {"tags": []}},
+        ],
+        edges=[
+            {"id": "e1", "type": "annotation", "from": "p1", "to": "child", "role": "section"},
+            {"id": "e2", "type": "annotation", "from": "p2", "to": "child", "role": "section"},
+        ],
+        outline="",
+        toc="",
+        slug_map={},
+    )
+    result = plan_bundle_acceptance(proposal, canonical)
+    assert not result.valid
+    assert any("multiple parents" in msg.text for msg in result.messages)
+
+
+def test_projection_uuid_conflict_is_rejected() -> None:
+    canonical = BackboneGraph()
+    canonical.add_node(
+        Node(
+            type="definition",
+            id="existing",
+            name=None,
+            semantic=SemanticSection(inputs=[], outputs=[], edges=[]),
+            body=BodySection(format="markdown", content="body"),
+            meta=MetaSection(tags=[], created=None, modified=None, role=None, state=None, thread=None, projection_hints={"uuid": "uuid-dup"}, order=None, lineage=None),
+        )
+    )
+    bundle = Bundle(id="bundle-uuid-conflict", name=None, nodes=["new"], edges=[], events=[], metadata={})
+    proposal = BundleProposal(
+        bundle=bundle,
+        nodes=[
+            {
+                "type": "definition",
+                "id": "new",
+                "semantic": {"inputs": [], "outputs": [], "edges": []},
+                "body": {"format": "markdown", "content": "content"},
+                "meta": {"tags": [], "projection_hints": {"uuid": "uuid-dup", "source": "markdown"}},
+            }
+        ],
+        edges=[],
+        outline="",
+        toc="",
+        slug_map={},
+    )
+    result = plan_bundle_acceptance(proposal, canonical)
+    assert not result.valid
+    assert any("already claimed" in msg.text for msg in result.messages)
