@@ -151,7 +151,7 @@ payload:
     language: python
     source: x = 1
     metadata:
-      order: {position: 0}
+      order: { position: 0 }
       tags: [notebook:nb-1]
       execution_count: 1
     outputs:

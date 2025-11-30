@@ -13,6 +13,7 @@ from datetime import datetime, timezone
 from typing import Dict, List, Optional
 
 from rhizome.projection.identity import anchor_uuid
+from rhizome.projection.metadata import validate_projection_hints, validate_projection_metadata
 
 
 @dataclass
@@ -43,15 +44,23 @@ def _session_namespace(session_id: str) -> uuid.UUID:
     return uuid.uuid5(uuid.NAMESPACE_URL, f"rhizome:notebook:{session_id}")
 
 
-def _event_metadata(session: NotebookSession, anchor: str) -> Dict[str, object]:
+def _event_metadata(session: NotebookSession, anchor: str, *, uuid_hint: Optional[str] = None) -> Dict[str, object]:
     """Common projection/execution metadata for notebook events."""
 
+    projection = {
+        "origin": "notebook",
+        "path": session.name or session.id,
+        "anchor": anchor,
+        **({"uuid": uuid_hint} if uuid_hint else {}),
+    }
+    validation = validate_projection_metadata(projection, canonical_origin_key="origin")
+    if validation.errors:
+        details = "; ".join(f"{err.path}: {err.message}" for err in validation.errors)
+        raise ValueError(f"invalid notebook projection metadata: {details}")
+    projection_meta = validation.value
+
     return {
-        "projection": {
-            "origin": "notebook",
-            "path": session.name or session.id,
-            "anchor": anchor,
-        },
+        "projection": projection_meta,
         "domain": "notebook",
         "continuation": session.id,
         "provenance": "notebook_bridge",
@@ -63,6 +72,17 @@ def _cell_node(cell: NotebookCell, session: NotebookSession, position: int, ts: 
 
     projection_path = session.name or session.id
     cell_uuid = anchor_uuid("notebook", projection_path, cell.id)
+    hints = {
+        "source": "notebook",
+        "path": projection_path,
+        "anchor": cell.id,
+        "uuid": cell_uuid,
+    }
+    validation = validate_projection_hints(hints)
+    if validation.errors:
+        details = "; ".join(f"{err.path}: {err.message}" for err in validation.errors)
+        raise ValueError(f"invalid notebook projection hints: {details}")
+    projection_hints = validation.value
 
     return {
         "type": "annotation",
@@ -86,12 +106,7 @@ def _cell_node(cell: NotebookCell, session: NotebookSession, position: int, ts: 
             "created": ts,
             "modified": ts,
             "order": {"position": position},
-            "projection_hints": {
-                "source": "notebook",
-                "path": projection_path,
-                "anchor": cell.id,
-                "uuid": cell_uuid,
-            },
+            "projection_hints": projection_hints,
         },
     }
 

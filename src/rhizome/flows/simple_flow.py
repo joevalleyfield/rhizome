@@ -14,13 +14,14 @@ import uuid
 from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, Iterable, List
+from typing import Dict, Iterable, List, Optional
 
 import yaml
 
 from rhizome.event_log import EventDict, append_events
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection, load_node
 from rhizome.projection.identity import anchor_uuid
+from rhizome.projection.metadata import validate_projection_metadata
 
 
 def build_flow(spec_path: Path, output_dir: Path) -> List[EventDict]:
@@ -68,6 +69,7 @@ def build_flow(spec_path: Path, output_dir: Path) -> List[EventDict]:
     edges = spec.get("edges", [])
 
     events: List[EventDict] = []
+    projection_meta = _projection_metadata(path=projection_path)
     for node in instance_nodes:
         events.append(
             _make_event(
@@ -75,15 +77,21 @@ def build_flow(spec_path: Path, output_dir: Path) -> List[EventDict]:
                 etype="node_created",
                 payload={"node": _node_to_mapping(node)},
                 seed=f"node:{node.id}",
+                metadata={**projection_meta, "projection": {**projection_meta["projection"], "anchor": node.id}},
             )
         )
     for edge in edges:
+        edge_metadata = {
+            **projection_meta,
+            "projection": {**projection_meta["projection"], "anchor": edge["id"] if isinstance(edge, dict) else edge},
+        }
         events.append(
             _make_event(
                 ts=ts,
                 etype="edge_created",
                 payload={"edge": _edge_payload(edge, instance_nodes)},
                 seed=f"edge:{edge['id']}",
+                metadata=edge_metadata,
             )
         )
 
@@ -175,17 +183,27 @@ def _instantiate_nodes(
     return instance_nodes
 
 
-def _make_event(*, ts: str, etype: str, payload: Dict[str, object], seed: str) -> EventDict:
+def _make_event(*, ts: str, etype: str, payload: Dict[str, object], seed: str, metadata: Optional[Dict[str, object]] = None) -> EventDict:
     return {
         "id": str(uuid.uuid5(uuid.NAMESPACE_URL, seed)),
         "ts": ts,
         "type": etype,
         "actor": "flow_instantiation",
         "context": None,
+        "metadata": metadata,
         "prev": None,
         "hash": "",
         "payload": payload,
     }
+
+
+def _projection_metadata(*, path: str) -> Dict[str, object]:
+    raw = {"origin": "flow", "path": path}
+    validation = validate_projection_metadata(raw, canonical_origin_key="origin")
+    if validation.errors:
+        details = "; ".join(f"{err.path}: {err.message}" for err in validation.errors)
+        raise ValueError(f"invalid flow projection metadata: {details}")
+    return {"projection": validation.value}
 
 
 def _edge_payload(edge_spec: Dict[str, object], nodes: List[Node]) -> Dict[str, object]:

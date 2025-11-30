@@ -87,6 +87,14 @@ def _edge_from_dict(mapping: Dict[str, object]) -> ProposedEdge:
     if role is not None and not isinstance(role, str):
         raise ValueError("edge.role must be a string if provided")
     projection = mapping.get("projection") if isinstance(mapping.get("projection"), dict) else None
+    if projection is not None:
+        from rhizome.projection.metadata import validate_projection_metadata
+
+        validation = validate_projection_metadata(projection)
+        if validation.errors:
+            details = "; ".join(f"{err.path}: {err.message}" for err in validation.errors)
+            raise ValueError(f"edge.projection invalid: {details}")
+        projection = validation.value
     return ProposedEdge(id=edge_id, type=edge_type, from_id=from_id, to_id=to_id, role=role, projection=projection)
 
 

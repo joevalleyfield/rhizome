@@ -10,6 +10,7 @@ from typing import Dict, Iterable, Optional, Sequence
 from rhizome.event_log import append_events
 from rhizome.ids import random_uuid
 from rhizome.nodes import ALLOWED_NODE_TYPES, BodySection, MetaSection, Node, SemanticEdge, SemanticSection, dump_node
+from rhizome.projection.metadata import validate_projection_hints
 
 
 class AnnotationAttachmentError(ValueError):
@@ -113,10 +114,14 @@ def build_annotation_node(params: AnnotationInput) -> Node:
     cleaned_thread = params.thread.strip() if params.thread else None
     cleaned_path = params.attachment_path.strip() if params.attachment_path else None
 
-    projection_hints = (
-        {k: v for k, v in (params.projection_hints or {}).items() if v is not None and str(v).strip()}
-        or None
-    )
+    projection_hints = None
+    if params.projection_hints:
+        candidate = {k: v for k, v in params.projection_hints.items() if v is not None and str(v).strip()}
+        validation = validate_projection_hints(candidate)
+        if validation.errors:
+            details = "; ".join(f"{err.path}: {err.message}" for err in validation.errors)
+            raise AnnotationAttachmentError(f"invalid projection hints: {details}")
+        projection_hints = validation.value
     order = params.order if params.order else None
 
     meta = MetaSection(

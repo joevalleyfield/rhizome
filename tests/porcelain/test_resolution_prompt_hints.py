@@ -22,6 +22,7 @@ body:
 meta:
   tags: [test]
   projection_hints:
+    source: markdown
     anchor: {anchor}
     uuid: {uuid}
 """

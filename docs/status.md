@@ -244,8 +244,8 @@ The seam analysis reordered priorities. The authoritative sequence lives in
 `docs/tasks/open/*.md`. Brief state + what’s next:
 
 - **Identity + projection foundations (Phase 1)**
-  - Universal projection UUIDs landed; harmonized metadata remains.
-  - Tasks: `docs/tasks/closed/universal_projection_identity.md`, `projection_metadata_harmonization.md`.
+  - Universal projection UUIDs landed; projection metadata harmonized via shared validator across markdown, notebook, flow, bundle acceptance, and porcelain.
+  - Tasks: `docs/tasks/closed/universal_projection_identity.md`, `docs/tasks/closed/projection_metadata_harmonization.md`.
 
 - **Safety rails (Phase 2)**
   - Bundle acceptance is currently permissive; reducer invariants only partially enforced.

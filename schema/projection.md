@@ -15,6 +15,16 @@ graph with stable identity and deterministic ordering.
   - Event envelope `metadata.projection`: `{ origin, path, anchor }`
   - Node/annotation `meta.projection_hints`: `{ source: origin, path, anchor }`
 
+### Projection metadata schema (validator)
+
+- Required: `source`/`origin` (non-empty string). At least one must be present;
+  tools normalize to the canonical key they emit.
+- Optional strings: `path`, `anchor`, `slug`, `uuid`, `sheet`, `cell_path`,
+  `thread`.
+- Optional order block: `{ position: <int?>, key: <string?> }`.
+- Unknown fields are rejected; validators return structured errors to callers
+  instead of silently dropping keys.
+
 ## Identity rules
 
 - IDs are derived from the anchor tuple using a deterministic namespace:

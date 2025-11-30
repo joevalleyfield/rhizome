@@ -165,10 +165,10 @@ edge:
   role: <string?>
   projection:
     source: <string?> # e.g. markdown
-    path: <string?>   # projection path for the source
+    path: <string?> # projection path for the source
     anchor: <string?> # source-local anchor (heading text/slug)
-    slug: <string?>   # optional slug used during projection
-    uuid: <string?>   # optional projection-uuid when available
+    slug: <string?> # optional slug used during projection
+    uuid: <string?> # optional projection-uuid when available
 ```
 
 Reducers SHOULD preserve this projection metadata on edges and in snapshots so

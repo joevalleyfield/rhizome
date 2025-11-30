@@ -183,12 +183,13 @@ def _parse_meta(raw: object) -> MetaSection:
     if projection_hints_raw is not None:
         if not isinstance(projection_hints_raw, dict):
             raise NodeValidationError("meta.projection_hints must be a mapping")
-        projection_hints = {}
-        for key in ("source", "path", "anchor", "slug", "uuid"):
-            value = projection_hints_raw.get(key)
-            if value is not None and not isinstance(value, str):
-                raise NodeValidationError(f"meta.projection_hints.{key} must be a string if provided")
-            projection_hints[key] = value if isinstance(value, str) else None
+        from rhizome.projection.metadata import validate_projection_hints
+
+        validation = validate_projection_hints(projection_hints_raw)
+        if validation.errors:
+            details = "; ".join(f"{err.path}: {err.message}" for err in validation.errors)
+            raise NodeValidationError(f"invalid meta.projection_hints: {details}")
+        projection_hints = validation.value  # type: ignore[assignment]
 
     order_raw = mapping.get("order")
     order: Optional[object] = None

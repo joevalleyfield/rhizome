@@ -14,7 +14,8 @@ comparison. They include:
 
 Snapshots exclude:
 
-- Ephemeral execution state (runtime artifacts, cell outputs beyond what is in nodes)
+- Ephemeral execution state (runtime artifacts, cell outputs beyond what is in
+  nodes)
 - UI-only metadata (layout coordinates, view state)
 - Incremental history; snapshots are point-in-time, not logs
 

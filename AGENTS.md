@@ -11,6 +11,9 @@ assets or exports in `artifacts/` to avoid polluting the root. Reference files
 in discussions using their relative paths (for example,
 `schema/event-stream.md`) so agents and humans share the same anchor.
 
+`docs/roadmap.md`, `docs/status.md`, `docs/tasks/open/*.md` are all good places to
+look for and update next available actions.
+
 ## Build, Test, and Development Commands
 
 Use fast feedback loops even while the codebase is mostly documentation. Run
@@ -28,7 +31,7 @@ tests, and any schema validators for reproducibility.
   change is logically complete.
 - Open new changes frequently (`jj new '@'`) so schema docs, core modules,
   CLI tools, and CI wiring remain easy to review in isolation.
-
+ 
 ### Local Testing Preferences
 
 - Use `python -m pytest` as the primary unit-test entry point; keep tests
