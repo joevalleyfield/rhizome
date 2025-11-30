@@ -3,7 +3,7 @@
 Dense phase ordering with links to the concrete tasks. Complete each phase in order; do not pull items forward.
 
 1) Foundation: [universal_projection_identity.md](../closed/universal_projection_identity.md) → [projection_metadata_harmonization.md](../closed/projection_metadata_harmonization.md)  
-2) Safety Rails: [bundle_acceptance_upgrade.md](../closed/bundle_acceptance_upgrade.md) → [reducer_invariant_enforcement.md](./reducer_invariant_enforcement.md)  
+2) Safety Rails: [bundle_acceptance_upgrade.md](../closed/bundle_acceptance_upgrade.md) → [reducer_invariant_enforcement.md](../closed/reducer_invariant_enforcement.md)  
 3) Notebook Semantics: [notebook_bridge_identity_semantics.md](./notebook_bridge_identity_semantics.md)  
 4) CLI/UI Alignment: [porcelain_contract_normalization.md](./porcelain_contract_normalization.md)  
 5) Determinism Sweep: [viewer_snapshot_determinism.md](./viewer_snapshot_determinism.md)  

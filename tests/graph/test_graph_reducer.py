@@ -1,6 +1,8 @@
 from pathlib import Path
 from typing import List
 
+import pytest
+
 from rhizome.event_log import EventLogEntry
 from rhizome.graph import BackboneGraph, GraphEdge, apply_event, reduce_events
 from rhizome.nodes import load_node
@@ -126,3 +128,40 @@ def test_semantic_edge_cycle_detection() -> None:
     else:  # pragma: no cover
         raise AssertionError("expected semantic cycle detection to raise")
 
+
+def test_apply_invalid_edge_missing_fields() -> None:
+    graph = BackboneGraph()
+    with pytest.raises(ValueError):
+        apply_event(
+            graph,
+            EventLogEntry(
+                id="e1",
+                ts="2025-01-01T00:00:00Z",
+                type="edge_created",
+                actor=None,
+                context=None,
+                payload={"edge": {"id": "e1"}},
+            ),
+        )
+
+
+def test_apply_edge_rejects_invalid_projection_metadata() -> None:
+    graph = BackboneGraph()
+    evt = EventLogEntry(
+        id="e-proj",
+        ts="2025-01-01T00:00:00Z",
+        type="edge_created",
+        actor=None,
+        context=None,
+        payload={
+            "edge": {
+                "id": "e1",
+                "type": "semantic",
+                "from": "a",
+                "to": "b",
+                "projection": {"unknown": "x"},
+            }
+        },
+    )
+    with pytest.raises(ValueError):
+        apply_event(graph, evt)

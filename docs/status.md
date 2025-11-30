@@ -248,8 +248,8 @@ The seam analysis reordered priorities. The authoritative sequence lives in
   - Tasks: `docs/tasks/closed/universal_projection_identity.md`, `docs/tasks/closed/projection_metadata_harmonization.md`.
 
 - **Safety rails (Phase 2)**
-  - Bundle acceptance upgraded with projection validation, edge type checks, semantic cycle detection, and section-tree ordering; reducer invariants still partially enforced.
-  - Tasks: `docs/tasks/closed/bundle_acceptance_upgrade.md`, `docs/tasks/open/reducer_invariant_enforcement.md`.
+  - Bundle acceptance upgraded with projection validation, edge type checks, semantic cycle detection, and section-tree ordering; reducer now validates edge projection metadata on replay.
+  - Tasks: `docs/tasks/closed/bundle_acceptance_upgrade.md`, `docs/tasks/closed/reducer_invariant_enforcement.md`.
 
 - **Notebook semantics + porcelain alignment (Phases 3–4)**
   - Notebook bridge emits basic events; lacks UUID identity and richer event families.

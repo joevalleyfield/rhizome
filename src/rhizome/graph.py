@@ -16,6 +16,7 @@ from typing import Dict, Iterable, List, Optional, Tuple
 
 from .event_log import EventLogEntry
 from .nodes import BodySection, MetaSection, Node, NodeValidationError, SemanticSection, load_node
+from rhizome.projection.metadata import validate_projection_metadata
 
 
 @dataclass
@@ -173,6 +174,12 @@ def apply_event(graph: BackboneGraph, event: EventLogEntry) -> None:
             raise ValueError("edge.type must be a string")
         if not isinstance(from_id, str) or not isinstance(to_id, str):
             raise ValueError("edge.from and edge.to must be strings")
+        if projection:
+            validation = validate_projection_metadata(projection, canonical_origin_key="source")
+            if validation.errors:
+                details = "; ".join(f"{err.path}: {err.message}" for err in validation.errors)
+                raise ValueError(f"edge projection metadata invalid: {details}")
+            projection = validation.value
         graph.add_edge(
             GraphEdge(
                 id=edge_id,
