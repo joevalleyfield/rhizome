@@ -1,7 +1,7 @@
 Nodes (3):
-- flow-compute-1 [instance] name=compute_velocity
-- flow-seq-1 [instance] name=sequence_operator
-- flow-story-1 [instance] name=User Story
+- 8cd72752-e01a-58c1-bd51-fee58a377c81 [instance] name=compute_velocity
+- 941e0709-1dfa-52fd-8d53-53d8c465e65a [instance] name=sequence
+- ce7c795a-19b4-5adf-9d64-234683c51dad [instance] name=user_story
 Edges (2):
-- edge-first: flow-seq-1 -> flow-story-1 [semantic] role=first
-- edge-second: flow-seq-1 -> flow-compute-1 [semantic] role=second
+- edge-first: 941e0709-1dfa-52fd-8d53-53d8c465e65a -> ce7c795a-19b4-5adf-9d64-234683c51dad [semantic] role=first
+- edge-second: 941e0709-1dfa-52fd-8d53-53d8c465e65a -> 8cd72752-e01a-58c1-bd51-fee58a377c81 [semantic] role=second

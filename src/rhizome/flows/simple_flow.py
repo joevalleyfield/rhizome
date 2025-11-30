@@ -14,14 +14,15 @@ import uuid
 from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional
+from typing import Dict, Iterable, List, Optional, Tuple
 
 import yaml
 
-from rhizome.event_log import EventDict, append_events
+from rhizome.event_log import EventDict, EventLogEntry, append_events
+from rhizome.graph import BackboneGraph, reduce_events
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection, load_node
-from rhizome.projection.identity import anchor_uuid
-from rhizome.projection.metadata import validate_projection_metadata
+from rhizome.projection.identity import anchor_uuid, tag_for_origin
+from rhizome.projection.metadata import validate_projection_hints, validate_projection_metadata
 
 
 def build_flow(spec_path: Path, output_dir: Path) -> List[EventDict]:
@@ -64,40 +65,50 @@ def build_flow(spec_path: Path, output_dir: Path) -> List[EventDict]:
     definitions_dir = _resolve_definitions_dir(spec_path, spec.get("definitions_dir", ""))
     ts = spec.get("timestamp") or datetime.now(timezone.utc).isoformat()
 
-    projection_path = str(spec_path)
-    instance_nodes = _instantiate_nodes(spec["nodes"], definitions_dir, output_dir, projection_path)
+    projection_path = canonical_projection_path(spec_path)
+    instance_nodes, anchor_to_uuid = _instantiate_nodes(spec["nodes"], definitions_dir, output_dir, projection_path)
+    uuid_to_anchor = {uuid_val: anchor for anchor, uuid_val in anchor_to_uuid.items()}
     edges = spec.get("edges", [])
 
     events: List[EventDict] = []
-    projection_meta = _projection_metadata(path=projection_path)
     for node in instance_nodes:
+        anchor = uuid_to_anchor[node.id]
         events.append(
             _make_event(
                 ts=ts,
                 etype="node_created",
                 payload={"node": _node_to_mapping(node)},
                 seed=f"node:{node.id}",
-                metadata={**projection_meta, "projection": {**projection_meta["projection"], "anchor": node.id}},
+                metadata=_projection_metadata(path=projection_path, anchor=anchor),
             )
         )
+    seen_edge_ids: set[str] = set()
     for edge in edges:
-        edge_metadata = {
-            **projection_meta,
-            "projection": {**projection_meta["projection"], "anchor": edge["id"] if isinstance(edge, dict) else edge},
-        }
+        edge_anchor = edge["id"] if isinstance(edge, dict) else str(edge)
+        if edge_anchor in seen_edge_ids:
+            raise ValueError(f"duplicate edge id in flow spec: {edge_anchor}")
+        seen_edge_ids.add(edge_anchor)
+        edge_metadata = _projection_metadata(path=projection_path, anchor=edge_anchor)
         events.append(
             _make_event(
                 ts=ts,
                 etype="edge_created",
-                payload={"edge": _edge_payload(edge, instance_nodes)},
+                payload={"edge": _edge_payload(edge, projection_path, anchor_to_uuid)},
                 seed=f"edge:{edge['id']}",
                 metadata=edge_metadata,
             )
         )
 
+    # Validate against reducer invariants before writing fixtures.
+    entries = [EventLogEntry.from_dict(evt) for evt in events]
+    try:
+        reduce_events(BackboneGraph(), entries)
+    except Exception as exc:  # pragma: no cover - surfaced as test failure
+        raise ValueError(f"flow instantiation failed reducer validation: {exc}") from exc
+
     events_path = output_dir / "events.jsonl"
-    append_events(events_path, events)
-    return events
+    written = append_events(events_path, events)
+    return [evt.to_dict() for evt in written]
 
 
 # Helpers
@@ -129,14 +140,39 @@ def _resolve_definitions_dir(spec_path: Path, value: object) -> Path:
             alt = (parent / value).resolve()
             if alt.exists():
                 return alt
+    for parent in [Path.cwd(), *Path.cwd().parents]:
+        if (parent / "README.md").exists():
+            alt = (parent / value).resolve()
+            if alt.exists():
+                return alt
 
     raise FileNotFoundError(f"definitions_dir path not found: {value}")
 
 
+def canonical_projection_path(spec_path: Path) -> str:
+    """Canonicalize the projection path for identity derivation.
+
+    Prefer a path relative to the repository root (containing README.md) so
+    flow identities remain stable across machines; fall back to the absolute
+    resolved path when no root can be inferred.
+    """
+
+    resolved = spec_path.resolve()
+    for parent in resolved.parents:
+        if (parent / "README.md").exists():
+            try:
+                return str(resolved.relative_to(parent))
+            except ValueError:
+                break
+    return str(resolved)
+
+
 def _instantiate_nodes(
     nodes_spec: Iterable[Dict[str, object]], definitions_dir: Path, output_dir: Path, projection_path: str
-) -> List[Node]:
+) -> Tuple[List[Node], Dict[str, str]]:
     instance_nodes: List[Node] = []
+    anchor_to_uuid: Dict[str, str] = {}
+    projection_tag = tag_for_origin("flow")
     for entry in nodes_spec:
         if not isinstance(entry, dict):
             raise ValueError("nodes entries must be mappings")
@@ -144,6 +180,8 @@ def _instantiate_nodes(
         ref = entry.get("ref")
         if not isinstance(node_id, str) or not isinstance(ref, str):
             raise ValueError("nodes entries require 'id' and 'ref' strings")
+        if node_id in anchor_to_uuid:
+            raise ValueError(f"duplicate node id in flow spec: {node_id}")
 
         definition_path = (definitions_dir / f"{ref}.yaml").resolve()
         definition = load_node(definition_path)
@@ -156,20 +194,28 @@ def _instantiate_nodes(
         )
         body = BodySection(format=definition.body.format, content=entry.get("body", definition.body.content))
         hint_uuid = anchor_uuid("flow", projection_path, node_id)
+        anchor_to_uuid[node_id] = hint_uuid
+        projection_hints = {
+            "source": "flow",
+            "path": projection_path,
+            "anchor": node_id,
+            "slug": node_id,
+            "uuid": hint_uuid,
+        }
+        hints_validation = validate_projection_hints(projection_hints)
+        if hints_validation.errors:
+            details = "; ".join(f"{err.path}: {err.message}" for err in hints_validation.errors)
+            raise ValueError(f"invalid projection hints for node {node_id}: {details}")
+        tags = [projection_tag, *[t for t in definition.meta.tags if t != projection_tag]]
         meta = MetaSection(
-            tags=list(definition.meta.tags),
+            tags=tags,
             created=None,
             modified=None,
-            projection_hints={
-                "source": "flow",
-                "path": projection_path,
-                "anchor": node_id,
-                "uuid": hint_uuid,
-            },
+            projection_hints=hints_validation.value,
         )
         instance = Node(
             type="instance",
-            id=node_id,
+            id=hint_uuid,
             name=entry.get("name", definition.name),
             semantic=semantic,
             body=body,
@@ -180,7 +226,7 @@ def _instantiate_nodes(
         node_path = output_dir / f"node_{node_id}.yaml"
         _dump_node_mapping(_node_to_mapping(instance), node_path)
         instance_nodes.append(instance)
-    return instance_nodes
+    return instance_nodes, anchor_to_uuid
 
 
 def _make_event(*, ts: str, etype: str, payload: Dict[str, object], seed: str, metadata: Optional[Dict[str, object]] = None) -> EventDict:
@@ -197,8 +243,10 @@ def _make_event(*, ts: str, etype: str, payload: Dict[str, object], seed: str, m
     }
 
 
-def _projection_metadata(*, path: str) -> Dict[str, object]:
+def _projection_metadata(*, path: str, anchor: Optional[str]) -> Dict[str, object]:
     raw = {"origin": "flow", "path": path}
+    if anchor:
+        raw.update({"anchor": anchor, "uuid": anchor_uuid("flow", path, anchor)})
     validation = validate_projection_metadata(raw, canonical_origin_key="origin")
     if validation.errors:
         details = "; ".join(f"{err.path}: {err.message}" for err in validation.errors)
@@ -206,7 +254,7 @@ def _projection_metadata(*, path: str) -> Dict[str, object]:
     return {"projection": validation.value}
 
 
-def _edge_payload(edge_spec: Dict[str, object], nodes: List[Node]) -> Dict[str, object]:
+def _edge_payload(edge_spec: Dict[str, object], projection_path: str, anchor_to_uuid: Dict[str, str]) -> Dict[str, object]:
     edge_id = edge_spec.get("id")
     from_id = edge_spec.get("from")
     to_id = edge_spec.get("to")
@@ -217,15 +265,15 @@ def _edge_payload(edge_spec: Dict[str, object], nodes: List[Node]) -> Dict[str, 
         if not isinstance(val, str) or not val:
             raise ValueError(f"edge entry missing/invalid '{key}'")
 
-    known_ids = {n.id for n in nodes}
-    if from_id not in known_ids or to_id not in known_ids:
+    if from_id not in anchor_to_uuid or to_id not in anchor_to_uuid:
         raise ValueError("edge references unknown node id")
 
     edge: Dict[str, object] = {
         "id": edge_id,
         "type": edge_type if isinstance(edge_type, str) else "semantic",
-        "from": from_id,
-        "to": to_id,
+        "from": anchor_to_uuid[from_id],
+        "to": anchor_to_uuid[to_id],
+        "projection": _projection_metadata(path=projection_path, anchor=edge_id)["projection"],
     }
     if isinstance(role, str):
         edge["role"] = role

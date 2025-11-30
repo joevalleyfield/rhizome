@@ -6,6 +6,7 @@ from rhizome.event_log import EventLogEntry, replay_events
 from rhizome.graph import BackboneGraph, apply_event, reduce_events
 from rhizome.markdown import BundleProposal, parse_markdown_bundle
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection
+from tests.flow_constants import FLOW_NODE_IDS
 
 
 def _canonical_graph() -> BackboneGraph:
@@ -38,7 +39,7 @@ def test_valid_acceptance_emits_events_and_updates_graph() -> None:
             {
                 "id": "note-edge",
                 "type": "annotation",
-                "from": "flow-story-1",
+                "from": FLOW_NODE_IDS["story"],
                 "to": "note-1",
                 "role": "section",
             }
@@ -84,8 +85,8 @@ def test_semantic_cycle_is_rejected() -> None:
             {
                 "id": "cycle-edge",
                 "type": "semantic",
-                "from": "flow-story-1",
-                "to": "flow-seq-1",
+                "from": FLOW_NODE_IDS["story"],
+                "to": FLOW_NODE_IDS["sequence"],
             }
         ],
         outline="",

@@ -1,1 +1,1 @@
-{"edges": ["edge-first"], "events": [], "id": "bundle-simple-flow", "metadata": {"description": "subset of simple flow covering story and sequence link"}, "name": "simple-flow-subset", "nodes": ["flow-seq-1", "flow-story-1"]}
+{"edges": ["edge-first"], "events": [], "id": "bundle-simple-flow", "metadata": {"description": "subset of simple flow covering story and sequence link"}, "name": "simple-flow-subset", "nodes": ["941e0709-1dfa-52fd-8d53-53d8c465e65a", "ce7c795a-19b4-5adf-9d64-234683c51dad"]}

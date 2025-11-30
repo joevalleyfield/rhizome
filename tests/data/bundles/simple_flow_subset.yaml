@@ -1,8 +1,8 @@
 id: bundle-simple-flow
 name: simple-flow-subset
 nodes:
-  - flow-story-1
-  - flow-seq-1
+  - ce7c795a-19b4-5adf-9d64-234683c51dad
+  - 941e0709-1dfa-52fd-8d53-53d8c465e65a
 edges:
   - edge-first
 events: []

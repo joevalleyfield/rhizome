@@ -6,6 +6,7 @@ import tempfile
 from pathlib import Path
 
 from behave import then, when
+from tests.flow_constants import FLOW_NODE_IDS
 
 
 @when("I build the flow into a temp directory")
@@ -75,7 +76,7 @@ def step_then_view_snapshot(context, nodes, edges):  # type: ignore[no-untyped-d
     assert f"Nodes ({nodes}):" in output, output
     assert f"Edges ({edges}):" in output, output
     # Basic detail check
-    for keyword in ("flow-story-1", "flow-compute-1", "flow-seq-1"):
+    for keyword in FLOW_NODE_IDS.values():
         assert keyword in output, f"missing node {keyword} in output"
 
 

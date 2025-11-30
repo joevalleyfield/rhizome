@@ -1,6 +1,6 @@
 digraph rhizome {
   rankdir="LR";
-  "flow-seq-1" [label="sequence_operator\n(instance)"];
-  "flow-story-1" [label="User Story\n(instance)"];
-  "flow-seq-1" -> "flow-story-1" [label="first"];
+  "941e0709-1dfa-52fd-8d53-53d8c465e65a" [label="sequence\n(instance)"];
+  "ce7c795a-19b4-5adf-9d64-234683c51dad" [label="user_story\n(instance)"];
+  "941e0709-1dfa-52fd-8d53-53d8c465e65a" -> "ce7c795a-19b4-5adf-9d64-234683c51dad" [label="first"];
 }

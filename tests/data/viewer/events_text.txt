@@ -1,6 +1,6 @@
 Events (5):
-- 2025-01-01T00:00:00Z node_created id=48e0c2a8-af5b-534e-9ea8-50ed8a731233 actor=fixture
-- 2025-01-01T00:00:00Z edge_created id=6110b5b0-47e7-5124-a146-e5d9fcd89daf actor=fixture
-- 2025-01-01T00:00:00Z node_created id=8a06e938-a4da-52de-a173-3cf676d58e8d actor=fixture
-- 2025-01-01T00:00:00Z edge_created id=d3aeb3a0-ab0c-5b1c-a8db-faf23c2a52c5 actor=fixture
-- 2025-01-01T00:00:00Z node_created id=fe88bb66-6a63-5bdb-8578-14d44c1f3528 actor=fixture
+- 2025-01-01T00:00:00Z node_created id=111a0a21-5541-5008-9532-ca954ac1c4a8 actor=flow_instantiation metadata={"projection": {"anchor": "flow-compute-1", "origin": "flow", "path": "tests/data/flows/simple_flow_spec.yaml", "uuid": "8cd72752-e01a-58c1-bd51-fee58a377c81"}}
+- 2025-01-01T00:00:00Z node_created id=2b86e594-f6b7-56ff-8c43-8738dd3d1d48 actor=flow_instantiation metadata={"projection": {"anchor": "flow-seq-1", "origin": "flow", "path": "tests/data/flows/simple_flow_spec.yaml", "uuid": "941e0709-1dfa-52fd-8d53-53d8c465e65a"}}
+- 2025-01-01T00:00:00Z edge_created id=73d16891-7673-55f8-a037-6a62d8d1a5d4 actor=flow_instantiation metadata={"projection": {"anchor": "edge-second", "origin": "flow", "path": "tests/data/flows/simple_flow_spec.yaml", "uuid": "d090c5a9-aaf1-5728-ad32-6f9ea94b30a5"}}
+- 2025-01-01T00:00:00Z node_created id=b0f15133-3573-5734-94b1-38c76f577e7c actor=flow_instantiation metadata={"projection": {"anchor": "flow-story-1", "origin": "flow", "path": "tests/data/flows/simple_flow_spec.yaml", "uuid": "ce7c795a-19b4-5adf-9d64-234683c51dad"}}
+- 2025-01-01T00:00:00Z edge_created id=eb8fa64f-6871-5e53-bc0c-2698ea63a6d9 actor=flow_instantiation metadata={"projection": {"anchor": "edge-first", "origin": "flow", "path": "tests/data/flows/simple_flow_spec.yaml", "uuid": "3311caf4-119e-53a0-bdb6-f9973c370dae"}}

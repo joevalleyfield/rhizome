@@ -258,8 +258,9 @@ The seam analysis reordered priorities. The authoritative sequence lives in
 
 - **Determinism + authoritative surfaces (Phases 5–7)**
   - Viewer projection display aligned; snapshot outputs remain deterministic.
-  - Source-tree projection not yet started; flow refresh optional pre-1.0.
-  - Tasks: `docs/tasks/closed/viewer_snapshot_determinism.md`, `flow_instantiation_refresh.md` (optional),
+  - Flow instantiation refreshed with UUID identity, projection metadata, and reducer checks.
+  - Source-tree projection not yet started.
+  - Tasks: `docs/tasks/closed/viewer_snapshot_determinism.md`, `docs/tasks/closed/flow_instantiation_refresh.md`,
     `source_tree_projection.md`.
 
 - **Post-1.0**

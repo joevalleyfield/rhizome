@@ -3,6 +3,7 @@ from pathlib import Path
 from rhizome.bundles import Bundle, bundle_from_graph, bundle_to_event_sublog, load_bundle
 from rhizome.event_log import replay_events
 from rhizome.graph import BackboneGraph, reduce_events
+from tests.flow_constants import FLOW_NODE_IDS
 
 
 def _graph_from_fixture() -> BackboneGraph:
@@ -38,8 +39,10 @@ def test_load_bundle_round_trip(tmp_path: Path) -> None:
 def test_bundle_from_graph_selects_nodes_and_edges() -> None:
     graph = _graph_from_fixture()
     # Select only the sequence + story nodes so we pick up the first edge.
-    bundle = bundle_from_graph(graph, selector=lambda n: n.id in {"flow-seq-1", "flow-story-1"}, bundle_id="b1")
-    assert set(bundle.nodes) == {"flow-seq-1", "flow-story-1"}
+    bundle = bundle_from_graph(
+        graph, selector=lambda n: n.id in {FLOW_NODE_IDS["sequence"], FLOW_NODE_IDS["story"]}, bundle_id="b1"
+    )
+    assert set(bundle.nodes) == {FLOW_NODE_IDS["sequence"], FLOW_NODE_IDS["story"]}
     assert set(bundle.edges) == {"edge-first"}
 
 
@@ -49,7 +52,7 @@ def test_bundle_to_event_sublog_filters_and_rehashes(tmp_path: Path) -> None:
     bundle = Bundle(
         id="bundle-sublog",
         name=None,
-        nodes=["flow-seq-1", "flow-story-1"],
+        nodes=[FLOW_NODE_IDS["sequence"], FLOW_NODE_IDS["story"]],
         edges=["edge-first"],
         events=[],
     )

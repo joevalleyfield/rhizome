@@ -8,6 +8,7 @@ from behave import then, when
 from rhizome.bundles import Bundle
 from rhizome.event_log import replay_events
 from rhizome.graph import BackboneGraph, reduce_events
+from tests.flow_constants import FLOW_NODE_IDS
 
 
 @when("I create a bundle file selecting the sequence and story nodes")
@@ -15,7 +16,7 @@ def step_when_create_bundle_file(context):  # type: ignore[no-untyped-def]
     bundle = Bundle(
         id="bundle-demo",
         name="demo",
-        nodes=["flow-seq-1", "flow-story-1"],
+        nodes=[FLOW_NODE_IDS["sequence"], FLOW_NODE_IDS["story"]],
         edges=["edge-first"],
         events=[],
     )
