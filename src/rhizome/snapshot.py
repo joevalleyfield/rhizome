@@ -13,10 +13,7 @@ from .nodes import BodySection, MetaSection, Node, Port, SemanticEdge, SemanticS
 
 def save_snapshot(graph: BackboneGraph, path: Path) -> None:
     """Serialize graph state to a deterministic JSON snapshot."""
-    data = {
-        "nodes": {node_id: _node_to_mapping(node) for node_id, node in sorted(graph.nodes.items())},
-        "edges": {edge_id: _edge_to_mapping(edge) for edge_id, edge in sorted(graph.edges.items())},
-    }
+    data = snapshot_dict(graph)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent=2, sort_keys=True), encoding="utf-8")
 
@@ -192,6 +189,21 @@ def _node_from_mapping(mapping: Dict[str, object]) -> Node:
         body=body,
         meta=meta,
     )
+
+
+def snapshot_dict(graph: BackboneGraph) -> Dict[str, object]:
+    """Return a deterministic snapshot mapping for a graph."""
+
+    return {
+        "nodes": {node_id: _node_to_mapping(node) for node_id, node in sorted(graph.nodes.items())},
+        "edges": {edge_id: _edge_to_mapping(edge) for edge_id, edge in sorted(graph.edges.items())},
+    }
+
+
+def snapshot_to_json(graph: BackboneGraph) -> str:
+    """Return a prettified JSON representation of a snapshot."""
+
+    return json.dumps(snapshot_dict(graph), sort_keys=True, ensure_ascii=True, indent=2)
 
 
 def _edge_from_mapping(mapping: Dict[str, object]) -> GraphEdge:

@@ -122,7 +122,13 @@ def _resolve_node(
     found = resolve_node_any(
         identifier, by_id=by_id, by_name=by_name, by_name_lower=by_name_lower, by_uuid=by_projection_uuid
     )
-    if found and len(name_matches) <= 1:
+    is_exact_identifier = (
+        identifier in by_id
+        or identifier in by_name
+        or ident_lower in by_name_lower
+        or identifier in by_projection_uuid
+    )
+    if found and is_exact_identifier and len(name_matches) <= 1:
         return found
 
     def _add_unique(seq: list[Node], nodes: Iterable[Node]) -> None:

@@ -9,7 +9,7 @@ import json
 
 from rhizome.event_log import replay_events
 from rhizome.graph import BackboneGraph, reduce_events
-from rhizome.snapshot import diff_snapshots, load_snapshot, save_snapshot
+from rhizome.snapshot import diff_snapshots, load_snapshot, save_snapshot, snapshot_to_json
 from rhizome.view import graph_to_json, view_graph, view_graph_dot
 
 
@@ -57,7 +57,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.format == "dot":
             print(view_graph_dot(graph))
         elif args.format == "json":
-            print(graph_to_json(graph))
+            # Preserve golden fixtures by avoiding the extra newline added by print().
+            sys.stdout.write(snapshot_to_json(graph))
         else:
             print(view_graph(graph))
         return 0
