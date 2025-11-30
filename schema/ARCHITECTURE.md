@@ -1,17 +1,28 @@
 # Rhizome Architecture
 
+This document defines the canonical architectural layers of Rhizome as a
+deterministic, projection-driven, event-sourced semantic graph engine.
+
+It describes what is authoritative, how external artifacts enter canonical
+state, how events are produced and consumed, and how the Backbone Graph is
+maintained.
+
+---
+
 ## 1. System Overview
 
 ```text
 Human / Agent
    ↓
-Input Modality (prompt • gesture • voice)
+Input Modality (prompt • gesture • programmatic)
    ↓
-Local Model / Parser Layer
+Local Model / Parser (suggestions only)
    ↓
-Interaction Primitives API
+Projection Surfaces (canonicalization)
    ↓
-Reasoning Bus (event stream)
+Event Log (append-only, validated, hash-chained)
+   ↓
+Reducer (deterministic fold)
    ↓
 Backbone Graph (definitions • instances • annotations)
    ↓
@@ -19,105 +30,179 @@ Storage / Policy Layer
 ```
 
 **Flow:**  
-Modality → structured primitive → event → replay → graph → persisted
-snapshot/log.
+Intent → heuristic suggestion → **projection** → event → replay → graph → snapshot/log.
 
-The system behaves like a merge of a notebook, a semantic graph, and a DVCS:  
-free-form interaction, strict reduction, deterministic state.
+Rhizome merges three properties:
+
+- **Notebook-like malleability** (free-form input)
+- **DVCS-like durability** (append-only log + replay)
+- **Graph-system clarity** (definitions, instances, annotations)
+
+Determinism anchors the entire system.
+
+---
 
 ## 2. Core Layers
 
 ### 2.1 Input Modalities
 
-Collection endpoints for human or programmatic intent. They produce unstructured
-input only—no semantics yet.
+Entry points for human or programmatic interaction:
 
-### 2.2 Local Model / Parser
+- prompt text
+- structured requests
+- file edits
+- notebook executions
+- browser-based transcripts
 
-A lightweight front-end interpreter:
+Modalities produce **unstructured or semi-structured input only**.  
+They never modify canonical state.
 
-- grounding and intent classification
-- entity reference resolution
-- optional micro-summarization (context smoothing)
-- early error detection
-- converts user input → **interaction primitives**
+---
 
-It does _not_ mutate graph state directly.
+### 2.2 Projection Surfaces (Authoritative)
 
-### 2.3 Interaction Primitives
+Projection surfaces convert *external artifacts* into **canonical Rhizome
+events** or **structural bundles**.
 
-The canonical verbs Rhizome understands:
+They define:
+
+- **identity** via `anchor_uuid(surface, path, order)`
+- **required metadata** (`projection_type`, `projection_source`, `projection_order`, `projection_id`)
+- **deterministic ordering**
+- **structural or event shapes** for each surface
+- **reducer-safe semantics**
+
+Projection surfaces are fully specified in `schema/*-projection.md`.
+
+Authoritative surfaces:
+
+| Surface        | Schema Document                        | Modes                   |
+|----------------|----------------------------------------|--------------------------|
+| Source Tree    | `schema/source-tree-projection.md`     | structural               |
+| Notebook       | `schema/notebook-projection.md`        | events / structural      |
+| Conversation   | `schema/conversation-projection.md`    | events / structural      |
+
+All surfaces share the **universal projection identity** and use the **shared
+projection-metadata validator**.
+
+Projections sit **between** parsing heuristics and the event log.  
+They are the *only* producers of canonical state derived from external artifacts.
+
+---
+
+### 2.3 Local Model / Parser (Advisory Only)
+
+A lightweight interpreter for input smoothing:
+
+- grounding and entity reference suggestions
+- summarization and error signaling
+- candidate structural inferences (Pandoc, AST, etc.)
+- tokenization for projection preparation
+
+This layer **never** mutates graph state and **cannot** emit canonical structure.
+
+It may propose structure, but only **projection surfaces** decide what becomes
+authoritative.
+
+---
+
+### 2.4 Interaction Primitives
+
+The verb-level API for intentional modifications:
 
 `create • update • link • annotate • promote • ablate • compose • apply`
 
-Each primitive expands into one or more **events**. This is the strict API
-boundary for all modification.
+Each primitive expands into one or more **events**.  
+All modifying actions flow through this boundary.
 
-### 2.4 Reasoning Bus
+Primitives may be initiated:
 
-The append-only event log:
+- directly (CLI, porcelain)
+- indirectly (projection surfaces)
 
-- ordered
-- validated
-- hash-chained
-- replayable
-- subscribable
+All primitives must preserve reducer invariants.
+
+---
+
+### 2.5 Reasoning Bus (Event Log)
+
+The append-only, hash-chained event stream:
+
+- strict ordering
+- canonical serialization
+- hash-link integrity
+- replayable and subscribable
+- invariant-checked on append
 
 Functions:
 
 - `append(event)`
+- `replay(range|full)`
 - `subscribe(filter)`
-- `replay(range or full)`
 
-The bus feeds reducers that build graph state.
+The event log is the *single source of truth* for all semantic changes.
 
-### 2.5 Backbone Graph
+---
 
-The authoritative state derived from event replay.
+### 2.6 Reducer
 
-Rhizome defines three first-class entities:
+A deterministic fold of the event log into graph state.
 
-- **Definition Node** – canonical unit of knowledge (conceptual, structural,
-  executable)
-- **Instance Node** – particular application of a definition (call-site,
-  composition, structural use)
-- **Annotation Node** – commentary, metadata, layout, or narrative
+Reducer responsibilities:
 
-Graph edges are **typed**:
+- apply node/edge lifecycle events
+- enforce **semantic DAG constraint**
+- enforce projection metadata correctness
+- reject malformed or contradictory events
+- maintain stable node/edge maps
+- prohibit side-channel mutations
 
-- `semantic` — forms a DAG
-- `annotation` — can be cyclic
-- `layout` — UI/view-only, can be cyclic
-- `meta` — provenance edges, optional cycles
+Reducers operate only on **explicit** event data, never heuristics.
 
-**Semantic DAG constraint:**  
-The semantic subgraph must remain acyclic. Other layers may cycle freely.
+---
 
-**Canonical Node Format:**  
-Each node is a standalone file (YAML/JSON), deterministic in structure and
-serialization.  
-`body.content` is free-form Markdown/code; semantics live outside it.
+### 2.7 Backbone Graph
 
-Reducers operate only over explicit structure, not heuristics.
+The authoritative semantic state produced by reducer replay.
 
-### 2.6 Storage / Policy Layer
+Three first-class node kinds:
+
+- **Definition Node** – canonical unit of knowledge, structural or executable
+- **Instance Node** – application of definitions or combinators
+- **Annotation Node** – commentary, narrative, layout, provenance
+
+Edge kinds:
+
+- `semantic` — forms a strict DAG
+- `annotation` — cycles permitted
+- `layout` — view-only, arbitrary shape
+- `meta` — provenance edges, cycles permitted
+
+Nodes are persisted as **canonical YAML files**, deterministically serialized.
+`body.content` is free-form; semantics are represented structurally.
+
+Backbone Graph state is **purely derived** via reducer replay.
+
+---
+
+### 2.8 Storage / Policy Layer
 
 Backend abstraction for:
 
-- event log
+- event logs
 - canonical node files
-- graph snapshots
-- metadata caches
+- snapshots
+- metadata indices and caches
 
-Policy profiles govern:
+Policy governs:
 
 - visibility / scoping
-- signature and integrity mode
-- destructive-edit behavior (ablation)
+- integrity and signature modes
+- ablation and destructive-edit semantics
 - retention / pruning
-- encryption and redaction
+- encryption / redaction
 
-Policy changes **do not** alter core semantics—only surface behavior.
+Policies modify *behavior*, not meaning.
 
 ---
 
@@ -125,63 +210,77 @@ Policy changes **do not** alter core semantics—only surface behavior.
 
 | Component                          | Role                                                                                                  |
 | ---------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| **Schema Registry**                | Versioned specs for nodes, edges, events, bundles                                                     |
-| **Validator**                      | Validates events and node files against schema + DAG                                                  |
-| **Viewer**                         | Graph UI with semantic, annotation, layout modes                                                      |
-| **Prompt Console**                 | Text interface bound to primitives                                                                    |
-| **Snapshot Tool**                  | Full-state snapshots for fast reload and diff                                                         |
-| **Porcelain → Reducer Invariants** | Alignment of porcelain verbs with reducer/event invariants (`schema/porcelain_reducer_invariants.md`) |
-| **Heuristics Layer**               | Importers (Pandoc, AST, etc.) that suggest structure                                                  |
+| **Schema Registry**                | Versioned specs for nodes, edges, events, bundles, projection surfaces                               |
+| **Validator**                      | Enforces schema correctness + semantic DAG invariants                                                 |
+| **Viewer**                         | Deterministic text/DOT/JSON renderers for graphs/events/bundles                                      |
+| **Snapshot Tool**                  | Captures full-state JSON snapshots for fast loading and diffing                                       |
+| **Porcelain Layer**                | Stable CLI for user-facing operations; aligned with reducer invariants                                |
+| **Heuristics Layer**               | Pandoc/AST/etc. hinting systems; advisory-only, never authoritative                                   |
+| **Bundle Acceptance**              | Enforces structural correctness and projection metadata for bundle-based imports                      |
 
-Heuristics never write directly to the graph—they produce suggestions.
+Heuristics produce **suggestions**; projection surfaces and reducers enforce
+**truth**.
 
 ---
 
 ## 4. Data Flow Summary
 
-1. User acts via modality.
-2. Parser translates → primitive.
-3. Primitive emits event(s).
-4. Reasoning Bus appends and validates.
-5. Reducers replay → update Backbone Graph.
-6. Viewer reflects updated state.
-7. Storage persists event log + snapshots.
+```text
+Input → Parser/Heuristics → Projection Surface → Event Log → Reducer → Backbone Graph → Snapshot/View
+```
 
-Determinism is anchored by event order and canonical node files.
+1. Intent arrives via modality.  
+2. Parser prepares hints.  
+3. **Projection Surface** determines canonical IDs, metadata, ordering, and event/structure.  
+4. Event Log appends, validates, and chains.  
+5. Reducer folds → Backbone Graph.  
+6. Viewer and porcelain reflect state.  
+7. Storage maintains logs, snapshots, and canonical node files.
+
+Determinism is anchored by:
+
+- projection identity  
+- event order  
+- canonical YAML node formats  
+- invariant-preserving reducer semantics  
 
 ---
 
 ## 5. Extensibility Principles
 
-- **Deterministic core:** event replay yields identical graph on all backends.
-- **Typed layers:** semantic DAG + free-form annotation/layout graphs.
-- **Heuristic optionality:** importers may propose structure, never enforce it.
-- **Policy-driven:** behavior adapted through config, not forks.
-- **Ablation-aware:** destructive edits explicit and reversible.
-- **Compositional semantics:** structural operators define graph rewiring, not
-  runtime code.
+- **Deterministic core:** replay always converges to identical state.
+- **Typed layers:** semantic DAG + flexible annotation/layout/meta layers.
+- **Surface modularity:** new projections must define their schemas in `schema/`.
+- **Heuristic optionality:** importers propose; projections decide; reducers enforce.
+- **Policy-driven:** operational differences determined by config, not semantics.
+- **Ablation-aware:** destructive edits explicit and reversible by design.
+- **Compositional semantics:** structural operators define graph rewiring, not runtime execution.
 
 ---
 
-## 6. Next Steps
+## 6. Projection Identity & Deterministic Surfaces
 
-1. Finalize Schema v0 for `Node`, `Edge`, `Event`.
-2. Implement minimal parser/validator for canonical node files.
-3. Build event bus + reducer loop.
-4. CLI (`append`, `replay`, `inspect`) and snapshotting.
-5. Light viewer prototype + prompt console.
-6. Begin definition/instance editing workflows.
+Rhizome’s projection layer is the canonical boundary for all external artifacts.
 
-### ID Stability + Projection Anchors (v0.4+)
+Projection identity derives from anchor tuples:
 
-- Projection identity derives from anchor tuples (`origin`, `path`, `anchor`) as
-  defined in `schema/projection.md`.
-- Definitions/instances/annotations should use deterministic UUIDs seeded by
-  those anchors; names/titles do not change IDs.
-- Projection hints travel in `meta.projection_hints` (nodes) and
-  `metadata.projection` (events) to make reprojection reversible.
-- Ordering uses `meta.order.position` / `key` instead of traversal order.
-- Helpers: see `src/rhizome/ids.py` and `src/rhizome/projection/identity.py`.
+```
+(origin, path, order) → projection_id
+```
+
+Every projection must emit:
+
+- stable UUIDs
+- full projection metadata
+- deterministic ordering
+- reducer-safe events or structural bundles
+
+Projection metadata is preserved end-to-end across:
+
+- event logs  
+- reducer replay  
+- snapshot rendering  
+- porcelain operations  
 
 ---
 
@@ -189,18 +288,17 @@ Determinism is anchored by event order and canonical node files.
 
 ```mermaid
 flowchart LR
-  A[Markdown / Flow Spec / Nodes] --> B[Bundle Parsing<br/>Flow Build]
-  B -->|accept| B2[Bundle Acceptance<br/>Validation]
-  B2 -->|events| C[Append-Only Event Log]
-  C -->|replay| D[Reducer<br/>BackboneGraph]
+  A[External Artifact<br/>(notebook • file • transcript)] --> B[Projection Surface<br/>(identity + structure)]
+  B -->|events| C[Append-Only Event Log<br/>(hash-chained)]
+  C -->|replay| D[Reducer<br/>(BackboneGraph)]
   D -->|materialize| E[Snapshot JSON]
-  D -->|render| F[Views: Text / DOT]
+  D -->|render| F[Views: Text / DOT / JSON]
   E -->|feed| F
 ```
 
-Rendered SVG (static) lives at `schema/ARCHITECTURE.svg` for quick viewing
-without Mermaid tooling. Regenerate with:
+A static rendering is available at `schema/ARCHITECTURE.svg`.  
+Regenerate using:
 
 ```bash
-npm run render:architecture  # extracts mermaid from this doc and runs mmdc
+npm run render:architecture
 ```

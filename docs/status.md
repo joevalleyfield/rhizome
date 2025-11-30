@@ -287,6 +287,7 @@ The seam analysis reordered priorities. The authoritative sequence lives in
 - **Post-1.0**
   - Notebook projection spec closed; projection UUID parity and replay coverage
     align with notebook bridge CLI pathways.
+  - notebook projection spec lives in `schema/notebook-projection.md`
   - Conversation projection implemented with event/structural modes driven by
     the cliptools fixture.
   - Tasks: `docs/tasks/closed/notebook_projection.md`,
