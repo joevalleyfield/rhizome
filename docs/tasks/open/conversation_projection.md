@@ -1,12 +1,6 @@
-# Conversation Projection (v0.1 – Authoritative Narrative Surface)
+# Conversation Projection (v0.1 — Authoritative Narrative Surface)
 
 - Category: Authoritative Surface
-
-Enables:
-  - transcript provenance
-  - conversation → event-log projection
-  - conversation → bundle export
-  - AI-assisted editorial surfaces (future)
 
 ## Goal
 
@@ -14,49 +8,98 @@ Define the projection contract for ChatGPT/user conversations so a transcript
 export (e.g. via cliptools or Tampermonkey) can be deterministically converted into:
 
 - a **bundle** (utterance nodes + structural edges),
-- an **event sublog** reconstructing the conversation as an event sequence,
+- a **replayable event-log slice**,
 - a **graph** representing the narrative substrate,
 - and later, re-projections (summaries, stitched threads, notebook-like surfaces).
 
-This establishes *conversation* as a first-class projection, not heuristic markdown.
-
-## Why This Matters
-
-Conversations are structured sequences of utterances with temporal, semantic, and 
-hierarchical context. Without this projection:
-
-- utterances collapse into opaque markdown text,
-- provenance cannot be recovered,
-- nested or embedded artifacts (file bundles, code fences) lose structure,
-- content cannot be merged with flows, notebooks, or source-tree projections.
-
-This projection unifies Rhizome’s *narrative* layer with its *structural* layer.
-
-## Capability Unlocks
-
-Adopting a canonical conversation projection enables:
-
-- **Transcript provenance:** conversations become replayable event slices with
-  causal integrity.
-- **Conversation→event-log pathways:** utterances become first-class events,
-  enabling timeline tooling, diffing, and replay.
-- **Conversation→bundle export:** transcripts become manipulable structural
-  artifacts.
-- **Hybrid editing surfaces:** conversations can interleave with flows,
-  notebooks, or source-tree nodes without losing identity or ordering.
-- **Future generative surfaces:** AI-assisted editors can emit projected
-  utterances directly into Rhizome’s event space, closing the assistive loop.
-
-These are capabilities, *not* task dependencies — they describe what becomes
-possible once conversation projection exists.
+Conversation becomes a first-class projection alongside markdown, notebooks, flows,
+and source-tree structures.
 
 ---
 
-## Projection Definition
+## Why This Matters
 
-### 1. Utterance Node Type
+Conversations are structured sequences of utterances with temporal, semantic, and
+hierarchical context. Without a proper projection:
 
-Each message becomes a node:
+- utterances collapse into opaque text,
+- provenance cannot be recovered,
+- nested artifacts (code fences, bundles) lose structure,
+- transcripts cannot integrate with Rhizome’s event pipeline or reducer invariants.
+
+Rhizome needs a **narrative substrate** that preserves identity, order, and content
+deterministically while allowing structured re-projection.
+
+---
+
+## Capability Unlocks
+
+- **Transcript provenance:** conversations become replayable causal slices.
+- **Conversation→event-log:** utterances map directly to a minimal event stream.
+- **Conversation→bundle:** transcripts become structurally manipulable.
+- **Hybrid editing surfaces:** conversations interleave with flows, notebooks, and
+  source-tree projections.
+- **AI-assisted surfaces (later):** projected utterances can be emitted as events,
+  not opaque markdown.
+
+These are capability enablers, not dependency constraints.
+
+---
+
+# Projection Modes
+
+Conversation projection supports two sanctioned modes:
+
+## 1. Structural Mode (default)
+
+Produces nodes and edges:
+
+- one **utterance node** per message,
+- a linear chain of `next` semantic edges,
+- optional extraction of embedded bundles.
+
+This mode integrates directly with reducer graphs and snapshot/viewer surfaces.
+
+## 2. Event-Log Mode (MVP)
+
+Produces only message events:
+
+```
+type: append_message
+payload:
+  role: user|assistant
+  content: <raw_markdown_block>
+```
+
+No nodes or edges are created.  
+This is the minimal pipeline for causal transcript replay and is used for the
+initial implementation and tests.
+
+Both modes operate on the same segmentation rules.
+
+---
+
+# Reference Fixture
+
+The projection contract MUST be validated against a canonical sample transcript:
+
+```
+tests/data/transcript/cliptools_sample.md
+```
+
+This is the cleaned fixture corresponding to the earlier file:
+
+```
+ChatGPT-Tampermonkey_script_projection.md
+```
+
+This file defines the segmentation and role-detection expectations for v0.1.
+
+---
+
+# Projection Definition
+
+## 1. Utterance Node Type (Structural Mode)
 
 ```yaml
 type: utterance
@@ -64,159 +107,206 @@ role: user | assistant | system
 projection: conversation
 ```
 
-Node identity is derived via:
+Canonical identity:
 
 ```
 anchor = (file_path, turn_index)
-uuid = anchor_uuid(origin="conversation", path=file_path, anchor=turn_index)
+uuid   = anchor_uuid(origin="conversation", path=file_path, anchor=turn_index)
 ```
 
-Mandatory metadata fields:
+Required metadata:
 
 - `projection_hints.uuid`
-- `projection_hints.source` (origin file)
-- `projection_hints.path` (path inside source)
-- `projection_hints.anchor` (turn index)
+- `projection_hints.source`
+- `projection_hints.path`
+- `projection_hints.anchor`
 - `role`
-- `timestamp` (if available from scraper)
+- `timestamp` (if transcript provides it; otherwise omitted)
 
-### 2. Utterance Detection Rules
+Content is preserved verbatim as markdown in the `body.content` section.
 
-A conversation markdown export MUST identify role boundaries.
+---
 
-Accepted patterns:
+## 2. Deterministic Segmentation Rules
 
-- `#### You:` / `#### ChatGPT:` (cliptools)
-- `You:` / `Assistant:` at BOL
-- JSON-like blocks from scrapers (future)
+Extract messages using:
 
-One message = one utterance node.
+1. **Role headings** marking message boundaries:  
+   - `#### You:` → `role=user`  
+   - `#### ChatGPT:` → `role=assistant`  
+   - Also accept `You:` / `Assistant:` at BOL for robustness.
 
-Content is verbatim markdown; embedded bundles remain embedded.
+2. **Message content** is the raw markdown block until the next heading or EOF.
 
-If no detectable role marker exists, reject with `ValidationError: UnknownRole`.
+3. **Byte preservation:**  
+   - No trimming  
+   - No normalization  
+   - No re-indentation  
+   - No line wrapping  
+   - No stripping of whitespace  
+   - No formatting re-leveling
 
-### 3. Ordering Invariants
+4. **Ordering:**  
+   - The first detected message is `turn_index = 0`, next is `1`, and so on.
 
-Conversation ordering is strict:
+5. **Errors:**  
+   - Unknown/malformed role headings → `ValidationError: UnknownRole`  
+   - Out-of-order turn indexing indicates importer bug and must fail fast.
 
-- Let `u0, u1, u2, ...` be utterance nodes.
-- Create edges: `u0 --next→ u1 --next→ u2 ...`
-- These edges are `type: semantic`, `role: next`.
+This segmentation algorithm is normative for v0.1.
 
-`turn_index` must be monotonic increasing.
+---
 
-Out-of-order input is rejected (helps prevent corrupt projections).
+## 3. Structural Edges (Structural Mode Only)
 
-### 4. Reply / Quote Semantics
-
-Optional but supported:
-
-- If a message includes a blockquote from a prior utterance, an annotation edge is created:
+A conversation is a linear semantic chain:
 
 ```
-uK --ref→ uJ
+u0 --next→ u1 --next→ u2 …
 ```
 
-This is *not* a semantic edge; it's an annotation/reference edge.
+- `type: semantic`
+- `role: next`
+- Enforced by the reducer as a strict DAG
 
-### 5. Embedded Bundle Extraction
+Reply annotation edges (`ref`) may be added in future versions but are
+**disabled** for v0.1.
 
-Embedded structured blocks (file bundles, code fences with filenames, file-bundle markers) become:
+---
 
-- child nodes (if `--extract-embedded`), or
-- inline text content (default)
+## 4. Embedded Bundle Handling
 
-If extracted:
+By default, embedded structured blocks (BEGIN/END FILE BUNDLE, code fences with
+filenames, structured dumps) remain inline text.
 
-- bundle nodes inherit the utterance’s projection metadata with extended anchors:
+If `--extract-embedded` is set:
+
+- each embedded artifact becomes a child node with an extended anchor:  
   `(file_path, turn_index, embedded_index)`
+- an annotation edge is created from the utterance to the embedded node.
 
-### 6. Event Emission Contract
+v0.1 implementation may defer extraction; the contract is defined here for future
+expansion.
 
-`conversation_bundle --> events` emits:
+---
 
-#### Node Events
+# Event Emission
+
+## Structural Mode
+
+Produce:
+
+### Node Events
 ```
 node_created { id, role, projection_hints, content }
 ```
 
-#### Edge Events
+### Edge Events
 ```
 edge_created { from=uN, to=u(N+1), type=semantic, role=next }
 ```
 
-#### Optional (if extracting embedded bundles)
+### Optional Embedded Nodes
 ```
 node_created (embedded)
-edge_created (utterance → embedded)
+edge_created (utterance → embedded, type=annotation)
 ```
 
-Deletion events not supported in v0.1.
+## Event-Log Mode (MVP)
 
-No inference or mutation: all content is literal.
+Produce only:
 
-### 7. CLI
+```
+append_message {
+  role: user|assistant
+  content: <raw_markdown>
+}
+```
+
+Order is authoritative; identical inputs yield identical event-log slices under
+projection identity rules.
+
+---
+
+# Round-Trip Guarantees
+
+- **One node per utterance** (structural mode).  
+- **One event per utterance** (event-log mode).  
+- **Strict ordering** is preserved in both modes.  
+- **UUID stability:** identical input → identical UUIDs.  
+- **Content fidelity:** round-trip must be byte-identical for each utterance’s
+  raw markdown.  
+- **Embedded bundle positions** must remain identical if extraction is enabled.  
+- **Provenance extraction** over a conversation bundle yields a replayable
+  sublog with no off-bundle leakage.
+
+---
+
+# Out-of-Scope for v0.1
+
+These are explicitly *not* part of the initial projection:
+
+- no threading or reply-chain inference,
+- no timestamp inference or normalization,
+- no semantic lifting or tag extraction,
+- no summarization or rewriting,
+- no multi-turn grouping or scene detection,
+- no annotation-lifting from quoted content,
+- no title/heading inference inside utterance bodies.
+
+v0.1 defines the minimal stable surface for later expansion.
+
+---
+
+# CLI
 
 ```
 python -m rhizome.tools.conversation_bundle \
   --md conversation.md \
   --out bundle.json \
-  [--extract-embedded]
+  [--extract-embedded] \
+  [--mode structural|events]
 ```
 
-Future:
-
-```
-rhizome porcelain conversation accept ...
-```
-
-### 8. Round-Trip Guarantees
-
-Replaying emitted events must reconstruct exactly:
-
-- node count N = number of utterances
-- edge count N−1 (next-chain)
-- identical UUIDs (projection identity)
-- identical markdown content
-- identical embedded bundle placement (if extracted)
-
-Provenance extraction over the resulting bundle must produce a replayable sublog.
+`--mode events` defaults to the MVP event-log mode.
 
 ---
 
-## Tests (Acceptance)
+# Tests (Acceptance)
 
-### pytest
+## pytest
 
-`tests/conversation/test_conversation_projection.py`:
+`tests/conversation/test_conversation_projection.py` must cover:
 
-- detection of `You:` / `ChatGPT:` roles
-- strict ordering
-- UUID stability across rename/move (via source-tree projection)
-- embedded bundle extraction
-- replay equivalence to utterance chain
-- invalid/malformed role markers → rejection
+- role detection (You/ChatGPT headings)
+- segmentation fidelity (byte preservation)
+- UUID stability
+- ordering invariants
+- event-log mode (`append_message`)
+- structural mode (node/edge creation)
+- embedded extraction (if implemented)
+- malformed headings → rejection
 
-### behave
+## behave
 
-`features/conversation_projection.feature`:
+`features/conversation_projection.feature` must cover:
 
-- Given a conversation markdown file (`cliptools` output)
-- When I run `conversation_bundle`
-- And I accept the bundle
-- Then I should replay a graph with the correct utterance chain
+- Given a cliptools transcript
+- When projecting to bundle
+- And accepting the bundle
+- Then replay produces the correct utterance chain (structural mode)
+- And replaying the event-log mode produces the same ordered content
 
-Uses the specimen:
+Uses the canonical fixture:
 
 ```
-ChatGPT-Tampermonkey_script_projection.md
+tests/data/transcript/cliptools_sample.md
 ```
-
-as a canonical fixture.
 
 ---
 
-## Status
+# Status
 
-Drafting & implementation pending.
+- Ready for implementation (v0.1).
+- Structural and event-log modes defined.
+- MVP fixture locked in for regression coverage.
