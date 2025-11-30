@@ -251,7 +251,7 @@ future structural composition experiments.
 ## 6. Current Activity / Next Execution Phases
 
 The seam analysis reordered priorities. The authoritative sequence lives in
-`docs/tasks/open/seam_execution_phases.md` with task detail in
+`docs/tasks/closed/seam_execution_phases.md` with task detail in
 `docs/tasks/open/*.md`. Brief state + what’s next:
 
 - **Identity + projection foundations (Phase 1)**
@@ -279,13 +279,16 @@ The seam analysis reordered priorities. The authoritative sequence lives in
   - Viewer projection display aligned; snapshot outputs remain deterministic.
   - Flow instantiation refreshed with UUID identity, projection metadata, and
     reducer checks.
-  - Source-tree projection not yet started.
+  - Source-tree projection landed with rename/move stability.
   - Tasks: `docs/tasks/closed/viewer_snapshot_determinism.md`,
-    `docs/tasks/closed/flow_instantiation_refresh.md`, `docs/tasks/closed/source_tree_projection.md`.
+    `docs/tasks/closed/flow_instantiation_refresh.md`,
+    `docs/tasks/closed/source_tree_projection.md`.
 
 - **Post-1.0**
-  - Notebook projection sits downstream of the source-tree projection.
-  - Task: `notebook_projection.md`.
+  - Notebook projection spec closed; projection UUID parity and replay coverage
+    align with notebook bridge CLI pathways.
+  - Next surface: `docs/tasks/open/conversation_projection.md`.
+  - Task: `docs/tasks/closed/notebook_projection.md`.
 
 Run `ci-local.sh` before publishing (pytest → behave → markdownlint). For quick
 doc lint only: `npx markdownlint README.md schema/**/*.md docs/**/*.md`.
