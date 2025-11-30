@@ -48,8 +48,14 @@ def _projection_hints(path: str, anchor: str, node_id: str) -> Dict[str, str]:
 
 
 def _normalize_node(node: Node, *, rel_path: str, anchor: str) -> Node:
-    node_id = anchor_uuid(ORIGIN, rel_path, anchor)
+    """Ensure projection hints/identity are present and consistent.
+
+    Preserve an existing UUID so porcelain renames/moves keep identity stable;
+    fall back to anchor_uuid when no UUID is present.
+    """
+
     existing_hints = node.meta.projection_hints or {}
+    node_id = existing_hints.get("uuid") or node.id or anchor_uuid(ORIGIN, rel_path, anchor)
     hints = {**existing_hints, **_projection_hints(rel_path, anchor, node_id)}
     tags = set(node.meta.tags)
     tags.add(f"projection:{ORIGIN}")

@@ -114,6 +114,32 @@ def _index_nodes(nodes_dir: Path) -> Tuple[Dict[str, Node], Dict[str, Node], Dic
     return by_id, by_name, by_name_lower, by_projection_uuid
 
 
+def _refresh_source_tree_hints(node: Node, *, nodes_dir: Path, path: Path) -> None:
+    """Align projection hints/tags to a file path while preserving UUID identity."""
+
+    workspace = nodes_dir.parent
+    rel_path = path.relative_to(workspace).as_posix()
+    anchor = path.stem
+
+    hints = dict(getattr(node.meta, "projection_hints", {}) or {})
+    uuid = hints.get("uuid") or node.id
+    hints.update(
+        {
+            "source": "source_tree",
+            "path": rel_path,
+            "anchor": anchor,
+            "slug": anchor,
+        }
+    )
+    if uuid:
+        hints["uuid"] = uuid
+    node.meta.projection_hints = hints or None
+
+    tags = set(node.meta.tags)
+    tags.add("projection:source_tree")
+    node.meta.tags = sorted(tags)
+
+
 def _resolve_node(
     identifier: str, nodes_dir: Path, *, allow_prefix: bool = True, allow_prompt: bool = True
 ) -> Node:
@@ -676,6 +702,7 @@ def _handle_edit(args: argparse.Namespace) -> int:
         return 0
 
     updated.meta.modified = _now_iso()
+    _refresh_source_tree_hints(updated, nodes_dir=nodes_dir, path=path)
 
     log_path.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=log_path.parent) as tmpdir:
@@ -721,6 +748,7 @@ def _handle_rename(args: argparse.Namespace) -> int:
 
     node.name = new_name
     node.meta.modified = _now_iso()
+    _refresh_source_tree_hints(node, nodes_dir=nodes_dir, path=new_path)
     dump_node(node, new_path)
     if old_path != new_path and old_path.exists():
         old_path.unlink()

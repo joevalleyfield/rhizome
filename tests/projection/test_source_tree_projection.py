@@ -7,7 +7,7 @@ from typing import Iterable, List
 
 from rhizome.event_log import EventLogEntry
 from rhizome.graph import BackboneGraph, GraphEdge, reduce_events
-from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection, dump_node
+from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection, dump_node, load_node
 from rhizome.projection.identity import anchor_uuid
 from rhizome.projection.source_tree import plan_source_tree_changes
 
@@ -148,3 +148,39 @@ def test_nested_directories_respect_order_hints(tmp_path: Path) -> None:
 
     next_edges = _edge_lookup(graph, role="next")
     assert {(e.from_id, e.to_id) for e in next_edges} == {(second_id, first_id)}
+
+
+def test_moves_preserve_uuid_and_emit_updates(tmp_path: Path) -> None:
+    workspace = tmp_path
+    nodes_dir = workspace / "nodes"
+    alpha_path = _write_node(workspace, "nodes/alpha.yaml", body="Alpha")
+    initial_events = plan_source_tree_changes(nodes_dir, canonical=BackboneGraph(), timestamp=TS)
+    canonical = _reduce(initial_events)
+
+    moved_path = workspace / "nodes/archive/renamed.yaml"
+    moved_path.parent.mkdir(parents=True, exist_ok=True)
+    alpha_path.rename(moved_path)
+    node = load_node(moved_path)
+    uuid = node.id
+    node.name = "renamed"
+    node.meta.projection_hints = {
+        "source": "source_tree",
+        "path": "nodes/archive/renamed.yaml",
+        "anchor": "renamed",
+        "slug": "renamed",
+        "uuid": uuid,
+    }
+    node.meta.tags = sorted(set(node.meta.tags) | {"projection:source_tree"})
+    dump_node(node, moved_path)
+
+    events = plan_source_tree_changes(nodes_dir, canonical=canonical, timestamp=TS)
+    types = [evt["type"] for evt in events]
+    created_ids = [evt["payload"]["node"]["id"] for evt in events if evt["type"] == "node_created"]
+    assert uuid not in created_ids
+    assert "node_deleted" not in types
+    assert "node_updated" in types
+
+    graph = _reduce(initial_events + events)
+    parent_id = anchor_uuid("source_tree", "nodes/archive", "archive")
+    assert parent_id in graph.nodes
+    assert any(edge.role == "section" and edge.from_id == parent_id and edge.to_id == uuid for edge in graph.edges.values())

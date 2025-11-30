@@ -281,7 +281,7 @@ The seam analysis reordered priorities. The authoritative sequence lives in
     reducer checks.
   - Source-tree projection not yet started.
   - Tasks: `docs/tasks/closed/viewer_snapshot_determinism.md`,
-    `docs/tasks/closed/flow_instantiation_refresh.md`, `source_tree_projection.md`.
+    `docs/tasks/closed/flow_instantiation_refresh.md`, `docs/tasks/closed/source_tree_projection.md`.
 
 - **Post-1.0**
   - Notebook projection sits downstream of the source-tree projection.

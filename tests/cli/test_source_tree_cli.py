@@ -5,7 +5,7 @@ from pathlib import Path
 
 from rhizome.event_log import replay_events
 from rhizome.graph import BackboneGraph, reduce_events
-from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection, dump_node
+from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection, dump_node, load_node
 from rhizome.projection.identity import anchor_uuid
 
 
@@ -113,3 +113,40 @@ def test_source_tree_cli_noop(tmp_path: Path) -> None:
     )
     assert second.returncode == 0, second.stderr.decode("utf-8")
     assert log_path.read_text(encoding="utf-8") == initial_size
+
+
+def test_porcelain_rename_refreshes_projection_hints(tmp_path: Path) -> None:
+    workspace = tmp_path
+    nodes_dir = workspace / "nodes"
+    _write_node(workspace, "nodes/alpha.yaml", "Alpha")
+
+    original_uuid = anchor_uuid("source_tree", "nodes/alpha.yaml", "alpha")
+    proc = subprocess.run(  # nosec: B603
+        [
+            "python",
+            "-m",
+            "rhizome.porcelain.cli",
+            "rename",
+            "alpha",
+            "gamma",
+            "--nodes-dir",
+            str(nodes_dir),
+            "--log",
+            str(workspace / "events.jsonl"),
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+        text=True,
+    )
+    assert proc.returncode == 0, proc.stderr
+
+    renamed_path = nodes_dir / "gamma.yaml"
+    assert renamed_path.exists()
+    node = load_node(renamed_path)
+    hints = node.meta.projection_hints or {}
+    assert hints["uuid"] == original_uuid
+    assert hints["path"] == "nodes/gamma.yaml"
+    assert hints["anchor"] == "gamma"
+    assert hints["slug"] == "gamma"
+    assert "projection:source_tree" in node.meta.tags

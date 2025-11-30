@@ -1,8 +1,8 @@
 # Notebook Projection (Post-1.0)
 
 - Category: Authoring Surface
-- Depends on: source_tree_projection.md
-- Requires: source_tree_projection.md
+- Depends on: ../closed/source_tree_projection.md
+- Requires: ../closed/source_tree_projection.md
 - Enables: None
 
 ## Overview

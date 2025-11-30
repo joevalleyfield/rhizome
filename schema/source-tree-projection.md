@@ -12,8 +12,10 @@ replayable graph state.
   workspace-relative path to the node file (including extension) and `anchor`
   is the file stem. Example: `nodes/research/hypothesis.yaml` →
   `(source_tree, nodes/research/hypothesis.yaml, hypothesis)`.
-- **UUIDs:** `id` and `meta.projection_hints.uuid` MUST equal
-  `anchor_uuid("source_tree", path, anchor)`.
+- **UUIDs:** `id` and `meta.projection_hints.uuid` default to
+  `anchor_uuid("source_tree", path, anchor)`; when a UUID is already present
+  (e.g., porcelain rename/move), the planner preserves it while refreshing
+  `path`/`anchor`/`slug` so identity stays stable across reprojection.
 - **Tags:** nodes MUST include `projection:source_tree` (in addition to type or
   domain tags) so porcelain and viewers can filter by origin.
 - **Ordering:** default deterministic ordering is lexical by `(path, anchor)`;
