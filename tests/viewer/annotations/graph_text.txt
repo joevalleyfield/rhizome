@@ -5,12 +5,12 @@ Nodes (6):
 - ann-beta [annotation] name=Beta note
 - target-alpha [definition] name=Target Alpha
   Annotations (3):
-  - ann-alpha-0 [annotation] name=Alpha leading role=comment annotation_role=hint state=draft thread=alpha-thread path=body:0 order=pos=0/key=alpha#0
-  - ann-alpha-1 [annotation] name=Alpha follow-up role=comment annotation_role=comment state=open thread=alpha-thread path=body:1 order=pos=2
-  - ann-alpha-key [annotation] name=Alpha keyed role=review annotation_role=review order=key=alpha#k
+  - ann-alpha-0 [annotation] name=Alpha leading role=comment annotation_role=hint state=draft thread=alpha-thread path=body:0 order=pos=0/key=alpha#0 projection=(source=markdown, anchor=alpha-0)
+  - ann-alpha-1 [annotation] name=Alpha follow-up role=comment annotation_role=comment state=open thread=alpha-thread path=body:1 order=pos=2 projection=(source=markdown, anchor=alpha-1)
+  - ann-alpha-key [annotation] name=Alpha keyed role=review annotation_role=review order=key=alpha#k projection=(source=markdown, anchor=alpha-key)
 - target-beta [definition] name=Target Beta
   Annotations (1):
-  - ann-beta [annotation] name=Beta note role=review annotation_role=review state=resolved path=section:beta
+  - ann-beta [annotation] name=Beta note role=review annotation_role=review state=resolved path=section:beta projection=(source=markdown, anchor=beta-0)
 Edges (4):
 - edge-alpha-0: ann-alpha-0 -> target-alpha [annotation] role=comment
 - edge-alpha-1: ann-alpha-1 -> target-alpha [annotation] role=comment

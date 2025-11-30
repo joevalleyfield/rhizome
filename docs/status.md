@@ -257,9 +257,9 @@ The seam analysis reordered priorities. The authoritative sequence lives in
   - Tasks: `docs/tasks/closed/notebook_bridge_identity_semantics.md`, `docs/tasks/closed/porcelain_contract_normalization.md`.
 
 - **Determinism + authoritative surfaces (Phases 5–7)**
-  - Viewer/snapshot outputs are deterministic but not projection-aware.
+  - Viewer projection display aligned; snapshot outputs remain deterministic.
   - Source-tree projection not yet started; flow refresh optional pre-1.0.
-  - Tasks: `viewer_snapshot_determinism.md`, `flow_instantiation_refresh.md` (optional),
+  - Tasks: `docs/tasks/closed/viewer_snapshot_determinism.md`, `flow_instantiation_refresh.md` (optional),
     `source_tree_projection.md`.
 
 - **Post-1.0**

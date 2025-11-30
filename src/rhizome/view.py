@@ -191,9 +191,18 @@ def view_graph(graph: BackboneGraph, show_cell_outputs: bool = False, show_proje
                 path_part = f" path={annotation.path}" if annotation.path else ""
                 order_components = _order_parts(annotation.order)
                 order_part = f" order={'/'.join(order_components)}" if order_components else ""
+                projection_part = ""
+                if show_projection and annotation.projection_hints:
+                    parts = []
+                    if isinstance(annotation.projection_hints, dict):
+                        for key in ("source", "path", "anchor", "uuid", "slug"):
+                            val = annotation.projection_hints.get(key)
+                            if val:
+                                parts.append(f"{key}={val}")
+                    projection_part = f" projection=({', '.join(parts)})" if parts else ""
                 lines.append(
                     f"  - {annotation.annotation_id} [{annotation.node_type}]"
-                    f"{name_annotation}{role_part}{annotation_role}{state_part}{thread_part}{path_part}{order_part}"
+                    f"{name_annotation}{role_part}{annotation_role}{state_part}{thread_part}{path_part}{order_part}{projection_part}"
                 )
 
     lines.append(f"Edges ({len(edge_items)}):")
