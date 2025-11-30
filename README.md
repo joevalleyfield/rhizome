@@ -106,10 +106,10 @@ python -m rhizome.tools.notebook_bridge \
 rhizome snapshot save --log events.jsonl --out snapshot.json
 ```
 
-### **Bundle sublogs (porcelain wrapper)**
+### **Bundle provenance (porcelain wrapper)**
 
 ```bash
-rhizome bundle sublog --bundle proposal.yaml --log events.jsonl --out sublog.jsonl
+rhizome bundle provenance --bundle proposal.yaml --log events.jsonl --out sublog.jsonl  # provenance slice
 ```
 
 ### **Markdown → bundle → export**

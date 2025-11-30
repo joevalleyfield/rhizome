@@ -1,8 +1,10 @@
 # Porcelain Bundle Demo
 
-Demonstrates generating a bundle sublog using the porcelain CLI and existing bundle plumbing.
+Demonstrates generating a bundle provenance slice using the porcelain CLI and
+existing bundle plumbing.
 
 ## Prerequisites
+
 - `pip install -e .` from repo root
 - Start from a fresh directory (run commands inside this folder)
 
@@ -38,8 +40,8 @@ YAML
 # (Alt) Use the fixture bundle from tests/data to compare shapes
 # cp ../../tests/data/bundles/simple_flow_subset.yaml bundle.yaml
 
-# 4) Produce a sublog containing only bundle-matching events
-rhizome bundle sublog --bundle bundle.yaml --log events.jsonl --out sublog.jsonl
+# 4) Produce a provenance slice containing only bundle-matching events
+rhizome bundle provenance --bundle bundle.yaml --log events.jsonl --out sublog.jsonl
 
 # 5) Replay sublog to verify content (should only include story/mechanic + link)
 python -m rhizome.tools.event_log replay --log sublog.jsonl

@@ -965,10 +965,12 @@ def _add_bundle(subparsers: argparse._SubParsersAction[argparse.ArgumentParser])
         help="write the accepted bundle header to YAML for export or sublog operations",
     )
 
-    sublog = bundle_sub.add_parser("sublog", help="filter a log to bundle-related events")
-    _add_common_workspace(sublog)
-    sublog.add_argument("--bundle", type=Path, required=True, help="bundle YAML to load")
-    sublog.add_argument("--out", type=Path, required=True, help="where to write the sublog JSONL")
+    provenance = bundle_sub.add_parser(
+        "provenance", help="filter a log to bundle-related events (provenance slice)"
+    )
+    _add_common_workspace(provenance)
+    provenance.add_argument("--bundle", type=Path, required=True, help="bundle YAML to load")
+    provenance.add_argument("--out", type=Path, required=True, help="where to write the sublog JSONL")
 
     export = bundle_sub.add_parser("export", help="export a bundle to markdown")
     _add_common_workspace(export)
@@ -1056,7 +1058,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "bundle":
         if args.bundle_command == "accept":
             return _handle_bundle_accept(args)
-        if args.bundle_command == "sublog":
+        if args.bundle_command == "provenance":
             return _handle_bundle_sublog(args)
         if args.bundle_command == "export":
             return _handle_bundle_export(args)

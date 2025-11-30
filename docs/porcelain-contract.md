@@ -33,7 +33,7 @@ These commands perform mechanical operations without expressing author intent.
 - `rhizome snapshot save --log LOG --out SNAPSHOT`
 - `rhizome log append --log LOG` (stdin JSON event)
 - `rhizome log replay --log LOG`
-- `rhizome bundle sublog --bundle BUNDLE --log LOG --out OUT`
+- `rhizome bundle provenance --bundle BUNDLE --log LOG --out OUT`
 - `rhizome flow build --spec SPEC --out OUT`
 
 ## Resolution rules
@@ -71,7 +71,8 @@ These commands perform mechanical operations without expressing author intent.
   - children ordered via `section` edges, then `next` edges among siblings,
     falling back to name/id order if `next` links are missing or cyclic
   - emits a markdown document to `--out` without mutating state
-- `bundle sublog` filters logs by bundle and preserves hash chaining.
+- `bundle provenance` implements the **provenance** operator (bundle→sublog):
+  filters logs by bundle and preserves hash chaining so the slice is replayable.
 - `flow build` instantiates specs under `--out` with `events.jsonl` +
   `node_*.yaml`.
 

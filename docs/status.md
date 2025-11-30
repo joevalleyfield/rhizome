@@ -82,7 +82,7 @@ All code lives under `src/` and is importable as the `rhizome` package.
 - **Bundles**
   - Module: `rhizome.bundles`
     - `load_bundle`, `bundle_from_graph`, `bundle_to_event_sublog` to group
-      nodes/edges/events and filter logs.
+      nodes/edges/events and filter logs (provenance / bundle→sublog).
   - Module: `rhizome.layout` (stub)
     - Placeholder for layout overlays and view-only edge helpers.
 
@@ -138,7 +138,8 @@ All code lives under `src/` and is importable as the `rhizome` package.
 
 - **Bundle CLI**
   - Module: `rhizome.tools.bundle`
-  - `sublog --bundle bundle.yaml --log events.jsonl --out sublog.jsonl`.
+  - `provenance --bundle bundle.yaml --log events.jsonl --out sublog.jsonl`
+    (alias: `sublog`).
 - **Source-Tree Projection CLI**
   - Module: `rhizome.tools.source_tree`
   - Plans/applies node-per-file changes from `--nodes-dir` into events and
@@ -232,7 +233,7 @@ future structural composition experiments.
   - `features/snapshot_view_dot.feature`
     - Scenario: view a snapshot in DOT format.
   - `features/bundle_cli.feature`
-    - Scenario: build flow, run bundle sublog CLI, replay filtered log.
+    - Scenario: build flow, run bundle provenance CLI, replay filtered log.
   - `features/markdown_bundle.feature`
     - Scenario: run markdown→bundle CLI and validate proposal counts.
   - Shared environment: `features/environment.py` adds `src/` to `sys.path` so

@@ -35,7 +35,7 @@ def step_when_create_bundle_file(context):  # type: ignore[no-untyped-def]
         context.cleanup_paths.append(bundle_path)
 
 
-@when("I run the bundle CLI to produce a sublog")
+@when("I run the bundle CLI to produce a provenance slice")
 def step_when_run_bundle_cli(context):  # type: ignore[no-untyped-def]
     sublog_path = context.output_dir / "bundle_sublog.jsonl"
     context.sublog_path = sublog_path
@@ -46,7 +46,7 @@ def step_when_run_bundle_cli(context):  # type: ignore[no-untyped-def]
             "python",
             "-m",
             "rhizome.tools.bundle",
-            "sublog",
+            "provenance",
             "--bundle",
             str(context.bundle_path),
             "--log",
