@@ -238,39 +238,34 @@ future structural composition experiments.
 
 ---
 
-## 6. Current Activity / Next MVPs
+## 6. Current Activity / Next Execution Phases
 
-- **Flow instantiation loop (landed)**
-  - `build_flow` produces instance nodes and events from specs; covered by
-    Behave and golden event fixtures.
-  - Snapshots and text/DOT viewer make the loop inspectable
-    (`python -m rhizome.tools.snapshot view --format text|dot`).
+The seam analysis reordered priorities. The authoritative sequence lives in
+`docs/tasks/open/seam_execution_phases.md` with task detail in
+`docs/tasks/open/*.md`. Brief state + what’s next:
 
-- **Bundles (in progress)**
-  - Bundle utilities (load/from-graph/sublog) and CLI sublog filtering exist;
-    pytest covers sublog replay (`tests/bundles/test_bundle_sublog.py`) with a
-    fixture bundle (`tests/data/bundles/simple_flow_subset.yaml`); porcelain
-    demo updated with sublog view steps.
-  - Task doc for v0.6 remains open for richer semantics.
+- **Identity + projection foundations (Phase 1)**
+  - Universal projection UUIDs and harmonized metadata are not yet implemented.
+  - Tasks: `universal_projection_identity.md`, `projection_metadata_harmonization.md`.
 
-- **Markdown bridge (in progress)**
-  - Markdown → bundle proposals (headings, frontmatter, links, outline/TOC) via
-    parser + CLI; future work includes richer heuristics/acceptance flow.
+- **Safety rails (Phase 2)**
+  - Bundle acceptance is currently permissive; reducer invariants only partially enforced.
+  - Tasks: `bundle_acceptance_upgrade.md`, `reducer_invariant_enforcement.md`.
 
-- **Viewer (landing)**
-  - Read-only viewer CLI renders graphs from logs/snapshots, lists events, and
-    summarizes bundles (with optional subgraph DOT/text output).
+- **Notebook semantics + porcelain alignment (Phases 3–4)**
+  - Notebook bridge emits basic events; lacks UUID identity and richer event families.
+  - Porcelain resolves by name/id; needs UUID-first and projection-aware search.
+  - Tasks: `notebook_bridge_identity_semantics.md`, `porcelain_contract_normalization.md`.
 
-- **Porcelain contract (landed)**
-  - `docs/tasks/closed/tighten-porcelain-contract.md` captured the v0.7
-    alignment: `bundle accept` is the atomic multi-node path, `edit` rewrites
-    YAML deterministically and emits `node_updated`, and `link` enforces DAG
-    invariants before `edge_created`.
-- **Porcelain → reducer invariants**
-  - `schema/porcelain_reducer_invariants.md` maps porcelain verbs to canonical
-    event semantics, reducer checks (DAG/duplicates), and atomicity/determinism
-    expectations.
+- **Determinism + authoritative surfaces (Phases 5–7)**
+  - Viewer/snapshot outputs are deterministic but not projection-aware.
+  - Source-tree projection not yet started; flow refresh optional pre-1.0.
+  - Tasks: `viewer_snapshot_determinism.md`, `flow_instantiation_refresh.md` (optional),
+    `source_tree_projection.md`.
 
-- **Next steps**
-  - Add annotation/layout fixtures and DOT export samples.
-  - Decide bundle acceptance flow and integrate with event log.
+- **Post-1.0**
+  - Notebook projection sits downstream of the source-tree projection.
+  - Task: `notebook_projection.md`.
+
+Run `ci-local.sh` before publishing (pytest → behave → markdownlint). For quick
+doc lint only: `npx markdownlint README.md schema/**/*.md docs/**/*.md`.
