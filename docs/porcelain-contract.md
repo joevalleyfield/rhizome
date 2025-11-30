@@ -91,15 +91,15 @@ These commands perform mechanical operations without expressing author intent.
 
 This table summarizes the behavior of each porcelain command.
 
-| Verb            | Emits Events | Writes YAML | Enforces Invariants | Atomic | Reducer Invariants        |
-| --------------- | ------------ | ----------- | ------------------- | ------ | ------------------------- |
-| `bundle accept` | Yes          | Yes         | Yes                 | Yes    | DAG, Node/Edge Uniqueness |
-| `bundle export` | No           | No          | N/A                 | N/A    | N/A                       |
-| `edit`          | Yes          | Yes         | Yes                 | Yes    | Node Existence            |
-| `link`          | Yes          | No          | Yes                 | Yes    | DAG, Node Existence       |
-| `append-annotation` | Yes      | Yes         | Yes                 | Yes    | Target Existence          |
-| `rename`        | Yes          | Yes         | Yes                 | Yes    | Node Uniqueness           |
-| `delete`        | Yes          | Yes         | Yes                 | Yes    | Node/Edge Existence       |
+| Verb                | Emits Events | Writes YAML | Enforces Invariants | Atomic | Reducer Invariants        |
+| ------------------- | ------------ | ----------- | ------------------- | ------ | ------------------------- |
+| `bundle accept`     | Yes          | Yes         | Yes                 | Yes    | DAG, Node/Edge Uniqueness |
+| `bundle export`     | No           | No          | N/A                 | N/A    | N/A                       |
+| `edit`              | Yes          | Yes         | Yes                 | Yes    | Node Existence            |
+| `link`              | Yes          | No          | Yes                 | Yes    | DAG, Node Existence       |
+| `append-annotation` | Yes          | Yes         | Yes                 | Yes    | Target Existence          |
+| `rename`            | Yes          | Yes         | Yes                 | Yes    | Node Uniqueness           |
+| `delete`            | Yes          | Yes         | Yes                 | Yes    | Node/Edge Existence       |
 
 Refer to `examples/` for runnable transcripts and `features/porcelain*.feature`
 for BDD coverage.

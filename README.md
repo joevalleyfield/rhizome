@@ -80,7 +80,7 @@ rhizome log replay --log events.jsonl
 
 Deterministic text or DOT outputs:
 
-```bash
+````bash
 python -m rhizome.tools.viewer graph --log events.jsonl --format text
 python -m rhizome.tools.viewer graph --snapshot snapshot.json --format dot
 python -m rhizome.tools.viewer events --log events.jsonl
@@ -98,7 +98,6 @@ python -m rhizome.tools.notebook_bridge \
   --in my_notebook.ipynb \
   --log events.jsonl \
   --actor alice@example.com
-```
 ```
 
 ### **Snapshot the entire graph**

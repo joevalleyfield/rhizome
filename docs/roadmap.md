@@ -26,33 +26,37 @@ notebook bridge is now downstream of the projection contract.
 - Reasoning bus MVP (append + replay)
 - Reducers → Backbone Graph
 
-## v0.3 — Tools
+## v0.3 — Identity + Annotation Contract
 
-- CLI: append / replay / inspect (early)
-- Snapshotting foundations (semantic snapshots, artifact snapshots)
-- Minimal viewer stub (read-only)
+Identity becomes the first hard contract that everything else relies on.
 
-## v0.4 — Identity + Annotation Contract
+- Stable anchor → UUID identity (rename-safe, projection-safe)
+- `projection_hints` schema
+- Annotation schema (role/state/thread/lineage)
+- Node mutation semantics (events → state changes, branch-aware)
 
-This replaces the earlier vague “integration spine” milestone. It formalizes the
-core semantics needed before any projection work.
-
-- Stable node identity rules (rename-safe, projection-safe)
-- Annotation schema (role/state/thread/projection-hints/lineage)
-- Node mutation semantics (events → state changes)
-- Identity in branching timelines
-
-## v0.5 — Projection Contract
+## v0.4 — Projection Contract (expanded)
 
 Before any notebook or filesystem projections:
 
-- Define `Projection` interface (load/save/event-handling)
+- Deterministic projection interface (load/save/event-handling)
 - Projection reversibility rules
+- Anchor identity derivation rules (required, projection-aware ordering)
 - Mapping rules for surfaces → events → nodes
-- Projection filtering (how annotations shape projections)
+- Allowed projection metadata + filtering semantics
 - Deterministic round‑trip contract
 
-This milestone establishes the foundation for all future authoring surfaces.
+This milestone establishes the foundation for all authoring surfaces.
+
+## v0.55 — Reducer Invariant Enforcement
+
+Reducers enforce the safety rails needed before flows, bundles, or porcelain.
+
+- Lifecycle enforcement (create → update → delete)
+- Structural constraints (DAG safety, type-safe edges)
+- Identity uniqueness / ID–UUID dual mapping
+- Ordering consistency checks
+- Projection metadata validation hooks
 
 ## v0.6 — Flow Instantiation Loop
 
@@ -63,25 +67,23 @@ This milestone establishes the foundation for all future authoring surfaces.
 
 ## v0.7 — Bundles as First‑Class Units
 
-- Bundle format (non‑canonical)
-- Bundle boundaries + scopes
-- Bundle replay (event sublogs)
+- Bundle schema and boundaries (non‑canonical)
+- Bundle acceptance + validation (event sublogs)
 - Bundle → Graph projection (explicit acceptance)
 - Fixtures + tests for sublog replay + viewer output
 
-## v0.8 — Markdown ⇄ Bundle Layer + Porcelain Hardening
+## v0.8 — Markdown Projection + Porcelain Hardening
 
 - Markdown importer → structural bundle proposals (headings, links, frontmatter)
-- Bundle acceptance: atomic validation + event emission as the canonical
-  multi‑node mutation path
-- Porcelain layer aligned with invariants:
+- Bundle acceptance as the canonical multi‑node mutation path (event emission)
+- Porcelain aligned with invariants:
   - `edit` emits `node_updated` and rewrites YAML deterministically
   - `link` enforces DAG constraints before event emission
   - `bundle apply` folded into acceptance semantics
 - Export path reconstructs Markdown deterministically
 - Round‑trip becomes stable and authoritative
 
-## v0.9 — Consolidation: Identity + Annotation + Projection Foundations
+## v0.9 — System Consolidation: Identity + Annotation + Projection Foundations
 
 A unifying milestone that establishes the architectural spine for all future
 surfaces.
@@ -93,35 +95,6 @@ surfaces.
 - Reducer merge semantics (branch merges, lineage, node evolution)
 
 This becomes the authoritative contract for all authoring surfaces.
-
-## v0.10 — Multi-Projection Environment (Files, Bundles, Markdown)
-
-A set of concrete projections built on the v0.9 spine.
-
-- Source-tree projection (directory of fragments → events)
-- Markdown projection (headings/cells → nodes; deterministic round-trip)
-- Bundle projection refinements (acceptance → events → reducer)
-- Event transcript projection (conversation/node extraction)
-- Projection test matrix (all projections must round-trip and agree on
-  semantics)
-
-## v0.11 — Execution Federation Foundations
-
-Cross-language execution becomes structurally supported.
-
-- Runtime snapshot schema (ephemeral rollback state)
-- Cross-runtime event families (exec, snapshot, artifact emission)
-- Artifact store (content-addressed, Git-compatible)
-- Reducer integration for computation (events → node state changes)
-- Minimal execution planner (ordered runtime steps, dependency edges)
-
-## v0.12 — Semantic Snapshots + Performance Layer
-
-- Reducer snapshotting (semantic graph checkpointing)
-- Projection-level caching
-- Artifact snapshot lifecycle
-- Branch-specific snapshot inheritance
-- Event-log compaction hooks (no mandatory GC yet)
 
 ## v1.0 — First Full‑Featured Projection (Authoritative Surface)
 
@@ -157,13 +130,11 @@ If an alternative projection proves superior during implementation, the
 milestone still centers on **one projection becoming truly feature‑complete and
 authoritative**.
 
-The original thought was that we'd define
-
 ### Notebook Bridge
 
 Notebook support arrives after the platform is structurally complete.
 
-- Cells ↔ nodes via projection contract
+- Cells ↔ nodes via projection contract and stable UUIDs
 - Cell identity preserved across reorder/edit/split
 - Canonical event emission for cell edits/executions
 - Notebook replay semantics (branchable sessions)
@@ -181,12 +152,3 @@ The system becomes a durable thinking + execution environment:
 - Semantic compilers & executable graphs
 - Federated runtimes with dependency planning
 - Richer bundle & projection lifecycles
-
-Rhizome becomes a durable thinking environment:
-
-- Multi‑agent editing
-- Policy layers
-- Provenance trails
-- Temporal graph queries
-- Semantic compilers + executable graphs
-- Richer bundle lifecycles

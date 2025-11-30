@@ -158,7 +158,8 @@ All code lives under `src/` and is importable as the `rhizome` package.
   - `session_to_events` emits annotation nodes for cells with `notebook:<id>`
     tags, projection metadata, and `order` hints; it also emits updates,
     deletions, and annotation `next` edges for sequencing. Behave/pytest cover
-    sequential links and metadata. CLI wiring: `python -m rhizome.tools.notebook_bridge --in notebook.ipynb --log events.jsonl [--prev prev.ipynb]`.
+    sequential links and metadata. CLI wiring:
+    `python -m rhizome.tools.notebook_bridge --in notebook.ipynb --log events.jsonl [--prev prev.ipynb]`.
 
 ---
 
