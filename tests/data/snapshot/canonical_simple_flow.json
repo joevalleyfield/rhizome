@@ -1,0 +1,168 @@
+{
+  "nodes": {
+    "8cd72752-e01a-58c1-bd51-fee58a377c81": {
+      "type": "instance",
+      "id": "8cd72752-e01a-58c1-bd51-fee58a377c81",
+      "name": "compute_velocity",
+      "semantic": {
+        "inputs": [
+          {
+            "name": "position",
+            "type": "float",
+            "description": null
+          },
+          {
+            "name": "time",
+            "type": "float",
+            "description": null
+          }
+        ],
+        "outputs": [
+          {
+            "name": "velocity",
+            "type": "float",
+            "description": null
+          }
+        ],
+        "edges": []
+      },
+      "body": {
+        "format": "python",
+        "content": "def compute_velocity(position, time):\n    \"\"\"\n    Simple example function for Rhizome definition node.\n    \"\"\"\n    return position / time\n"
+      },
+      "meta": {
+        "tags": [
+          "projection:flow",
+          "physics",
+          "demo"
+        ],
+        "projection_hints": {
+          "source": "flow",
+          "path": "tests/data/flows/simple_flow_spec.yaml",
+          "anchor": "flow-compute-1",
+          "slug": "flow-compute-1",
+          "uuid": "8cd72752-e01a-58c1-bd51-fee58a377c81"
+        }
+      }
+    },
+    "941e0709-1dfa-52fd-8d53-53d8c465e65a": {
+      "type": "instance",
+      "id": "941e0709-1dfa-52fd-8d53-53d8c465e65a",
+      "name": "sequence",
+      "semantic": {
+        "inputs": [
+          {
+            "name": "first",
+            "type": "node",
+            "description": null
+          },
+          {
+            "name": "second",
+            "type": "node",
+            "description": null
+          }
+        ],
+        "outputs": [
+          {
+            "name": "result",
+            "type": "node",
+            "description": null
+          }
+        ],
+        "edges": []
+      },
+      "body": {
+        "format": "markdown",
+        "content": "# Sequence Operator\n\nThis definition represents a structural combinator:\nit takes two nodes and expresses that the second should\noccur after the first in a larger graph.\n\nIt is not executable and contains no code.\nIts meaning is structural: instance nodes referencing\n`sequence` will create semantic edges such as:\n\n  first \u2192 second\n\nThe operator itself defines:\n- what inputs it expects (`first`, `second`)\n- what output it produces (`result`)\n- the structural rule applied when instantiated\n"
+      },
+      "meta": {
+        "tags": [
+          "projection:flow",
+          "operator",
+          "structural",
+          "combinator"
+        ],
+        "projection_hints": {
+          "source": "flow",
+          "path": "tests/data/flows/simple_flow_spec.yaml",
+          "anchor": "flow-seq-1",
+          "slug": "flow-seq-1",
+          "uuid": "941e0709-1dfa-52fd-8d53-53d8c465e65a"
+        }
+      }
+    },
+    "ce7c795a-19b4-5adf-9d64-234683c51dad": {
+      "type": "instance",
+      "id": "ce7c795a-19b4-5adf-9d64-234683c51dad",
+      "name": "user_story",
+      "semantic": {
+        "inputs": [
+          {
+            "name": "context",
+            "type": "text",
+            "description": null
+          },
+          {
+            "name": "goal",
+            "type": "text",
+            "description": null
+          },
+          {
+            "name": "value",
+            "type": "text",
+            "description": null
+          }
+        ],
+        "outputs": [],
+        "edges": []
+      },
+      "body": {
+        "format": "markdown",
+        "content": "## User Story Template\n\n**As a** <role>  \n**I want** <goal>  \n**So that** <value>\n\nThis node defines a reusable template for user-story style artifacts.\nOther nodes can reference `user_story` to declare meaning or structure\nwithout implying any computation.\n"
+      },
+      "meta": {
+        "tags": [
+          "projection:flow",
+          "template",
+          "spec",
+          "concept"
+        ],
+        "projection_hints": {
+          "source": "flow",
+          "path": "tests/data/flows/simple_flow_spec.yaml",
+          "anchor": "flow-story-1",
+          "slug": "flow-story-1",
+          "uuid": "ce7c795a-19b4-5adf-9d64-234683c51dad"
+        }
+      }
+    }
+  },
+  "edges": {
+    "edge-first": {
+      "id": "edge-first",
+      "type": "semantic",
+      "from": "941e0709-1dfa-52fd-8d53-53d8c465e65a",
+      "to": "ce7c795a-19b4-5adf-9d64-234683c51dad",
+      "role": "first",
+      "projection": {
+        "source": "flow",
+        "path": "tests/data/flows/simple_flow_spec.yaml",
+        "anchor": "edge-first",
+        "uuid": "3311caf4-119e-53a0-bdb6-f9973c370dae"
+      }
+    },
+    "edge-second": {
+      "id": "edge-second",
+      "type": "semantic",
+      "from": "941e0709-1dfa-52fd-8d53-53d8c465e65a",
+      "to": "8cd72752-e01a-58c1-bd51-fee58a377c81",
+      "role": "second",
+      "projection": {
+        "source": "flow",
+        "path": "tests/data/flows/simple_flow_spec.yaml",
+        "anchor": "edge-second",
+        "uuid": "d090c5a9-aaf1-5728-ad32-6f9ea94b30a5"
+      }
+    }
+  }
+}
