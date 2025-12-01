@@ -5,17 +5,142 @@ from __future__ import annotations
 import json
 from dataclasses import asdict
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Optional, Tuple
 
 from .graph import BackboneGraph, GraphEdge
 from .nodes import BodySection, MetaSection, Node, Port, SemanticEdge, SemanticSection
+
+
+_CANONICAL_META_KEYS: Tuple[str, ...] = (
+    "tags",
+    "created",
+    "modified",
+    "role",
+    "state",
+    "thread",
+    "projection_hints",
+    "order",
+    "lineage",
+)
+_PROJECTION_HINT_KEYS: Tuple[str, ...] = (
+    "source",
+    "path",
+    "anchor",
+    "slug",
+    "uuid",
+    "sheet",
+    "cell_path",
+    "thread",
+    "order",
+    "projection_type",
+    "projection_order",
+    "projection_id",
+)
+_EDGE_PROJECTION_KEYS: Tuple[str, ...] = (
+    "source",
+    "origin",
+    "path",
+    "anchor",
+    "slug",
+    "uuid",
+    "sheet",
+    "cell_path",
+    "thread",
+    "order",
+    "projection_type",
+    "projection_order",
+    "projection_id",
+)
+
+
+def _canonical_order_mapping(raw: Dict[str, object]) -> Dict[str, object]:
+    """Emit order sub-blocks with deterministic key ordering."""
+
+    ordering: Dict[str, object] = {}
+    for key in ("position", "key"):
+        if key in raw:
+            ordering[key] = raw[key]
+    return ordering
+
+
+def _canonical_lineage_mapping(raw: Dict[str, object]) -> Dict[str, object]:
+    """Reorder lineage payload to keep parent/thread keys consistent."""
+
+    lineage: Dict[str, object] = {}
+    if "parent" in raw and raw["parent"] is not None:
+        lineage["parent"] = raw["parent"]
+    if "thread" in raw and raw["thread"] is not None:
+        lineage["thread"] = raw["thread"]
+    # Preserve any additional lineage keys deterministically.
+    for key in sorted(k for k in raw if k not in {"parent", "thread"}):
+        if raw[key] is not None:
+            lineage[key] = raw[key]
+    return lineage
+
+
+def _canonical_projection_mapping(
+    raw: Dict[str, object], canonical_keys: Tuple[str, ...]
+) -> Dict[str, object]:
+    """Reorder projection metadata keys to that canonical list."""
+
+    normalized = dict(raw)
+    projection: Dict[str, object] = {}
+    handled: set[str] = set()
+
+    for key in canonical_keys:
+        if key not in normalized:
+            continue
+        handled.add(key)
+        value = normalized[key]
+        projection[key] = (
+            _canonical_order_mapping(value) if key == "order" and isinstance(value, dict) else value
+        )
+
+    for key in sorted(k for k in normalized if k not in handled):
+        value = normalized[key]
+        projection[key] = (
+            _canonical_order_mapping(value) if key == "order" and isinstance(value, dict) else value
+        )
+
+    return projection
+
+
+def _canonical_meta_mapping(meta: MetaSection) -> Dict[str, object]:
+    """Serialize the meta section with deterministic field ordering."""
+
+    mapping: Dict[str, object] = {}
+    mapping["tags"] = list(meta.tags)
+    if meta.created is not None:
+        mapping["created"] = meta.created
+    if meta.modified is not None:
+        mapping["modified"] = meta.modified
+    if meta.role is not None:
+        mapping["role"] = meta.role
+    if meta.state is not None:
+        mapping["state"] = meta.state
+    if meta.thread is not None:
+        mapping["thread"] = meta.thread
+    if meta.projection_hints is not None:
+        mapping["projection_hints"] = _canonical_projection_mapping(
+            meta.projection_hints, _PROJECTION_HINT_KEYS
+        )
+    if meta.order is not None:
+        if isinstance(meta.order, dict):
+            mapping["order"] = _canonical_order_mapping(meta.order)
+        else:
+            mapping["order"] = meta.order
+    if meta.lineage:
+        lineage = _canonical_lineage_mapping(meta.lineage)
+        if lineage:
+            mapping["lineage"] = lineage
+    return mapping
 
 
 def save_snapshot(graph: BackboneGraph, path: Path) -> None:
     """Serialize graph state to a deterministic JSON snapshot."""
     data = snapshot_dict(graph)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data, indent=2, sort_keys=True), encoding="utf-8")
+    path.write_text(json.dumps(data, indent=2), encoding="utf-8")
 
 
 def load_snapshot(path: Path) -> BackboneGraph:
@@ -72,33 +197,19 @@ def diff_snapshots(path_a: Path, path_b: Path) -> Dict[str, object]:
 
 
 def _node_to_mapping(node: Node) -> Dict[str, object]:
-    data: Dict[str, object] = {
-        "type": node.type,
-        "id": node.id,
-        "name": node.name,
-        "semantic": {
-            "inputs": [asdict(port) for port in node.semantic.inputs],
-            "outputs": [asdict(port) for port in node.semantic.outputs],
-            "edges": [asdict(edge) for edge in node.semantic.edges],
-        },
-        "body": {
-            "format": node.body.format,
-            "content": node.body.content,
-        },
-        "meta": {
-            "tags": list(node.meta.tags),
-            **({"created": node.meta.created} if node.meta.created else {}),
-            **({"modified": node.meta.modified} if node.meta.modified else {}),
-            **({"order": node.meta.order} if node.meta.order is not None else {}),
-            **({"role": node.meta.role} if node.meta.role is not None else {}),
-            **({"state": node.meta.state} if node.meta.state is not None else {}),
-            **({"thread": node.meta.thread} if node.meta.thread is not None else {}),
-            **({"projection_hints": node.meta.projection_hints} if node.meta.projection_hints else {}),
-            **({"lineage": node.meta.lineage} if node.meta.lineage else {}),
-        },
+    data: Dict[str, object] = {"type": node.type, "id": node.id}
+    if node.name is not None:
+        data["name"] = node.name
+    data["semantic"] = {
+        "inputs": [asdict(port) for port in node.semantic.inputs],
+        "outputs": [asdict(port) for port in node.semantic.outputs],
+        "edges": [asdict(edge) for edge in node.semantic.edges],
     }
-    if data["name"] is None:
-        del data["name"]
+    data["body"] = {
+        "format": node.body.format,
+        "content": node.body.content,
+    }
+    data["meta"] = _canonical_meta_mapping(node.meta)
     return data
 
 
@@ -111,8 +222,11 @@ def _edge_to_mapping(edge: GraphEdge) -> Dict[str, object]:
     }
     if edge.role is not None:
         data["role"] = edge.role
-    if getattr(edge, "projection", None):
-        data["projection"] = edge.projection
+    projection = getattr(edge, "projection", None)
+    if projection:
+        canonical = _canonical_projection_mapping(projection, _EDGE_PROJECTION_KEYS)
+        if canonical:
+            data["projection"] = canonical
     return data
 
 

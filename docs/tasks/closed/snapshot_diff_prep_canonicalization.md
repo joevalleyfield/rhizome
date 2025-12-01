@@ -1,7 +1,7 @@
 # Snapshot Canonicalization Prep (Metadata Field Ordering)
 
 ## Status
-Open
+Completed
 
 ## Goal
 Lock down canonicalization rules for snapshot JSON metadata so that field-level diffs are meaningful and tooling can safely build on snapshot stability.
@@ -32,3 +32,4 @@ Snapshot Diff UX depends on strict, predictable ordering of metadata fields. Red
 - Snapshot JSON is deterministic across replays.
 - Metadata blocks sort in a well-defined, documented order.
 - CI test: two snapshots produced from identical events differ only in UUIDs where expected, never in field order.
+- Added `tests/snapshot/test_snapshot_canonicalization.py` to lock in canonical node metadata, projection hints, and edge projection ordering.
