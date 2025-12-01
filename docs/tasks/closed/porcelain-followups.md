@@ -1,8 +1,7 @@
 # Feature: Porcelain Follow-Ups (rename/delete/demos)
 
-**Status:** Open  
-**Owner:** TBD  
-**Milestone:** Porcelain polish  
+**Status:** Closed/Superseded  
+**Superseded by:** annotation_provenance_edges.md
 **Tags:** porcelain, cli, ux, bundles, flows
 
 ---
