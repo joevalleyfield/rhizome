@@ -13,7 +13,8 @@ YAML flow spec
     → BackboneGraph
 ```
 
-This is the earliest demonstration that Rhizome can *materialize structure* deterministically from user-authored specifications.
+This is the earliest demonstration that Rhizome can _materialize structure_
+deterministically from user-authored specifications.
 
 ## Why This Matters
 

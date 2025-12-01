@@ -12,8 +12,8 @@ surface.
 
 - Documented `bundle accept` as the canonical porcelain mutation path and the
   only atomic multi-node mechanism.
-- Unified `$EDITOR` and `--from-body` edits so they update `meta.modified`,
-  emit `node_updated`, and write YAML deterministically in an atomic path.
+- Unified `$EDITOR` and `--from-body` edits so they update `meta.modified`, emit
+  `node_updated`, and write YAML deterministically in an atomic path.
 - Made `link` invariant-safe: DAG enforcement and duplicate semantic edge
   rejection before emitting `edge_created`.
 - Removed prototype `bundle apply`; `bundle accept --apply` is the materialize
@@ -25,7 +25,7 @@ surface.
 
 ## Notes
 
-The porcelain layer is now stable for the v0.7 authoring loop
-Markdown → Bundle → Accept → Events → Snapshot → Markdown. Tests (pytest +
-Behave) cover the new behavior, and the contract doc is the authoritative map
-for the porcelain surface.***
+The porcelain layer is now stable for the v0.7 authoring loop Markdown → Bundle
+→ Accept → Events → Snapshot → Markdown. Tests (pytest + Behave) cover the new
+behavior, and the contract doc is the authoritative map for the porcelain
+surface.\*\*\*

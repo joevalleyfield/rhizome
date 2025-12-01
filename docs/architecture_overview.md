@@ -31,18 +31,18 @@ Rhizome represents three fundamental ideas:
 
 2. **Every mutation is an event**  
    — events carry stable identity, provenance, projection metadata, and semantic
-     intent; the reducer is the only mechanism that mutates graph state.
+   intent; the reducer is the only mechanism that mutates graph state.
 
 3. **All structure is deterministic and replayable**  
    — given the same projections and the same event log, every reducer replay
-     yields the same Backbone Graph.
+   yields the same Backbone Graph.
 
 This reduces the system to a small set of principles:
 
-- structure is produced by **projection**,  
-- meaning is carried by **events**,  
-- truth is defined by **replay**,  
-- context resides in **annotations**,  
+- structure is produced by **projection**,
+- meaning is carried by **events**,
+- truth is defined by **replay**,
+- context resides in **annotations**,
 - and identity derives from **projection anchors**.
 
 Everything in Rhizome flows from these.
@@ -56,23 +56,23 @@ Real-world usage showed:
 
 - structure comes from many sources (Markdown, notebooks, files, transcripts),
 - tools outside Rhizome need to generate events,
-- stable identity must be assigned *before* events are produced,
+- stable identity must be assigned _before_ events are produced,
 - annotations must be the extensibility layer (avoiding node-type explosion),
 - and deterministic reprojection requires strong metadata and invariant checks.
 
 This forced an inversion:
 
 **Projection surfaces became the front door of the system**,  
-not the parser or notebook semantics.  
+not the parser or notebook semantics.
 
 Identity stability and projection metadata now form the foundation under all
 higher layers.
 
 As a result, Rhizome is:
 
-- **projection-centric**,  
-- **annotation-first**,  
-- **event-rich**,  
+- **projection-centric**,
+- **annotation-first**,
+- **event-rich**,
 - and capable of hosting multiple execution domains coherently.
 
 ---
@@ -85,9 +85,9 @@ Rhizome now uses the following conceptual layers:
 
 These define:
 
-- definition / instance / annotation nodes  
-- semantic / annotation / layout / meta edges  
-- event envelopes, types, and payload rules  
+- definition / instance / annotation nodes
+- semantic / annotation / layout / meta edges
+- event envelopes, types, and payload rules
 - graph invariants, including the semantic DAG constraint
 
 Minimal by design. Everything else builds on them.
@@ -130,18 +130,18 @@ deterministically.
 
 Projection is the universal transformation mechanism:
 
-- Source Tree → structural nodes + section edges  
-- Notebook → cell events or annotation nodes + next edges  
-- Conversation/Transcript → message events or annotation nodes  
-- Markdown → outline trees and link edges  
+- Source Tree → structural nodes + section edges
+- Notebook → cell events or annotation nodes + next edges
+- Conversation/Transcript → message events or annotation nodes
+- Markdown → outline trees and link edges
 - Tool Outputs → events and annotations
 
 Projection surfaces:
 
 - assign **stable UUIDs**,
 - attach required **projection metadata**,
-- define **ordering**,  
-- enforce **deterministic structure**,  
+- define **ordering**,
+- enforce **deterministic structure**,
 - and guarantee **replay safety**.
 
 This is now the **front door** of Rhizome.
@@ -182,7 +182,8 @@ Events are the **only** way to modify canonical state.
 The reducer:
 
 - folds events in order,
-- enforces invariants (semantic DAG, projection correctness, metadata integrity),
+- enforces invariants (semantic DAG, projection correctness, metadata
+  integrity),
 - updates the Backbone Graph,
 - rejects malformed or contradictory events,
 - and guarantees deterministic convergence.
@@ -223,10 +224,11 @@ Snapshot views produce a hashable, stable representation.
 
 ### **Layer 9 — Notebook Semantics (Downstream Only)**
 
-Notebook behavior (cell identity, execution, ordering, outputs) now emerges from:
+Notebook behavior (cell identity, execution, ordering, outputs) now emerges
+from:
 
-- the notebook projection rules,  
-- the event schema,  
+- the notebook projection rules,
+- the event schema,
 - and the reducer’s invariants.
 
 Notebook logic is no longer embedded upstream of the architecture.
@@ -239,15 +241,15 @@ It is simply “another projection + another execution domain.”
 
 The roadmap phases directly correspond to the architectural stack:
 
-1. Annotation contract  
-2. Event metadata contract  
-3. Projection and identity architecture  
-4. Federated execution domains  
-5. Event Layer v1  
-6. Reducer integration for metadata + annotations  
-7. Viewer surfaces  
-8. Snapshot alignment  
-9. Notebook semantics (v0.9)  
+1. Annotation contract
+2. Event metadata contract
+3. Projection and identity architecture
+4. Federated execution domains
+5. Event Layer v1
+6. Reducer integration for metadata + annotations
+7. Viewer surfaces
+8. Snapshot alignment
+9. Notebook semantics (v0.9)
 10. Follow-on surfaces (Markdown, conversation, etc.)
 
 Every layer depends on the stability of the layer below.
@@ -258,13 +260,16 @@ Every layer depends on the stability of the layer below.
 
 Three principles unlock the whole design:
 
-### **1. Annotations replace node-type proliferation**  
+### **1. Annotations replace node-type proliferation**
+
 Anything contextual or tool-specific goes here.
 
-### **2. Events carry all meaning**  
+### **2. Events carry all meaning**
+
 Reducers never infer structure; they apply explicit events.
 
-### **3. Projection is how structure enters the system**  
+### **3. Projection is how structure enters the system**
+
 Everything external — notebooks, files, transcripts — must be projected to
 canonical form with stable identity.
 
@@ -276,19 +281,19 @@ Once these principles click, the architecture becomes straightforward.
 
 Suggested order for onboarding:
 
-1. `schema/` (node, edge, event, projection surfaces)  
-2. `src/rhizome/event_log` (append/replay)  
-3. `src/rhizome/graph` (BackboneGraph + reducer)  
-4. Viewer surfaces + deterministic ordering helpers  
-5. Projection surfaces:  
-   - source-tree  
-   - notebook  
-   - conversation  
-6. Porcelain CLI + bundle acceptance  
+1. `schema/` (node, edge, event, projection surfaces)
+2. `src/rhizome/event_log` (append/replay)
+3. `src/rhizome/graph` (BackboneGraph + reducer)
+4. Viewer surfaces + deterministic ordering helpers
+5. Projection surfaces:
+   - source-tree
+   - notebook
+   - conversation
+6. Porcelain CLI + bundle acceptance
 7. Execution domains and test fixtures
 
 This path moves from core semantics outward to projections and tools.
 
 ---
 
-# End of Overview
+## End of Overview

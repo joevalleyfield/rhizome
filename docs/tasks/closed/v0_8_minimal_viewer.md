@@ -12,7 +12,8 @@ for graph/event/bundle views backed by logs or snapshots.
 - CLI commands:
   - `graph --log|--snapshot --format text|dot`
   - `events --log`
-  - `bundle --bundle [--log|--snapshot] --format text|dot` (subgraph when source provided).
+  - `bundle --bundle [--log|--snapshot] --format text|dot` (subgraph when source
+    provided).
 - Docs: README update + `docs/viewer.md` usage.
 
 ## Tests

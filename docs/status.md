@@ -1,9 +1,9 @@
 # Rhizome Implementation Status
 
-This document tracks the current implementation surface of the Rhizome
-prototype and near-term execution focus. It is intentionally high-level and
-code-agnostic so other agents (and humans) can quickly see what exists, what is
-wired together, and which MVPs are next.
+This document tracks the current implementation surface of the Rhizome prototype
+and near-term execution focus. It is intentionally high-level and code-agnostic
+so other agents (and humans) can quickly see what exists, what is wired
+together, and which MVPs are next.
 
 ---
 
@@ -131,8 +131,8 @@ All code lives under `src/` and is importable as the `rhizome` package.
   - `graph --log events.jsonl --format text|dot|json` or
     `--snapshot snapshot.json`.
   - `events --log events.jsonl --format text|json`.
-  - `bundle --bundle bundle.yaml [--log events.jsonl|--snapshot snapshot.json]
-    --format text|dot|json`.
+- `bundle --bundle bundle.yaml [--log events.jsonl|--snapshot snapshot.json]`
+  `--format text|dot|json`.
   - Enforces required inputs for bundle DOT/JSON; stable ordering shared with
     reducer-facing helpers.
 
@@ -168,8 +168,8 @@ All code lives under `src/` and is importable as the `rhizome` package.
     tags, projection metadata, and `order` hints; it also emits updates,
     deletions, and annotation `next` edges for sequencing. Behave/pytest cover
     sequential links and metadata. CLI wiring:
-    `python -m rhizome.tools.notebook_bridge --in notebook.ipynb --log
-    events.jsonl [--prev prev.ipynb]`.
+    `python -m rhizome.tools.notebook_bridge --in notebook.ipynb --log events.jsonl`
+    `[--prev prev.ipynb]`.
 
 ---
 

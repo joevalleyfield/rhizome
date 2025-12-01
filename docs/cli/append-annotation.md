@@ -1,6 +1,8 @@
 # `append-annotation`
 
-Attach an annotation node to an existing graph node via the porcelain CLI without touching reducer internals. The command writes the annotation YAML to the workspace and emits an `annotation_created` event.
+Attach an annotation node to an existing graph node via the porcelain CLI. The
+command writes the annotation YAML to the workspace and emits an
+`annotation_created` event.
 
 ## Usage
 
@@ -23,7 +25,8 @@ Global options such as `--allow-prefix` and `--prompt/--no-prompt` apply.
 
 ## Arguments
 
-- `TARGET` — node name or UUID to annotate (definition, instance, or annotation nodes).
+- `TARGET` — node name or UUID to annotate (definition, instance, or annotation
+  nodes).
 - `--body` / `--body-file` — annotation body content (required).
 - `--format` — body format; defaults to `markdown`.
 - `--name` — optional annotation name; used for the node filename.
@@ -34,12 +37,15 @@ Global options such as `--allow-prefix` and `--prompt/--no-prompt` apply.
 - `--thread` — thread identifier for grouping related annotations.
 - `--tag` — repeatable extra tags; `annotation` is added automatically.
 - `--order-position` / `--order-key` — deterministic ordering hints.
-- `--projection-*` — optional projection metadata (`source`, `path`, `anchor`, `slug`, `uuid`).
+- `--projection-*` — optional projection metadata (`source`, `path`, `anchor`,
+  `slug`, `uuid`).
 - `--actor` / `--context` — optional event envelope metadata.
 
 ## Behavior
 
 - Resolves the target from `--nodes-dir`; fails if unknown or body is empty.
-- Creates a `type: annotation` node with an `annotation` edge pointing to the target.
-- Emits `annotation_created` into `--log` and writes the node to `--nodes-dir`, refusing to overwrite existing files.
+- Creates a `type: annotation` node with an `annotation` edge pointing to the
+  target.
+- Emits `annotation_created` into `--log` and writes the node to `--nodes-dir`;
+  refuses to overwrite existing files.
 - Tags always include `annotation`; supplied tags are merged and deduplicated.

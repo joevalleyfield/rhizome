@@ -27,8 +27,8 @@ remaining gaps so later arcs are not blocked.
 - **v0.2 — Event Layer (partially done)**
   - Covered:
     - Event schema v0 (`schema/event.md`) and hash-chain rules.
-    - Event log + replay (`src/rhizome/event_log.py`) with CLI wrapper and
-      tests (`tests/bus/`, `tests/cli/`, `features/`).
+    - Event log + replay (`src/rhizome/event_log.py`) with CLI wrapper and tests
+      (`tests/bus/`, `tests/cli/`, `features/`).
     - Reducer wiring in `src/rhizome/graph.py` applying events to
       `BackboneGraph`.
   - Gaps:

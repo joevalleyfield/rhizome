@@ -11,7 +11,8 @@ cell edits
   → graph updates
 ```
 
-This is not UI work — it is **semantic plumbing** that defines how a notebook becomes a Rhizome surface.
+This is not UI work — it is **semantic plumbing** that defines how a notebook
+becomes a Rhizome surface.
 
 ## Why This Matters
 
@@ -60,7 +61,8 @@ Responsibilities:
 
 ### Data Structures
 
-We will introduce a lightweight representation of a Notebook session that can be mapped to Rhizome primitives.
+We will introduce a lightweight representation of a Notebook session that can be
+mapped to Rhizome primitives.
 
 ```python
 @dataclass
@@ -81,19 +83,24 @@ class NotebookSession:
 
 The `NotebookBridge` will transform a `NotebookSession` into a stream of events:
 
-1.  **Session Bundle**: The session itself is treated as a **Bundle**.
-    *   We may emit a `node_created` for the bundle if we represent bundles as nodes (currently bundles are just YAML files, but the task implies "The notebook itself becomes a bundle").
-    *   *Clarification*: For now, we will treat the notebook as a *context* that generates a Bundle definition.
+1. **Session Bundle**: The session itself is treated as a **Bundle**.
+   - We may emit a `node_created` for the bundle if we represent bundles as
+     nodes (currently bundles are just YAML files, but the task implies "The
+     notebook itself becomes a bundle").
+   - _Clarification_: For now, we will treat the notebook as a _context_ that
+     generates a Bundle definition.
 
-2.  **Cell Nodes**:
-    *   Type: `annotation`
-    *   ID: Deterministic UUID based on cell content + session ID (or random if we want mutable history). *Decision*: Use random UUIDs for new cells, or stable IDs if the notebook format provides them.
-    *   Body: Cell source content.
-    *   Meta: `notebook_cell_type` tag.
+2. **Cell Nodes**:
+   - Type: `annotation`
+   - ID: Deterministic UUID based on cell content + session ID (or random if we
+     want mutable history). _Decision_: Use random UUIDs for new cells, or
+     stable IDs if the notebook format provides them.
+   - Body: Cell source content.
+   - Meta: `notebook_cell_type` tag.
 
-3.  **Structure**:
-    *   **Sequence Edges**: `cell_N` -> `next` -> `cell_N+1`.
-    *   **Containment**: The Bundle definition will list all cell Node IDs.
+3. **Structure**:
+   - **Sequence Edges**: `cell_N` -> `next` -> `cell_N+1`.
+   - **Containment**: The Bundle definition will list all cell Node IDs.
 
 ### Module Structure
 
@@ -117,26 +124,41 @@ def session_to_events(session: NotebookSession) -> List[EventDict]:
 
 ### Verification Plan
 
-1.  **Unit Tests (`tests/notebook/test_bridge.py`)**:
-    *   Create a dummy `NotebookSession`.
-    *   Verify `session_to_events` produces correct `node_created` and `edge_created` events.
-    *   Assert metadata carries `notebook:<id>` tags and positional `order` for cells.
-    *   Verify sequence edges link cells correctly.
+1. **Unit Tests (`tests/notebook/test_bridge.py`)**:
+   - Create a dummy `NotebookSession`.
+   - Verify `session_to_events` produces correct `node_created` and
+     `edge_created` events.
+   - Assert metadata carries `notebook:<id>` tags and positional `order` for
+     cells.
+   - Verify sequence edges link cells correctly.
 
-2.  **Behavior Tests (`features/notebook.feature`)**:
-    *   Scenario: Ingesting a simple notebook.
-    *   Given a notebook with 2 cells.
-    *   When mapped to events.
-    *   Then the graph contains 2 annotation nodes.
-    *   And the nodes are linked sequentially.
-    *   And nodes include the session tag and ordered metadata to preserve notebook ordering.
+2. **Behavior Tests (`features/notebook.feature`)**:
+   - Scenario: Ingesting a simple notebook.
+   - Given a notebook with 2 cells.
+   - When mapped to events.
+   - Then the graph contains 2 annotation nodes.
+   - And the nodes are linked sequentially.
+   - And nodes include the session tag and ordered metadata to preserve notebook
+     ordering.
 
 ## Completion Notes
 
-- Added the `NotebookSession` → event pipeline with deterministic IDs, projection metadata, and create/update/delete handling (`src/rhizome/notebook/bridge.py`).
+- Added the `NotebookSession` → event pipeline with deterministic IDs,
+  projection metadata, and create/update/delete handling
+  (`src/rhizome/notebook/bridge.py`).
 - Sequencing uses annotation `next` edges; ordering lives in `meta.order`.
-- CLI wiring: `python -m rhizome.tools.notebook_bridge --in notebook.ipynb --log events.jsonl [--prev prev.ipynb] [--actor you]`.
-- Coverage: pytest unit tests (`tests/notebook/test_bridge.py`, `tests/notebook/test_notebook_bridge_cli.py`) and Behave scenario (`features/notebook.feature`).
+- CLI wiring:
+
+  ```bash
+  python -m rhizome.tools.notebook_bridge \
+    --in notebook.ipynb \
+    --log events.jsonl \
+    [--prev prev.ipynb] [--actor you]
+  ```
+
+- Coverage: pytest unit tests (`tests/notebook/test_bridge.py`,
+  `tests/notebook/test_notebook_bridge_cli.py`) and Behave scenario
+  (`features/notebook.feature`).
 - Docs refreshed (`README.md`, `docs/status.md`).
 
 Status: Closed.

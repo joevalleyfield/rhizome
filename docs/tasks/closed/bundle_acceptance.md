@@ -16,8 +16,8 @@ proposals (often from Markdown) into canonical events or rejects them cleanly.
 
 ## Completed Deliverables
 
-- Spec: `schema/bundle-acceptance.md` (validity buckets, atomicity, CLI shape) and
-  `docs/authoring-loop.md` walkthrough.
+- Spec: `schema/bundle-acceptance.md` (validity buckets, atomicity, CLI shape)
+  and `docs/authoring-loop.md` walkthrough.
 - CLI: porcelain `bundle accept` supports JSON/YAML or `--from-md`, dry-run by
   default, `--apply`, `--snapshot`, `--actor/--context`.
 - Validator: `validate_bundle` in `src/rhizome/bundle_acceptance.py` covers
@@ -26,8 +26,8 @@ proposals (often from Markdown) into canonical events or rejects them cleanly.
 - Event emission: deterministic `node_created/node_updated/edge_created` planned
   in `_emit_events` with atomic acceptance (no partial writes).
 - Tests: pytest coverage for valid/invalid proposals and markdown round-trip in
-  `tests/bundles/test_bundle_acceptance.py`, porcelain smoke + snapshot round-trip
-  in `tests/porcelain/test_bundle_accept_from_md.py` and
+  `tests/bundles/test_bundle_acceptance.py`, porcelain smoke + snapshot
+  round-trip in `tests/porcelain/test_bundle_accept_from_md.py` and
   `tests/porcelain/test_bundle_accept_round_trip.py`.
 
 ## Notes

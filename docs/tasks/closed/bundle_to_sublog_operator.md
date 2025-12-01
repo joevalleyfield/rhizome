@@ -4,8 +4,8 @@
 
 We named and documented the bundle→sublog operator as **provenance**: the
 mechanism that turns a bundle’s semantic content into the minimal event sublog
-that produced it. This is the Rhizome equivalent of git blame: projecting *what
-exists now* back onto the *events that caused it* without diffing or
+that produced it. This is the Rhizome equivalent of git blame: projecting _what
+exists now_ back onto the _events that caused it_ without diffing or
 synthesizing new events.
 
 This operator completes the loop we clarified while resolving the semantic

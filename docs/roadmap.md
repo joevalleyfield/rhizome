@@ -142,7 +142,7 @@ Notebook support arrives after the platform is structurally complete.
 
 In our current view, this is likely to land post-1.0.
 
-# Beyond v1.0
+## Beyond v1.0
 
 The system becomes a durable thinking + execution environment:
 

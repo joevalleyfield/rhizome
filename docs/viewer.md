@@ -72,7 +72,8 @@ time-sliced graphs, bundle provenance, annotation lenses.
 - Bundle (structure only):  
   `python -m rhizome.tools.viewer bundle --bundle bundle.yaml`
 - Bundle as subgraph (requires source state):  
-  `python -m rhizome.tools.viewer bundle --bundle bundle.yaml --snapshot snapshot.json --format dot`
+  `python -m rhizome.tools.viewer bundle --bundle bundle.yaml`. Add
+  `--snapshot snapshot.json --format dot` when source state must be provided.
 
 Keep this surface stable as porcelain, notebook adapters, and multi-agent
 editors layer on top. When new reducers land, extend the viewer first so every

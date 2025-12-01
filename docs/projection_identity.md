@@ -17,9 +17,8 @@ computes identifiers via the shared helper in
 - `anchor` is a local key (cell id, turn index, heading slug, etc.).
 
 The helper applies `stable_uuid` inside a namespace derived from the origin so
-any adapter targeting the same tuple will always generate the same UUID. This
-is the foundation for mixed-projection equality checks and viewer
-reconciliation.
+any adapter targeting the same tuple will always generate the same UUID. This is
+the foundation for mixed-projection equality checks and viewer reconciliation.
 
 ## Projection metadata invariants
 
@@ -44,15 +43,16 @@ raise on violations.
 
 Projection edges also follow deterministic naming rules:
 
-- Conversation `next` edges use `anchor_uuid("conversation", source, "<prev_order>-><order>")`.
+- Conversation `next` edges use
+  `anchor_uuid("conversation", source, "<prev_order>-><order>")`.
 - Notebook sequence edges reuse the per-session namespace so that re-bridging
   the same session produces the same edge IDs.
 - Source-tree annotations tie edges back to file anchors (path + slug) via
   `anchor_uuid` or explicit UUID hints in `meta.projection_hints`.
 
 This guarantees that structural bundles can be merged with event-mode logs
-without id collisions, and that downstream views can compare `deterministic_edges`
-across inputs.
+without id collisions, and that downstream views can compare
+`deterministic_edges` across inputs.
 
 ## Enforcement strategy
 
@@ -62,9 +62,9 @@ across inputs.
 - Viewer equivalence tests (and future BDD scenarios) should reapply this
   contract by importing the same data through multiple paths and ensuring the
   resulting snapshots share node/edge order and identities.
- - The reducer also tracks every `(origin, path, anchor)` tuple and raises a
-   clear `ValueError` if the same tuple ever maps to two different UUIDs,
-   ensuring aliases can be caught early when mixed logs are reprocessed.
+- The reducer also tracks every `(origin, path, anchor)` tuple and raises a
+  clear `ValueError` if the same tuple ever maps to two different UUIDs,
+  ensuring aliases can be caught early when mixed logs are reprocessed.
 
 The contract described here is intended to be precise enough for new projections
 (e.g. Markdown, bundles, file bridges) to plug in without inventing new ID

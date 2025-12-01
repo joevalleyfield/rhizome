@@ -1,8 +1,8 @@
 # Feature: Porcelain Follow-Ups (rename/delete/demos)
 
 **Status:** Closed/Superseded  
-**Superseded by:** annotation_provenance_edges.md
-**Tags:** porcelain, cli, ux, bundles, flows
+**Superseded by:** annotation_provenance_edges.md **Tags:** porcelain, cli, ux,
+bundles, flows
 
 ---
 
@@ -18,7 +18,8 @@ Close the porcelain MVP and track follow-on UX polish:
 
 ## Scope
 
-- `rhizome rename` (nodes + edges) with `node_updated` / `edge_created` semantics
+- `rhizome rename` (nodes + edges) with `node_updated` / `edge_created`
+  semantics
 - `rhizome delete` (safe removal) emitting `node_deleted` / `edge_deleted`
 - Extend demos:
   - add flow/bundle combo walkthrough
@@ -26,6 +27,7 @@ Close the porcelain MVP and track follow-on UX polish:
 - Keep docs/tests aligned (README, examples, Behave/pytest)
 
 Out of scope:
+
 - UI/notebook integrations
 - Model-assisted primitives
 
@@ -33,7 +35,8 @@ Out of scope:
 
 ## Rationale
 
-Users have the porcelain basics; rename/delete and richer demos reduce friction for day-to-day graph hygiene and bundle handoffs.
+Users have the porcelain basics; rename/delete and richer demos reduce friction
+for day-to-day graph hygiene and bundle handoffs.
 
 ---
 

@@ -10,13 +10,14 @@ can ship without format churn.
 
 - ID stability: appendix added to `schema/ARCHITECTURE.md` plus helpers in
   `src/rhizome/ids.py` with tests.
-- Layout/annotation conventions: fixtures and edge doc tweaks added; layout
-  stub module present.
+- Layout/annotation conventions: fixtures and edge doc tweaks added; layout stub
+  module present.
 - Module seams: view/layout/notebook kept separated; viewer/snapshot CLI in
   place.
 
 ## Artifacts
 
 - Fixtures: `tests/data/layout_annotation/` + pytest guard for DAG safety.
-- Docs: `schema/edge.md` notes on annotation/layout, `docs/status.md` references.
+- Docs: `schema/edge.md` notes on annotation/layout, `docs/status.md`
+  references.
 - Helpers: `src/rhizome/ids.py` for stable/random UUIDs.

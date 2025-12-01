@@ -1,20 +1,24 @@
 # Conversation Projection – Structural Mode Fix
 
 - **Category:** Projection Layer / CLI
-- **Depends on:** 
+- **Depends on:**
   - `schema/conversation-projection.md`
   - `schema/notebook-projection.md`
   - `projection_metadata_harmonization.md`
   - `universal_projection_identity.md`
   - `bundle_acceptance_upgrade.md`
-- **Enables:** 
+- **Enables:**
   - Correct structural bundles for conversation projection
   - Reliable CLI workflows for transcript → graph workflows
   - Downstream viewer, snapshot, and porcelain stability
 
 ## Summary
 
-Structural mode now produces canonical bundles instead of event envelopes. The projection library returns `{nodes, edges, metadata}` with annotation nodes and `next` semantic edges carrying projection metadata, and the CLI now defaults to structural output while still exposing `--mode events`. The viewer can accept the emitted bundle without errors and render it deterministically.
+Structural mode now produces canonical bundles instead of event envelopes. The
+projection library returns `{nodes, edges, metadata}` with annotation nodes and
+`next` semantic edges carrying projection metadata, and the CLI now defaults to
+structural output while still exposing `--mode events`. The viewer can accept
+the emitted bundle without errors and render it deterministically.
 
 ---
 
@@ -45,7 +49,7 @@ produces output beginning with:
 
 Viewer then errors with:
 
-```
+```text
 ValueError: bundle file must be a mapping
 ```
 
@@ -90,7 +94,7 @@ Should emit `append_message` events only:
 type: append_message
 actor: <role>
 content: <verbatim>
-projection: {...}
+projection: { ... }
 ```
 
 No `node_created` events are part of the conversation surface contract.
@@ -100,12 +104,12 @@ No `node_created` events are part of the conversation surface contract.
 ## Root Cause Analysis
 
 - The CLI wiring inside `rhizome.tools.conversation_bundle` routes structural
-  mode through the **event-based** flow (likely via `bundle_to_event_sublog`
-  or graph-instantiation helpers).
+  mode through the **event-based** flow (likely via `bundle_to_event_sublog` or
+  graph-instantiation helpers).
 - The structural path does not call the bundle composer that wraps
   `nodes + edges` inside a mapping.
-- Projection IDs and event metadata are being applied correctly; only the
-  output type is wrong.
+- Projection IDs and event metadata are being applied correctly; only the output
+  type is wrong.
 - The presence of `node_created` events indicates that the importer is
   accidentally delegating to the reducer-facing or flow-instantiation event API
   rather than constructing a structural bundle.
@@ -114,10 +118,15 @@ No `node_created` events are part of the conversation surface contract.
 
 ## Status
 
-- `rhizome.conversation.projection.project_transcript` now emits structural bundles when asked and retains the event path for `append_message` mode.
-- `rhizome.tools.conversation_bundle` writes either events or the structural mapping, defaults to structural, and reports node/edge counts.
-- Behave and pytest cover structural bundle shape, viewer CLI rendering, and append_message ordering. `README.md` and tests were updated accordingly.
-- Validated via `python -m pytest tests/conversation/test_conversation_projection.py` and `python -m behave features/conversation_projection.feature`.
+- `rhizome.conversation.projection.project_transcript` now emits structural
+  bundles when asked and retains the event path for `append_message` mode.
+- `rhizome.tools.conversation_bundle` writes either events or the structural
+  mapping, defaults to structural, and reports node/edge counts.
+- Behave and pytest cover structural bundle shape, viewer CLI rendering, and
+  append_message ordering. `README.md` and tests were updated accordingly.
+- Validated via
+  `python -m pytest tests/conversation/test_conversation_projection.py` and
+  `python -m behave features/conversation_projection.feature`.
 
 ## Scope of the Fix
 
@@ -157,7 +166,6 @@ No `node_created` events are part of the conversation surface contract.
   ```
 
   produces:
-
   - valid mapping (`nodes`, `edges`, `metadata`)
   - annotation nodes with projection metadata
   - exactly N-1 `next` edges

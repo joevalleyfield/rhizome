@@ -2,7 +2,8 @@
 
 ## Goal
 
-Create the first **read-only viewer** for Rhizome’s graph, nodes, edges, and bundles.
+Create the first **read-only viewer** for Rhizome’s graph, nodes, edges, and
+bundles.
 
 This viewer can be:
 
