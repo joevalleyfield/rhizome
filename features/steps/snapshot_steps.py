@@ -98,7 +98,11 @@ def step_then_view_snapshot_dot(context, nodes, edges):  # type: ignore[no-untyp
         text=True,
     )
     output = result.stdout.strip().splitlines()
-    node_lines = [line for line in output if "[" in line and "->" not in line]
+    node_lines = [
+        line
+        for line in output
+        if "[" in line and "->" not in line and "_rhizome_legend_" not in line
+    ]
     edge_lines = [line for line in output if "->" in line]
     assert len(node_lines) == nodes, output
     assert len(edge_lines) == edges, output

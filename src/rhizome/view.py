@@ -221,7 +221,6 @@ def view_graph_dot(graph: BackboneGraph, show_projection: bool = False) -> str:
     lines: List[str] = ["digraph rhizome {", '  rankdir="LR";']
     node_items = deterministic_nodes(graph)
     edge_items = deterministic_edges(graph)
-    has_cells = any(node.body.format == "cell" for _, node in node_items)
     annotation_nodes = {node_id for node_id, node in node_items if node.type == "annotation"}
     annotations_by_target = _collect_annotations_by_target(graph)
     annotation_lookup = {(item.annotation_id, item.target_id): item for items in annotations_by_target.values() for item in items}
@@ -252,11 +251,7 @@ def view_graph_dot(graph: BackboneGraph, show_projection: bool = False) -> str:
             attributes.append('style="dashed"')
             attributes.append('color="gray50"')
         lines.append(f'  "{edge.from_id}" -> "{edge.to_id}" [{" ".join(attributes)}];')
-    if has_cells:
-        lines.append('  subgraph cluster_legend {')
-        lines.append('    label="Legend"; style="dashed";')
-        lines.append('    "cell_legend" [label="cell node" shape="box" style="rounded"];')
-        lines.append("  }")
+    lines.extend(_dot_legend_cluster())
     lines.append("}")
     return "\n".join(lines)
 
@@ -405,9 +400,49 @@ def subgraph_for_ids(graph: BackboneGraph, node_ids: Sequence[str], edge_ids: Se
     return subset
 
 
-def _dot_attrs_for_node(node_id: str, node: Node) -> str:
-    """Return DOT attributes for a node, with special casing for cells."""
+@dataclass(frozen=True)
+class DotNodeStyle:
+    """Defines the DOT styling attributes for a node."""
 
+    shape: str
+    style: str
+    color: str
+    fillcolor: Optional[str] = None
+
+    def format_attributes(self, label: str) -> str:
+        parts = [
+            f'label="{label}"',
+            f'shape="{self.shape}"',
+            f'style="{self.style}"',
+            f'color="{self.color}"',
+        ]
+        if self.fillcolor:
+            parts.append(f'fillcolor="{self.fillcolor}"')
+        return " ".join(parts)
+
+
+NODE_STYLE_MAP: Dict[str, DotNodeStyle] = {
+    "definition": DotNodeStyle(shape="ellipse", style="filled", color="dodgerblue4", fillcolor="aliceblue"),
+    "instance": DotNodeStyle(shape="ellipse", style="filled", color="seagreen4", fillcolor="honeydew2"),
+    "annotation": DotNodeStyle(shape="note", style="filled,dashed", color="gray40", fillcolor="gray95"),
+    "cell": DotNodeStyle(shape="box", style="rounded,filled", color="saddlebrown", fillcolor="lemonchiffon"),
+}
+DEFAULT_NODE_STYLE = DotNodeStyle(shape="ellipse", style="filled", color="black", fillcolor="white")
+LEGEND_ENTRIES: List[Tuple[str, str]] = [
+    ("definition", "Definition node"),
+    ("instance", "Instance node"),
+    ("annotation", "Annotation node"),
+    ("cell", "Cell node"),
+]
+
+
+def _dot_style_for_node(node: Node) -> DotNodeStyle:
+    if node.body.format == "cell":
+        return NODE_STYLE_MAP["cell"]
+    return NODE_STYLE_MAP.get(node.type, DEFAULT_NODE_STYLE)
+
+
+def _dot_label_for_node(node_id: str, node: Node) -> str:
     if node.body.format == "cell" and isinstance(node.body.content, dict):
         cell = node.body.content.get("cell")
         if isinstance(cell, dict):
@@ -416,20 +451,36 @@ def _dot_attrs_for_node(node_id: str, node: Node) -> str:
             label_parts = [node_id, f"({cell_type})"]
             if isinstance(language, str) and language:
                 label_parts.append(f"[{language}]")
-            label = "\\n".join(label_parts)
-            return f'label="{label}" shape="box" style="rounded"'
+            return "\\n".join(label_parts)
 
     if node.type == "annotation":
-        label = node.name or node_id
+        base = node.name or node_id
+        label_parts = [base, "(annotation)"]
         role_hint = getattr(node.meta, "role", None)
-        label_parts = [label, "(annotation)"]
         if isinstance(role_hint, str) and role_hint:
             label_parts.append(f"[{role_hint}]")
-        joined = "\\n".join(label_parts)
-        return f'label="{joined}" shape="note" style="dashed" color="gray40"'
+        return "\\n".join(label_parts)
 
-    label = node.name or node_id
-    return f'label="{label}\\n({node.type})"'
+    name = node.name or node_id
+    return "\\n".join([name, f"({node.type})"])
+
+
+def _dot_legend_cluster() -> List[str]:
+    lines: List[str] = ['  subgraph cluster_legend {', '    label="Legend"; style="dashed";']
+    for key, label in LEGEND_ENTRIES:
+        styled_label = NODE_STYLE_MAP.get(key, DEFAULT_NODE_STYLE)
+        attrs = styled_label.format_attributes(label)
+        lines.append(f'    "_rhizome_legend_{key}" [{attrs}];')
+    lines.append("  }")
+    return lines
+
+
+def _dot_attrs_for_node(node_id: str, node: Node) -> str:
+    """Return DOT attributes for a node, styled by metadata."""
+
+    style = _dot_style_for_node(node)
+    label = _dot_label_for_node(node_id, node)
+    return style.format_attributes(label)
 
 
 def _format_cell_details(node: Node, show_outputs: bool) -> List[str]:

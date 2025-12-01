@@ -78,7 +78,11 @@ def step_then_viewer_text_counts(context, nodes, edges):  # type: ignore[no-unty
 @then("the viewer DOT output includes {nodes:d} nodes and {edges:d} edges")
 def step_then_viewer_dot_counts(context, nodes, edges):  # type: ignore[no-untyped-def]
     output = context.viewer_graph_dot.strip().splitlines()
-    node_lines = [line for line in output if "[" in line and "->" not in line]
+    node_lines = [
+        line
+        for line in output
+        if "[" in line and "->" not in line and "_rhizome_legend_" not in line
+    ]
     edge_lines = [line for line in output if "->" in line]
     assert len(node_lines) == nodes, output
     assert len(edge_lines) == edges, output

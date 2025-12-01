@@ -1,6 +1,13 @@
 digraph rhizome {
   rankdir="LR";
-  "ann-alpha-0" [label="Alpha leading\n(annotation)\n[hint]" shape="note" style="dashed" color="gray40"];
-  "target-alpha" [label="Target Alpha\n(definition)"];
+  "ann-alpha-0" [label="Alpha leading\n(annotation)\n[hint]" shape="note" style="filled,dashed" color="gray40" fillcolor="gray95"];
+  "target-alpha" [label="Target Alpha\n(definition)" shape="ellipse" style="filled" color="dodgerblue4" fillcolor="aliceblue"];
   "ann-alpha-0" -> "target-alpha" [label="comment | body:0 | pos=0/key=alpha#0" style="dashed" color="gray50"];
+  subgraph cluster_legend {
+    label="Legend"; style="dashed";
+    "_rhizome_legend_definition" [label="Definition node" shape="ellipse" style="filled" color="dodgerblue4" fillcolor="aliceblue"];
+    "_rhizome_legend_instance" [label="Instance node" shape="ellipse" style="filled" color="seagreen4" fillcolor="honeydew2"];
+    "_rhizome_legend_annotation" [label="Annotation node" shape="note" style="filled,dashed" color="gray40" fillcolor="gray95"];
+    "_rhizome_legend_cell" [label="Cell node" shape="box" style="rounded,filled" color="saddlebrown" fillcolor="lemonchiffon"];
+  }
 }

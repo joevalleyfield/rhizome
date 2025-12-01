@@ -1,6 +1,13 @@
 digraph rhizome {
   rankdir="LR";
-  "941e0709-1dfa-52fd-8d53-53d8c465e65a" [label="sequence\n(instance)"];
-  "ce7c795a-19b4-5adf-9d64-234683c51dad" [label="user_story\n(instance)"];
+  "941e0709-1dfa-52fd-8d53-53d8c465e65a" [label="sequence\n(instance)" shape="ellipse" style="filled" color="seagreen4" fillcolor="honeydew2"];
+  "ce7c795a-19b4-5adf-9d64-234683c51dad" [label="user_story\n(instance)" shape="ellipse" style="filled" color="seagreen4" fillcolor="honeydew2"];
   "941e0709-1dfa-52fd-8d53-53d8c465e65a" -> "ce7c795a-19b4-5adf-9d64-234683c51dad" [label="first"];
+  subgraph cluster_legend {
+    label="Legend"; style="dashed";
+    "_rhizome_legend_definition" [label="Definition node" shape="ellipse" style="filled" color="dodgerblue4" fillcolor="aliceblue"];
+    "_rhizome_legend_instance" [label="Instance node" shape="ellipse" style="filled" color="seagreen4" fillcolor="honeydew2"];
+    "_rhizome_legend_annotation" [label="Annotation node" shape="note" style="filled,dashed" color="gray40" fillcolor="gray95"];
+    "_rhizome_legend_cell" [label="Cell node" shape="box" style="rounded,filled" color="saddlebrown" fillcolor="lemonchiffon"];
+  }
 }
