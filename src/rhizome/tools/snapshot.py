@@ -14,8 +14,11 @@ from rhizome.view import graph_to_json, view_graph, view_graph_dot
 
 
 def _build_graph_from_log(log_path: Path) -> BackboneGraph:
-    events = replay_events(log_path)
-    return reduce_events(BackboneGraph(), events)
+    try:
+        events = replay_events(log_path)
+        return reduce_events(BackboneGraph(), events)
+    except ValueError as exc:
+        raise SystemExit(f"invalid event log {log_path}: {exc}") from None
 
 
 def main(argv: list[str] | None = None) -> int:
