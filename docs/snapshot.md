@@ -46,8 +46,15 @@ them, and the viewer treats them as an authoritative read-only source.
   user intent. Should log the snapshot path when written.
 - **Diffing (v0.9):**
   `python -m rhizome.tools.snapshot diff --a snapA.json --b snapB.json` emits a
-  structural diff (added/removed/changed nodes/edges). Cell nodes are compared
-  structurally, including execution history embedded in `body`.
+  deterministic JSON diff that still records added/removed/changed nodes and
+  edges, but now also distinguishes structural changes (via
+  `node_structure_changes`/`edge_structure_changes`) from per-field metadata
+  deltas (`node_meta_changes`/`edge_meta_changes`). Metadata diffs include
+  canonical field paths (e.g., `projection_hints.slug` and edge `projection`
+  keys) and always show `before`/`after` values so porcelain tooling can
+  highlight exactly which projection tag, tag list, or lineage claim shifted.
+  Cell nodes still compare bodies structurally, so execution-history edits
+  surface as structure changes rather than metadata noise.
 
 ## When to use snapshots
 

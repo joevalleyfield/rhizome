@@ -52,6 +52,9 @@ _EDGE_PROJECTION_KEYS: Tuple[str, ...] = (
     "projection_id",
 )
 
+_NODE_STRUCTURE_FIELDS: Tuple[str, ...] = ("type", "name", "semantic", "body")
+_EDGE_STRUCTURE_FIELDS: Tuple[str, ...] = ("type", "from", "to", "role")
+
 
 def _canonical_order_mapping(raw: Dict[str, object]) -> Dict[str, object]:
     """Emit order sub-blocks with deterministic key ordering."""
@@ -136,6 +139,26 @@ def _canonical_meta_mapping(meta: MetaSection) -> Dict[str, object]:
     return mapping
 
 
+def _mapping_diff(
+    before: Optional[Dict[str, object]], after: Optional[Dict[str, object]]
+) -> Dict[str, object]:
+    """Return a deterministic field-level diff between two mappings."""
+
+    mapping_before = before or {}
+    mapping_after = after or {}
+    diff: Dict[str, object] = {}
+    for key in sorted(set(mapping_before) | set(mapping_after)):
+        value_before = mapping_before.get(key)
+        value_after = mapping_after.get(key)
+        if isinstance(value_before, dict) and isinstance(value_after, dict):
+            nested = _mapping_diff(value_before, value_after)
+            if nested:
+                diff[key] = nested
+        elif value_before != value_after:
+            diff[key] = {"before": value_before, "after": value_after}
+    return diff
+
+
 def save_snapshot(graph: BackboneGraph, path: Path) -> None:
     """Serialize graph state to a deterministic JSON snapshot."""
     data = snapshot_dict(graph)
@@ -176,23 +199,54 @@ def diff_snapshots(path_a: Path, path_b: Path) -> Dict[str, object]:
 
     added_nodes = sorted(set(nodes_b) - set(nodes_a))
     removed_nodes = sorted(set(nodes_a) - set(nodes_b))
-    changed_nodes: List[str] = [
-        nid for nid in sorted(set(nodes_a) & set(nodes_b)) if nodes_a[nid] != nodes_b[nid]
-    ]
+    common_nodes = sorted(set(nodes_a) & set(nodes_b))
+    node_structure_changes: Dict[str, List[str]] = {}
+    node_meta_changes: Dict[str, Dict[str, object]] = {}
+    changed_nodes: List[str] = []
+    for nid in common_nodes:
+        before = nodes_a[nid]
+        after = nodes_b[nid]
+        structure_diff = [field for field in _NODE_STRUCTURE_FIELDS if before.get(field) != after.get(field)]
+        meta_diff = _mapping_diff(before.get("meta"), after.get("meta"))
+        if structure_diff or meta_diff:
+            changed_nodes.append(nid)
+            if structure_diff:
+                node_structure_changes[nid] = structure_diff
+            if meta_diff:
+                node_meta_changes[nid] = meta_diff
 
     added_edges = sorted(set(edges_b) - set(edges_a))
     removed_edges = sorted(set(edges_a) - set(edges_b))
-    changed_edges: List[str] = [
-        eid for eid in sorted(set(edges_a) & set(edges_b)) if edges_a[eid] != edges_b[eid]
-    ]
+    common_edges = sorted(set(edges_a) & set(edges_b))
+    edge_structure_changes: Dict[str, List[str]] = {}
+    edge_meta_changes: Dict[str, Dict[str, object]] = {}
+    changed_edges: List[str] = []
+    for eid in common_edges:
+        before = edges_a[eid]
+        after = edges_b[eid]
+        structure_diff = [field for field in _EDGE_STRUCTURE_FIELDS if before.get(field) != after.get(field)]
+        projection_diff = _mapping_diff(before.get("projection"), after.get("projection"))
+        meta_entry: Dict[str, object] = {}
+        if projection_diff:
+            meta_entry["projection"] = projection_diff
+        if structure_diff or meta_entry:
+            changed_edges.append(eid)
+            if structure_diff:
+                edge_structure_changes[eid] = structure_diff
+            if meta_entry:
+                edge_meta_changes[eid] = meta_entry
 
     return {
         "added_nodes": added_nodes,
         "removed_nodes": removed_nodes,
         "changed_nodes": changed_nodes,
+        "node_structure_changes": node_structure_changes,
+        "node_meta_changes": node_meta_changes,
         "added_edges": added_edges,
         "removed_edges": removed_edges,
         "changed_edges": changed_edges,
+        "edge_structure_changes": edge_structure_changes,
+        "edge_meta_changes": edge_meta_changes,
     }
 
 
