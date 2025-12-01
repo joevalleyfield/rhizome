@@ -107,6 +107,7 @@ ALLOWED_EVENT_TYPES: List[str] = [
     "cell_updated",
     "cell_deleted",
     "cell_executed",
+    "append_message",
 ]
 
 

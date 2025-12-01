@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 from rhizome.conversation.projection import project_transcript
+from rhizome.event_log import append_events
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -23,15 +24,16 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
 
-    bundle_or_events = project_transcript(args.md, mode=args.mode)  # type: ignore[arg-type]
-
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(bundle_or_events, indent=2, ensure_ascii=False), encoding="utf-8")
-    if isinstance(bundle_or_events, list):
-        print(f"wrote {len(bundle_or_events)} events to {args.out}")
+    if args.mode == "events":
+        events = project_transcript(args.md, mode="events")
+        written = append_events(args.out, events)  # type: ignore[arg-type]
+        print(f"appended {len(written)} events to {args.out}")
     else:
-        node_count = len(bundle_or_events.get("nodes", [])) if isinstance(bundle_or_events, dict) else "?"
-        edge_count = len(bundle_or_events.get("edges", [])) if isinstance(bundle_or_events, dict) else "?"
+        bundle = project_transcript(args.md, mode="structural")
+        args.out.parent.mkdir(parents=True, exist_ok=True)
+        args.out.write_text(json.dumps(bundle, indent=2, ensure_ascii=False), encoding="utf-8")
+        node_count = len(bundle.get("nodes", [])) if isinstance(bundle, dict) else "?"
+        edge_count = len(bundle.get("edges", [])) if isinstance(bundle, dict) else "?"
         print(f"wrote structural bundle ({node_count} nodes, {edge_count} edges) to {args.out}")
     return 0
 

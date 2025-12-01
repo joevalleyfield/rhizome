@@ -16,6 +16,7 @@ from typing import Dict, Iterable, List, Optional, Tuple
 
 from .event_log import EventLogEntry
 from .nodes import BodySection, MetaSection, Node, NodeValidationError, SemanticSection, load_node
+from rhizome.projection.identity import anchor_uuid, tag_for_origin
 from rhizome.projection.metadata import validate_projection_metadata
 
 
@@ -32,11 +33,21 @@ class GraphEdge:
 
 
 @dataclass
+class ConversationProjectionState:
+    """Tracks conversation projection ordering for a source."""
+
+    projection_type: str
+    last_order: Optional[int] = None
+    last_node_id: Optional[str] = None
+
+
+@dataclass
 class BackboneGraph:
     """Minimal Backbone Graph state derived from events."""
 
     nodes: Dict[str, Node] = field(default_factory=dict)
     edges: Dict[str, GraphEdge] = field(default_factory=dict)
+    conversation_state: Dict[str, ConversationProjectionState] = field(default_factory=dict)
 
     def add_node(self, node: Node) -> None:
         if node.id in self.nodes:
@@ -195,6 +206,8 @@ def apply_event(graph: BackboneGraph, event: EventLogEntry) -> None:
         if not isinstance(edge_id, str):
             raise ValueError("edge_deleted payload must include id string")
         graph.delete_edge(edge_id)
+    elif etype == "append_message":
+        _apply_append_message_event(graph, event)
     elif etype in {"cell_created", "cell_updated", "cell_deleted", "cell_executed"}:
         _apply_cell_event(graph, event)
     elif etype == "annotation_created":
@@ -376,6 +389,101 @@ def _cell_payload_to_node(payload: Dict[str, object], ts: str, event_type: str, 
         body=BodySection(format="cell", content=content),
         meta=meta,
     )
+
+
+def _apply_append_message_event(graph: BackboneGraph, event: EventLogEntry) -> None:
+    payload: Dict[str, object] = event.payload  # type: ignore[assignment]
+
+    role = payload.get("role")
+    if not isinstance(role, str):
+        raise ValueError("append_message payload must include role string")
+    content = payload.get("content")
+    if not isinstance(content, str):
+        raise ValueError("append_message payload must include content string")
+
+    metadata = event.metadata
+    if not isinstance(metadata, dict):
+        raise ValueError("append_message event must include metadata")
+    projection_raw = metadata.get("projection")
+    if not isinstance(projection_raw, dict):
+        raise ValueError("append_message metadata must include projection mapping")
+
+    validation = validate_projection_metadata(
+        projection_raw,
+        canonical_origin_key="projection_source",
+    )
+    if validation.errors:
+        details = "; ".join(f"{err.path}: {err.message}" for err in validation.errors)
+        raise ValueError(f"append_message projection metadata invalid: {details}")
+
+    projection_source = validation.value.get("projection_source")
+    if not isinstance(projection_source, str):
+        raise ValueError("projection_source must be a string")
+
+    projection_type = projection_raw.get("projection_type")
+    if not isinstance(projection_type, str):
+        raise ValueError("projection_type must be a string")
+
+    projection_id = projection_raw.get("projection_id")
+    if not isinstance(projection_id, str):
+        raise ValueError("projection_id must be a string")
+
+    projection_order = projection_raw.get("projection_order")
+    if not isinstance(projection_order, int):
+        raise ValueError("projection_order must be an integer")
+
+    state = graph.conversation_state.get(projection_source)
+    if state is None:
+        state = ConversationProjectionState(projection_type=projection_type)
+        graph.conversation_state[projection_source] = state
+    elif state.projection_type != projection_type:
+        raise ValueError(
+            "projection_type mutated for source "
+            f"{projection_source}: {state.projection_type} -> {projection_type}"
+        )
+
+    if state.last_order is not None and projection_order != state.last_order + 1:
+        raise ValueError(
+            f"non-sequential projection_order {projection_order} for source {projection_source}"
+        )
+
+    node = Node(
+        type="annotation",
+        id=projection_id,
+        name=None,
+        semantic=SemanticSection(inputs=[], outputs=[], edges=[]),
+        body=BodySection(format="text", content=content),
+        meta=MetaSection(
+            tags=[tag_for_origin("conversation"), f"role:{role}"],
+            created=event.ts,
+            modified=None,
+            role=role,
+            state=None,
+            thread=None,
+            projection_hints=None,
+            order={"position": projection_order},
+            lineage=None,
+        ),
+    )
+    graph.add_node(node)
+
+    prev_order = state.last_order
+    prev_node = state.last_node_id
+    if prev_order is not None and prev_node is not None:
+        edge_id = anchor_uuid("conversation", projection_source, f"{prev_order}->{projection_order}")
+        graph.add_edge(
+            GraphEdge(
+                id=edge_id,
+                type="semantic",
+                from_id=prev_node,
+                to_id=projection_id,
+                role=None,
+                projection={"projection_type": projection_type, "projection_source": projection_source},
+            )
+        )
+
+    state.last_order = projection_order
+    state.last_node_id = projection_id
 
 
 def reduce_events(graph: BackboneGraph, events: Iterable[EventLogEntry]) -> BackboneGraph:

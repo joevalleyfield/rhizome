@@ -40,7 +40,8 @@ def step_project_events(context) -> None:
     )
     context.command_output = result.stdout
     context.bundle_path = out_path
-    context.events = json.loads(out_path.read_text(encoding="utf-8"))
+    lines = [line for line in out_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    context.events = [json.loads(line) for line in lines]
 
 
 @then("the resulting graph should have 2 nodes and 1 edge in order")

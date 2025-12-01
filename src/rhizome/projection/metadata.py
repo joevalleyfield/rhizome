@@ -34,7 +34,24 @@ def _validate(
     alias_keys: Iterable[str],
     default_keys: Iterable[str] = (),
 ) -> ProjectionValidationResult:
-    allowed_keys = set(default_keys) | {canonical_origin_key, *alias_keys, "path", "anchor", "slug", "uuid", "sheet", "cell_path", "thread", "order"}
+    allowed_keys = (
+        set(default_keys)
+        | {
+            canonical_origin_key,
+            *alias_keys,
+            "path",
+            "anchor",
+            "slug",
+            "uuid",
+            "sheet",
+            "cell_path",
+            "thread",
+            "order",
+            "projection_type",
+            "projection_order",
+            "projection_id",
+        }
+    )
     cleaned: Dict[str, object] = {key: None for key in default_keys}
     errors: List[ProjectionValidationError] = []
 
