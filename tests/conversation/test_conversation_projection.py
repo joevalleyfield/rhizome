@@ -35,21 +35,30 @@ def test_event_mode_emits_append_messages() -> None:
     assert [e["type"] for e in events] == ["append_message", "append_message"]
     assert [e["payload"]["role"] for e in events] == ["user", "assistant"]
     assert events[0]["payload"]["content"].startswith("The next clear step")
-    assert events[1]["metadata"]["projection"]["anchor"] == "1"
+    assert events[1]["metadata"]["projection"]["projection_order"] == 1
+    assert events[1]["metadata"]["projection"]["projection_type"] == "conversation"
 
 
 def test_structural_mode_emits_nodes_and_edges() -> None:
-    events = project_transcript(FIXTURE, mode="structural")
+    bundle = project_transcript(FIXTURE, mode="structural")
 
-    types = [e["type"] for e in events]
-    assert types.count("node_created") == 2
-    assert types.count("edge_created") == 1
+    assert isinstance(bundle, dict)
+    assert set(bundle) == {"nodes", "edges", "metadata"}
+    assert bundle["metadata"]["projection_type"] == "conversation"
+    nodes = bundle["nodes"]
+    edges = bundle["edges"]
+    assert len(nodes) == 2
+    assert len(edges) == 1
 
-    first_node = events[0]["payload"]["node"]
-    assert first_node["meta"]["tags"] == ["projection:conversation", "role:user"]
-    assert first_node["meta"]["projection_hints"]["anchor"] == "0"
-    edge = next(e for e in events if e["type"] == "edge_created")["payload"]["edge"]
-    assert edge["role"] == "next"
+    first_node = nodes[0]
+    assert first_node["type"] == "annotation"
+    assert first_node["annotation_type"] == "conversation_message"
+    assert first_node["metadata"]["projection"]["projection_order"] == 0
+    assert first_node["metadata"]["role"] == "user"
+
+    edge = edges[0]
+    assert edge["type"] == "semantic"
+    assert edge["semantic_type"] == "next"
     assert edge["from"] == first_node["id"]
 
 

@@ -1,10 +1,10 @@
 # Conversation Projection (Authoritative Surface)
 
-Conversation transcripts form an additional *projection surface* in Rhizome.  
+Conversation transcripts form an additional _projection surface_ in Rhizome.  
 They convert raw conversational data (LLM chat logs, Tampermonkey/cliptools
 scrapes, exported transcripts, etc.) into either:
 
-1. **Event-level message sequences** (append-only, ordered), or  
+1. **Event-level message sequences** (append-only, ordered), or
 2. **Structural annotation nodes** forming a semantic conversation graph.
 
 This document defines the authoritative mapping, invariants, and CLI boundary.
@@ -31,15 +31,14 @@ Conversation transcript inputs are treated as plain text with minimal
 heuristics. The only rules guaranteed by the projection contract are:
 
 1. **Message boundaries** must be discoverable from the input.  
-   In the Tampermonkey sample, messages appear as
-   `#### You:` / `#### ChatGPT:` headings, followed by content until the next
-   heading or EOF.
+   In the Tampermonkey sample, messages appear as `#### You:` / `#### ChatGPT:`
+   headings, followed by content until the next heading or EOF.
 
 2. **Role names** must be deterministically extractable.  
    Typical values: `"user"`, `"assistant"`, `"system"`, or custom roles present
    in the transcript.
 
-3. Content is preserved *verbatim*.
+3. Content is preserved _verbatim_.
 
 4. No timestamp inference is performed. Ordering comes purely from transcript
    order.
@@ -53,7 +52,7 @@ projections:
 
 - **Anchor UUIDs** derive from:
 
-  ```
+  ```text
   anchor_uuid("conversation", <absolute-input-path>, <turn-index>)
   ```
 
@@ -67,8 +66,8 @@ projections:
   - `projection_order: <turn-index>`
   - `projection_id: <anchor-uuid>`
 
-These projection fields are required for both event and structural modes and
-are validated by the shared projection metadata validator.
+These projection fields are required for both event and structural modes and are
+validated by the shared projection metadata validator.
 
 ---
 
@@ -93,7 +92,7 @@ projection:
   projection_id: <uuid>
 ```
 
-### Invariants
+### Events Invariants
 
 - Events are emitted strictly in transcript order.
 - `projection_id`s form a deterministic sequence; re-imports of the same input
@@ -141,7 +140,7 @@ metadata:
     projection_source: <path>
 ```
 
-### Invariants
+### Structural Invariants
 
 - The sequence of `next` edges must form a linear chain with no branching.
 - The reducer enforces semantic DAG semantics, so cycles or cross-links are
@@ -154,7 +153,7 @@ metadata:
 
 The projection is exposed as:
 
-```
+```bash
 python -m rhizome.tools.conversation_bundle \
     --md <transcript.md> \
     --out <bundle.json> \
@@ -184,7 +183,7 @@ markdown/notebook/source-tree projections:
 
 The reference fixture lives at:
 
-```
+```text
 tests/data/transcript/cliptools_sample.md
 ```
 

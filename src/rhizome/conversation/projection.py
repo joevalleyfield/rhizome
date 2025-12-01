@@ -13,7 +13,6 @@ from pathlib import Path
 from typing import Iterable, List, Literal, Sequence
 
 from rhizome.projection.identity import anchor_uuid, tag_for_origin
-from rhizome.projection.metadata import validate_projection_hints, validate_projection_metadata
 
 Role = Literal["user", "assistant", "system"]
 
@@ -98,88 +97,58 @@ def _conversation_namespace(path: str) -> uuid.UUID:
     return uuid.uuid5(uuid.NAMESPACE_URL, f"rhizome:conversation:{path}")
 
 
-def _event_metadata(path: str, anchor: str, uuid_hint: str) -> dict:
-    projection = {"origin": "conversation", "path": path, "anchor": anchor, "uuid": uuid_hint}
-    validation = validate_projection_metadata(projection, canonical_origin_key="origin")
-    if validation.errors:
-        details = "; ".join(f"{err.path}: {err.message}" for err in validation.errors)
-        raise ValueError(f"invalid conversation projection metadata: {details}")
-    return {"projection": validation.value}
+def _projection_metadata(path: str, turn_index: int, projection_uuid: str) -> dict:
+    """Build the projection metadata block shared by events and structural bundles."""
 
-
-def _projection_hints(path: str, anchor: str, uuid_hint: str) -> dict:
-    hints = {"source": "conversation", "path": path, "anchor": anchor, "uuid": uuid_hint}
-    validation = validate_projection_hints(hints)
-    if validation.errors:
-        details = "; ".join(f"{err.path}: {err.message}" for err in validation.errors)
-        raise ValueError(f"invalid conversation projection hints: {details}")
-    return validation.value
+    return {
+        "projection_type": "conversation",
+        "projection_source": path,
+        "projection_order": turn_index,
+        "projection_id": projection_uuid,
+    }
 
 
 def _append_message_event(msg: Message, path: str, ts: str, ns: uuid.UUID) -> dict:
     event_id = str(uuid.uuid5(ns, f"event:append_message:{msg.turn_index}:{msg.role}"))
+    projection = _projection_metadata(path, msg.turn_index, msg.projection_uuid)
     return {
         "id": event_id,
         "ts": ts,
         "type": "append_message",
         "actor": "conversation_projection",
         "context": path,
-        "metadata": _event_metadata(path, str(msg.turn_index), msg.projection_uuid),
+        "metadata": {"projection": projection},
         "payload": {"role": msg.role, "content": msg.content},
     }
 
 
-def _node_event(msg: Message, path: str, ts: str, ns: uuid.UUID) -> dict:
-    node_id = str(msg.projection_uuid)
-    projection_hints = _projection_hints(path, str(msg.turn_index), msg.projection_uuid)
-    tags = [tag_for_origin("conversation"), f"role:{msg.role}"]
-    event_id = str(uuid.uuid5(ns, f"event:node_created:{msg.turn_index}:{msg.role}"))
+def _structural_node(msg: Message, path: str) -> dict:
+    projection = _projection_metadata(path, msg.turn_index, msg.projection_uuid)
     return {
-        "id": event_id,
-        "ts": ts,
-        "type": "node_created",
-        "actor": "conversation_projection",
-        "context": path,
-        "metadata": _event_metadata(path, str(msg.turn_index), msg.projection_uuid),
-        "payload": {
-            "node": {
-                "type": "annotation",
-                "id": node_id,
-                "name": None,
-                "semantic": {"inputs": [], "outputs": [], "edges": []},
-                "body": {"format": "markdown", "content": msg.content},
-                "meta": {
-                    "tags": tags,
-                    "projection_hints": projection_hints,
-                    "order": {"position": msg.turn_index},
-                },
-            }
+        "id": msg.projection_uuid,
+        "type": "annotation",
+        "annotation_type": "conversation_message",
+        "metadata": {
+            "role": msg.role,
+            "projection": projection,
+            "tags": [tag_for_origin("conversation"), f"role:{msg.role}"],
         },
+        "body": {"content": msg.content},
     }
 
 
-def _edge_event(prev: Message, curr: Message, path: str, ts: str, ns: uuid.UUID) -> dict:
-    anchor = str(curr.turn_index)
-    edge_uuid = anchor_uuid("conversation", path, f"{prev.turn_index}->{curr.turn_index}")
-    event_id = str(uuid.uuid5(ns, f"event:edge_created:{prev.turn_index}:{curr.turn_index}"))
-    projection = _event_metadata(path, anchor, curr.projection_uuid)["projection"]
+def _structural_edge(prev: Message, curr: Message, path: str) -> dict:
+    projection = {
+        "projection_type": "conversation",
+        "projection_source": path,
+    }
     return {
-        "id": event_id,
-        "ts": ts,
-        "type": "edge_created",
-        "actor": "conversation_projection",
-        "context": path,
+        "id": anchor_uuid("conversation", path, f"{prev.turn_index}->{curr.turn_index}"),
+        "type": "semantic",
+        "semantic_type": "next",
+        "from": prev.projection_uuid,
+        "to": curr.projection_uuid,
         "metadata": {"projection": projection},
-        "payload": {
-            "edge": {
-                "id": edge_uuid,
-                "type": "semantic",
-                "from": prev.projection_uuid,
-                "to": curr.projection_uuid,
-                "role": "next",
-                "projection": projection,
-            }
-        },
     }
 
 
@@ -187,8 +156,8 @@ def project_transcript(
     path: Path,
     *,
     mode: Literal["events", "structural"] = "events",
-) -> List[dict]:
-    """Project a transcript into deterministic events."""
+) -> dict | List[dict]:
+    """Project a transcript into deterministic events or a structural bundle."""
 
     messages = parse_transcript(path)
     ts = _now_iso()
@@ -198,14 +167,16 @@ def project_transcript(
     if mode == "events":
         return [_append_message_event(msg, path_str, ts, ns) for msg in messages]
 
-    events: List[dict] = []
-    for msg in messages:
-        events.append(_node_event(msg, path_str, ts, ns))
-
-    for prev, curr in zip(messages, messages[1:]):
-        events.append(_edge_event(prev, curr, path_str, ts, ns))
-
-    return events
+    nodes = [_structural_node(msg, path_str) for msg in messages]
+    edges = [_structural_edge(prev, curr, path_str) for prev, curr in zip(messages, messages[1:])]
+    return {
+        "nodes": nodes,
+        "edges": edges,
+        "metadata": {
+            "projection_type": "conversation",
+            "projection_source": path_str,
+        },
+    }
 
 
 def deterministic_events(messages: Sequence[Message], path: str, mode: Literal["events", "structural"]) -> Iterable[dict]:
@@ -217,9 +188,4 @@ def deterministic_events(messages: Sequence[Message], path: str, mode: Literal["
         for msg in messages:
             yield _append_message_event(msg, path, ts, ns)
     else:
-        prev: Message | None = None
-        for msg in messages:
-            yield _node_event(msg, path, ts, ns)
-            if prev:
-                yield _edge_event(prev, msg, path, ts, ns)
-            prev = msg
+        raise ValueError("structural mode produces a bundle mapping rather than event envelopes")

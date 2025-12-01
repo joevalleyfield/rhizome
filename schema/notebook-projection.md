@@ -6,13 +6,13 @@ surface alongside source-tree, markdown, and conversation projections.
 
 This document specifies:
 
-- identity rules  
-- deterministic ordering requirements  
-- event shapes  
-- structural node/edge shapes  
-- reducer-level invariants  
-- required metadata  
-- CLI boundaries  
+- identity rules
+- deterministic ordering requirements
+- event shapes
+- structural node/edge shapes
+- reducer-level invariants
+- required metadata
+- CLI boundaries
 
 Any notebook → Rhizome import must conform exactly to this schema.
 
@@ -38,7 +38,7 @@ Notebook projection uses the universal projection identity contract.
 
 For a given notebook `<path>` and cell index `<i>`, the projection UUID is:
 
-```
+```text
 anchor_uuid("notebook", <absolute-path>, <i>)
 ```
 
@@ -67,7 +67,7 @@ Projection metadata is validated by the shared projection metadata validator.
 
 A notebook is treated as an ordered list of cells:
 
-```
+```text
 cells: [cell0, cell1, ...]
 ```
 
@@ -93,6 +93,7 @@ Event mode emits events describing the lifecycle of each cell.
 The following event families are canonical for notebook projection:
 
 #### `cell_created`
+
 Emitted when a new cell appears at index `<i>` relative to previously projected
 state.
 
@@ -107,6 +108,7 @@ projection: …
 ```
 
 #### `cell_updated`
+
 Emitted when the source or metadata of an existing cell has changed.
 
 Payload:
@@ -120,6 +122,7 @@ projection: …
 ```
 
 #### `cell_deleted`
+
 Emitted when a previously projected cell no longer exists at index `<i>`.
 
 Payload:
@@ -130,6 +133,7 @@ projection: …
 ```
 
 #### `cell_executed`
+
 Emitted for any cell that contains execution outputs, even if no source changed.
 
 Payload:
@@ -149,11 +153,12 @@ preserve their original relative order.
 
 ### 4.3 Reducer Expectations
 
-- `cell_created` introduces annotation-node state under the hood (the reducer
-  is responsible for eventual representation in the graph).
+- `cell_created` introduces annotation-node state under the hood (the reducer is
+  responsible for eventual representation in the graph).
 - `cell_updated` mutates the annotation node with matching projection ID.
 - `cell_deleted` removes the annotation node and incident annotation edges.
-- `cell_executed` updates only execution metadata; no semantic edges are created.
+- `cell_executed` updates only execution metadata; no semantic edges are
+  created.
 
 The reducer MUST reject:
 
@@ -249,7 +254,7 @@ No inference of:
 
 Interfaces consuming this schema MUST expose:
 
-```
+```bash
 python -m rhizome.tools.notebook_bridge \
     --in notebook.ipynb \
     --log events.jsonl \

@@ -30,7 +30,8 @@ Storage / Policy Layer
 ```
 
 **Flow:**  
-Intent → heuristic suggestion → **projection** → event → replay → graph → snapshot/log.
+Intent → heuristic suggestion → **projection** → event → replay → graph →
+snapshot/log.
 
 Rhizome merges three properties:
 
@@ -61,13 +62,14 @@ They never modify canonical state.
 
 ### 2.2 Projection Surfaces (Authoritative)
 
-Projection surfaces convert *external artifacts* into **canonical Rhizome
+Projection surfaces convert _external artifacts_ into **canonical Rhizome
 events** or **structural bundles**.
 
 They define:
 
 - **identity** via `anchor_uuid(surface, path, order)`
-- **required metadata** (`projection_type`, `projection_source`, `projection_order`, `projection_id`)
+- **required metadata** (`projection_type`, `projection_source`,
+  `projection_order`, `projection_id`)
 - **deterministic ordering**
 - **structural or event shapes** for each surface
 - **reducer-safe semantics**
@@ -76,17 +78,18 @@ Projection surfaces are fully specified in `schema/*-projection.md`.
 
 Authoritative surfaces:
 
-| Surface        | Schema Document                        | Modes                   |
-|----------------|----------------------------------------|--------------------------|
-| Source Tree    | `schema/source-tree-projection.md`     | structural               |
-| Notebook       | `schema/notebook-projection.md`        | events / structural      |
-| Conversation   | `schema/conversation-projection.md`    | events / structural      |
+| Surface      | Schema Document                     | Modes               |
+| ------------ | ----------------------------------- | ------------------- |
+| Source Tree  | `schema/source-tree-projection.md`  | structural          |
+| Notebook     | `schema/notebook-projection.md`     | events / structural |
+| Conversation | `schema/conversation-projection.md` | events / structural |
 
 All surfaces share the **universal projection identity** and use the **shared
 projection-metadata validator**.
 
 Projections sit **between** parsing heuristics and the event log.  
-They are the *only* producers of canonical state derived from external artifacts.
+They are the _only_ producers of canonical state derived from external
+artifacts.
 
 ---
 
@@ -99,7 +102,8 @@ A lightweight interpreter for input smoothing:
 - candidate structural inferences (Pandoc, AST, etc.)
 - tokenization for projection preparation
 
-This layer **never** mutates graph state and **cannot** emit canonical structure.
+This layer **never** mutates graph state and **cannot** emit canonical
+structure.
 
 It may propose structure, but only **projection surfaces** decide what becomes
 authoritative.
@@ -140,7 +144,7 @@ Functions:
 - `replay(range|full)`
 - `subscribe(filter)`
 
-The event log is the *single source of truth* for all semantic changes.
+The event log is the _single source of truth_ for all semantic changes.
 
 ---
 
@@ -202,21 +206,21 @@ Policy governs:
 - retention / pruning
 - encryption / redaction
 
-Policies modify *behavior*, not meaning.
+Policies modify _behavior_, not meaning.
 
 ---
 
 ## 3. Supporting Components
 
-| Component                          | Role                                                                                                  |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| **Schema Registry**                | Versioned specs for nodes, edges, events, bundles, projection surfaces                               |
-| **Validator**                      | Enforces schema correctness + semantic DAG invariants                                                 |
-| **Viewer**                         | Deterministic text/DOT/JSON renderers for graphs/events/bundles                                      |
-| **Snapshot Tool**                  | Captures full-state JSON snapshots for fast loading and diffing                                       |
-| **Porcelain Layer**                | Stable CLI for user-facing operations; aligned with reducer invariants                                |
-| **Heuristics Layer**               | Pandoc/AST/etc. hinting systems; advisory-only, never authoritative                                   |
-| **Bundle Acceptance**              | Enforces structural correctness and projection metadata for bundle-based imports                      |
+| Component             | Role                                                                             |
+| --------------------- | -------------------------------------------------------------------------------- |
+| **Schema Registry**   | Versioned specs for nodes, edges, events, bundles, projection surfaces           |
+| **Validator**         | Enforces schema correctness + semantic DAG invariants                            |
+| **Viewer**            | Deterministic text/DOT/JSON renderers for graphs/events/bundles                  |
+| **Snapshot Tool**     | Captures full-state JSON snapshots for fast loading and diffing                  |
+| **Porcelain Layer**   | Stable CLI for user-facing operations; aligned with reducer invariants           |
+| **Heuristics Layer**  | Pandoc/AST/etc. hinting systems; advisory-only, never authoritative              |
+| **Bundle Acceptance** | Enforces structural correctness and projection metadata for bundle-based imports |
 
 Heuristics produce **suggestions**; projection surfaces and reducers enforce
 **truth**.
@@ -229,20 +233,21 @@ Heuristics produce **suggestions**; projection surfaces and reducers enforce
 Input → Parser/Heuristics → Projection Surface → Event Log → Reducer → Backbone Graph → Snapshot/View
 ```
 
-1. Intent arrives via modality.  
-2. Parser prepares hints.  
-3. **Projection Surface** determines canonical IDs, metadata, ordering, and event/structure.  
-4. Event Log appends, validates, and chains.  
-5. Reducer folds → Backbone Graph.  
-6. Viewer and porcelain reflect state.  
+1. Intent arrives via modality.
+2. Parser prepares hints.
+3. **Projection Surface** determines canonical IDs, metadata, ordering, and
+   event/structure.
+4. Event Log appends, validates, and chains.
+5. Reducer folds → Backbone Graph.
+6. Viewer and porcelain reflect state.
 7. Storage maintains logs, snapshots, and canonical node files.
 
 Determinism is anchored by:
 
-- projection identity  
-- event order  
-- canonical YAML node formats  
-- invariant-preserving reducer semantics  
+- projection identity
+- event order
+- canonical YAML node formats
+- invariant-preserving reducer semantics
 
 ---
 
@@ -250,11 +255,15 @@ Determinism is anchored by:
 
 - **Deterministic core:** replay always converges to identical state.
 - **Typed layers:** semantic DAG + flexible annotation/layout/meta layers.
-- **Surface modularity:** new projections must define their schemas in `schema/`.
-- **Heuristic optionality:** importers propose; projections decide; reducers enforce.
-- **Policy-driven:** operational differences determined by config, not semantics.
+- **Surface modularity:** new projections must define their schemas in
+  `schema/`.
+- **Heuristic optionality:** importers propose; projections decide; reducers
+  enforce.
+- **Policy-driven:** operational differences determined by config, not
+  semantics.
 - **Ablation-aware:** destructive edits explicit and reversible by design.
-- **Compositional semantics:** structural operators define graph rewiring, not runtime execution.
+- **Compositional semantics:** structural operators define graph rewiring, not
+  runtime execution.
 
 ---
 
@@ -264,7 +273,7 @@ Rhizome’s projection layer is the canonical boundary for all external artifact
 
 Projection identity derives from anchor tuples:
 
-```
+```text
 (origin, path, order) → projection_id
 ```
 
@@ -277,10 +286,10 @@ Every projection must emit:
 
 Projection metadata is preserved end-to-end across:
 
-- event logs  
-- reducer replay  
-- snapshot rendering  
-- porcelain operations  
+- event logs
+- reducer replay
+- snapshot rendering
+- porcelain operations
 
 ---
 

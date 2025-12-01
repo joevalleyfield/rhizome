@@ -9,8 +9,8 @@ replayable graph state.
 
 - **Origin:** `source_tree`
 - **Anchor tuple:** `(origin, path, anchor)` where `path` is the POSIX,
-  workspace-relative path to the node file (including extension) and `anchor`
-  is the file stem. Example: `nodes/research/hypothesis.yaml` →
+  workspace-relative path to the node file (including extension) and `anchor` is
+  the file stem. Example: `nodes/research/hypothesis.yaml` →
   `(source_tree, nodes/research/hypothesis.yaml, hypothesis)`.
 - **UUIDs:** `id` and `meta.projection_hints.uuid` default to
   `anchor_uuid("source_tree", path, anchor)`; when a UUID is already present
@@ -31,9 +31,9 @@ replayable graph state.
   meta:
     projection_hints:
       source: source_tree
-      path: nodes/research/hypothesis.yaml   # workspace-relative
-      anchor: hypothesis                     # file stem
-      uuid: <anchor_uuid(...)>               # MUST match node.id
+      path: nodes/research/hypothesis.yaml # workspace-relative
+      anchor: hypothesis # file stem
+      uuid: <anchor_uuid(...)> # MUST match node.id
   ```
 
 - `meta.created` / `meta.modified` are updated on emission to mirror the event
@@ -67,10 +67,9 @@ replayable graph state.
     edges after node mutations so reducer ordering constraints stay satisfied.
 - Emission order is deterministic: create/update nodes → structural edges →
   deletes. Deletes for nodes precede deletes for edges that point to them.
-- Round-trip: `filesystem → events → reducer → snapshot → exporter` rebuilds
-  the same node files (including projection hints and ordering keys) modulo
-  whitespace formatting; re-running the projection after replay MUST be a
-  no-op.
+- Round-trip: `filesystem → events → reducer → snapshot → exporter` rebuilds the
+  same node files (including projection hints and ordering keys) modulo
+  whitespace formatting; re-running the projection after replay MUST be a no-op.
 
 ## Porcelain Integration
 

@@ -17,17 +17,22 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument(
         "--mode",
         choices=["events", "structural"],
-        default="events",
-        help="Projection mode: append_message events (default) or structural nodes/edges",
+        default="structural",
+        help="Projection mode: structural nodes/edges (default) or append_message events",
     )
 
     args = parser.parse_args(argv)
 
-    events = project_transcript(args.md, mode=args.mode)  # type: ignore[arg-type]
+    bundle_or_events = project_transcript(args.md, mode=args.mode)  # type: ignore[arg-type]
 
     args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(events, indent=2, ensure_ascii=False), encoding="utf-8")
-    print(f"wrote {len(events)} events to {args.out}")
+    args.out.write_text(json.dumps(bundle_or_events, indent=2, ensure_ascii=False), encoding="utf-8")
+    if isinstance(bundle_or_events, list):
+        print(f"wrote {len(bundle_or_events)} events to {args.out}")
+    else:
+        node_count = len(bundle_or_events.get("nodes", [])) if isinstance(bundle_or_events, dict) else "?"
+        edge_count = len(bundle_or_events.get("edges", [])) if isinstance(bundle_or_events, dict) else "?"
+        print(f"wrote structural bundle ({node_count} nodes, {edge_count} edges) to {args.out}")
     return 0
 
 

@@ -14,18 +14,7 @@
 
 ## Summary
 
-The conversation projection CLI (`rhizome.tools.conversation_bundle`) advertises
-two modes: `events` and `structural`.  
-However, `--mode structural` currently produces **event envelopes**
-(`node_created` events) wrapped in a **JSON list** rather than a canonical
-structural bundle (`{nodes: [...], edges: [...], metadata: {...}}`).
-
-The viewer (`rhizome.tools.viewer bundle`) rejects this because it expects a
-mapping, not a sequence. This makes structural mode unusable.
-
-This task fixes the projection + CLI wiring so that conversation structural
-projection emits valid bundles consistent with the new authoritative surface
-contract.
+Structural mode now produces canonical bundles instead of event envelopes. The projection library returns `{nodes, edges, metadata}` with annotation nodes and `next` semantic edges carrying projection metadata, and the CLI now defaults to structural output while still exposing `--mode events`. The viewer can accept the emitted bundle without errors and render it deterministically.
 
 ---
 
@@ -122,6 +111,13 @@ No `node_created` events are part of the conversation surface contract.
   rather than constructing a structural bundle.
 
 ---
+
+## Status
+
+- `rhizome.conversation.projection.project_transcript` now emits structural bundles when asked and retains the event path for `append_message` mode.
+- `rhizome.tools.conversation_bundle` writes either events or the structural mapping, defaults to structural, and reports node/edge counts.
+- Behave and pytest cover structural bundle shape, viewer CLI rendering, and append_message ordering. `README.md` and tests were updated accordingly.
+- Validated via `python -m pytest tests/conversation/test_conversation_projection.py` and `python -m behave features/conversation_projection.feature`.
 
 ## Scope of the Fix
 

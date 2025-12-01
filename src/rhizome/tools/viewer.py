@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
@@ -70,6 +71,60 @@ def bundle_to_subgraph_bundle(bundle: Bundle, graph: BackboneGraph) -> Bundle:
         events=event_ids,
         metadata=bundle.metadata,
     )
+
+
+def _load_conversation_structural_bundle(path: Path) -> dict | None:
+    """Attempt to load a structural conversation bundle (nodes+edges+metadata)."""
+
+    try:
+        raw = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return None
+
+    if not isinstance(raw, dict):
+        return None
+    nodes = raw.get("nodes")
+    edges = raw.get("edges")
+    if not isinstance(nodes, list) or not isinstance(edges, list):
+        return None
+    if any(not isinstance(node, dict) for node in nodes):
+        return None
+    if any(not isinstance(edge, dict) for edge in edges):
+        return None
+    return raw
+
+
+def _view_conversation_structural_bundle(bundle: dict) -> str:
+    nodes = bundle.get("nodes", [])
+    edges = bundle.get("edges", [])
+    lines: list[str] = [
+        "Conversation Structural Bundle",
+        f"Nodes ({len(nodes)}):",
+    ]
+    def _order_key(node: dict) -> tuple[int, str]:
+        projection = node.get("metadata", {}).get("projection", {}) if isinstance(node.get("metadata"), dict) else {}
+        order = projection.get("projection_order")
+        return (order if isinstance(order, int) else 10**9, str(node.get("id", "")))
+
+    for node in sorted(nodes, key=_order_key):
+        projection = node.get("metadata", {}).get("projection", {})
+        role = node.get("metadata", {}).get("role")
+        order = projection.get("projection_order")
+        order_part = f" order={order}" if isinstance(order, int) else ""
+        role_part = f" role={role}" if isinstance(role, str) else ""
+        lines.append(f"- {node.get('id')} [{node.get('annotation_type')}] {role_part}{order_part}".rstrip())
+
+    lines.append(f"Edges ({len(edges)}):")
+    for edge in edges:
+        semantic = edge.get("semantic_type") or edge.get("role")
+        lines.append(f"- {edge.get('from')} -> {edge.get('to')} [{semantic}]")
+
+    metadata = bundle.get("metadata") if isinstance(bundle.get("metadata"), dict) else {}
+    if metadata:
+        lines.append("Metadata:")
+        for key, value in sorted(metadata.items()):
+            lines.append(f"- {key}: {value}")
+    return "\n".join(lines)
 
 
 def _resolve_format(fmt: str | None) -> str:
@@ -150,7 +205,19 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.cmd == "bundle":
-        bundle = load_bundle(args.bundle)
+        try:
+            bundle = load_bundle(args.bundle)
+        except ValueError:
+            conversation_bundle = _load_conversation_structural_bundle(args.bundle)
+            if conversation_bundle is None:
+                raise
+            if output_format == "json":
+                print(json.dumps(conversation_bundle, indent=2, ensure_ascii=False))
+            elif output_format == "dot":
+                parser.error("DOT output is not supported for conversation structural bundles.")
+            else:
+                print(_view_conversation_structural_bundle(conversation_bundle))
+            return 0
         graph: BackboneGraph | None = None
         if args.log or args.snapshot:
             graph = _load_graph(args.log, args.snapshot)

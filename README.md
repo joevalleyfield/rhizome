@@ -105,16 +105,16 @@ python -m rhizome.tools.notebook_bridge \
 Project a ChatGPT transcript (e.g., Tampermonkey export) to either append-only message events or structural nodes/edges:
 
 ```bash
-# Event-log mode (default)
+# Structural node/edge mode (default)
 python -m rhizome.tools.conversation_bundle \
   --md tests/data/transcript/cliptools_sample.md \
-  --out artifacts/conversation_events.json
+  --out artifacts/conversation_structural.json
 
-# Structural node/edge mode
+# Event-log mode
 python -m rhizome.tools.conversation_bundle \
   --md tests/data/transcript/cliptools_sample.md \
-  --out artifacts/conversation_structural.json \
-  --mode structural
+  --out artifacts/conversation_events.json \
+  --mode events
 ```
 
 ### **Snapshot the entire graph**
