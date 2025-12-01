@@ -1,0 +1,12 @@
+type: annotation
+id: foo
+semantic:
+  inputs: []
+  outputs: []
+  edges: []
+body:
+  format: markdown
+  content: "Foo content"
+meta:
+  tags:
+    - "file"

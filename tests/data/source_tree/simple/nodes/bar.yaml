@@ -1,0 +1,12 @@
+type: annotation
+id: bar
+semantic:
+  inputs: []
+  outputs: []
+  edges: []
+body:
+  format: markdown
+  content: "Bar content"
+meta:
+  tags:
+    - "file"
