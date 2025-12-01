@@ -62,6 +62,9 @@ across inputs.
 - Viewer equivalence tests (and future BDD scenarios) should reapply this
   contract by importing the same data through multiple paths and ensuring the
   resulting snapshots share node/edge order and identities.
+ - The reducer also tracks every `(origin, path, anchor)` tuple and raises a
+   clear `ValueError` if the same tuple ever maps to two different UUIDs,
+   ensuring aliases can be caught early when mixed logs are reprocessed.
 
 The contract described here is intended to be precise enough for new projections
 (e.g. Markdown, bundles, file bridges) to plug in without inventing new ID

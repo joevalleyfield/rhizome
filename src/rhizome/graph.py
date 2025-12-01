@@ -48,6 +48,7 @@ class BackboneGraph:
     nodes: Dict[str, Node] = field(default_factory=dict)
     edges: Dict[str, GraphEdge] = field(default_factory=dict)
     conversation_state: Dict[str, ConversationProjectionState] = field(default_factory=dict)
+    projection_identities: Dict[Tuple[str, str, str], str] = field(default_factory=dict)
 
     def add_node(self, node: Node) -> None:
         if node.id in self.nodes:
@@ -74,6 +75,7 @@ class BackboneGraph:
             raise ValueError("edges must connect existing nodes")
         if edge.type == "semantic":
             _ensure_no_semantic_cycle(self, edge.from_id, edge.to_id)
+        _register_projection_identity_from_mapping(self, edge.projection or {})
         self.edges[edge.id] = edge
 
     def delete_edge(self, edge_id: str) -> None:
@@ -155,6 +157,7 @@ def apply_event(graph: BackboneGraph, event: EventLogEntry) -> None:
 
     if etype == "node_created":
         node = _load_node_from_payload(payload)
+        _register_projection_identity_from_node(graph, node)
         graph.add_node(node)
     elif etype == "node_updated":
         prior_id = payload.get("prior_id")
@@ -163,6 +166,7 @@ def apply_event(graph: BackboneGraph, event: EventLogEntry) -> None:
         node = _load_node_from_payload(payload)
         if node.id != prior_id:
             raise ValueError("node_updated payload id must match prior_id")
+        _register_projection_identity_from_node(graph, node)
         graph.update_node(node)
     elif etype == "node_deleted":
         node_id = payload.get("id")
@@ -214,6 +218,7 @@ def apply_event(graph: BackboneGraph, event: EventLogEntry) -> None:
         node = _load_node_from_payload(payload)
         if node.type != "annotation":
             raise ValueError("annotation_created payload must be an annotation node")
+        _register_projection_identity_from_node(graph, node)
         graph.add_node(node)
     elif etype == "annotation_updated":
         prior_id = payload.get("prior_id")
@@ -224,6 +229,7 @@ def apply_event(graph: BackboneGraph, event: EventLogEntry) -> None:
             raise ValueError("annotation_updated payload must be an annotation node")
         if node.id != prior_id:
             raise ValueError("annotation_updated payload id must match prior_id")
+        _register_projection_identity_from_node(graph, node)
         graph.update_node(node)
     elif etype == "annotation_deleted":
         node_id = payload.get("id")
@@ -432,6 +438,8 @@ def _apply_append_message_event(graph: BackboneGraph, event: EventLogEntry) -> N
     if not isinstance(projection_order, int):
         raise ValueError("projection_order must be an integer")
 
+    _register_projection_identity_from_mapping(graph, projection_raw)
+
     state = graph.conversation_state.get(projection_source)
     if state is None:
         state = ConversationProjectionState(projection_type=projection_type)
@@ -494,6 +502,50 @@ def reduce_events(graph: BackboneGraph, events: Iterable[EventLogEntry]) -> Back
     return graph
 
 
+def _normalize_projection_identity(raw: Dict[str, object]) -> Optional[Tuple[str, str, str, str]]:
+    """Extract a canonical projection identity tuple from metadata-like payloads."""
+
+    origin = raw.get("projection_type") or raw.get("origin") or raw.get("source")
+    path = raw.get("projection_source") or raw.get("path") or raw.get("source")
+    anchor = raw.get("anchor")
+    if anchor is None and "projection_order" in raw:
+        anchor = raw.get("projection_order")
+    uuid_val = raw.get("uuid") or raw.get("projection_id")
+
+    if isinstance(anchor, int):
+        anchor = str(anchor)
+
+    if (
+        isinstance(origin, str)
+        and origin
+        and isinstance(path, str)
+        and path
+        and anchor is not None
+        and isinstance(str(anchor), str)
+        and anchor != ""
+        and isinstance(uuid_val, str)
+        and uuid_val
+    ):
+        return origin, path, str(anchor), uuid_val
+    return None
+
+
+def _register_projection_identity_from_mapping(graph: BackboneGraph, raw: Dict[str, object]) -> None:
+    identity = _normalize_projection_identity(raw)
+    if identity:
+        origin, path, anchor, uuid_val = identity
+        existing = graph.projection_identities.get((origin, path, anchor))
+        if existing and existing != uuid_val:
+            raise ValueError(
+                f"projection identity conflict for origin={origin} path={path} anchor={anchor}: "
+                f"{existing} != {uuid_val}"
+            )
+        graph.projection_identities[(origin, path, anchor)] = uuid_val
+
+
+def _register_projection_identity_from_node(graph: BackboneGraph, node: Node) -> None:
+    hints = node.meta.projection_hints or {}
+    _register_projection_identity_from_mapping(graph, hints)
 # Deterministic ordering helpers (single choke point for viewer/tests)
 
 
