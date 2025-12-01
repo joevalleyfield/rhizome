@@ -58,3 +58,7 @@
 
 ### 2025-12-01 12:33
 - Documented the event-mode JSONL contract, dependencies, and deliverables so future work can focus on reconciling `conversation_bundle` and `snapshot view`.
+
+### 2025-12-01 12:34
+- While validating the `Conversation → Events → Reducer → Viewer` flow I noticed that `snapshot view` replays the JSONL via `rhizome.event_log.replay_events` and `graph.reduce_events`, but the reducer does not recognize `append_message` events (it raises `ValueError: unsupported event type for reducer`). In addition, those events lack canonical `hash`/`prev` values so they fail the log integrity checks. The JSONL contract alone cannot be stabilized until we give the reducer a way to consume conversation event fixtures.
+- Next: plan and implement a conversation-specific reducer or event translation so `snapshot view` can build the conversation graph; documented this dependency in `docs/tasks/open/conversation_event_reducer.md` before stopping work on this task.
