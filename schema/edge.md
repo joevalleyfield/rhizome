@@ -119,6 +119,11 @@ constraint. Individual edge records do not encode any cycle-breaking mechanism.
   constraints.
 - Annotation nodes typically use `body.format: markdown` and may tag views via
   `meta.tags` (e.g., `layout:<view>`).
+- Provenance-focused annotation edges should follow `schema/edge_annotation.yaml`.
+  That schema requires `role` to be one of `annotates`, `derived_from`,
+  `executed_from`, or `references` so reducers, projections, and viewers can
+  reason explicitly about origin, derivation, execution, and cross references
+  without interfering with the semantic DAG.
 
 ### 2.3 Layout Edges
 

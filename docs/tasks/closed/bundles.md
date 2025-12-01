@@ -26,7 +26,7 @@ id: <bundle-id>
 name: <string?>
 nodes: [<node-id>, ...]
 edges: [<edge-id>, ...]
-events: [<event-id>, ...]        # optional
+events: [<event-id>, ...] # optional
 metadata:
   description: <string?>
   tags: [...]
@@ -38,8 +38,7 @@ Implemented in `src/rhizome/bundles.py` with:
 
 - `load_bundle(path: Path) -> Bundle`
 - `bundle_from_graph(graph: BackboneGraph, selector: Callable,`
-  `bundle_id: Optional[str] = None)`
-  `→ Bundle`
+  `bundle_id: Optional[str] = None)` `→ Bundle`
 - `bundle_to_event_sublog(bundle, log_path) → List[EventLogEntry]`
 
 ### Semantics

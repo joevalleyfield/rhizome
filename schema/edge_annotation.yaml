@@ -1,0 +1,88 @@
+# Annotation Provenance Edges (Draft)
+
+This document defines the canonical shape and semantics for **first-class
+provenance edges** emitted in the annotation layer. These edges encode the
+"why" and "how" of annotations, linking them to prior artifacts, executions,
+and semantic anchors without polluting the core semantic DAG.
+
+## 1. Provenance Edge Record
+
+```yaml
+title: AnnotationProvenanceEdge
+type: object
+description: >
+  Annotation edges whose `role` field describes a provenance relationship.
+properties:
+  id:
+    description: >
+      Globally unique identifier for the provenance edge (UUID v4 recommended).
+    type: string
+  type:
+    description: >
+      Edge layer. Provenance edges always live in the annotation layer.
+    const: annotation
+  from:
+    description: Source node id (typically the annotation node that speaks).
+    type: string
+  to:
+    description: Target node or event id that carries the provenance semantics.
+    type: string
+  role:
+    description: >
+      Enumerated provenance verb describing the relation between `from` and
+      `to`. It is required for provenance edges so reducers and tools can
+      distinguish narrative, execution, and schema-level ancestry.
+    type: string
+    enum:
+      - annotates
+      - derived_from
+      - executed_from
+      - references
+  projection:
+    description: >
+      Optional provenance projection metadata (see `schema/projection.md`).
+    type: object
+    additionalProperties: true
+  meta:
+    description: >
+      Optional auxiliary metadata (tags, actor, timestamps, etc.).
+    type: object
+additionalProperties: false
+required:
+  - id
+  - type
+  - from
+  - to
+  - role
+examples:
+  - description: Annotation attaching to a definition from Markdown.
+    value:
+      id: "a1b2c3d4-annotates-uuid"
+      type: annotation
+      from: "annotation:note-1"
+      to: "def:velocity"
+      role: annotates
+      projection:
+        source: markdown
+        anchor: heading-velocity
+  - description: Derived annotation capturing a transformation of another note.
+    value:
+      id: "derived-note-edge"
+      type: annotation
+      from: "annotation:note-2"
+      to: "annotation:note-1"
+      role: derived_from
+  - description: Execution provenance referencing a notebook cell run.
+    value:
+      id: "cell-exec-edge"
+      type: annotation
+      from: "annotation:cell:nb-a/c3"
+      to: "node:flow/run-42"
+      role: executed_from
+  - description: Cross-reference to a related node.
+    value:
+      id: "ref-edge"
+      type: annotation
+      from: "annotation:note-5"
+      to: "def:prior-step"
+      role: references
