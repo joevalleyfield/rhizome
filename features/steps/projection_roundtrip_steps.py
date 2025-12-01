@@ -4,7 +4,7 @@ import sys
 import tempfile
 from pathlib import Path
 
-from behave import then, when
+from behave import given, then, when
 
 
 def _run_snapshot_view(log_path: Path) -> str:
@@ -15,6 +15,83 @@ def _run_snapshot_view(log_path: Path) -> str:
         check=True,
     )
     return result.stdout
+
+
+def _prepare_combined_log(context) -> Path:
+    log_path = getattr(context, "combined_log", None)
+    if log_path is None:
+        with tempfile.NamedTemporaryFile(suffix=".jsonl", delete=False) as tmp:
+            log_path = Path(tmp.name)
+        context.combined_log = log_path
+    return log_path
+
+
+def _append_notebook_projection(context, notebook_path: Path, *, prev: Path | None = None) -> None:
+    log_path = getattr(context, "combined_log", None)
+    assert log_path is not None, "combined log is not initialized"
+    cmd = [
+        sys.executable,
+        "-m",
+        "rhizome.tools.notebook_bridge",
+        "--in",
+        str(notebook_path),
+        "--log",
+        str(log_path),
+    ]
+    if prev:
+        cmd.extend(["--prev", str(prev)])
+    subprocess.run(cmd, capture_output=True, text=True, check=True)
+    context.previous_notebook_version = notebook_path
+
+
+@when("I start a log from that conversation fixture")
+@given("I start a log from that conversation fixture")
+def step_start_combined_log(context) -> None:
+    log_path = _prepare_combined_log(context)
+    source = Path("tests/data/conversation/valid_events.jsonl")
+    shutil.copy(source, log_path)
+    context.previous_notebook_version = None
+
+
+@when("I append the notebook projection from \"{path}\" to the log")
+def step_append_notebook(context, path: str) -> None:
+    _append_notebook_projection(context, Path(path))
+
+
+@when("I append the notebook projection from \"{path}\" to the log using the previous notebook version")
+def step_append_notebook_with_prev(context, path: str) -> None:
+    prev = getattr(context, "previous_notebook_version", None)
+    assert prev is not None, "previous notebook version missing"
+    _append_notebook_projection(context, Path(path), prev=prev)
+
+
+@when("I merge the source-tree projection from \"{nodes_dir}\" into the log")
+def step_merge_source_tree_into_log(context, nodes_dir: str) -> None:
+    log_path = getattr(context, "combined_log", None)
+    assert log_path is not None, "combined log is not initialized"
+    nodes_path = Path(nodes_dir)
+    subprocess.run(
+        [
+            sys.executable,
+            "-m",
+            "rhizome.tools.source_tree",
+            "--nodes-dir",
+            str(nodes_path),
+            "--log",
+            str(log_path),
+            "--apply",
+        ],
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+
+
+@when("I view the snapshot of the log")
+def step_view_combined_log(context) -> None:
+    log_path = getattr(context, "combined_log", None)
+    assert log_path is not None, "combined log is not initialized"
+    context.snapshot_view_output = _run_snapshot_view(log_path)
 
 
 @when("I project the conversation to events and view it through snapshot view")

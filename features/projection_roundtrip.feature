@@ -35,3 +35,20 @@ Feature: Projection round trip
     When I combine the conversation fixture with the source-tree projection from "tests/data/source_tree/simple/nodes" and view the snapshot
     Then the snapshot view summary should report 6 nodes and 5 edges
     And the snapshot view output should mention "role=section"
+
+  Scenario: Cross-projection ordering (Notebook → Conversation → Notebook)
+    Given the conversation transcript "tests/data/transcript/cliptools_sample.md"
+    And I start a log from that conversation fixture
+    When I append the notebook projection from "tests/data/notebook/roundtrip.json" to the log
+    And I append the notebook projection from "tests/data/notebook/roundtrip_update.json" to the log using the previous notebook version
+    And I view the snapshot of the log
+    Then the snapshot view summary should report 5 nodes and 4 edges
+    And the snapshot view output should mention "role=next"
+
+  Scenario: Cross-projection ordering (Source-tree ↔ Conversation)
+    Given the conversation transcript "tests/data/transcript/cliptools_sample.md"
+    And I start a log from that conversation fixture
+    When I merge the source-tree projection from "tests/data/source_tree/simple/nodes" into the log
+    And I view the snapshot of the log
+    Then the snapshot view summary should report 6 nodes and 5 edges
+    And the snapshot view output should mention "role=section"
