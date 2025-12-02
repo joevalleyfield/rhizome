@@ -2,7 +2,8 @@
 
 ## Status
 
-In progress (schema + helper stack now supports provenance metadata).
+In progress (schema + helper stack now supports provenance metadata, and bundle
+acceptance now emits canonical provenance edges).
 
 ## Updates
 
@@ -32,6 +33,10 @@ In progress (schema + helper stack now supports provenance metadata).
 - Enhanced the notebook bridge so each session emits a container node plus
   `references` provenance edges from newly created cells to the container, keeping
   the notebook lineage consistent across replayed logs.
+
+- Bundle acceptance now preserves canonical provenance metadata via `rhizome.provenance`
+  so derived/reference annotation edges retain normalized roles and auxiliary
+  meta tags when emitted as `edge_created` events.
 
 ## Goal
 
@@ -97,8 +102,8 @@ overlays.
 
 ## Next Steps
 
-- Extend remaining projection emitters (conversation, bundle acceptance flows, etc.)
-  to emit the appropriate provenance roles (`derived_from`, `executed_from`, etc.)
-  via `rhizome.provenance`.
+- Extend other projection emitters (flows, remaining porcelain paths, etc.) to emit
+  the appropriate provenance roles (`derived_from`, `executed_from`, etc.) via
+  `rhizome.provenance`.
 - Continue validating that log/reducer pipelines treat edge `meta` deterministically
   when slicing/replaying provenance-focused sublogs.

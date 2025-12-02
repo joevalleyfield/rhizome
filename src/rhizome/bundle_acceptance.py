@@ -19,6 +19,7 @@ from rhizome.graph import BackboneGraph
 from rhizome.ids import random_uuid
 from rhizome.nodes import Node, NodeValidationError, node_from_dict
 from rhizome.projection.resolve import index_by_projection_uuid, resolve_node_any
+from rhizome.provenance import PROVENANCE_EDGE_ROLES, ProvenanceEdgeInput, build_provenance_edge_mapping
 
 
 MessageLevel = Literal["ERROR", "SUGGEST", "CHOICE"]
@@ -44,6 +45,7 @@ class ProposedEdge:
     to_id: str
     role: Optional[str] = None
     projection: Optional[Dict[str, object]] = None
+    meta: Optional[Dict[str, object]] = None
 
 
 @dataclass
@@ -95,7 +97,11 @@ def _edge_from_dict(mapping: Dict[str, object]) -> ProposedEdge:
             details = "; ".join(f"{err.path}: {err.message}" for err in validation.errors)
             raise ValueError(f"edge.projection invalid: {details}")
         projection = validation.value
-    return ProposedEdge(id=edge_id, type=edge_type, from_id=from_id, to_id=to_id, role=role, projection=projection)
+    meta_raw = mapping.get("meta")
+    if meta_raw is not None and not isinstance(meta_raw, dict):
+        raise ValueError("edge.meta must be a mapping")
+    meta = dict(meta_raw) if isinstance(meta_raw, dict) else None
+    return ProposedEdge(id=edge_id, type=edge_type, from_id=from_id, to_id=to_id, role=role, projection=projection, meta=meta)
 
 
 def _coerce_bundle(mapping: Dict[str, object]) -> Bundle:
@@ -499,6 +505,28 @@ def _emit_events(
             continue  # Collision handled in validation; identical edges become no-op.
         from_id = uuid_map.get(edge.from_id, edge.from_id)
         to_id = uuid_map.get(edge.to_id, edge.to_id)
+        normalized_role = edge.role.strip() if edge.role else None
+        if edge.type == "annotation" and normalized_role in PROVENANCE_EDGE_ROLES:
+            edge_mapping = build_provenance_edge_mapping(
+                ProvenanceEdgeInput(
+                    edge_id=edge.id,
+                    from_id=from_id,
+                    to_id=to_id,
+                    role=edge.role,
+                    projection=edge.projection,
+                    meta=edge.meta,
+                )
+            )
+        else:
+            edge_mapping = {
+                "id": edge.id,
+                "type": edge.type,
+                "from": from_id,
+                "to": to_id,
+                **({"role": edge.role} if edge.role is not None else {}),
+                **({"projection": edge.projection} if edge.projection else {}),
+                **({"meta": edge.meta} if edge.meta else {}),
+            }
         events.append(
             {
                 "id": random_uuid(),
@@ -508,16 +536,7 @@ def _emit_events(
                 "context": context,
                 "prev": None,
                 "hash": "",
-                "payload": {
-                    "edge": {
-                        "id": edge.id,
-                        "type": edge.type,
-                        "from": from_id,
-                        "to": to_id,
-                        **({"role": edge.role} if edge.role is not None else {}),
-                        **({"projection": edge.projection} if edge.projection else {}),
-                    }
-                },
+                "payload": {"edge": edge_mapping},
             }
         )
 

@@ -232,6 +232,61 @@ def test_annotation_edge_allows_non_annotation_source() -> None:
     assert result.valid
 
 
+def test_provenance_edge_meta_survives_acceptance() -> None:
+    canonical = BackboneGraph()
+    bundle = Bundle(
+        id="bundle-provenance-meta",
+        name=None,
+        nodes=["src", "dst"],
+        edges=["prov-edge"],
+        events=[],
+        metadata={},
+    )
+    proposal = BundleProposal(
+        bundle=bundle,
+        nodes=[
+            {
+                "type": "annotation",
+                "id": "src",
+                "semantic": {"inputs": [], "outputs": [], "edges": []},
+                "body": {"format": "markdown", "content": "source"},
+                "meta": {"tags": ["source-node"]},
+            },
+            {
+                "type": "annotation",
+                "id": "dst",
+                "semantic": {"inputs": [], "outputs": [], "edges": []},
+                "body": {"format": "markdown", "content": "destination"},
+                "meta": {"tags": ["dest-node"]},
+            },
+        ],
+        edges=[
+            {
+                "id": "prov-edge",
+                "type": "annotation",
+                "from": "src",
+                "to": "dst",
+                "role": " derived_from ",
+                "projection": {"source": "markdown", "path": "tests/data/md", "anchor": "head"},
+                "meta": {"tags": ["provenance:bundle"], "created": "2025-01-02T00:00:00Z"},
+            }
+        ],
+        outline="",
+        toc="",
+        slug_map={},
+    )
+
+    result = plan_bundle_acceptance(proposal, canonical, timestamp="2025-01-02T00:00:00Z")
+    assert result.valid
+
+    edge_events = [evt for evt in result.events if evt["type"] == "edge_created"]
+    assert len(edge_events) == 1
+    payload = edge_events[0]["payload"]["edge"]
+    assert payload["role"] == "derived_from"
+    assert payload["projection"]["source"] == "markdown"
+    assert payload["meta"] == {"tags": ["provenance:bundle"], "created": "2025-01-02T00:00:00Z"}
+
+
 def test_section_edges_cannot_give_multiple_parents() -> None:
     canonical = BackboneGraph()
     bundle = Bundle(id="bundle-section-cycle", name=None, nodes=["p1", "p2", "child"], edges=["e1", "e2"], events=[], metadata={})
