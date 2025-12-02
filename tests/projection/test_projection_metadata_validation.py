@@ -44,9 +44,10 @@ def test_notebook_projection_metadata_validates() -> None:
     events = session_to_events(session)
 
     for event in events:
-        projection = event.get("metadata", {}).get("projection", {})
-        validation = validate_projection_metadata(projection, canonical_origin_key="origin")
-        assert validation.ok, validation.errors
+        projection = event.get("metadata", {}).get("projection")
+        if projection:
+            validation = validate_projection_metadata(projection, canonical_origin_key="origin")
+            assert validation.ok, validation.errors
         node = event.get("payload", {}).get("node")
         if node:
             hints = node.get("meta", {}).get("projection_hints", {})

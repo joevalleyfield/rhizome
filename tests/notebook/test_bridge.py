@@ -5,10 +5,14 @@ from rhizome.projection.identity import anchor_uuid
 
 
 def test_session_to_events_empty():
-    """An empty session produces no events."""
+    """An empty session produces the notebook container node only."""
     session = NotebookSession(id="test-session", cells=[])
     events = session_to_events(session)
-    assert events == []
+    container_id = anchor_uuid("notebook", session.id, "session")
+    assert len(events) == 1
+    container_event = events[0]
+    assert container_event["type"] == "node_created"
+    assert container_event["payload"]["node"]["id"] == container_id
 
 
 def test_session_to_events_snapshot_with_edges():
@@ -19,23 +23,36 @@ def test_session_to_events_snapshot_with_edges():
 
     events = session_to_events(session)
 
-    assert [e["type"] for e in events] == ["node_created", "node_created", "edge_created"]
+    assert [e["type"] for e in events] == [
+        "node_created",
+        "node_created",
+        "edge_created",
+        "node_created",
+        "edge_created",
+        "edge_created",
+    ]
 
-    node_1 = events[0]["payload"]["node"]
+    container_id = anchor_uuid("notebook", session.id, "session")
+    container_event = events[0]
+    assert container_event["payload"]["node"]["id"] == container_id
+
+    node_1_event = next(e for e in events if e["type"] == "node_created" and e["payload"]["node"]["id"] == "cell-1")
+    node_1 = node_1_event["payload"]["node"]
     assert node_1["meta"]["tags"][:2] == ["notebook_cell", "cell_type:markdown"]
     assert node_1["meta"]["projection_hints"]["anchor"] == "cell-1"
     assert node_1["meta"]["projection_hints"]["uuid"] == anchor_uuid("notebook", "nb-1", "cell-1")
     assert node_1["meta"]["order"] == {"position": 0}
-    assert events[0]["metadata"]["projection"]["uuid"] == anchor_uuid("notebook", "nb-1", "cell-1")
+    assert node_1_event["metadata"]["projection"]["uuid"] == anchor_uuid("notebook", "nb-1", "cell-1")
 
-    edge = events[2]["payload"]["edge"]
+    edge_event = next(e for e in events if e["type"] == "edge_created" and e["payload"]["edge"]["role"] == "next")
+    edge = edge_event["payload"]["edge"]
     assert edge["type"] == "annotation"
     assert edge["from"] == "cell-1"
     assert edge["to"] == "cell-2"
     assert edge["role"] == "next"
     assert edge["meta"]["tags"] == ["notebook_sequence"]
-    assert events[2]["metadata"]["projection"]["anchor"] == "cell-2"
-    assert events[2]["metadata"]["projection"]["uuid"] == anchor_uuid("notebook", "nb-1", "cell-2")
+    assert edge_event["metadata"]["projection"]["anchor"] == "cell-2"
+    assert edge_event["metadata"]["projection"]["uuid"] == anchor_uuid("notebook", "nb-1", "cell-2")
 
 
 def test_session_to_events_updates_and_deletes():

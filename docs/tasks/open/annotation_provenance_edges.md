@@ -25,6 +25,10 @@ In progress (schema + helper stack now supports provenance metadata).
   `rhizome.provenance` so projections and notebook bridges can emit vetted
   provenance edges deterministically, alongside tests covering log writes.
 
+- Enhanced the notebook bridge so each session emits a container node plus
+  `references` provenance edges from newly created cells to the container, keeping
+  the notebook lineage consistent across replayed logs.
+
 ## Goal
 
 Define and introduce first-class provenance edges in the annotation layer. They
@@ -89,7 +93,8 @@ overlays.
 
 ## Next Steps
 
-- Wire provenance edges into the notebook and projection emitters that will rely
-  on the new `role` vocabulary (e.g., execution traces, transcript lineage).
-- Ensure log/reducer pipelines treat edge `meta` deterministically during replay
-  (provenance slices, filtered snapshots, etc.).
+- Extend remaining projection emitters (conversation, bundle acceptance flows, etc.)
+  to emit the appropriate provenance roles (`derived_from`, `executed_from`, etc.)
+  via `rhizome.provenance`.
+- Continue validating that log/reducer pipelines treat edge `meta` deterministically
+  when slicing/replaying provenance-focused sublogs.

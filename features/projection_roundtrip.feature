@@ -16,7 +16,7 @@ Feature: Projection round trip
 
   Scenario: Notebook events → reducer → viewer
     When I bridge the notebook "tests/data/notebook/roundtrip.json" to events and view snapshot view
-    Then the snapshot view summary should report 2 nodes and 1 edge
+    Then the snapshot view summary should report 3 nodes and 3 edges
     And the snapshot view output should mention "role=next"
 
   Scenario: Source-tree projection → viewer
@@ -27,7 +27,7 @@ Feature: Projection round trip
   Scenario: Mixed projection (Conversation + Notebook)
     Given the conversation transcript "tests/data/transcript/cliptools_sample.md"
     When I combine the conversation fixture with the notebook projection and view the snapshot
-    Then the snapshot view summary should report 4 nodes and 2 edges
+    Then the snapshot view summary should report 5 nodes and 4 edges
     And the snapshot view output should mention "role=next"
 
   Scenario: Mixed projection (Conversation + Source-Tree)
@@ -42,7 +42,7 @@ Feature: Projection round trip
     When I append the notebook projection from "tests/data/notebook/roundtrip.json" to the log
     And I append the notebook projection from "tests/data/notebook/roundtrip_update.json" to the log using the previous notebook version
     And I view the snapshot of the log
-    Then the snapshot view summary should report 5 nodes and 4 edges
+    Then the snapshot view summary should report 7 nodes and 7 edges
     And the snapshot view output should mention "role=next"
 
   Scenario: Cross-projection ordering (Source-tree ↔ Conversation)

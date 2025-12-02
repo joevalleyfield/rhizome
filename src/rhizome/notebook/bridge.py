@@ -14,6 +14,8 @@ from typing import Dict, List, Optional
 
 from rhizome.projection.identity import anchor_uuid
 from rhizome.projection.metadata import validate_projection_hints, validate_projection_metadata
+from rhizome.provenance import ProvenanceEdgeInput, build_provenance_edge_event
+from rhizome.provenance import ProvenanceEdgeInput, build_provenance_edge_event
 
 
 @dataclass
@@ -64,6 +66,39 @@ def _event_metadata(session: NotebookSession, anchor: str, *, uuid_hint: Optiona
         "domain": "notebook",
         "continuation": session.id,
         "provenance": "notebook_bridge",
+    }
+
+
+def _session_container_id(session: NotebookSession) -> str:
+    return anchor_uuid("notebook", session.id, "session")
+
+
+def _session_container_node(session: NotebookSession, ts: str) -> Dict[str, object]:
+    container_id = _session_container_id(session)
+    hints = {
+        "source": "notebook",
+        "path": session.name or session.id,
+        "anchor": session.id,
+        "uuid": container_id,
+    }
+    validation = validate_projection_hints(hints)
+    if validation.errors:
+        details = "; ".join(f"{err.path}: {err.message}" for err in validation.errors)
+        raise ValueError(f"invalid container projection hints: {details}")
+    projection_hints = validation.value
+
+    return {
+        "type": "annotation",
+        "id": container_id,
+        "name": session.name or session.id,
+        "semantic": {"inputs": [], "outputs": [], "edges": []},
+        "body": {"format": "text", "content": f"Notebook {session.name or session.id}"},
+        "meta": {
+            "tags": ["projection:notebook", "provenance:container"],
+            "created": ts,
+            "modified": ts,
+            "projection_hints": projection_hints,
+        },
     }
 
 
@@ -124,9 +159,22 @@ def session_to_events(session: NotebookSession, previous: Optional[NotebookSessi
     events: List[Dict[str, object]] = []
     session_ns = _session_namespace(session.id)
     ts = _now_iso()
-
-    previous_by_id: Dict[str, NotebookCell] = {cell.id: cell for cell in (previous.cells if previous else [])}
     projection_path = session.name or session.id
+    container_id = _session_container_id(session)
+    if previous is None or previous.id != session.id:
+        events.append(
+            {
+                "id": str(uuid.uuid5(session_ns, "event:node_created:container")),
+                "ts": ts,
+                "type": "node_created",
+                "actor": "notebook_bridge",
+                "context": session.id,
+                "prev": None,
+                "hash": "",
+                "payload": {"node": _session_container_node(session, ts)},
+            }
+        )
+    previous_by_id: Dict[str, NotebookCell] = {cell.id: cell for cell in (previous.cells if previous else [])}
 
     # Handle creates and updates in current order so sequence edges can link.
     prev_cell_id: Optional[str] = None
@@ -159,6 +207,23 @@ def session_to_events(session: NotebookSession, previous: Optional[NotebookSessi
                     "type": "node_created",
                     "payload": {"node": node_payload},
                 }
+            )
+            edge_input = ProvenanceEdgeInput(
+                edge_id=str(uuid.uuid5(session_ns, f"edge:cell_ref:{cell.id}")),
+                from_id=cell.id,
+                to_id=container_id,
+                role="references",
+                projection={"source": "notebook", "path": projection_path, "anchor": cell.id},
+                meta={"tags": ["provenance:notebook"], "created": ts},
+            )
+            events.append(
+                build_provenance_edge_event(
+                    edge_input,
+                    actor="notebook_bridge",
+                    context=session.id,
+                    ts=ts,
+                    event_id=str(uuid.uuid5(session_ns, f"event:edge_created:container_ref:{cell.id}")),
+                )
             )
 
         if prev_cell_id:

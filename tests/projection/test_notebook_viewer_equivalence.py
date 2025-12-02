@@ -3,7 +3,13 @@ import uuid
 
 from rhizome.event_log import EventLogEntry
 from rhizome.graph import BackboneGraph, deterministic_edges, deterministic_nodes, reduce_events
-from rhizome.notebook.bridge import _cell_node, _session_namespace, session_to_events
+from rhizome.notebook.bridge import (
+    _cell_node,
+    _session_container_id,
+    _session_container_node,
+    _session_namespace,
+    session_to_events,
+)
 from rhizome.tools.notebook_bridge import _load_session
 
 
@@ -42,6 +48,17 @@ def _flatten_graph_edges(graph: BackboneGraph):
 
 def _structural_notebook_nodes(session, ts: str):
     nodes = []
+    container = _session_container_node(session, ts)
+    container_hints = container["meta"].get("projection_hints") or {}
+    nodes.append(
+        (
+            container["id"],
+            container["body"]["format"],
+            container["body"]["content"],
+            tuple(container["meta"]["tags"]),
+            tuple(sorted(container_hints.items())),
+        )
+    )
     for idx, cell in enumerate(session.cells):
         node = _cell_node(cell, session, idx, ts)
         projection_hints = node["meta"].get("projection_hints") or {}
@@ -60,8 +77,21 @@ def _structural_notebook_nodes(session, ts: str):
 def _structural_notebook_edges(session, ts: str):
     edges = []
     session_ns = _session_namespace(session.id)
+    container_id = _session_container_id(session)
+    projection_path = session.name or session.id
     previous = None
     for cell in session.cells:
+        ref_edge_id = str(uuid.uuid5(session_ns, f"edge:cell_ref:{cell.id}"))
+        edges.append(
+            (
+                ref_edge_id,
+                cell.id,
+                container_id,
+                "annotation",
+                "references",
+                tuple(sorted({"anchor": cell.id, "path": projection_path, "source": "notebook"}.items())),
+            )
+        )
         if previous is not None:
             edge_id = str(uuid.uuid5(session_ns, f"edge:{previous.id}:{cell.id}"))
             edges.append(

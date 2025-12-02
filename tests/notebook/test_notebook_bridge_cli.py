@@ -40,7 +40,7 @@ def test_bridge_sessions_appends_events(tmp_path: Path):
     previous = notebook_bridge._load_session(prev_path, session_id="s1")
     count, written = notebook_bridge._bridge_sessions(current, previous, actor="tester", log=log_path)
 
-    assert count == 4  # update (c1), create (c3), delete (c2), edge
+    assert count == 5  # update (c1), create (c3), delete (c2), reference edge, sequence edge
     assert log_path.exists()
     # Written entries should carry the actor
     assert all(ev.actor == "tester" for ev in written)
