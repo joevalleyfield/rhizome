@@ -1,0 +1,268 @@
+{
+  "nodes": {
+    "0bca0698-bea4-584e-90aa-369f201732da": {
+      "type": "annotation",
+      "id": "0bca0698-bea4-584e-90aa-369f201732da",
+      "semantic": {
+        "inputs": [],
+        "outputs": [],
+        "edges": []
+      },
+      "body": {
+        "format": "text",
+        "content": "Keep them portable for now, drop them into the lowest-friction place that all your shells touch, and promote them into your zsh/cliptools ecosystem once they\u2019ve proven themselves.\n\nHere\u2019s the clean, minimal deployment plan:\n\n---\n\n## 1. Put them in a neutral, POSIX-ish location\n\nUse something like:\n\n```\n~/.config/shell/path-utils.sh\n```\n\nThis gives you:\n\n- reachable from bash, zsh, dash, etc.\n- versionable\n- not tied to oh-my-zsh\n- not cluttering `~/.bashrc` or `~/.profile`\n\n---\n\n## 2. Source from each shell\u2019s \u201cearly\u201d interactive entry\n\nIn **bash**:\n\n```bash\n# ~/.bashrc\n[[ -f ~/.config/shell/path-utils.sh ]] && \\\n    . ~/.config/shell/path-utils.sh\n```\n\nIf you need login shells too:\n\n```bash\n# ~/.bash_profile\n[[ -f ~/.bashrc ]] && . ~/.bashrc\n```\n\nIn **zsh** later:\n\n```zsh\n# ~/.zshrc\n[[ -f ~/.config/shell/path-utils.sh ]] && \\\n    source ~/.config/shell/path-utils.sh\n```\n\nThis keeps a single canonical implementation and gives you smooth migration whenever you fold it into cliptools.\n\n---\n\n## 3. Use the lightweight, pure-bash functions as-is\n\nThese stay valid across shells because they don\u2019t use bashisms that zsh rejects when running in sh-emulation. When the time comes to promote them into a plugin, they\u2019ll drop in cleanly.\n\n---\n\n## 4. Where these might evolve\n\nLater, once cliptools absorbs them, you get:\n\n- standardized semantics across dev machines\n- predictable ordering transforms inside scripts\n- easy integration with codex\u2019s local execution environment\n- extension points (e.g., per-directory env injection, module-style PATH stacks, etc.)\n\n---\n\nKeeping them in a neutral `~/.config/shell/` directory lets you pull them into any environment today and smoothly grow them into your unified tooling later.\n\n"
+      },
+      "meta": {
+        "tags": [
+          "projection:conversation",
+          "role:assistant"
+        ],
+        "created": "2025-12-02T23:42:13Z",
+        "role": "assistant",
+        "order": {
+          "position": 3
+        }
+      }
+    },
+    "210cbdbd-65be-5cb8-bf7b-72e407467c5e": {
+      "type": "annotation",
+      "id": "210cbdbd-65be-5cb8-bf7b-72e407467c5e",
+      "semantic": {
+        "inputs": [],
+        "outputs": [],
+        "edges": []
+      },
+      "body": {
+        "format": "text",
+        "content": "I thought we had done prepend_path, append_path, remove_path in bash at some point but couldn't find them in history.  Maybe I only ever had them in python.  They would behave a little like they do in modules, but native shell rather than tcl, lua, or a C runtime needed.\n"
+      },
+      "meta": {
+        "tags": [
+          "projection:conversation",
+          "role:user"
+        ],
+        "created": "2025-12-02T23:42:13Z",
+        "role": "user",
+        "order": {
+          "position": 0
+        }
+      }
+    },
+    "3964b409-0817-52ad-813f-ebe6f2f73fb6": {
+      "type": "annotation",
+      "id": "3964b409-0817-52ad-813f-ebe6f2f73fb6",
+      "semantic": {
+        "inputs": [],
+        "outputs": [],
+        "edges": []
+      },
+      "body": {
+        "format": "text",
+        "content": "There's no good way to version a single file, is there.  That makes me want to put path-utils.sh in path-utils just so I can do a git init there.\n"
+      },
+      "meta": {
+        "tags": [
+          "projection:conversation",
+          "role:user"
+        ],
+        "created": "2025-12-02T23:42:13Z",
+        "role": "user",
+        "order": {
+          "position": 4
+        }
+      }
+    },
+    "6990cd02-64bf-5be8-8e4f-fa31c03621d7": {
+      "type": "annotation",
+      "id": "6990cd02-64bf-5be8-8e4f-fa31c03621d7",
+      "semantic": {
+        "inputs": [],
+        "outputs": [],
+        "edges": []
+      },
+      "body": {
+        "format": "text",
+        "content": "I'm not in a zsh/cliptools world for these, today, unfortunately.  Although maybe they should land somewhere near there too soon.\n"
+      },
+      "meta": {
+        "tags": [
+          "projection:conversation",
+          "role:user"
+        ],
+        "created": "2025-12-02T23:42:13Z",
+        "role": "user",
+        "order": {
+          "position": 2
+        }
+      }
+    },
+    "9be1f068-2cb1-5f9d-af4d-241cb7494867": {
+      "type": "annotation",
+      "id": "9be1f068-2cb1-5f9d-af4d-241cb7494867",
+      "semantic": {
+        "inputs": [],
+        "outputs": [],
+        "edges": []
+      },
+      "body": {
+        "format": "text",
+        "content": "Here\u2019s the clean, native-bash trio you\u2019re remembering. They behave like the module-system primitives, but stay pure-shell and ordering-aware. They slot straight into your dotfiles.\n\n---\n\n## prepend\\_path / append\\_path / remove\\_path (pure Bash)\n\nThey operate on any colon-delimited variable (PATH, LD\\_LIBRARY\\_PATH, MANPATH, PYTHONPATH, etc.) without duplication, preserving left-to-right semantics exactly the way you want.\n\n```bash\n# Remove a directory from a colon-delimited path variable\nremove_path() {\n    local var=\"$1\"\n    local dir=\"$2\"\n    local current=\"${!var}\"\n\n    # Split, filter, join\n    local out=\"\"\n    local IFS=':'\n    for entry in $current; do\n        [[ \"$entry\" == \"$dir\" ]] && continue\n        out=\"${out:+$out:}$entry\"\n    done\n\n    printf -v \"$var\" '%s' \"$out\"\n}\n\n# Prepend a directory if it isn't already present\nprepend_path() {\n    local var=\"$1\"\n    local dir=\"$2\"\n    local current=\"${!var}\"\n\n    # Already present \u2192 no-op\n    IFS=':' read -ra parts <<< \"$current\"\n    for entry in \"${parts[@]}\"; do\n        [[ \"$entry\" == \"$dir\" ]] && return 0\n    done\n\n    # Set new value\n    if [[ -z \"$current\" ]]; then\n        printf -v \"$var\" '%s' \"$dir\"\n    else\n        printf -v \"$var\" '%s:%s' \"$dir\" \"$current\"\n    fi\n}\n\n# Append a directory if it isn't already present\nappend_path() {\n    local var=\"$1\"\n    local dir=\"$2\"\n    local current=\"${!var}\"\n\n    IFS=':' read -ra parts <<< \"$current\"\n    for entry in \"${parts[@]}\"; do\n        [[ \"$entry\" == \"$dir\" ]] && return 0\n    done\n\n    if [[ -z \"$current\" ]]; then\n        printf -v \"$var\" '%s' \"$dir\"\n    else\n        printf -v \"$var\" '%s:%s' \"$current\" \"$dir\"\n    fi\n}\n```\n\n---\n\n## Notes tuned to your workflow\n\n### \u2022 Round-trip safe\n\nThey never reorder existing entries; they only modify edges.\n\n### \u2022 Duplicate-free\n\nMatching is exact-string match; no globbing, no prefix accidents.\n\n### \u2022 Works with any variable\n\nUsage stays natural:\n\n```bash\nprepend_path PATH \"$HOME/.local/bin\"\nappend_path LD_LIBRARY_PATH \"/usr/local/lib\"\nremove_path PATH \"/usr/local/sbin\"\n```\n\n### \u2022 Pure Bash, no external processes\n\nYour dotfile startup stays fast, even under `jj` ops or nested shells.\n\n---\n\nA practical next move is to drop these into your standard shell-init bundle (your `~/.oh-my-zsh/custom/plugins/cliptools/` or equivalent) so codex can rely on them uniformly across environments.\n\n"
+      },
+      "meta": {
+        "tags": [
+          "projection:conversation",
+          "role:assistant"
+        ],
+        "created": "2025-12-02T23:42:13Z",
+        "role": "assistant",
+        "order": {
+          "position": 1
+        }
+      }
+    },
+    "adb3f86b-70f0-537c-b1b2-076455250569": {
+      "type": "annotation",
+      "id": "adb3f86b-70f0-537c-b1b2-076455250569",
+      "semantic": {
+        "inputs": [],
+        "outputs": [],
+        "edges": []
+      },
+      "body": {
+        "format": "text",
+        "content": "That\u2019s exactly the right instinct. A **single file** floating in `~/.config` is effectively unversioned no matter how disciplined you are. A **directory** with its own repo is the clean, durable pattern.\n\nHere\u2019s the tight, momentum-forward structure that gives you all the benefits with zero overhead:\n\n---\n\n## `~/.config/path-utils/` \u2014 a self-contained micro-repo\n\n```\n~/.config/path-utils/\n    path-utils.sh\n    README.md        # optional but useful\n    .git/\n```\n\nThen in your shell init:\n\n```bash\nsource \"$HOME/.config/path-utils/path-utils.sh\"\n```\n\n### Why this structure is the sweet spot\n\n- **Versionability:** You get a fully isolated git history for the helpers.\n- **Reusability:** Easy to symlink or clone onto another machine.\n- **Atomicity:** You can snapshot the entire utility with confidence.\n- **Future expansion:** If these evolve into a full module-style system (they might), the directory already matches that trajectory.\n- **Portability:** Keeps your primary dotfiles clean.\n\n### Optional refinement\n\nExpose the directory as a plugin root later:\n\n```\n~/.config/path-utils/\n    functions/\n    tests/\n    path-utils.sh     # loader that sources everything under functions/\n```\n\n\u2026but that\u2019s strictly optional. The single-file-in-a-repo form is perfectly clean and won\u2019t box you in.\n\n---\n\nA practical move from here is to spin up that micro-repo, drop the three functions in, and wire the loader into `~/.bashrc`. That gives you the ergonomic shell behavior now *and* the long-term reproducibility you\u2019ll want once these mature into cliptools territory.\n\n"
+      },
+      "meta": {
+        "tags": [
+          "projection:conversation",
+          "role:assistant"
+        ],
+        "created": "2025-12-02T23:42:13Z",
+        "role": "assistant",
+        "order": {
+          "position": 5
+        }
+      }
+    },
+    "b0786a57-e56d-5070-a6ed-c59809536c60": {
+      "type": "annotation",
+      "id": "b0786a57-e56d-5070-a6ed-c59809536c60",
+      "semantic": {
+        "inputs": [],
+        "outputs": [],
+        "edges": []
+      },
+      "body": {
+        "format": "text",
+        "content": "I want the refinement... can you produce the pieces?\n"
+      },
+      "meta": {
+        "tags": [
+          "projection:conversation",
+          "role:user"
+        ],
+        "created": "2025-12-02T23:42:13Z",
+        "role": "user",
+        "order": {
+          "position": 6
+        }
+      }
+    },
+    "c09e3842-0360-577f-92ad-5f2a4de56fa6": {
+      "type": "annotation",
+      "id": "c09e3842-0360-577f-92ad-5f2a4de56fa6",
+      "semantic": {
+        "inputs": [],
+        "outputs": [],
+        "edges": []
+      },
+      "body": {
+        "format": "text",
+        "content": "Here\u2019s the refined, production-ready layout\u2014small footprint, clean expansion path, and zero friction to integrate anywhere. This gives you a **root loader**, a **functions directory**, and a **test harness** placeholder so future growth stays orderly.\n\n---\n\n# Directory structure\n\n```\n~/.config/path-utils/\n    path-utils.sh          # loader\n    functions/\n        path_core.sh       # prepend/append/remove implementation\n    tests/\n        test_path_core.bash   # optional harness\n```\n\nEverything stays pure-shell and portable.\n\n---\n\n# `path-utils.sh` (loader)\n\n```bash\n#!/usr/bin/env bash\n# Unified loader for all path-utils functions.\n\nrepo_root=\"$(dirname \"${BASH_SOURCE[0]}\")\"\n\n# Load everything in functions/\nfor f in \"$repo_root\"/functions/*.sh; do\n    # Don't source directories or empty globs\n    [[ -f \"$f\" ]] && . \"$f\"\ndone\n```\n\nThis gives you plugin-style extensibility: drop any future utility script into `functions/` and it auto-loads.\n\n---\n\n# `functions/path_core.sh` (prepend\\_path / append\\_path / remove\\_path)\n\n```bash\n#!/usr/bin/env bash\n# Core PATH manipulation helpers.\n\nremove_path() {\n    local var=\"$1\"\n    local dir=\"$2\"\n    local current=\"${!var}\"\n\n    local out=\"\"\n    local IFS=':'\n    for entry in $current; do\n        [[ \"$entry\" == \"$dir\" ]] && continue\n        out=\"${out:+$out:}$entry\"\n    done\n\n    printf -v \"$var\" '%s' \"$out\"\n}\n\nprepend_path() {\n    local var=\"$1\"\n    local dir=\"$2\"\n    local current=\"${!var}\"\n\n    IFS=':' read -ra parts <<< \"$current\"\n    for entry in \"${parts[@]}\"; do\n        [[ \"$entry\" == \"$dir\" ]] && return 0\n    done\n\n    if [[ -z \"$current\" ]]; then\n        printf -v \"$var\" '%s' \"$dir\"\n    else\n        printf -v \"$var\" '%s:%s' \"$dir\" \"$current\"\n    fi\n}\n\nappend_path() {\n    local var=\"$1\"\n    local dir=\"$2\"\n    local current=\"${!var}\"\n\n    IFS=':' read -ra parts <<< \"$current\"\n    for entry in \"${parts[@]}\"; do\n        [[ \"$entry\" == \"$dir\" ]] && return 0\n    done\n\n    if [[ -z \"$current\" ]]; then\n        printf -v \"$var\" '%s' \"$dir\"\n    else\n        printf -v \"$var\" '%s:%s' \"$current\" \"$dir\"\n    fi\n}\n```\n\nPure single-purpose, no global side effects.\n\n---\n\n# Optional: `tests/test_path_core.bash`\n\n```bash\n#!/usr/bin/env bash\nset -euo pipefail\n\nrepo_root=\"$(cd \"$(dirname \"$0\")/..\" && pwd)\"\nsource \"$repo_root/path-utils.sh\"\n\n# Simple test cases\nPATH=\"/usr/bin:/bin\"\nprepend_path PATH \"/opt/bin\"\n[[ \"$PATH\" == \"/opt/bin:/usr/bin:/bin\" ]]\n\nappend_path PATH \"/sbin\"\n[[ \"$PATH\" == \"/opt/bin:/usr/bin:/bin:/sbin\" ]]\n\nremove_path PATH \"/usr/bin\"\n[[ \"$PATH\" == \"/opt/bin:/bin:/sbin\" ]]\n\necho \"OK\"\n```\n\nYou can grow this into a real test suite whenever you want, but this seed is enough to validate correctness on new machines.\n\n---\n\n# How to wire it into your shell\n\nIn `~/.bashrc`:\n\n```bash\n[[ -f \"$HOME/.config/path-utils/path-utils.sh\" ]] \\\n    && . \"$HOME/.config/path-utils/path-utils.sh\"\n```\n\nOnce migrated to zsh or cliptools later, sourcing the loader stays identical.\n\n---\n\nThis structure will age gracefully. As soon as you want module-like behavior, environment stacks, or ordered overrides, you already have a clean namespace and loader."
+      },
+      "meta": {
+        "tags": [
+          "projection:conversation",
+          "role:assistant"
+        ],
+        "created": "2025-12-02T23:42:13Z",
+        "role": "assistant",
+        "order": {
+          "position": 7
+        }
+      }
+    }
+  },
+  "edges": {
+    "4351aa4c-8d3e-5318-b0cd-261bc8085e4f": {
+      "id": "4351aa4c-8d3e-5318-b0cd-261bc8085e4f",
+      "type": "semantic",
+      "from": "6990cd02-64bf-5be8-8e4f-fa31c03621d7",
+      "to": "0bca0698-bea4-584e-90aa-369f201732da",
+      "projection": {
+        "projection_type": "conversation",
+        "projection_source": "fixtures/specimens/2025-12-02-bash-functions-v1.md"
+      }
+    },
+    "54914ba4-b13e-55b6-b7d5-25db96095f74": {
+      "id": "54914ba4-b13e-55b6-b7d5-25db96095f74",
+      "type": "semantic",
+      "from": "3964b409-0817-52ad-813f-ebe6f2f73fb6",
+      "to": "adb3f86b-70f0-537c-b1b2-076455250569",
+      "projection": {
+        "projection_type": "conversation",
+        "projection_source": "fixtures/specimens/2025-12-02-bash-functions-v1.md"
+      }
+    },
+    "668141c8-c3c0-524d-9625-c34c159033f4": {
+      "id": "668141c8-c3c0-524d-9625-c34c159033f4",
+      "type": "semantic",
+      "from": "b0786a57-e56d-5070-a6ed-c59809536c60",
+      "to": "c09e3842-0360-577f-92ad-5f2a4de56fa6",
+      "projection": {
+        "projection_type": "conversation",
+        "projection_source": "fixtures/specimens/2025-12-02-bash-functions-v1.md"
+      }
+    },
+    "89ba147e-cf54-5dd4-aa1c-8b799e689e51": {
+      "id": "89ba147e-cf54-5dd4-aa1c-8b799e689e51",
+      "type": "semantic",
+      "from": "adb3f86b-70f0-537c-b1b2-076455250569",
+      "to": "b0786a57-e56d-5070-a6ed-c59809536c60",
+      "projection": {
+        "projection_type": "conversation",
+        "projection_source": "fixtures/specimens/2025-12-02-bash-functions-v1.md"
+      }
+    },
+    "c83e4ad6-998e-5116-aa7b-f4769ff1c426": {
+      "id": "c83e4ad6-998e-5116-aa7b-f4769ff1c426",
+      "type": "semantic",
+      "from": "9be1f068-2cb1-5f9d-af4d-241cb7494867",
+      "to": "6990cd02-64bf-5be8-8e4f-fa31c03621d7",
+      "projection": {
+        "projection_type": "conversation",
+        "projection_source": "fixtures/specimens/2025-12-02-bash-functions-v1.md"
+      }
+    },
+    "fc7d4126-f81e-5d65-94e6-056a53dd62f6": {
+      "id": "fc7d4126-f81e-5d65-94e6-056a53dd62f6",
+      "type": "semantic",
+      "from": "210cbdbd-65be-5cb8-bf7b-72e407467c5e",
+      "to": "9be1f068-2cb1-5f9d-af4d-241cb7494867",
+      "projection": {
+        "projection_type": "conversation",
+        "projection_source": "fixtures/specimens/2025-12-02-bash-functions-v1.md"
+      }
+    },
+    "fe615bf4-3463-5e59-8c9a-5d45fc19201a": {
+      "id": "fe615bf4-3463-5e59-8c9a-5d45fc19201a",
+      "type": "semantic",
+      "from": "0bca0698-bea4-584e-90aa-369f201732da",
+      "to": "3964b409-0817-52ad-813f-ebe6f2f73fb6",
+      "projection": {
+        "projection_type": "conversation",
+        "projection_source": "fixtures/specimens/2025-12-02-bash-functions-v1.md"
+      }
+    }
+  }
+}

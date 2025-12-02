@@ -1,0 +1,25 @@
+digraph rhizome {
+  rankdir="LR";
+  "0bca0698-bea4-584e-90aa-369f201732da" [label="0bca0698-bea4-584e-90aa-369f201732da\n(annotation)\n[assistant]" shape="note" style="filled,dashed" color="gray40" fillcolor="gray95"];
+  "210cbdbd-65be-5cb8-bf7b-72e407467c5e" [label="210cbdbd-65be-5cb8-bf7b-72e407467c5e\n(annotation)\n[user]" shape="note" style="filled,dashed" color="gray40" fillcolor="gray95"];
+  "3964b409-0817-52ad-813f-ebe6f2f73fb6" [label="3964b409-0817-52ad-813f-ebe6f2f73fb6\n(annotation)\n[user]" shape="note" style="filled,dashed" color="gray40" fillcolor="gray95"];
+  "6990cd02-64bf-5be8-8e4f-fa31c03621d7" [label="6990cd02-64bf-5be8-8e4f-fa31c03621d7\n(annotation)\n[user]" shape="note" style="filled,dashed" color="gray40" fillcolor="gray95"];
+  "9be1f068-2cb1-5f9d-af4d-241cb7494867" [label="9be1f068-2cb1-5f9d-af4d-241cb7494867\n(annotation)\n[assistant]" shape="note" style="filled,dashed" color="gray40" fillcolor="gray95"];
+  "adb3f86b-70f0-537c-b1b2-076455250569" [label="adb3f86b-70f0-537c-b1b2-076455250569\n(annotation)\n[assistant]" shape="note" style="filled,dashed" color="gray40" fillcolor="gray95"];
+  "b0786a57-e56d-5070-a6ed-c59809536c60" [label="b0786a57-e56d-5070-a6ed-c59809536c60\n(annotation)\n[user]" shape="note" style="filled,dashed" color="gray40" fillcolor="gray95"];
+  "c09e3842-0360-577f-92ad-5f2a4de56fa6" [label="c09e3842-0360-577f-92ad-5f2a4de56fa6\n(annotation)\n[assistant]" shape="note" style="filled,dashed" color="gray40" fillcolor="gray95"];
+  "6990cd02-64bf-5be8-8e4f-fa31c03621d7" -> "0bca0698-bea4-584e-90aa-369f201732da" [label="semantic" style="dashed" color="gray50"];
+  "3964b409-0817-52ad-813f-ebe6f2f73fb6" -> "adb3f86b-70f0-537c-b1b2-076455250569" [label="semantic" style="dashed" color="gray50"];
+  "b0786a57-e56d-5070-a6ed-c59809536c60" -> "c09e3842-0360-577f-92ad-5f2a4de56fa6" [label="semantic" style="dashed" color="gray50"];
+  "adb3f86b-70f0-537c-b1b2-076455250569" -> "b0786a57-e56d-5070-a6ed-c59809536c60" [label="semantic" style="dashed" color="gray50"];
+  "9be1f068-2cb1-5f9d-af4d-241cb7494867" -> "6990cd02-64bf-5be8-8e4f-fa31c03621d7" [label="semantic" style="dashed" color="gray50"];
+  "210cbdbd-65be-5cb8-bf7b-72e407467c5e" -> "9be1f068-2cb1-5f9d-af4d-241cb7494867" [label="semantic" style="dashed" color="gray50"];
+  "0bca0698-bea4-584e-90aa-369f201732da" -> "3964b409-0817-52ad-813f-ebe6f2f73fb6" [label="semantic" style="dashed" color="gray50"];
+  subgraph cluster_legend {
+    label="Legend"; style="dashed";
+    "_rhizome_legend_definition" [label="Definition node" shape="ellipse" style="filled" color="dodgerblue4" fillcolor="aliceblue"];
+    "_rhizome_legend_instance" [label="Instance node" shape="ellipse" style="filled" color="seagreen4" fillcolor="honeydew2"];
+    "_rhizome_legend_annotation" [label="Annotation node" shape="note" style="filled,dashed" color="gray40" fillcolor="gray95"];
+    "_rhizome_legend_cell" [label="Cell node" shape="box" style="rounded,filled" color="saddlebrown" fillcolor="lemonchiffon"];
+  }
+}
