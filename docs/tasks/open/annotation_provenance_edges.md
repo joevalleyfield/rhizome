@@ -37,6 +37,14 @@ acceptance now emits canonical provenance edges).
 - Bundle acceptance now preserves canonical provenance metadata via `rhizome.provenance`
   so derived/reference annotation edges retain normalized roles and auxiliary
   meta tags when emitted as `edge_created` events.
+- Flow instantiation now routes annotation edges that use provenance verbs
+  through `rhizome.provenance`, giving them the validated projection metadata and
+  meta tagging expected by downstream tooling.
+- The porcelain `link` path now switches to annotation edges whenever a
+  canonical verb (`annotates`, `derived_from`, `executed_from`, or `references`)
+  is supplied so the emitted events reuse our shared provenance helpers.
+- `python -m pytest` verifies the emitter surfaces in this change set before
+  progressing further.
 
 ## Goal
 
@@ -102,8 +110,7 @@ overlays.
 
 ## Next Steps
 
-- Extend other projection emitters (flows, remaining porcelain paths, etc.) to emit
-  the appropriate provenance roles (`derived_from`, `executed_from`, etc.) via
-  `rhizome.provenance`.
 - Continue validating that log/reducer pipelines treat edge `meta` deterministically
   when slicing/replaying provenance-focused sublogs.
+- Identify any other new emitters that may need to join the `rhizome.provenance`
+  flow before promontory release so the schema semantics remain centralized.

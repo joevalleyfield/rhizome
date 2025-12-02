@@ -21,6 +21,7 @@ import yaml
 from rhizome.event_log import EventDict, EventLogEntry, append_events
 from rhizome.graph import BackboneGraph, reduce_events
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection, load_node
+from rhizome.provenance import PROVENANCE_EDGE_ROLES, ProvenanceEdgeInput, build_provenance_edge_mapping
 from rhizome.projection.identity import anchor_uuid, tag_for_origin
 from rhizome.projection.metadata import validate_projection_hints, validate_projection_metadata
 
@@ -260,6 +261,7 @@ def _edge_payload(edge_spec: Dict[str, object], projection_path: str, anchor_to_
     to_id = edge_spec.get("to")
     edge_type = edge_spec.get("type", "semantic")
     role = edge_spec.get("role")
+    meta_raw = edge_spec.get("meta")
 
     for key, val in (("id", edge_id), ("from", from_id), ("to", to_id)):
         if not isinstance(val, str) or not val:
@@ -268,15 +270,37 @@ def _edge_payload(edge_spec: Dict[str, object], projection_path: str, anchor_to_
     if from_id not in anchor_to_uuid or to_id not in anchor_to_uuid:
         raise ValueError("edge references unknown node id")
 
+    if meta_raw is not None and not isinstance(meta_raw, dict):
+        raise ValueError("edge entry 'meta' must be a mapping")
+    meta = dict(meta_raw) if isinstance(meta_raw, dict) else None
+    projection_metadata = _projection_metadata(path=projection_path, anchor=edge_id)
+    projection_value = projection_metadata["projection"]
+    normalized_role = role.strip() if isinstance(role, str) else None
+    edge_type_str = edge_type if isinstance(edge_type, str) else "semantic"
+
+    if edge_type_str == "annotation" and normalized_role in PROVENANCE_EDGE_ROLES:
+        return build_provenance_edge_mapping(
+            ProvenanceEdgeInput(
+                edge_id=edge_id,
+                from_id=anchor_to_uuid[from_id],
+                to_id=anchor_to_uuid[to_id],
+                role=normalized_role,
+                projection=projection_value,
+                meta=meta,
+            )
+        )
+
     edge: Dict[str, object] = {
         "id": edge_id,
-        "type": edge_type if isinstance(edge_type, str) else "semantic",
+        "type": edge_type_str,
         "from": anchor_to_uuid[from_id],
         "to": anchor_to_uuid[to_id],
-        "projection": _projection_metadata(path=projection_path, anchor=edge_id)["projection"],
+        "projection": projection_value,
     }
-    if isinstance(role, str):
-        edge["role"] = role
+    if normalized_role:
+        edge["role"] = normalized_role
+    if meta:
+        edge["meta"] = meta
     return edge
 
 

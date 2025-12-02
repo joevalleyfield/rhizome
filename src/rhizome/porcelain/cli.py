@@ -30,6 +30,7 @@ from rhizome.ids import random_uuid
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticEdge, SemanticSection, dump_node, load_node, node_from_dict
 from rhizome.projection.resolve import resolve_node_any
 from rhizome.projection.source_tree import plan_source_tree_changes
+from rhizome.provenance import PROVENANCE_EDGE_ROLES, ProvenanceEdgeInput, build_provenance_edge_mapping
 from rhizome.snapshot import load_snapshot, save_snapshot
 from rhizome.view import view_graph, view_graph_dot
 
@@ -313,32 +314,46 @@ def _handle_link(args: argparse.Namespace) -> int:
 
     graph = _graph_from_log(log_path)
 
+    role = args.verb.strip()
     # Check for duplicate edges
     for edge in graph.edges.values():
-        if edge.from_id == source.id and edge.to_id == target.id and edge.role == args.verb:
+        if edge.from_id == source.id and edge.to_id == target.id and edge.role == role:
             raise SystemExit(f"duplicate edge already exists from {source.name or source.id} to {target.name or target.id} with role {args.verb}")
 
+    edge_type = "annotation" if role in PROVENANCE_EDGE_ROLES else "semantic"
     new_edge = GraphEdge(
         id=random_uuid(),
-        type="semantic",
+        type=edge_type,
         from_id=source.id,
         to_id=target.id,
-        role=args.verb,
+        role=role,
     )
 
     try:
         from rhizome.graph import _ensure_no_semantic_cycle
-        _ensure_no_semantic_cycle(graph, new_edge.from_id, new_edge.to_id)
+        if new_edge.type == "semantic":
+            _ensure_no_semantic_cycle(graph, new_edge.from_id, new_edge.to_id)
     except ValueError as e:
         raise SystemExit(f"linking {source.name or source.id} to {target.name or target.id} would create a cycle or is otherwise invalid: {e}")
 
-    edge = {
-        "id": new_edge.id,
-        "type": new_edge.type,
-        "from": new_edge.from_id,
-        "to": new_edge.to_id,
-        "role": new_edge.role,
-    }
+    if edge_type == "annotation" and role in PROVENANCE_EDGE_ROLES:
+        edge = build_provenance_edge_mapping(
+            ProvenanceEdgeInput(
+                edge_id=new_edge.id,
+                from_id=new_edge.from_id,
+                to_id=new_edge.to_id,
+                role=role,
+                meta={"tags": ["provenance:porcelain"]},
+            )
+        )
+    else:
+        edge = {
+            "id": new_edge.id,
+            "type": new_edge.type,
+            "from": new_edge.from_id,
+            "to": new_edge.to_id,
+            "role": new_edge.role,
+        }
     _append_event(log_path, "edge_created", {"edge": edge})
     print(f"linked {source.name or source.id} {args.verb} {target.name or target.id}")
     return 0

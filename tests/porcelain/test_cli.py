@@ -158,3 +158,19 @@ def test_link_prevents_duplicate_edges(tmp_path: Path, capsys, monkeypatch) -> N
     assert run_cli(tmp_path, ["link", "a", "uses", "b"], capsys, monkeypatch) == 0
     with pytest.raises(SystemExit):
         run_cli(tmp_path, ["link", "a", "uses", "b"], capsys, monkeypatch)
+
+
+def test_link_provenance_role_uses_canonical_metadata(tmp_path: Path, capsys, monkeypatch) -> None:
+    md_path = tmp_path / "nodes.md"
+    md_path.write_text("# source\n\n# target\n", encoding="utf-8")
+    assert run_cli(tmp_path, ["bundle", "accept", "--from-md", str(md_path), "--apply"], capsys, monkeypatch) == 0
+
+    assert run_cli(tmp_path, ["link", "source", "derived_from", "target"], capsys, monkeypatch) == 0
+    log_path = tmp_path / "events.jsonl"
+    events = [json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines()]
+    provenance_edges = [
+        ev for ev in events if ev.get("type") == "edge_created" and ev["payload"]["edge"].get("role") == "derived_from"
+    ]
+    assert provenance_edges, "expected derived_from edge to be emitted"
+    meta = provenance_edges[-1]["payload"]["edge"].get("meta", {})
+    assert "provenance:porcelain" in meta.get("tags", [])
