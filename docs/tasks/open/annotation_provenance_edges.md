@@ -25,6 +25,10 @@ In progress (schema + helper stack now supports provenance metadata).
   `rhizome.provenance` so projections and notebook bridges can emit vetted
   provenance edges deterministically, alongside tests covering log writes.
 
+- Conversation projection now emits canonical `derived_from` annotation edges in
+  both event and structural modes so each message records its provenance to the
+  prior turn.
+
 - Enhanced the notebook bridge so each session emits a container node plus
   `references` provenance edges from newly created cells to the container, keeping
   the notebook lineage consistent across replayed logs.

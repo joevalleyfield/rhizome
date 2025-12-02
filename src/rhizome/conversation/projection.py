@@ -101,23 +101,26 @@ def _projection_metadata(path: str, turn_index: int, projection_uuid: str) -> di
     """Build the projection metadata block shared by events and structural bundles."""
 
     return {
+        "source": "conversation",
+        "path": path,
         "projection_type": "conversation",
-        "projection_source": path,
         "projection_order": turn_index,
         "projection_id": projection_uuid,
     }
 
 
+
 def _append_message_event(msg: Message, path: str, ts: str, ns: uuid.UUID) -> dict:
     event_id = str(uuid.uuid5(ns, f"event:append_message:{msg.turn_index}:{msg.role}"))
     projection = _projection_metadata(path, msg.turn_index, msg.projection_uuid)
+    projection_with_source = {**projection, "projection_source": path}
     return {
         "id": event_id,
         "ts": ts,
         "type": "append_message",
         "actor": "conversation_projection",
         "context": path,
-        "metadata": {"projection": projection},
+        "metadata": {"projection": projection_with_source},
         "payload": {"role": msg.role, "content": msg.content},
     }
 
@@ -150,6 +153,7 @@ def _structural_edge(prev: Message, curr: Message, path: str) -> dict:
         "to": curr.projection_uuid,
         "metadata": {"projection": projection},
     }
+
 
 
 def project_transcript(

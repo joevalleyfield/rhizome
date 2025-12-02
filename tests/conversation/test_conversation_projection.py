@@ -1,3 +1,4 @@
+import uuid
 from pathlib import Path
 
 import pytest
@@ -56,10 +57,11 @@ def test_structural_mode_emits_nodes_and_edges() -> None:
     assert first_node["metadata"]["projection"]["projection_order"] == 0
     assert first_node["metadata"]["role"] == "user"
 
-    edge = edges[0]
-    assert edge["type"] == "semantic"
-    assert edge["semantic_type"] == "next"
-    assert edge["from"] == first_node["id"]
+    semantic_edge = edges[0]
+    assert semantic_edge["type"] == "semantic"
+    assert semantic_edge["semantic_type"] == "next"
+    assert semantic_edge["from"] == first_node["id"]
+
 
 
 def test_rejects_unknown_roles(tmp_path: Path) -> None:
