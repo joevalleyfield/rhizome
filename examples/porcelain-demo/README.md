@@ -8,6 +8,7 @@ This demo shows the porcelain CLI end-to-end on a tiny graph:
 - snapshot and view as DOT
 
 ## Prerequisites
+
 - `pip install -e .` from repo root
 
 ## Run
@@ -27,6 +28,7 @@ rhizome graph view --snapshot snapshot.json --format dot
 ```
 
 Outputs:
+
 - `nodes/story.yaml`, `nodes/mechanic.yaml`
 - `events.jsonl` with creation and edge events
 - `snapshot.json` representing the graph

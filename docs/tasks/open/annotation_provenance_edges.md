@@ -31,18 +31,24 @@ acceptance now emits canonical provenance edges).
   prior turn.
 
 - Enhanced the notebook bridge so each session emits a container node plus
-  `references` provenance edges from newly created cells to the container, keeping
-  the notebook lineage consistent across replayed logs.
+  `references` provenance edges from newly created cells to the container,
+  keeping the notebook lineage consistent across replayed logs.
 
-- Bundle acceptance now preserves canonical provenance metadata via `rhizome.provenance`
-  so derived/reference annotation edges retain normalized roles and auxiliary
-  meta tags when emitted as `edge_created` events.
+- Bundle acceptance now preserves canonical provenance metadata via
+  `rhizome.provenance` so derived/reference annotation edges retain normalized
+  roles and auxiliary meta tags when emitted as `edge_created` events.
 - Flow instantiation now routes annotation edges that use provenance verbs
-  through `rhizome.provenance`, giving them the validated projection metadata and
-  meta tagging expected by downstream tooling.
+  through `rhizome.provenance`, giving them the validated projection metadata
+  and meta tagging expected by downstream tooling.
 - Source-tree projection now feeds its `references` annotation edges through
-  `rhizome.provenance`, ensuring the structural planner reuses the canonical metadata
-  semantics before emitting events.
+  `rhizome.provenance`, ensuring the structural planner reuses the canonical
+  metadata semantics before emitting events.
+- Audited the repo for any emitters of the canonical verbs (via
+  `PROVENANCE_EDGE_ROLES` or literal
+  `annotates`/`derived_from`/`executed_from`/`references`) and confirmed only
+  the flow instantiator, porcelain `link`, bundle acceptance, notebook bridge,
+  and source-tree projection actually emit those edges—each already routes
+  through `rhizome.provenance`.
 - The porcelain `link` path now switches to annotation edges whenever a
   canonical verb (`annotates`, `derived_from`, `executed_from`, or `references`)
   is supplied so the emitted events reuse our shared provenance helpers.
@@ -113,7 +119,9 @@ overlays.
 
 ## Next Steps
 
-- Continue validating that log/reducer pipelines treat edge `meta` deterministically
-  when slicing/replaying provenance-focused sublogs.
+- Continue validating that log/reducer pipelines treat edge `meta`
+  deterministically when slicing/replaying provenance-focused sublogs.
 - Identify any other new emitters that may need to join the `rhizome.provenance`
-  flow before promontory release so the schema semantics remain centralized.
+  flow before promontory release so the schema semantics remain centralized, and
+  keep auditing projection/CLI/tool surfaces as they appear so no canonical
+  verbs slip past the helper.

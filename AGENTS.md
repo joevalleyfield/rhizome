@@ -11,8 +11,8 @@ assets or exports in `artifacts/` to avoid polluting the root. Reference files
 in discussions using their relative paths (for example,
 `schema/event-stream.md`) so agents and humans share the same anchor.
 
-`docs/roadmap.md`, `docs/status.md`, `docs/tasks/open/*.md` are all good places to
-look for and update next available actions.
+`docs/roadmap.md`, `docs/status.md`, `docs/tasks/open/*.md` are all good places
+to look for and update next available actions.
 
 ## Build, Test, and Development Commands
 
@@ -29,17 +29,17 @@ tests, and any schema validators for reproducibility.
 - Treat each JJ change as a small, focused unit of work.
 - Prefer `jj describe --stdin` with a conventional-commit style summary once a
   change is logically complete.
-- Open new changes frequently (`jj new '@'`) so schema docs, core modules,
-  CLI tools, and CI wiring remain easy to review in isolation.
- 
+- Open new changes frequently (`jj new '@'`) so schema docs, core modules, CLI
+  tools, and CI wiring remain easy to review in isolation.
+
 ### Local Testing Preferences
 
 - Use `python -m pytest` as the primary unit-test entry point; keep tests
   mirrored under `tests/` with paths that reflect `src/`.
-- Use Behave for higher-level, user-visible behavior (CLI, event flows);
-  feature files live in `features/`, step definitions in `features/steps/`.
-- `ci-local.sh` is the canonical local check runner and should stay green:
-  it runs `pytest`, then `behave`, then `markdownlint-cli2` on core docs.
+- Use Behave for higher-level, user-visible behavior (CLI, event flows); feature
+  files live in `features/`, step definitions in `features/steps/`.
+- `ci-local.sh` is the canonical local check runner and should stay green: it
+  runs `pytest`, then `behave`, then `markdownlint-cli2` on core docs.
 
 ## Coding Style & Naming Conventions
 
@@ -71,32 +71,33 @@ call out follow-up work explicitly so other agents can queue behind you.
 
 ### Commit-Type Hierarchy (Conventional Commits, Rhizome Variant)
 
-Rhizome treats Conventional Commits as a semantic *hierarchy*, not as mutually
+Rhizome treats Conventional Commits as a semantic _hierarchy_, not as mutually
 exclusive buckets. Atomicity takes precedence over purity: a single logical
 change may span multiple concerns, but the prefix must reflect the **highest
 impact** of that change.
 
 The hierarchy is:
 
-1. **BREAKING:** any change that requires user-facing migration  
-2. **feat:** introduces new capability or surface area  
-3. **fix:** corrects faulty behavior  
-4. **perf / refactor:** internal improvements without altering semantics  
-5. **test / docs:** verification or documentation changes  
-6. **chore:** non-functional repository maintenance (misc files, tooling scaffolding)
+1. **BREAKING:** any change that requires user-facing migration
+2. **feat:** introduces new capability or surface area
+3. **fix:** corrects faulty behavior
+4. **perf / refactor:** internal improvements without altering semantics
+5. **test / docs:** verification or documentation changes
+6. **chore:** non-functional repository maintenance (misc files, tooling
+   scaffolding)
 
 Rules:
 
 - A commit may include lower-tier concerns, but its prefix must match the
-  highest-tier effect.  
-- `docs:` is reserved for documentation-only changes.  
-- `test:` is reserved for test-only changes.  
-- `refactor:` implies no behavioral change.  
-- `chore:` is strictly for housekeeping not covered by build/ci/perf/refactor.  
+  highest-tier effect.
+- `docs:` is reserved for documentation-only changes.
+- `test:` is reserved for test-only changes.
+- `refactor:` implies no behavioral change.
+- `chore:` is strictly for housekeeping not covered by build/ci/perf/refactor.
 - `tasks:` is a Rhizome-specific type used when introducing or closing a task.
 
-This model preserves commit atomicity while still giving agents and automation
-a reliable semantic signal.
+This model preserves commit atomicity while still giving agents and automation a
+reliable semantic signal.
 
 ## Security & Configuration Tips
 

@@ -50,4 +50,5 @@ python -m rhizome.tools.event_log replay --log sublog.jsonl
 python -m rhizome.tools.snapshot view --log sublog.jsonl --format text
 ```
 
-You should see only the events touching `story` and `mechanic` in `sublog.jsonl`.
+You should see only the events touching `story` and `mechanic` in
+`sublog.jsonl`.
