@@ -40,11 +40,14 @@ acceptance now emits canonical provenance edges).
 - Flow instantiation now routes annotation edges that use provenance verbs
   through `rhizome.provenance`, giving them the validated projection metadata and
   meta tagging expected by downstream tooling.
+- Source-tree projection now feeds its `references` annotation edges through
+  `rhizome.provenance`, ensuring the structural planner reuses the canonical metadata
+  semantics before emitting events.
 - The porcelain `link` path now switches to annotation edges whenever a
   canonical verb (`annotates`, `derived_from`, `executed_from`, or `references`)
   is supplied so the emitted events reuse our shared provenance helpers.
-- `python -m pytest` verifies the emitter surfaces in this change set before
-  progressing further.
+- `python -m pytest` verifies the emitter surfaces in this change set (including
+  the source-tree projection) before progressing further.
 
 ## Goal
 

@@ -18,7 +18,7 @@ from rhizome.graph import BackboneGraph, GraphEdge
 from rhizome.ids import random_uuid
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection, load_node
 from rhizome.projection.identity import anchor_uuid
-from rhizome.provenance import validate_provenance_role
+from rhizome.provenance import build_provenance_edge_mapping, is_provenance_edge, ProvenanceEdgeInput, validate_provenance_role
 
 
 ORIGIN = "source_tree"
@@ -243,7 +243,19 @@ def _node_to_mapping(node: Node) -> Dict[str, object]:
     }
 
 
-def _edge_to_mapping(edge: GraphEdge) -> Dict[str, object]:
+def _edge_to_mapping(edge: GraphEdge, *, use_provenance: bool = False) -> Dict[str, object]:
+    if use_provenance and is_provenance_edge(edge):
+        return build_provenance_edge_mapping(
+            ProvenanceEdgeInput(
+                edge_id=edge.id,
+                from_id=edge.from_id,
+                to_id=edge.to_id,
+                role=edge.role,
+                projection=edge.projection,
+                meta=edge.meta,
+            )
+        )
+
     return {
         "id": edge.id,
         "type": edge.type,
@@ -323,7 +335,7 @@ def plan_source_tree_changes(
                 and (existing.projection or {}) == (edge.projection or {})
             ):
                 continue
-        events.append(_event("edge_created", {"edge": _edge_to_mapping(edge)}, ts, actor, context))
+        events.append(_event("edge_created", {"edge": _edge_to_mapping(edge, use_provenance=True)}, ts, actor, context))
 
     # Deletions
     delete_nodes = sorted(node_id for node_id, node in canonical.nodes.items() if _is_source_tree_node(node) and node_id not in planned_nodes)
