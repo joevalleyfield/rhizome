@@ -139,6 +139,19 @@ def _canonical_meta_mapping(meta: MetaSection) -> Dict[str, object]:
     return mapping
 
 
+def _canonical_aux_mapping(raw: Dict[str, object]) -> Dict[str, object]:
+    """Return a deterministically ordered copy of an auxiliary metadata dict."""
+
+    canonical: Dict[str, object] = {}
+    for key in sorted(raw):
+        value = raw[key]
+        if isinstance(value, dict):
+            canonical[key] = _canonical_aux_mapping(value)
+        else:
+            canonical[key] = value
+    return canonical
+
+
 def _mapping_diff(
     before: Optional[Dict[str, object]], after: Optional[Dict[str, object]]
 ) -> Dict[str, object]:
@@ -226,9 +239,12 @@ def diff_snapshots(path_a: Path, path_b: Path) -> Dict[str, object]:
         after = edges_b[eid]
         structure_diff = [field for field in _EDGE_STRUCTURE_FIELDS if before.get(field) != after.get(field)]
         projection_diff = _mapping_diff(before.get("projection"), after.get("projection"))
+        meta_diff = _mapping_diff(before.get("meta"), after.get("meta"))
         meta_entry: Dict[str, object] = {}
         if projection_diff:
             meta_entry["projection"] = projection_diff
+        if meta_diff:
+            meta_entry["meta"] = meta_diff
         if structure_diff or meta_entry:
             changed_edges.append(eid)
             if structure_diff:
@@ -281,6 +297,11 @@ def _edge_to_mapping(edge: GraphEdge) -> Dict[str, object]:
         canonical = _canonical_projection_mapping(projection, _EDGE_PROJECTION_KEYS)
         if canonical:
             data["projection"] = canonical
+    meta = getattr(edge, "meta", None)
+    if meta:
+        canonical_meta = _canonical_aux_mapping(meta)
+        if canonical_meta:
+            data["meta"] = canonical_meta
     return data
 
 
@@ -382,4 +403,5 @@ def _edge_from_mapping(mapping: Dict[str, object]) -> GraphEdge:
         to_id=str(mapping.get("to")),
         role=str(mapping.get("role")) if mapping.get("role") is not None else None,
         projection=mapping.get("projection") if isinstance(mapping.get("projection"), dict) else None,
+        meta=mapping.get("meta") if isinstance(mapping.get("meta"), dict) else None,
     )

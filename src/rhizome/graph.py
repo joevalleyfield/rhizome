@@ -30,6 +30,7 @@ class GraphEdge:
     to_id: str
     role: Optional[str] = None
     projection: Optional[Dict[str, object]] = None
+    meta: Optional[Dict[str, object]] = None
 
 
 @dataclass
@@ -195,6 +196,7 @@ def apply_event(graph: BackboneGraph, event: EventLogEntry) -> None:
                 details = "; ".join(f"{err.path}: {err.message}" for err in validation.errors)
                 raise ValueError(f"edge projection metadata invalid: {details}")
             projection = validation.value
+        meta = edge_obj.get("meta")
         graph.add_edge(
             GraphEdge(
                 id=edge_id,
@@ -203,6 +205,7 @@ def apply_event(graph: BackboneGraph, event: EventLogEntry) -> None:
                 to_id=to_id,
                 role=role if isinstance(role, str) else None,
                 projection=projection,
+                meta=meta if isinstance(meta, dict) else None,
             )
         )
     elif etype == "edge_deleted":

@@ -49,7 +49,7 @@ def _graph_with_meta(node_id: str, meta: MetaSection) -> BackboneGraph:
     return graph
 
 
-def _graph_with_edge_projection(edge_id: str, projection: Dict[str, object]) -> BackboneGraph:
+def _graph_with_edge(edge_id: str, projection: Dict[str, object] | None = None, meta: Dict[str, object] | None = None) -> BackboneGraph:
     graph = BackboneGraph()
 
     node_a = Node(
@@ -77,6 +77,7 @@ def _graph_with_edge_projection(edge_id: str, projection: Dict[str, object]) -> 
         from_id=node_a.id,
         to_id=node_b.id,
         projection=projection,
+        meta=meta,
     )
     return graph
 
@@ -156,13 +157,13 @@ def test_snapshot_diff_reports_edge_projection_metadata_changes(tmp_path: Path) 
     snap_a = tmp_path / "edge_a.json"
     snap_b = tmp_path / "edge_b.json"
 
-    graph_a = _graph_with_edge_projection(
+    graph_a = _graph_with_edge(
         "edge:meta",
-        {"source": "projection", "slug": "edge-first"},
+        projection={"source": "projection", "slug": "edge-first"},
     )
-    graph_b = _graph_with_edge_projection(
+    graph_b = _graph_with_edge(
         "edge:meta",
-        {"source": "projection", "slug": "edge-second"},
+        projection={"source": "projection", "slug": "edge-second"},
     )
 
     save_snapshot(graph_a, snap_a)
@@ -180,4 +181,31 @@ def test_snapshot_diff_reports_edge_projection_metadata_changes(tmp_path: Path) 
     assert diff["edge_meta_changes"]["edge:meta"]["projection"]["slug"] == {
         "before": "edge-first",
         "after": "edge-second",
+    }
+    assert diff["edge_meta_changes"]["edge:meta"].get("meta") is None
+
+
+def test_snapshot_diff_reports_edge_meta_changes(tmp_path: Path) -> None:
+    snap_a = tmp_path / "edge_meta_a.json"
+    snap_b = tmp_path / "edge_meta_b.json"
+
+    graph_a = _graph_with_edge(
+        "edge:meta",
+        meta={"tags": ["provenance"], "actor": "manual"},
+    )
+    graph_b = _graph_with_edge(
+        "edge:meta",
+        meta={"tags": ["provenance", "review"], "actor": "manual"},
+    )
+
+    save_snapshot(graph_a, snap_a)
+    save_snapshot(graph_b, snap_b)
+
+    diff = diff_snapshots(snap_a, snap_b)
+
+    assert diff["changed_edges"] == ["edge:meta"]
+    assert diff["edge_structure_changes"] == {}
+    assert diff["edge_meta_changes"]["edge:meta"]["meta"]["tags"] == {
+        "before": ["provenance"],
+        "after": ["provenance", "review"],
     }

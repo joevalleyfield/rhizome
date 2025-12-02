@@ -2,7 +2,7 @@
 
 ## Status
 
-Closed (initial schema + helpers implemented).
+In progress (schema + helper stack now supports provenance metadata).
 
 ## Updates
 
@@ -12,6 +12,10 @@ Closed (initial schema + helpers implemented).
 - Added `rhizome/provenance.py` to enumerate the supported roles and expose
   helpers for detecting/validating them, along with
   `tests/provenance/test_provenance_edges.py`.
+
+- Persisted `meta` on `GraphEdge` so provenance tags/timestamps survive graph
+  snapshots/diffs, and added coverage via
+  `tests/snapshot/test_snapshot_diff.py`.
 
 ## Goal
 
@@ -52,6 +56,9 @@ overlays.
   the supported roles so reducers and viewers can reason about provenance
   attachments consistently.
 
+- Capture provenance metadata (`meta` blocks) on annotation edges so snapshots,
+  diffs, and reducers can assert determinism for these relationships.
+
 - Add targeted tests that cover the new API (role validation and edge
   filtering).
 
@@ -67,6 +74,8 @@ overlays.
   can carry.
 - `rhizome.provenance` plus accompanying tests prove the supported roles and
   ensure the detection logic stays deterministic.
+- Snapshot metadata/diff tooling now round-trips edge `meta` so provenance
+  tags/timestamps survive replay.
 - Documentation (this task file plus `schema/edge.md`) references the new schema
   so reviewers can trace the contract.
 
@@ -74,5 +83,5 @@ overlays.
 
 - Wire provenance edges into the notebook and projection emitters that will rely
   on the new `role` vocabulary (e.g., execution traces, transcript lineage).
-- Consider extending `GraphEdge`/snapshots if auxiliary `meta` fields become
-  necessary for provenance tooling and log replay diagnostics.
+- Ensure log/reducer pipelines treat edge `meta` deterministically during replay
+  (provenance slices, filtered snapshots, etc.).
