@@ -21,7 +21,7 @@ Feature: Projection round trip
 
   Scenario: Source-tree projection → viewer
     When I apply the source-tree projection from "tests/data/source_tree/simple/nodes" and view snapshot view
-    Then the snapshot view summary should report 4 nodes and 4 edges
+    Then the snapshot view summary should report 4 nodes and 7 edges
     And the snapshot view output should mention "role=section"
 
   Scenario: Mixed projection (Conversation + Notebook)
@@ -33,7 +33,7 @@ Feature: Projection round trip
   Scenario: Mixed projection (Conversation + Source-Tree)
     Given the conversation transcript "tests/data/transcript/cliptools_sample.md"
     When I combine the conversation fixture with the source-tree projection from "tests/data/source_tree/simple/nodes" and view the snapshot
-    Then the snapshot view summary should report 6 nodes and 5 edges
+    Then the snapshot view summary should report 6 nodes and 8 edges
     And the snapshot view output should mention "role=section"
 
   Scenario: Cross-projection ordering (Notebook → Conversation → Notebook)
@@ -50,5 +50,5 @@ Feature: Projection round trip
     And I start a log from that conversation fixture
     When I merge the source-tree projection from "tests/data/source_tree/simple/nodes" into the log
     And I view the snapshot of the log
-    Then the snapshot view summary should report 6 nodes and 5 edges
+    Then the snapshot view summary should report 6 nodes and 8 edges
     And the snapshot view output should mention "role=section"

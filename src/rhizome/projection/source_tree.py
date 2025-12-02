@@ -18,6 +18,7 @@ from rhizome.graph import BackboneGraph, GraphEdge
 from rhizome.ids import random_uuid
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection, load_node
 from rhizome.projection.identity import anchor_uuid
+from rhizome.provenance import validate_provenance_role
 
 
 ORIGIN = "source_tree"
@@ -148,6 +149,7 @@ def _derive_structural_edges(planned: Dict[str, _PlannedNode], path_for_id: Dict
     edges: Dict[str, GraphEdge] = {}
     children: Dict[str, List[str]] = defaultdict(list)
     id_for_path = {v: k for k, v in path_for_id.items()}
+    reference_role = validate_provenance_role("references")
 
     for node_id, planned_node in planned.items():
         path = Path(planned_node.path)
@@ -165,7 +167,17 @@ def _derive_structural_edges(planned: Dict[str, _PlannedNode], path_for_id: Dict
                 from_id=parent_id,
                 to_id=node_id,
                 role="section",
+            projection=_projection_hints(planned_node.path, Path(planned_node.path).stem, node_id),
+        )
+            prov_edge_id = anchor_uuid(ORIGIN, f"{planned_node.path}->{parent_path}", "references")
+            edges[prov_edge_id] = GraphEdge(
+                id=prov_edge_id,
+                type="annotation",
+                from_id=node_id,
+                to_id=parent_id,
+                role=reference_role,
                 projection=_projection_hints(planned_node.path, Path(planned_node.path).stem, node_id),
+                meta={"tags": ["provenance:source_tree"], "path": planned_node.path},
             )
 
     # Next edges within each sibling set.
@@ -239,6 +251,7 @@ def _edge_to_mapping(edge: GraphEdge) -> Dict[str, object]:
         "to": edge.to_id,
         **({"role": edge.role} if edge.role is not None else {}),
         **({"projection": edge.projection} if edge.projection is not None else {}),
+        **({"meta": edge.meta} if edge.meta is not None else {}),
     }
 
 

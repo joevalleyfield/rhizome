@@ -13,7 +13,7 @@ Feature: Source-tree projection CLI
     And the event log should contain at least one "edge_created"
     When I run "projection source-tree --nodes-dir nodes --log events.jsonl"
     And I run "projection source-tree --nodes-dir nodes --log events.jsonl --apply"
-    Then the event log should contain exactly 8 lines
+    Then the event log should contain exactly 11 lines
 
   Scenario: Update and delete apply via projection with snapshot
     Given a fresh porcelain workspace

@@ -86,6 +86,10 @@ def test_source_tree_creation_emits_nodes_and_structural_edges(tmp_path: Path) -
     next_edges = _edge_lookup(graph, role="next")
     assert {(e.from_id, e.to_id) for e in next_edges} == {(alpha_id, beta_id)}
 
+    reference_edges = _edge_lookup(graph, role="references")
+    assert {(e.from_id, e.to_id) for e in reference_edges} >= {(alpha_id, nodes_dir_id), (beta_id, nodes_dir_id)}
+    assert any("provenance:source_tree" in e.meta.get("tags", []) if e.meta else False for e in reference_edges)
+
 
 def test_source_tree_updates_emit_node_updated(tmp_path: Path) -> None:
     workspace = tmp_path
