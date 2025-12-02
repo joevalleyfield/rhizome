@@ -17,6 +17,10 @@ In progress (schema + helper stack now supports provenance metadata).
   snapshots/diffs, and added coverage via
   `tests/snapshot/test_snapshot_diff.py`.
 
+- Added APIs (`build_provenance_edge_*`, `append_provenance_edge_event`) to
+  `rhizome.provenance` so projections and notebook bridges can emit vetted
+  provenance edges deterministically, alongside tests covering log writes.
+
 ## Goal
 
 Define and introduce first-class provenance edges in the annotation layer. They
