@@ -2,8 +2,8 @@
 
 ## Status
 
-In progress (schema + helper stack now supports provenance metadata, and bundle
-acceptance now emits canonical provenance edges).
+Complete (schema + helper stack supported provenance metadata, and bundle
+acceptance emitted canonical provenance edges).
 
 ## Updates
 
@@ -34,25 +34,28 @@ acceptance now emits canonical provenance edges).
   `references` provenance edges from newly created cells to the container,
   keeping the notebook lineage consistent across replayed logs.
 
-- Bundle acceptance now preserves canonical provenance metadata via
-  `rhizome.provenance` so derived/reference annotation edges retain normalized
+- Bundle acceptance preserved canonical provenance metadata via
+  `rhizome.provenance` so derived/reference annotation edges retained normalized
   roles and auxiliary meta tags when emitted as `edge_created` events.
-- Flow instantiation now routes annotation edges that use provenance verbs
+- Flow instantiation routed annotation edges that used provenance verbs
   through `rhizome.provenance`, giving them the validated projection metadata
   and meta tagging expected by downstream tooling.
-- Source-tree projection now feeds its `references` annotation edges through
-  `rhizome.provenance`, ensuring the structural planner reuses the canonical
+- Source-tree projection fed its `references` annotation edges through
+  `rhizome.provenance`, ensuring the structural planner reused the canonical
   metadata semantics before emitting events.
+- Added regression coverage proving the source-tree `references` edges emitted the
+  established projection metadata and `meta` tags once they passed through
+  `rhizome.provenance`.
 - Audited the repo for any emitters of the canonical verbs (via
   `PROVENANCE_EDGE_ROLES` or literal
   `annotates`/`derived_from`/`executed_from`/`references`) and confirmed only
   the flow instantiator, porcelain `link`, bundle acceptance, notebook bridge,
-  and source-tree projection actually emit those edges—each already routes
+  and source-tree projection emitted those edges—each already routed
   through `rhizome.provenance`.
-- The porcelain `link` path now switches to annotation edges whenever a
+- The porcelain `link` path switched to annotation edges whenever a
   canonical verb (`annotates`, `derived_from`, `executed_from`, or `references`)
-  is supplied so the emitted events reuse our shared provenance helpers.
-- `python -m pytest` verifies the emitter surfaces in this change set (including
+  was supplied so the emitted events reused our shared provenance helpers.
+- `python -m pytest` verified the emitter surfaces in this change set (including
   the source-tree projection) before progressing further.
 
 ## Goal

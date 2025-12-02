@@ -9,7 +9,7 @@ from rhizome.event_log import EventLogEntry
 from rhizome.graph import BackboneGraph, GraphEdge, reduce_events
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection, dump_node, load_node
 from rhizome.projection.identity import anchor_uuid
-from rhizome.projection.source_tree import plan_source_tree_changes
+from rhizome.projection.source_tree import ORIGIN, plan_source_tree_changes
 
 
 TS = "2024-01-01T00:00:00Z"
@@ -152,6 +152,33 @@ def test_nested_directories_respect_order_hints(tmp_path: Path) -> None:
 
     next_edges = _edge_lookup(graph, role="next")
     assert {(e.from_id, e.to_id) for e in next_edges} == {(second_id, first_id)}
+
+
+def test_reference_edges_emit_valid_provenance_metadata(tmp_path: Path) -> None:
+    workspace = tmp_path
+    nodes_dir = workspace / "nodes"
+    _write_node(workspace, "nodes/alpha.yaml", body="Alpha")
+
+    events = plan_source_tree_changes(nodes_dir, canonical=BackboneGraph(), timestamp=TS)
+    reference_events = [
+        ev
+        for ev in events
+        if ev["type"] == "edge_created" and ev["payload"]["edge"].get("role") == "references"
+    ]
+    assert reference_events, "expected reference edges from structural plan"
+
+    alpha_event = next(
+        ev
+        for ev in reference_events
+        if ev["payload"]["edge"].get("meta", {}).get("path") == "nodes/alpha.yaml"
+    )
+    edge_payload = alpha_event["payload"]["edge"]
+    assert edge_payload["type"] == "annotation"
+    assert edge_payload["projection"]["source"] == ORIGIN
+    assert edge_payload["projection"]["path"] == "nodes/alpha.yaml"
+    assert edge_payload["projection"]["anchor"] == "alpha"
+    assert edge_payload["projection"]["slug"] == "alpha"
+    assert edge_payload["meta"] == {"tags": ["provenance:source_tree"], "path": "nodes/alpha.yaml"}
 
 
 def test_moves_preserve_uuid_and_emit_updates(tmp_path: Path) -> None:
