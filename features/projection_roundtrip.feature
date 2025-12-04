@@ -9,6 +9,11 @@ Feature: Projection round trip
     Then the resulting graph should have 2 nodes and 1 edge in order
     And the structural bundle can be viewed via the viewer CLI
 
+  Scenario: Notebook CLI output matches API session events
+    Given the notebook fixture "tests/data/notebook/roundtrip.json"
+    When I bridge the fixture to a temporary log via the CLI
+    Then the notebook CLI events should match the API session events
+
   Scenario: Conversation events → reducer → viewer
     Given the conversation transcript "tests/data/transcript/cliptools_sample.md"
     When I project the conversation to events and view it through snapshot view

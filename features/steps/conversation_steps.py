@@ -2,12 +2,16 @@ import json
 import subprocess
 import sys
 import tempfile
-from copy import deepcopy
 from pathlib import Path
 from typing import Any
 
 from behave import given, then, when
 
+from features.steps.projection_helpers import (
+    normalize_event_sequence,
+    normalize_structural_bundle,
+    projection_order_sort_key,
+)
 from rhizome.conversation.projection import project_transcript
 
 ALLOWED_ROLES = {"user", "assistant", "system"}
@@ -82,60 +86,6 @@ def step_view_structural_bundle(context) -> None:
         check=True,
     )
     assert "Conversation Structural Bundle" in result.stdout
-
-
-def _strip_uuid_fields(value: Any) -> Any:
-    """Remove known UUID reference keys before structural comparison."""
-
-    if isinstance(value, dict):
-        return {
-            key: _strip_uuid_fields(val)
-            for key, val in value.items()
-            if key not in {"id", "from", "to"}
-        }
-    if isinstance(value, list):
-        return [_strip_uuid_fields(item) for item in value]
-    return value
-
-
-def _projection_order_key(item: dict, index: int) -> tuple[int, int, int]:
-    projection = item.get("metadata", {}).get("projection", {})
-    order = projection.get("projection_order")
-    if isinstance(order, int):
-        return (0, order, index)
-    return (1, index, 0)
-
-
-def _sorted_and_stripped(items: list[dict]) -> list[dict]:
-    normalized = [
-        (_projection_order_key(item, idx), _strip_uuid_fields(item))
-        for idx, item in enumerate(items)
-    ]
-    normalized.sort(key=lambda pair: pair[0])
-    return [item for _, item in normalized]
-
-
-def _normalize_structural_bundle(bundle: dict) -> dict:
-    return {
-        "metadata": _strip_uuid_fields(bundle.get("metadata", {})),
-        "nodes": _sorted_and_stripped(bundle.get("nodes", [])),
-        "edges": _sorted_and_stripped(bundle.get("edges", [])),
-    }
-
-
-def _strip_event_log_fields(event: dict) -> dict:
-    stripped = deepcopy(event)
-    stripped.pop("prev", None)
-    stripped.pop("hash", None)
-    return stripped
-
-
-def _normalize_event_sequence(events: list[dict]) -> list[dict]:
-    normalized = [_strip_event_log_fields(event) for event in events]
-    normalized.sort(
-        key=lambda event: event["metadata"]["projection"]["projection_order"]  # type: ignore[index]
-    )
-    return normalized
 
 
 def _assert_projection_metadata_block(
@@ -221,8 +171,8 @@ def step_compare_structural_bundles(context) -> None:
     cli_bundle = context.bundle
     api_bundle = project_transcript(context.transcript_path, mode="structural")
     _assert_structural_bundle_invariants(api_bundle, context.transcript_path.as_posix())
-    normalized_cli = _normalize_structural_bundle(cli_bundle)
-    normalized_api = _normalize_structural_bundle(api_bundle)
+    normalized_cli = normalize_structural_bundle(cli_bundle)
+    normalized_api = normalize_structural_bundle(api_bundle)
     assert normalized_cli == normalized_api, "structural bundles diverged between CLI and API"
 
 
@@ -233,6 +183,6 @@ def step_compare_event_bundles(context) -> None:
     api_events = project_transcript(context.transcript_path, mode="events")
     _assert_event_sequence_invariants(cli_events, path)
     _assert_event_sequence_invariants(api_events, path)
-    normalized_cli = _normalize_event_sequence(cli_events)
-    normalized_api = _normalize_event_sequence(api_events)
+    normalized_cli = normalize_event_sequence(cli_events, sort_key=projection_order_sort_key)
+    normalized_api = normalize_event_sequence(api_events, sort_key=projection_order_sort_key)
     assert normalized_cli == normalized_api, "event bundles diverged between CLI and API"
