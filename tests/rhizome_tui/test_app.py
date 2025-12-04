@@ -25,3 +25,15 @@ def test_projection_cycle_updates_status_label() -> None:
             assert "projection: Notebook" in str(status.content)
 
     asyncio.run(interact())
+
+
+def test_select_entry_allows_empty_tree(tmp_path) -> None:
+    log_path = tmp_path / "empty_events.jsonl"
+    log_path.write_text("")
+    app = RhizomeTuiApp(log_path)
+
+    async def interact() -> None:
+        async with app.run_test() as pilot:
+            await pilot.pause(0.1)
+
+    asyncio.run(interact())

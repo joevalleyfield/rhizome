@@ -198,7 +198,8 @@ class RhizomeTuiApp(App):
         elif self.entry_nodes:
             node = next(iter(self.entry_nodes.values()))
         else:
-            self.tree_widget.cursor_node = self.tree_widget.root
+            node = self.tree_widget.root
+        if node is None:
             return
         self.tree_widget.select_node(node)
         self.selected_entry_id = node.data.entry_id if node.data else None
