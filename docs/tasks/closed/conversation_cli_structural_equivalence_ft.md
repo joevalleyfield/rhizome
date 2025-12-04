@@ -80,6 +80,9 @@ Implement in `features/steps/conversation_steps.py`:
 
 ## Closure Notes
 
-- ✅ Structural scenario now asserts CLI/API equivalence via `features/conversation_projection.feature`.
-- ✅ `features/steps/conversation_steps.py` now normalizes UUIDs, orders nodes/edges, and compares CLI bundle to `project_transcript(...)`.
-- ✅ Verified end-to-end via `behave features/conversation_projection.feature` and the porcelain CLI suite (`python -m pytest tests/porcelain/test_cli.py`).
+- ✅ Structural scenario now asserts CLI/API equivalence via
+  `features/conversation_projection.feature`.
+- ✅ `features/steps/conversation_steps.py` now normalizes UUIDs, orders
+  nodes/edges, and compares CLI bundle to `project_transcript(...)`.
+- ✅ Verified end-to-end via `behave features/conversation_projection.feature`
+  and the porcelain CLI suite (`python -m pytest tests/porcelain/test_cli.py`).
