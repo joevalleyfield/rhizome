@@ -47,3 +47,6 @@ releases.
 - Locally verified via `behave features/markdown_bundle.feature`; consistent
   normalization helpers can be refactored into shared utilities once more
   surfaces land.
+- Added a session-level fixture in `tests/conftest.py` that removes stray
+  `events.jsonl`/`snapshot.json` from the repo root before and after the suite
+  so CLI regression fixtures start from a known clean slate.
