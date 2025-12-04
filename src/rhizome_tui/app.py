@@ -8,7 +8,7 @@ from typing import Dict, List, Optional
 from textual.app import App, ComposeResult
 from textual.containers import Container
 from textual.widget import Widget
-from textual.widgets import Static, Tree
+from textual.widgets import Static, TextArea, Tree
 from textual.widgets._tree import TreeNode
 
 from rhizome.event_log import EventLogEntry, replay_events
@@ -93,7 +93,7 @@ class RhizomeTuiApp(App):
     help_visible: bool
     last_focus: Optional[Widget]
     tree_widget: Tree
-    detail_widget: Static
+    detail_widget: TextArea
     status_widget: Static
 
     def __init__(self, log_path: Path, **kwargs):
@@ -113,13 +113,13 @@ class RhizomeTuiApp(App):
     def compose(self) -> ComposeResult:
         with Container(id="main"):
             yield Tree("Nodes", id="tree")
-            yield Static("", id="detail")
+            yield TextArea("", id="detail", read_only=True, show_cursor=False)
         yield Static("", id="status")
         yield Static("", id="help-overlay", classes="hidden")
 
     async def on_mount(self) -> None:
         self.tree_widget = self.query_one("#tree", Tree)
-        self.detail_widget = self.query_one("#detail", Static)
+        self.detail_widget = self.query_one("#detail", TextArea)
         self.status_widget = self.query_one("#status", Static)
         self.help_widget = self.query_one("#help-overlay", Static)
         self.tree_widget.show_root = False
@@ -238,7 +238,7 @@ class RhizomeTuiApp(App):
                 text = self.active_projection.render_detail(entry.node_id, self.snapshot.graph)
             else:
                 text = entry.label
-        self.detail_widget.update(text)
+        self.detail_widget.text = text
 
     def _update_status(self) -> None:
         status = self._build_status_line()

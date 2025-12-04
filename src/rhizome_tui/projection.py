@@ -389,15 +389,14 @@ def _node_sort_key(node: Node, info: Optional[AnchorInfo]) -> Tuple:
     )
 
 
-def _body_preview(content: object, max_lines: int = 5) -> List[str]:
-    """Create a short, readable preview of node body content."""
+def _body_preview(content: object, max_lines: Optional[int] = None) -> List[str]:
+    """Create a readable preview of node body content without truncation."""
 
     if isinstance(content, str):
         lines = content.rstrip().splitlines()
-        preview = lines[:max_lines] or ["(empty body)"]
-        if len(lines) > len(preview):
-            preview.append("...")
-        return preview
+        if not lines:
+            return ["(empty body)"]
+        return lines
 
     try:
         text = json.dumps(content, ensure_ascii=False, indent=2)
@@ -405,7 +404,7 @@ def _body_preview(content: object, max_lines: int = 5) -> List[str]:
         text = str(content)
 
     lines = text.splitlines()
-    return lines[:max_lines] + (["..."] if len(lines) > max_lines else [])
+    return lines or ["(empty body)"]
 
 
 def _format_semantic_edge_lines(
