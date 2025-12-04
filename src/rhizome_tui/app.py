@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, Optional
+from typing import Dict, List, Optional
 from textual.app import App, ComposeResult
 from textual.containers import Container
+from textual.widget import Widget
 from textual.widgets import Static, Tree
 from textual.widgets._tree import TreeNode
 
@@ -50,6 +51,20 @@ class RhizomeTuiApp(App):
         background: $surface;
         color: $text;
     }
+    #help-overlay {
+        width: 60%;
+        max-height: 70%;
+        dock: top;
+        margin: 1;
+        padding: 1;
+        border: round $accent;
+        background: $surface;
+        align: center middle;
+        layer: overlay;
+    }
+    #help-overlay.hidden {
+        display: none;
+    }
     """
 
     BINDINGS = [
@@ -62,6 +77,8 @@ class RhizomeTuiApp(App):
         ("t", "focus_tree", "Focus tree"),
         ("d", "focus_detail", "Focus detail"),
         ("u", "toggle_uuid_suffix", "Toggle UUID suffix"),
+        ("?", "toggle_help", "Show help"),
+        ("escape", "toggle_help", "Hide help"),
     ]
 
     snapshot: GraphSnapshot
@@ -72,6 +89,9 @@ class RhizomeTuiApp(App):
     projection_name: str
     active_projection: Projection
     show_uuid_suffix: bool
+    help_widget: Static
+    help_visible: bool
+    last_focus: Optional[Widget]
     tree_widget: Tree
     detail_widget: Static
     status_widget: Static
@@ -87,17 +107,21 @@ class RhizomeTuiApp(App):
         self.projection_name = projection_registry.default_name()
         self.active_projection = projection_registry.get(self.projection_name)
         self.show_uuid_suffix = False
+        self.help_visible = False
+        self.last_focus = None
 
     def compose(self) -> ComposeResult:
         with Container(id="main"):
             yield Tree("Nodes", id="tree")
             yield Static("", id="detail")
         yield Static("", id="status")
+        yield Static("", id="help-overlay", classes="hidden")
 
     async def on_mount(self) -> None:
         self.tree_widget = self.query_one("#tree", Tree)
         self.detail_widget = self.query_one("#detail", Static)
         self.status_widget = self.query_one("#status", Static)
+        self.help_widget = self.query_one("#help-overlay", Static)
         self.tree_widget.show_root = False
         self.set_interval(1.0, self._periodic_refresh)
         self._refresh_graph(force=True)
@@ -236,6 +260,14 @@ class RhizomeTuiApp(App):
             f"{error_part} | {instr}"
         )
 
+    def _build_help_text(self) -> str:
+        lines = ["Keybindings:"]
+        max_key_width = max(len(key) for key, *_ in self.BINDINGS)
+        for key, _, description in self.BINDINGS:
+            padded_key = key.ljust(max_key_width)
+            lines.append(f"{padded_key} — {description}")
+        return "\n".join(lines)
+
     async def on_tree_node_selected(self, event: Tree.NodeSelected) -> None:
         entry = getattr(event.node, "data", None)
         if isinstance(entry, TreeEntry):
@@ -253,6 +285,18 @@ class RhizomeTuiApp(App):
         node = self.tree_widget.cursor_node
         if node and node.allow_expand:
             node.toggle()
+
+    def action_toggle_help(self) -> None:
+        self.help_visible = not self.help_visible
+        if self.help_visible:
+            self.help_widget.update(self._build_help_text())
+            self.help_widget.remove_class("hidden")
+            self.last_focus = getattr(self, "focused", None)
+            self.help_widget.focus()
+        else:
+            self.help_widget.add_class("hidden")
+            focus_target = self.last_focus or self.tree_widget
+            focus_target.focus()
 
 
 def run(log_path: Path) -> None:
