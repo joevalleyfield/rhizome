@@ -13,19 +13,19 @@
 
 ## Goal
 
-Stand up the smallest interactive UI that renders a single projection on top of
-the BackboneGraph and updates live as events replay. This forms the foundation
-for all future viewers (interactive, notebook, source-tree).
+Stood up the smallest interactive UI that rendered a single projection on top of
+the BackboneGraph and updated live as events replayed, laying the foundation
+for future viewers (interactive, notebook, source-tree).
 
 ## Deliverables
 
-- `rhizome_tui/` package with a minimal pane-based viewer.
-- Incremental event-log loader bound to the reducer bus.
-- A simple screen layout:
+- Added the `rhizome_tui/` package with a minimal pane-based viewer.
+- Bound an incremental event-log loader to the reducer bus.
+- Presented a simple screen layout:
   - Left: projection tree.
   - Right: node detail pane.
   - Bottom: last-event status bar.
-- Projection-pluggable interface:
+- Exposed a projection-pluggable interface:
   - `render_tree(graph) -> TreeModel`
   - `render_detail(node_id, graph) -> str`
 
@@ -33,26 +33,30 @@ for all future viewers (interactive, notebook, source-tree).
 
 ### 1. Event replay loop
 
-- Load event-log file.
-- Rebuild BackboneGraph via reducer.
-- Trigger UI refresh on change.
+- Loaded the event-log file.
+- Rebuilt the BackboneGraph via the reducer.
+- Triggered UI refresh on change.
 
 ### 2. Universal Projection Identity (v0)
 
-- Implement `render_tree` and `render_detail` for identity projection.
-- Show anchor nodes and attached artifacts.
-- Markdown detail view is plain text for now.
+- Implemented `render_tree` and `render_detail` for the identity projection.
+- Displayed anchor nodes and attached artifacts.
+- Presented markdown detail views as plain text.
 
 ### 3. Minimal TUI wrapper
 
-- Use `textual` or curses.
-- Pane layout: tree | detail | status.
-- Keybindings: up/down, expand/collapse, quit.
+- Used curses to host the UI.
+- Laid out panes as tree | detail | status.
+- Offered keybindings for up/down navigation, expand/collapse, and quit.
 
 ## Exit Criteria
 
-- Running `rhizome tui` displays the identity projection from the live event
-  log.
-- Editing the log (via porcelain ops / jj commits) reflects in the UI after
-  refresh.
-- Viewer can be extended with new projections without modifying the TUI core.
+- Running `rhizome tui` displayed the identity projection from the live event log.
+- Editing the log (via porcelain ops / jj commits) reflected in the UI after refresh.
+- Viewer could be extended with new projections without modifying the TUI core.
+
+## Progress
+
+- Implemented `rhizome_tui` helpers (`render_tree` / `render_detail`) plus deterministic tree model tests under `tests/rhizome_tui/test_projection.py`.
+- Added the curses-based `rhizome tui` runner (`rhizome_tui/app.py`), auto-reloading the event log, and bound the new CLI command through `rhizome.porcelain.cli`.
+- Ensured `pyproject.toml` discovers the new package so `python -m pytest` and `rhizome` can import the viewer without extra configuration.

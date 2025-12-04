@@ -1,0 +1,250 @@
+"""Minimal identity projection helpers for the TUI viewer."""
+
+from __future__ import annotations
+
+from collections import defaultdict
+import json
+from dataclasses import dataclass, field
+from typing import Dict, List, Optional, Tuple
+
+from rhizome.graph import BackboneGraph
+from rhizome.nodes import Node
+
+
+@dataclass(frozen=True)
+class AnchorInfo:
+    """Derived metadata for how a node participates in an identity projection."""
+
+    origin: Optional[str]
+    path: Optional[str]
+    anchor: str
+
+
+@dataclass
+class TreeEntry:
+    """Single entry inside the projection tree view."""
+
+    entry_id: str
+    label: str
+    node_id: Optional[str]
+    children: List["TreeEntry"] = field(default_factory=list)
+    expanded: bool = True
+
+
+@dataclass
+class TreeModel:
+    """Tree composed of entries for the identity projection."""
+
+    roots: List[TreeEntry]
+
+
+def render_tree(graph: BackboneGraph) -> TreeModel:
+    """Build a deterministic tree of anchor nodes + attachments."""
+
+    identity_lookup: Dict[str, Tuple[str, str, str]] = {
+        uuid_val: (origin, path, anchor)
+        for (origin, path, anchor), uuid_val in graph.projection_identities.items()
+    }
+
+    anchor_info_by_node: Dict[str, AnchorInfo] = {
+        node_id: _derive_anchor_info(node, identity_lookup)
+        for node_id, node in graph.nodes.items()
+    }
+
+    annotation_targets = _collect_annotation_targets(graph, identity_lookup)
+
+    base_nodes = sorted(
+        (node for node in graph.nodes.values() if node.type != "annotation"),
+        key=lambda n: _node_sort_key(n, anchor_info_by_node.get(n.id)),
+    )
+
+    roots: List[TreeEntry] = []
+    displayed_nodes: set[str] = set()
+
+    for node in base_nodes:
+        info = anchor_info_by_node.get(node.id)
+        entry = _build_anchor_entry(node, info, annotation_targets.get(node.id, []), identity_lookup)
+        roots.append(entry)
+        displayed_nodes.add(node.id)
+        for child in entry.children:
+            if child.node_id:
+                displayed_nodes.add(child.node_id)
+
+    orphans = [
+        node
+        for node in graph.nodes.values()
+        if node.type == "annotation" and node.id not in displayed_nodes
+    ]
+
+    if orphans:
+        orphan_root = TreeEntry(entry_id="group:orphans", label="Orphan annotations", node_id=None)
+        for node in sorted(orphans, key=lambda n: _node_sort_key(n, anchor_info_by_node.get(n.id))):
+            orphan_root.children.append(_node_entry(node))
+            displayed_nodes.add(node.id)
+        roots.append(orphan_root)
+
+    return TreeModel(roots=roots)
+
+
+def render_detail(node_id: str, graph: BackboneGraph) -> str:
+    """Render a plain-text detail view for a single node."""
+
+    node = graph.nodes.get(node_id)
+    if node is None:
+        return f"node {node_id} not found"
+
+    lines: List[str] = []
+    name_or_id = node.name or node.id
+    lines.append(f"{name_or_id} [{node.type}]")
+    lines.append(f"id: {node.id}")
+
+    if node.meta.tags:
+        lines.append(f"tags: {', '.join(node.meta.tags)}")
+
+    if node.meta.role:
+        lines.append(f"role: {node.meta.role}")
+    if node.meta.state:
+        lines.append(f"state: {node.meta.state}")
+    if node.meta.thread:
+        lines.append(f"thread: {node.meta.thread}")
+
+    if node.meta.projection_hints:
+        lines.append("projection hints:")
+        for key, value in sorted(node.meta.projection_hints.items()):
+            lines.append(f"  {key}: {value}")
+
+    lines.append(f"body format: {node.body.format}")
+    lines.extend(_body_preview(node.body.content))
+
+    return "\n".join(lines)
+
+
+def _collect_annotation_targets(
+    graph: BackboneGraph, identity_lookup: Dict[str, Tuple[str, str, str]]
+) -> Dict[str, List[Node]]:
+    """Group annotation nodes by the id of the node they annotate."""
+
+    targets: Dict[str, Dict[str, Node]] = defaultdict(dict)
+
+    for edge in graph.edges.values():
+        if edge.type != "annotation":
+            continue
+        from_node = graph.nodes.get(edge.from_id)
+        to_node = graph.nodes.get(edge.to_id)
+        if from_node is None or to_node is None:
+            continue
+        targets[edge.to_id][from_node.id] = from_node
+
+    for node in graph.nodes.values():
+        if node.type != "annotation":
+            continue
+        for embedded in node.semantic.edges:
+            if embedded.kind != "annotation":
+                continue
+            if not embedded.to:
+                continue
+            if node.id in targets.get(embedded.to, {}):
+                continue
+            if embedded.to in graph.nodes:
+                targets[embedded.to][node.id] = node
+
+    return {
+        target_id: sorted(nodes.values(), key=lambda n: _node_sort_key(n, _derive_anchor_info(n, identity_lookup)))
+        for target_id, nodes in targets.items()
+    }
+
+
+def _derive_anchor_info(
+    node: Node, identity_lookup: Dict[str, Tuple[str, str, str]]
+) -> AnchorInfo:
+    """Extract the anchor tuple for the given node."""
+
+    hints = getattr(node.meta, "projection_hints", None) or {}
+    anchor = hints.get("anchor")
+    origin = hints.get("source")
+    path = hints.get("path")
+
+    uuid_candidate = hints.get("uuid") or node.id
+    identity = identity_lookup.get(uuid_candidate) or identity_lookup.get(node.id)
+    if identity:
+        origin = origin or identity[0]
+        path = path or identity[1]
+        anchor = anchor or identity[2]
+
+    anchor_value = anchor or node.id
+    return AnchorInfo(origin=origin, path=path, anchor=anchor_value)
+
+
+def _build_anchor_entry(
+    node: Node,
+    info: Optional[AnchorInfo],
+    attachments: List[Node],
+    identity_lookup: Dict[str, Tuple[str, str, str]],
+) -> TreeEntry:
+    """Create a tree entry for an anchor node plus attachments."""
+
+    anchor_label = _format_anchor_label(info)
+    node_label = _format_node_label(node)
+    label = f"{anchor_label} — {node_label}"
+    entry = TreeEntry(entry_id=f"node-root:{node.id}", label=label, node_id=node.id)
+    for target in sorted(
+        attachments, key=lambda n: _node_sort_key(n, _derive_anchor_info(n, identity_lookup))
+    ):
+        entry.children.append(_node_entry(target))
+    return entry
+
+
+def _node_entry(node: Node) -> TreeEntry:
+    return TreeEntry(entry_id=f"node:{node.id}", label=_format_node_label(node), node_id=node.id)
+
+
+def _format_anchor_label(info: Optional[AnchorInfo]) -> str:
+    if info is None:
+        return "?"
+
+    if info.origin or info.path:
+        context = ":".join(filter(None, (info.origin, info.path)))
+        return f"{info.anchor} ({context})"
+    return info.anchor
+
+
+def _format_node_label(node: Node) -> str:
+    name_part = node.name or node.id
+    return f"{name_part} [{node.type}]"
+
+
+def _node_sort_key(node: Node, info: Optional[AnchorInfo]) -> Tuple:
+    order = getattr(node.meta, "order", None) or {}
+    position = order.get("position") if isinstance(order.get("position"), int) else None
+    key = order.get("key")
+    if info:
+        anchor_sort = (info.origin or "", info.path or "", info.anchor)
+    else:
+        anchor_sort = ("", "", node.id)
+    return (
+        anchor_sort,
+        0 if position is not None else 1,
+        position if position is not None else 0,
+        key or "",
+        node.name or "",
+        node.id,
+    )
+
+
+def _body_preview(content: object, max_lines: int = 5) -> List[str]:
+    """Create a short, readable preview of node body content."""
+
+    if isinstance(content, str):
+        lines = content.rstrip().splitlines()
+        preview = lines[:max_lines] or ["(empty body)"]
+        if len(lines) > len(preview):
+            preview.append("...")
+        return preview
+
+    try:
+        text = json.dumps(content, ensure_ascii=False, indent=2)
+    except (TypeError, ValueError):
+        text = str(content)
+
+    lines = text.splitlines()
+    return lines[:max_lines] + (["..."] if len(lines) > max_lines else [])

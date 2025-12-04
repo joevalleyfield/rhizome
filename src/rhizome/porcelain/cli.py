@@ -30,6 +30,7 @@ from rhizome.ids import random_uuid
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticEdge, SemanticSection, dump_node, load_node, node_from_dict
 from rhizome.projection.resolve import resolve_node_any
 from rhizome.projection.source_tree import plan_source_tree_changes
+from rhizome_tui.app import run as run_tui
 from rhizome.provenance import PROVENANCE_EDGE_ROLES, ProvenanceEdgeInput, build_provenance_edge_mapping
 from rhizome.snapshot import load_snapshot, save_snapshot
 from rhizome.view import view_graph, view_graph_dot
@@ -873,6 +874,11 @@ def _handle_projection_source_tree(args: argparse.Namespace) -> int:
     return 0
 
 
+def _handle_tui(args: argparse.Namespace) -> int:
+    run_tui(args.log)
+    return 0
+
+
 def _cmd_log_append(log_path: Path) -> int:
     raw = sys.stdin.read()
     if not raw.strip():
@@ -1046,6 +1052,11 @@ def _add_projection(subparsers: argparse._SubParsersAction[argparse.ArgumentPars
     source_tree.add_argument("--timestamp", help="optional ISO timestamp override for emitted events")
 
 
+def _add_tui(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    tui = subparsers.add_parser("tui", help="interactive projection viewer")
+    tui.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log path")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="rhizome", description="Rhizome porcelain CLI")
     subparsers = parser.add_subparsers(dest="command", required=True)
@@ -1068,6 +1079,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_bundle(subparsers)
     _add_flow(subparsers)
     _add_projection(subparsers)
+    _add_tui(subparsers)
 
     return parser
 
@@ -1113,6 +1125,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "projection":
         if args.projection_command == "source-tree":
             return _handle_projection_source_tree(args)
+    if args.command == "tui":
+        return _handle_tui(args)
     parser.error(f"unknown command: {args.command}")
     return 1
 
