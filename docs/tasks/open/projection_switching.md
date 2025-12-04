@@ -29,3 +29,15 @@ implement and wire the selection mechanism into the app.
 - `identity` and `node_list` projections are selectable at runtime.
 - The TUI re-renders cleanly when switching.
 - No coupling between app logic and projection internals.
+
+## Progress
+
+- Added a pluggable `Projection` interface plus `ProjectionRegistry` in `src/rhizome_tui/projection.py`, alongside the `identity` and new `node_list` implementations so the view logic is isolated.
+- Updated `RhizomeTuiApp` to source tree/detail data from the registry, expose a `p` binding for cycling projections, and surface the active projection in the status bar (see `src/rhizome_tui/app.py`).
+- Coverage for the new behavior was added to `tests/rhizome_tui/test_projection.py`, ensuring the registry exposes both lanes and the node list orders entries deterministically.
+- Added `tests/rhizome_tui/test_app.py` which drives `RhizomeTuiApp` via `textual.app.App.run_test()` to ensure the `p` binding switches projections and the status bar updates.
+
+## Testing
+
+- `python -m pytest tests/rhizome_tui/test_projection.py`
+- `python -m pytest tests/rhizome_tui/test_app.py`

@@ -1,11 +1,11 @@
-"""Minimal identity projection helpers for the TUI viewer."""
+"""Minimal TUI projection helpers and registry."""
 
 from __future__ import annotations
 
 from collections import defaultdict
 import json
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Protocol, Tuple, Type
 
 from rhizome.graph import BackboneGraph
 from rhizome.nodes import Node
@@ -33,12 +33,58 @@ class TreeEntry:
 
 @dataclass
 class TreeModel:
-    """Tree composed of entries for the identity projection."""
+    """Tree composed of entries for the current projection."""
 
     roots: List[TreeEntry]
 
 
-def render_tree(graph: BackboneGraph) -> TreeModel:
+class Projection(Protocol):
+    """Public projection interface for the TUI."""
+
+    name: str
+    label: str
+
+    def render_tree(self, graph: BackboneGraph) -> TreeModel:
+        ...
+
+    def render_detail(self, node_id: str, graph: BackboneGraph) -> str:
+        ...
+
+
+class ProjectionRegistry:
+    """Maintain an ordered registry of projection providers."""
+
+    def __init__(self, projections: List[Type[Projection]]) -> None:
+        if not projections:
+            raise ValueError("projection registry requires at least one projection")
+        self._constructors = projections
+        self._by_name: Dict[str, Type[Projection]] = {proj.name: proj for proj in projections}
+
+    def names(self) -> List[str]:
+        return [proj.name for proj in self._constructors]
+
+    def default_name(self) -> str:
+        return self._constructors[0].name
+
+    def get(self, name: Optional[str]) -> Projection:
+        if name is None:
+            name = self.default_name()
+        constructor = self._by_name.get(name)
+        if constructor is None:
+            raise KeyError(f"unknown projection {name}")
+        return constructor()
+
+    def next_projection(self, current: Optional[str]) -> str:
+        names = self.names()
+        if not names:
+            raise RuntimeError("no projections registered")
+        if current not in names:
+            return names[0]
+        idx = names.index(current)
+        return names[(idx + 1) % len(names)]
+
+
+def _identity_render_tree(graph: BackboneGraph) -> TreeModel:
     """Build a deterministic tree of anchor nodes + attachments."""
 
     identity_lookup: Dict[str, Tuple[str, str, str]] = {
@@ -63,7 +109,9 @@ def render_tree(graph: BackboneGraph) -> TreeModel:
 
     for node in base_nodes:
         info = anchor_info_by_node.get(node.id)
-        entry = _build_anchor_entry(node, info, annotation_targets.get(node.id, []), identity_lookup)
+        entry = _build_anchor_entry(
+            node, info, annotation_targets.get(node.id, []), identity_lookup
+        )
         roots.append(entry)
         displayed_nodes.add(node.id)
         for child in entry.children:
@@ -78,7 +126,9 @@ def render_tree(graph: BackboneGraph) -> TreeModel:
 
     if orphans:
         orphan_root = TreeEntry(entry_id="group:orphans", label="Orphan annotations", node_id=None)
-        for node in sorted(orphans, key=lambda n: _node_sort_key(n, anchor_info_by_node.get(n.id))):
+        for node in sorted(
+            orphans, key=lambda n: _node_sort_key(n, anchor_info_by_node.get(n.id))
+        ):
             orphan_root.children.append(_node_entry(node))
             displayed_nodes.add(node.id)
         roots.append(orphan_root)
@@ -86,7 +136,7 @@ def render_tree(graph: BackboneGraph) -> TreeModel:
     return TreeModel(roots=roots)
 
 
-def render_detail(node_id: str, graph: BackboneGraph) -> str:
+def _identity_render_detail(node_id: str, graph: BackboneGraph) -> str:
     """Render a plain-text detail view for a single node."""
 
     node = graph.nodes.get(node_id)
@@ -149,7 +199,10 @@ def _collect_annotation_targets(
                 targets[embedded.to][node.id] = node
 
     return {
-        target_id: sorted(nodes.values(), key=lambda n: _node_sort_key(n, _derive_anchor_info(n, identity_lookup)))
+        target_id: sorted(
+            nodes.values(),
+            key=lambda n: _node_sort_key(n, _derive_anchor_info(n, identity_lookup)),
+        )
         for target_id, nodes in targets.items()
     }
 
@@ -248,3 +301,45 @@ def _body_preview(content: object, max_lines: int = 5) -> List[str]:
 
     lines = text.splitlines()
     return lines[:max_lines] + (["..."] if len(lines) > max_lines else [])
+
+
+class IdentityProjection:
+    """Projection that mirrors the existing identity tree view."""
+
+    name = "identity"
+    label = "Identity"
+
+    def render_tree(self, graph: BackboneGraph) -> TreeModel:
+        return _identity_render_tree(graph)
+
+    def render_detail(self, node_id: str, graph: BackboneGraph) -> str:
+        return _identity_render_detail(node_id, graph)
+
+
+class NodeListProjection:
+    """Simple projection that lists every node alphabetically."""
+
+    name = "node_list"
+    label = "Node list"
+
+    def render_tree(self, graph: BackboneGraph) -> TreeModel:
+        entries = sorted(graph.nodes.values(), key=lambda node: (node.name or "", node.id))
+        return TreeModel(
+            roots=[TreeEntry(entry_id=f"node:{node.id}", label=_format_node_label(node), node_id=node.id) for node in entries]
+        )
+
+    def render_detail(self, node_id: str, graph: BackboneGraph) -> str:
+        return _identity_render_detail(node_id, graph)
+
+
+projection_registry = ProjectionRegistry([IdentityProjection, NodeListProjection])
+
+_DEFAULT_IDENTITY = IdentityProjection()
+
+
+def render_tree(graph: BackboneGraph) -> TreeModel:
+    return _DEFAULT_IDENTITY.render_tree(graph)
+
+
+def render_detail(node_id: str, graph: BackboneGraph) -> str:
+    return _DEFAULT_IDENTITY.render_detail(node_id, graph)

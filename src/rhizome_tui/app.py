@@ -13,7 +13,7 @@ from textual.widgets._tree import TreeNode
 from rhizome.event_log import EventLogEntry, replay_events
 from rhizome.graph import BackboneGraph, reduce_events
 
-from rhizome_tui.projection import TreeEntry, TreeModel, render_detail, render_tree
+from rhizome_tui.projection import Projection, TreeEntry, TreeModel, projection_registry
 
 
 @dataclass
@@ -33,7 +33,6 @@ class RhizomeTuiApp(App):
     }
     #main {
         layout: horizontal;
-        gap: 1;
         padding: 1;
     }
     Tree {
@@ -56,6 +55,7 @@ class RhizomeTuiApp(App):
     BINDINGS = [
         ("q", "quit", "Quit"),
         ("r", "refresh", "Reload log"),
+        ("p", "cycle_projection", "Switch projection"),
         ("space", "toggle_node", "Toggle branch"),
     ]
 
@@ -64,6 +64,11 @@ class RhizomeTuiApp(App):
     selected_entry_id: Optional[str]
     last_mtime: Optional[float]
     entry_nodes: Dict[str, TreeNode]
+    projection_name: str
+    active_projection: Projection
+    tree_widget: Tree
+    detail_widget: Static
+    status_widget: Static
 
     def __init__(self, log_path: Path, **kwargs):
         super().__init__(**kwargs)
@@ -73,21 +78,23 @@ class RhizomeTuiApp(App):
         self.selected_entry_id = None
         self.last_mtime = None
         self.entry_nodes = {}
+        self.projection_name = projection_registry.default_name()
+        self.active_projection = projection_registry.get(self.projection_name)
 
     def compose(self) -> ComposeResult:
         with Container(id="main"):
-            yield Tree("Nodes", id="tree", show_root=False)
+            yield Tree("Nodes", id="tree")
             yield Static("", id="detail")
         yield Static("", id="status")
 
     async def on_mount(self) -> None:
-        self.tree = self.query_one("#tree", Tree)
-        self.detail = self.query_one("#detail", Static)
-        self.status = self.query_one("#status", Static)
-        self.tree.show_root = False
+        self.tree_widget = self.query_one("#tree", Tree)
+        self.detail_widget = self.query_one("#detail", Static)
+        self.status_widget = self.query_one("#status", Static)
+        self.tree_widget.show_root = False
         self.set_interval(1.0, self._periodic_refresh)
         self._refresh_graph(force=True)
-        self.tree.focus()
+        self.tree_widget.focus()
 
     def _periodic_refresh(self) -> None:
         self._refresh_graph()
@@ -98,7 +105,8 @@ class RhizomeTuiApp(App):
             return
         self.last_mtime = mtime
         self.snapshot = self._load_graph_snapshot()
-        self.tree_model = render_tree(self.snapshot.graph)
+        self.active_projection = projection_registry.get(self.projection_name)
+        self.tree_model = self.active_projection.render_tree(self.snapshot.graph)
         self._rebuild_tree()
         self._update_status()
         self._update_detail_from_selection()
@@ -121,7 +129,7 @@ class RhizomeTuiApp(App):
             return None
 
     def _rebuild_tree(self) -> None:
-        root = self.tree.root
+        root = self.tree_widget.root
         root.remove_children()
         root.label = "Nodes"
         self.entry_nodes.clear()
@@ -150,26 +158,26 @@ class RhizomeTuiApp(App):
         elif self.entry_nodes:
             node = next(iter(self.entry_nodes.values()))
         else:
-            self.tree.cursor_node = self.tree.root
+            self.tree_widget.cursor_node = self.tree_widget.root
             return
-        self.tree.select_node(node)
+        self.tree_widget.select_node(node)
         self.selected_entry_id = node.data.entry_id if node.data else None
         self._update_detail_from_selection()
 
     def _update_detail_from_selection(self) -> None:
-        node = self.tree.cursor_node
+        node = self.tree_widget.cursor_node
         entry = getattr(node, "data", None)
         text = "(no nodes)"
         if isinstance(entry, TreeEntry):
             if entry.node_id:
-                text = render_detail(entry.node_id, self.snapshot.graph)
+                text = self.active_projection.render_detail(entry.node_id, self.snapshot.graph)
             else:
                 text = entry.label
-        self.detail.update(text)
+        self.detail_widget.update(text)
 
     def _update_status(self) -> None:
         status = self._build_status_line()
-        self.status.update(status)
+        self.status_widget.update(status)
 
     def _build_status_line(self) -> str:
         last = "(no events)"
@@ -177,9 +185,10 @@ class RhizomeTuiApp(App):
             evt = self.snapshot.last_event
             last = f"{evt.type} {evt.id[:8]} {evt.ts}"
         error_part = f" | error: {self.snapshot.error}" if self.snapshot.error else ""
-        instr = "q=quit ↑↓/←→ nav space toggle r reload"
+        instr = "q=quit ↑↓/←→ nav space toggle r reload p cycle"
+        projection_label = self.active_projection.label if self.active_projection else self.projection_name
         return (
-            f"log: {self.log_path} | events: {self.snapshot.event_count} | last: {last}"
+            f"log: {self.log_path} | projection: {projection_label} | events: {self.snapshot.event_count} | last: {last}"
             f"{error_part} | {instr}"
         )
 
@@ -192,8 +201,12 @@ class RhizomeTuiApp(App):
     def action_refresh(self) -> None:
         self._refresh_graph(force=True)
 
+    def action_cycle_projection(self) -> None:
+        self.projection_name = projection_registry.next_projection(self.projection_name)
+        self._refresh_graph(force=True)
+
     def action_toggle_node(self) -> None:
-        node = self.tree.cursor_node
+        node = self.tree_widget.cursor_node
         if node and node.allow_expand:
             node.toggle()
 

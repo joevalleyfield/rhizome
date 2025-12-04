@@ -3,7 +3,12 @@ from pathlib import Path
 from rhizome.event_log import replay_events
 from rhizome.graph import BackboneGraph, reduce_events
 
-from rhizome_tui.projection import render_detail, render_tree
+from rhizome_tui.projection import (
+    NodeListProjection,
+    projection_registry,
+    render_detail,
+    render_tree,
+)
 
 
 def _load_graph_from_fixture(path: Path) -> BackboneGraph:
@@ -33,3 +38,21 @@ def test_render_detail_includes_projection_hints_and_body() -> None:
     assert "Alpha leading" in detail
     assert "projection hints:" in detail
     assert "body format: markdown" in detail
+
+
+def test_projection_registry_contains_identity_and_node_list() -> None:
+    assert projection_registry.names() == ["identity", "node_list"]
+    assert projection_registry.default_name() == "identity"
+    assert projection_registry.get("node_list").name == "node_list"
+    assert projection_registry.next_projection("identity") == "node_list"
+    assert projection_registry.next_projection("unknown") == "identity"
+
+
+def test_node_list_projection_orders_nodes_alphabetically() -> None:
+    graph = _load_graph_from_fixture(Path("tests/viewer/annotations/events.jsonl"))
+    projection = NodeListProjection()
+    tree = projection.render_tree(graph)
+
+    assert len(tree.roots) == len(graph.nodes)
+    assert tree.roots[0].label.endswith("Alpha follow-up [annotation]")
+    assert tree.roots[-1].label.endswith("Target Beta [definition]")
