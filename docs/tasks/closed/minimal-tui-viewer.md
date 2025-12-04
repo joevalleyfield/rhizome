@@ -45,9 +45,9 @@ for future viewers (interactive, notebook, source-tree).
 
 ### 3. Minimal TUI wrapper
 
-- Used curses to host the UI.
+- Hosted the UI with `textual` instead of curses for richer layout support.
 - Laid out panes as tree | detail | status.
-- Offered keybindings for up/down navigation, expand/collapse, and quit.
+- Offered keybindings for up/down navigation, expand/collapse, refresh, and quit.
 
 ## Exit Criteria
 
@@ -57,6 +57,10 @@ for future viewers (interactive, notebook, source-tree).
 
 ## Progress
 
-- Implemented `rhizome_tui` helpers (`render_tree` / `render_detail`) plus deterministic tree model tests under `tests/rhizome_tui/test_projection.py`.
-- Added the curses-based `rhizome tui` runner (`rhizome_tui/app.py`), auto-reloading the event log, and bound the new CLI command through `rhizome.porcelain.cli`.
-- Ensured `pyproject.toml` discovers the new package so `python -m pytest` and `rhizome` can import the viewer without extra configuration.
+- Implemented `rhizome_tui` helpers (`render_tree` / `render_detail`) plus
+  deterministic tree model tests under `tests/rhizome_tui/test_projection.py`.
+- Rebuilt `rhizome_tui/app.py` as a `textual` runner that refreshes on log
+  changes, keeps status/detail panes updated, and keeps the CLI wired through
+  `rhizome.porcelain.cli`.
+- Declared `textual` in `pyproject.toml` so the viewer dependency is installed
+  with the package.
