@@ -7,7 +7,7 @@ import json
 from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Protocol, Tuple, Type
 
-from rhizome.graph import BackboneGraph
+from rhizome.graph import BackboneGraph, GraphEdge
 from rhizome.nodes import Node
 
 
@@ -36,6 +36,45 @@ class TreeModel:
     """Tree composed of entries for the current projection."""
 
     roots: List[TreeEntry]
+
+
+def _build_identity_lookup(graph: BackboneGraph) -> Dict[str, Tuple[str, str, str]]:
+    """Map stable UUIDs to their projection anchor tuples."""
+
+    return {
+        uuid_val: (origin, path, anchor)
+        for (origin, path, anchor), uuid_val in graph.projection_identities.items()
+    }
+
+
+def _group_semantic_edges(
+    graph: BackboneGraph,
+) -> Tuple[Dict[str, List[GraphEdge]], Dict[str, List[GraphEdge]]]:
+    """Group semantic edges by their source and target nodes."""
+
+    outgoing: Dict[str, List[GraphEdge]] = defaultdict(list)
+    incoming: Dict[str, List[GraphEdge]] = defaultdict(list)
+    for edge in graph.edges.values():
+        if edge.type != "semantic":
+            continue
+        outgoing[edge.from_id].append(edge)
+        incoming[edge.to_id].append(edge)
+    return outgoing, incoming
+
+
+def _node_display_name(node: Optional[Node]) -> str:
+    """Return the most helpful name available for a node."""
+
+    if node is None:
+        return "<missing node>"
+    return node.name or node.id
+
+
+NODE_TYPE_LABELS: Dict[str, str] = {
+    "definition": "Definition",
+    "instance": "Instance",
+    "annotation": "Annotation",
+}
 
 
 class Projection(Protocol):
@@ -87,10 +126,8 @@ class ProjectionRegistry:
 def _identity_render_tree(graph: BackboneGraph) -> TreeModel:
     """Build a deterministic tree of anchor nodes + attachments."""
 
-    identity_lookup: Dict[str, Tuple[str, str, str]] = {
-        uuid_val: (origin, path, anchor)
-        for (origin, path, anchor), uuid_val in graph.projection_identities.items()
-    }
+    identity_lookup = _build_identity_lookup(graph)
+    semantic_outgoing, semantic_incoming = _group_semantic_edges(graph)
 
     anchor_info_by_node: Dict[str, AnchorInfo] = {
         node_id: _derive_anchor_info(node, identity_lookup)
@@ -110,7 +147,12 @@ def _identity_render_tree(graph: BackboneGraph) -> TreeModel:
     for node in base_nodes:
         info = anchor_info_by_node.get(node.id)
         entry = _build_anchor_entry(
-            node, info, annotation_targets.get(node.id, []), identity_lookup
+            node,
+            info,
+            annotation_targets.get(node.id, []),
+            identity_lookup,
+            semantic_outgoing.get(node.id, []),
+            semantic_incoming.get(node.id, []),
         )
         roots.append(entry)
         displayed_nodes.add(node.id)
@@ -143,6 +185,11 @@ def _identity_render_detail(node_id: str, graph: BackboneGraph) -> str:
     if node is None:
         return f"node {node_id} not found"
 
+    incoming_edges, outgoing_edges = _group_semantic_edges(graph)
+    identity_lookup = _build_identity_lookup(graph)
+    annotation_targets = _collect_annotation_targets(graph, identity_lookup)
+    attached_annotations = annotation_targets.get(node.id, [])
+
     lines: List[str] = []
     name_or_id = node.name or node.id
     lines.append(f"{name_or_id} [{node.type}]")
@@ -164,7 +211,38 @@ def _identity_render_detail(node_id: str, graph: BackboneGraph) -> str:
             lines.append(f"  {key}: {value}")
 
     lines.append(f"body format: {node.body.format}")
-    lines.extend(_body_preview(node.body.content))
+    preview_label = "definition text" if node.type == "definition" else "body preview"
+    preview_lines = _body_preview(
+        node.body.content, max_lines=10 if node.type == "definition" else 5
+    )
+    lines.append(f"{preview_label}:")
+    lines.extend(preview_lines)
+
+    lines.append("")
+    lines.append("incoming semantic edges:")
+    incoming_list = incoming_edges.get(node.id, [])
+    if incoming_list:
+        lines.extend(_format_semantic_edge_lines(incoming_list, graph, incoming=True))
+    else:
+        lines.append("  (none)")
+
+    lines.append("")
+    lines.append("outgoing semantic edges:")
+    outgoing_list = outgoing_edges.get(node.id, [])
+    if outgoing_list:
+        lines.extend(_format_semantic_edge_lines(outgoing_list, graph, incoming=False))
+    else:
+        lines.append("  (none)")
+
+    lines.append("")
+    lines.append("annotations:")
+    if attached_annotations:
+        for annotation in sorted(
+            attached_annotations, key=lambda n: (n.name or n.id)
+        ):
+            lines.append(f"- {_format_node_label(annotation)}")
+    else:
+        lines.append("  (none)")
 
     return "\n".join(lines)
 
@@ -233,12 +311,19 @@ def _build_anchor_entry(
     info: Optional[AnchorInfo],
     attachments: List[Node],
     identity_lookup: Dict[str, Tuple[str, str, str]],
+    outgoing_edges: List[GraphEdge],
+    incoming_edges: List[GraphEdge],
 ) -> TreeEntry:
     """Create a tree entry for an anchor node plus attachments."""
 
     anchor_label = _format_anchor_label(info)
     node_label = _format_node_label(node)
+    children_count = len(outgoing_edges)
+    annotation_count = len(attachments)
+    stats = _format_anchor_stats(children_count, annotation_count, len(incoming_edges))
     label = f"{anchor_label} — {node_label}"
+    if stats:
+        label = f"{label} | {stats}"
     entry = TreeEntry(entry_id=f"node-root:{node.id}", label=label, node_id=node.id)
     for target in sorted(
         attachments, key=lambda n: _node_sort_key(n, _derive_anchor_info(n, identity_lookup))
@@ -248,22 +333,42 @@ def _build_anchor_entry(
 
 
 def _node_entry(node: Node) -> TreeEntry:
-    return TreeEntry(entry_id=f"node:{node.id}", label=_format_node_label(node), node_id=node.id)
+    label = _format_node_label(node)
+    if node.meta.role:
+        label = f"{label} ({node.meta.role})"
+    return TreeEntry(entry_id=f"node:{node.id}", label=label, node_id=node.id)
 
 
 def _format_anchor_label(info: Optional[AnchorInfo]) -> str:
     if info is None:
-        return "?"
+        return "⭘ orphan"
 
-    if info.origin or info.path:
-        context = ":".join(filter(None, (info.origin, info.path)))
-        return f"{info.anchor} ({context})"
-    return info.anchor
+    anchor_text = info.anchor or "unknown"
+    context = ":".join(filter(None, (info.origin, info.path)))
+    icon = "📌" if context else "🔸"
+    label = f"{icon} {anchor_text}"
+    if context:
+        label = f"{label} ({context})"
+    return label
+
+
+def _format_anchor_stats(child_artifacts: int, annotation_count: int, incoming_edges: int) -> str:
+    """Create a compact summary of anchor diagnostics."""
+
+    if child_artifacts == 0 and annotation_count == 0 and incoming_edges == 0:
+        return ""
+    parts = [
+        f"children:{child_artifacts}",
+        f"annotations:{annotation_count}",
+        f"sem_out/in:{child_artifacts}/{incoming_edges}",
+    ]
+    return " · ".join(parts)
 
 
 def _format_node_label(node: Node) -> str:
     name_part = node.name or node.id
-    return f"{name_part} [{node.type}]"
+    type_label = NODE_TYPE_LABELS.get(node.type, node.type.capitalize())
+    return f"{type_label}: {name_part}"
 
 
 def _node_sort_key(node: Node, info: Optional[AnchorInfo]) -> Tuple:
@@ -301,6 +406,30 @@ def _body_preview(content: object, max_lines: int = 5) -> List[str]:
 
     lines = text.splitlines()
     return lines[:max_lines] + (["..."] if len(lines) > max_lines else [])
+
+
+def _format_semantic_edge_lines(
+    edges: List[GraphEdge], graph: BackboneGraph, incoming: bool
+) -> List[str]:
+    """Render semantic edges for the detail view."""
+
+    lines: List[str] = []
+    sorted_edges = sorted(
+        edges,
+        key=lambda edge: (
+            edge.role or "",
+            _node_display_name(graph.nodes.get(edge.from_id if incoming else edge.to_id)),
+        ),
+    )
+    direction = "from" if incoming else "to"
+    for edge in sorted_edges:
+        counterpart_id = edge.from_id if incoming else edge.to_id
+        counterpart_label = _node_display_name(graph.nodes.get(counterpart_id))
+        role_text = edge.role or "semantic"
+        lines.append(
+            f"- {role_text} {direction} {counterpart_label} ({counterpart_id}) [{edge.id}]"
+        )
+    return lines
 
 
 def _node_tags(node: Node) -> List[str]:

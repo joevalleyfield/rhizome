@@ -39,3 +39,14 @@ TUI to surface inconsistencies that aren't obvious from static inspection.
   - identity mis-resolutions
   - reducer inconsistencies
 - TUI enables inspecting any node’s identity context cleanly.
+
+## Progress
+
+- Added anchor diagnostics, attachment stats, and enriched detail sections
+  (definition text, semantic edge lists, annotation names) to the identity
+  projection rendering helpers (`src/rhizome_tui/projection.py`).
+- Extended the TUI with expand/collapse, focus controls, and a UUID-suffix
+  toggle plus refreshed status instructions so the projection tree stays
+  navigable (`src/rhizome_tui/app.py`).
+- Updated projection tests to match the new labels/detail output and verified
+  `python -m pytest tests/rhizome_tui/test_projection.py`.

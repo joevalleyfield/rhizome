@@ -27,8 +27,10 @@ def test_render_tree_orders_anchor_nodes_with_attachments() -> None:
     first = tree.roots[0]
     second = tree.roots[1]
 
-    assert first.label.endswith("Target Alpha [definition]")
-    assert second.label.endswith("Target Beta [definition]")
+    assert first.label.startswith("🔸 target-alpha — Definition: Target Alpha")
+    assert "annotations:3" in first.label
+    assert second.label.startswith("🔸 target-beta — Definition: Target Beta")
+    assert "annotations:1" in second.label
     assert len(first.children) == 3
     assert len(second.children) == 1
     assert not any(root.entry_id == "group:orphans" for root in tree.roots)
@@ -41,6 +43,10 @@ def test_render_detail_includes_projection_hints_and_body() -> None:
     assert "Alpha leading" in detail
     assert "projection hints:" in detail
     assert "body format: markdown" in detail
+    assert "body preview:" in detail
+    assert "incoming semantic edges:" in detail
+    assert "outgoing semantic edges:" in detail
+    assert "annotations:" in detail
 
 
 def test_projection_registry_names_include_all_views() -> None:
@@ -90,5 +96,5 @@ def test_node_list_projection_orders_nodes_alphabetically() -> None:
     tree = projection.render_tree(graph)
 
     assert len(tree.roots) == len(graph.nodes)
-    assert tree.roots[0].label.endswith("Alpha follow-up [annotation]")
-    assert tree.roots[-1].label.endswith("Target Beta [definition]")
+    assert tree.roots[0].label.startswith("Annotation: Alpha follow-up")
+    assert tree.roots[-1].label.startswith("Definition: Target Beta")

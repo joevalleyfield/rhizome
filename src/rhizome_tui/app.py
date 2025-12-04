@@ -57,6 +57,11 @@ class RhizomeTuiApp(App):
         ("r", "refresh", "Reload log"),
         ("p", "cycle_projection", "Switch projection"),
         ("space", "toggle_node", "Toggle branch"),
+        ("e", "expand_all", "Expand all branches"),
+        ("c", "collapse_all", "Collapse all branches"),
+        ("t", "focus_tree", "Focus tree"),
+        ("d", "focus_detail", "Focus detail"),
+        ("u", "toggle_uuid_suffix", "Toggle UUID suffix"),
     ]
 
     snapshot: GraphSnapshot
@@ -66,6 +71,7 @@ class RhizomeTuiApp(App):
     entry_nodes: Dict[str, TreeNode]
     projection_name: str
     active_projection: Projection
+    show_uuid_suffix: bool
     tree_widget: Tree
     detail_widget: Static
     status_widget: Static
@@ -80,6 +86,7 @@ class RhizomeTuiApp(App):
         self.entry_nodes = {}
         self.projection_name = projection_registry.default_name()
         self.active_projection = projection_registry.get(self.projection_name)
+        self.show_uuid_suffix = False
 
     def compose(self) -> ComposeResult:
         with Container(id="main"):
@@ -138,14 +145,47 @@ class RhizomeTuiApp(App):
         root.expand()
         self._select_entry(self.selected_entry_id or self._first_entry_id())
 
+    def _entry_label(self, entry: TreeEntry) -> str:
+        label = entry.label
+        if self.show_uuid_suffix and entry.node_id:
+            label = f"{label} [{entry.node_id[-8:]}]"
+        return label
+
     def _add_tree_entry(self, parent: TreeNode, entry: TreeEntry) -> None:
-        node = parent.add(entry.label)
+        node = parent.add(self._entry_label(entry))
         node.data = entry
         self.entry_nodes[entry.entry_id] = node
         for child in entry.children:
             self._add_tree_entry(node, child)
         if entry.children:
             node.expand()
+
+    def _set_all_nodes_expanded(self, expand: bool) -> None:
+        if expand:
+            self.tree_widget.root.expand()
+        else:
+            self.tree_widget.root.collapse()
+        for node in self.entry_nodes.values():
+            if expand:
+                node.expand()
+            else:
+                node.collapse()
+
+    def action_expand_all(self) -> None:
+        self._set_all_nodes_expanded(True)
+
+    def action_collapse_all(self) -> None:
+        self._set_all_nodes_expanded(False)
+
+    def action_focus_tree(self) -> None:
+        self.tree_widget.focus()
+
+    def action_focus_detail(self) -> None:
+        self.detail_widget.focus()
+
+    def action_toggle_uuid_suffix(self) -> None:
+        self.show_uuid_suffix = not self.show_uuid_suffix
+        self._rebuild_tree()
 
     def _first_entry_id(self) -> Optional[str]:
         if not self.tree_model.roots:
@@ -185,7 +225,10 @@ class RhizomeTuiApp(App):
             evt = self.snapshot.last_event
             last = f"{evt.type} {evt.id[:8]} {evt.ts}"
         error_part = f" | error: {self.snapshot.error}" if self.snapshot.error else ""
-        instr = "q=quit ↑↓/←→ nav space toggle r reload p cycle"
+        instr = (
+            "q=quit ↑↓/←→ nav space toggle r reload p cycle"
+            " e expand_all c collapse_all t tree d detail u uuid"
+        )
         projection_label = self.active_projection.label if self.active_projection else self.projection_name
         return (
             f"log: {self.log_path} | projection: {projection_label} | events: {self.snapshot.event_count} | last: {last}"
