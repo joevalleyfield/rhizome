@@ -13,7 +13,7 @@
 
 Ensure that **structural-mode conversation projection** produced by the CLI:
 
-```
+```bash
 python -m rhizome.tools.conversation_bundle --mode structural
 ```
 
@@ -23,11 +23,13 @@ is **semantically identical** to the internal API:
 project_transcript(path, mode="structural")
 ```
 
-This guards against regressions where the CLI emits the wrong shape (e.g., event envelopes, incomplete metadata, wrong node/edge typing, or drift in field names).
+This guards against regressions where the CLI emits the wrong shape (e.g., event
+envelopes, incomplete metadata, wrong node/edge typing, or drift in field
+names).
 
 ## Scope
 
-Add a *single* Behave assertion to the existing structural-mode scenario in  
+Add a _single_ Behave assertion to the existing structural-mode scenario in  
 `features/conversation_projection.feature`:
 
 - Load the CLI-emitted structural bundle.
@@ -58,7 +60,7 @@ The following must hold for **both** CLI and API structural bundles:
 
 Add a new Behave step to the structural scenario:
 
-```
+```text
 Then the CLI and API structural bundles should be equivalent
 ```
 
@@ -71,5 +73,13 @@ Implement in `features/steps/conversation_steps.py`:
 ## Success Criteria
 
 - The updated feature passes.
-- If either the CLI or Python code path drifts, the behave test fails deterministically.
-- Projection contract for structural-mode conversation projections becomes stable end-to-end.
+- If either the CLI or Python code path drifts, the behave test fails
+  deterministically.
+- Projection contract for structural-mode conversation projections becomes
+  stable end-to-end.
+
+## Closure Notes
+
+- ✅ Structural scenario now asserts CLI/API equivalence via `features/conversation_projection.feature`.
+- ✅ `features/steps/conversation_steps.py` now normalizes UUIDs, orders nodes/edges, and compares CLI bundle to `project_transcript(...)`.
+- ✅ Verified end-to-end via `behave features/conversation_projection.feature` and the porcelain CLI suite (`python -m pytest tests/porcelain/test_cli.py`).

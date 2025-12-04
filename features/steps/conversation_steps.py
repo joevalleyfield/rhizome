@@ -3,8 +3,11 @@ import subprocess
 import sys
 import tempfile
 from pathlib import Path
+from typing import Any
 
 from behave import given, then, when
+
+from rhizome.conversation.projection import project_transcript
 
 
 @given('the conversation transcript "{path}"')
@@ -77,3 +80,51 @@ def step_view_structural_bundle(context) -> None:
         check=True,
     )
     assert "Conversation Structural Bundle" in result.stdout
+
+
+def _strip_uuid_fields(value: Any) -> Any:
+    """Remove known UUID reference keys before structural comparison."""
+
+    if isinstance(value, dict):
+        return {
+            key: _strip_uuid_fields(val)
+            for key, val in value.items()
+            if key not in {"id", "from", "to"}
+        }
+    if isinstance(value, list):
+        return [_strip_uuid_fields(item) for item in value]
+    return value
+
+
+def _projection_order_key(item: dict, index: int) -> tuple[int, int, int]:
+    projection = item.get("metadata", {}).get("projection", {})
+    order = projection.get("projection_order")
+    if isinstance(order, int):
+        return (0, order, index)
+    return (1, index, 0)
+
+
+def _sorted_and_stripped(items: list[dict]) -> list[dict]:
+    normalized = [
+        (_projection_order_key(item, idx), _strip_uuid_fields(item))
+        for idx, item in enumerate(items)
+    ]
+    normalized.sort(key=lambda pair: pair[0])
+    return [item for _, item in normalized]
+
+
+def _normalize_structural_bundle(bundle: dict) -> dict:
+    return {
+        "metadata": _strip_uuid_fields(bundle.get("metadata", {})),
+        "nodes": _sorted_and_stripped(bundle.get("nodes", [])),
+        "edges": _sorted_and_stripped(bundle.get("edges", [])),
+    }
+
+
+@then("the CLI and API structural bundles should be equivalent")
+def step_compare_structural_bundles(context) -> None:
+    cli_bundle = context.bundle
+    api_bundle = project_transcript(context.transcript_path, mode="structural")
+    normalized_cli = _normalize_structural_bundle(cli_bundle)
+    normalized_api = _normalize_structural_bundle(api_bundle)
+    assert normalized_cli == normalized_api, "structural bundles diverged between CLI and API"
