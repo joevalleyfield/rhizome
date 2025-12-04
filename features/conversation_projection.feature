@@ -14,3 +14,4 @@ Feature: Conversation Projection
     Given the conversation transcript "tests/data/transcript/cliptools_sample.md"
     When I project the conversation in event mode
     Then the append_message events should preserve order and content
+    And the CLI and API event bundles should be equivalent
