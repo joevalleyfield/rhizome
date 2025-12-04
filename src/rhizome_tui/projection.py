@@ -303,6 +303,116 @@ def _body_preview(content: object, max_lines: int = 5) -> List[str]:
     return lines[:max_lines] + (["..."] if len(lines) > max_lines else [])
 
 
+def _node_tags(node: Node) -> List[str]:
+    """Return the list of tags associated with a node."""
+
+    tags = getattr(node.meta, "tags", None)
+    return tags or []
+
+
+def _node_position(node: Node) -> int:
+    """Extract a numeric ordering position from a node meta block."""
+
+    order = getattr(node.meta, "order", None) or {}
+    position = order.get("position")
+    return position if isinstance(position, int) else 0
+
+
+def _conversation_node_label(node: Node) -> str:
+    role = "message"
+    for tag in _node_tags(node):
+        if tag.startswith("role:"):
+            role = tag.split(":", 1)[1] or role
+            break
+    preview = _body_preview(node.body.content, max_lines=1)
+    snippet = preview[0] if preview else "(empty message)"
+    return f"{role.capitalize()}: {snippet}"
+
+
+def _conversation_render_tree(graph: BackboneGraph) -> TreeModel:
+    entries: List[TreeEntry] = []
+    nodes = [
+        node
+        for node in graph.nodes.values()
+        if "projection:conversation" in _node_tags(node)
+    ]
+    if nodes:
+        for node in sorted(nodes, key=lambda n: (_node_position(n), n.id)):
+            entries.append(
+                TreeEntry(
+                    entry_id=f"conversation:{node.id}",
+                    label=_conversation_node_label(node),
+                    node_id=node.id,
+                )
+            )
+    root_entry = TreeEntry(entry_id="group:conversation", label="Conversation", node_id=None)
+    root_entry.children.extend(entries)
+    return TreeModel(roots=[root_entry])
+
+
+def _notebook_cell_label(node: Node) -> str:
+    cell_type = "cell"
+    for tag in _node_tags(node):
+        if tag.startswith("cell_type:"):
+            cell_type = tag.split(":", 1)[1] or cell_type
+            break
+    preview = _body_preview(node.body.content, max_lines=1)
+    snippet = preview[0] if preview else "(empty cell)"
+    return f"{cell_type} cell {node.id} — {snippet}"
+
+
+def _notebook_container_label(node: Node) -> str:
+    hints = getattr(node.meta, "projection_hints", None) or {}
+    path = hints.get("path") or "notebook"
+    anchor = hints.get("anchor")
+    label = f"Notebook: {path}"
+    if anchor:
+        label = f"{label} ({anchor})"
+    return label
+
+
+def _notebook_render_tree(graph: BackboneGraph) -> TreeModel:
+    containers = [
+        node
+        for node in graph.nodes.values()
+        if {"projection:notebook", "provenance:container"}.issubset(set(_node_tags(node)))
+    ]
+    cell_nodes = {node.id: node for node in graph.nodes.values() if "notebook_cell" in _node_tags(node)}
+    children_by_container: Dict[str, List[Node]] = defaultdict(list)
+    for edge in graph.edges.values():
+        if edge.type != "annotation" or edge.role != "references":
+            continue
+        child = cell_nodes.get(edge.from_id)
+        if child:
+            children_by_container[edge.to_id].append(child)
+
+    roots: List[TreeEntry] = []
+    for container in sorted(containers, key=lambda n: (n.meta.projection_hints or {}).get("anchor", "")):
+        entry = TreeEntry(
+            entry_id=f"notebook:{container.id}",
+            label=_notebook_container_label(container),
+            node_id=container.id,
+        )
+        for child in sorted(children_by_container.get(container.id, []), key=_node_position):
+            entry.children.append(
+                TreeEntry(entry_id=f"notebook:cell:{child.id}", label=_notebook_cell_label(child), node_id=child.id)
+            )
+        roots.append(entry)
+
+    if not roots and cell_nodes:
+        fallback_root = TreeEntry(entry_id="group:notebook_cells", label="Notebook cells", node_id=None)
+        for cell in sorted(cell_nodes.values(), key=_node_position):
+            fallback_root.children.append(
+                TreeEntry(entry_id=f"notebook:cell:{cell.id}", label=_notebook_cell_label(cell), node_id=cell.id)
+            )
+        roots.append(fallback_root)
+
+    if not roots:
+        roots.append(TreeEntry(entry_id="group:notebook", label="Notebook (empty)", node_id=None))
+
+    return TreeModel(roots=roots)
+
+
 class IdentityProjection:
     """Projection that mirrors the existing identity tree view."""
 
@@ -332,14 +442,40 @@ class NodeListProjection:
         return _identity_render_detail(node_id, graph)
 
 
-projection_registry = ProjectionRegistry([IdentityProjection, NodeListProjection])
+class ConversationProjection:
+    """Projection that surfaces conversation messages sequentially."""
 
-_DEFAULT_IDENTITY = IdentityProjection()
+    name = "conversation"
+    label = "Conversation"
+
+    def render_tree(self, graph: BackboneGraph) -> TreeModel:
+        return _conversation_render_tree(graph)
+
+    def render_detail(self, node_id: str, graph: BackboneGraph) -> str:
+        return _identity_render_detail(node_id, graph)
+
+
+class NotebookProjection:
+    """Projection focused on notebook sessions."""
+
+    name = "notebook"
+    label = "Notebook"
+
+    def render_tree(self, graph: BackboneGraph) -> TreeModel:
+        return _notebook_render_tree(graph)
+
+    def render_detail(self, node_id: str, graph: BackboneGraph) -> str:
+        return _identity_render_detail(node_id, graph)
+
+
+projection_registry = ProjectionRegistry(
+    [IdentityProjection, NodeListProjection, ConversationProjection, NotebookProjection]
+)
 
 
 def render_tree(graph: BackboneGraph) -> TreeModel:
-    return _DEFAULT_IDENTITY.render_tree(graph)
+    return projection_registry.get(None).render_tree(graph)
 
 
 def render_detail(node_id: str, graph: BackboneGraph) -> str:
-    return _DEFAULT_IDENTITY.render_detail(node_id, graph)
+    return projection_registry.get(None).render_detail(node_id, graph)

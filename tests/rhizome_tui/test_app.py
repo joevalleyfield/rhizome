@@ -19,5 +19,9 @@ def test_projection_cycle_updates_status_label() -> None:
             assert "projection: Identity" in str(status.content)
             await pilot.press("p")
             assert "projection: Node list" in str(status.content)
+            await pilot.press("p")
+            assert "projection: Conversation" in str(status.content)
+            await pilot.press("p")
+            assert "projection: Notebook" in str(status.content)
 
     asyncio.run(interact())
