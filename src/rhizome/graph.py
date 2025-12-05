@@ -191,14 +191,6 @@ def apply_event(graph: BackboneGraph, event: EventLogEntry) -> None:
             str(event.source_path) if event.source_path else None,
             event.line_number,
         )
-        graph.event_locations[event.id] = (
-            str(event.source_path) if event.source_path else None,
-            event.line_number,
-        )
-        graph.event_locations[event.id] = (
-            str(event.source_path) if event.source_path else None,
-            event.line_number,
-        )
     elif etype == "node_deleted":
         node_id = payload.get("id")
         if not isinstance(node_id, str):

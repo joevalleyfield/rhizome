@@ -5,44 +5,18 @@ from __future__ import annotations
 from collections import defaultdict
 import json
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Protocol, Tuple, Type, Set
+from typing import Dict, List, Optional, Protocol, Tuple, Type
 
 from rhizome.graph import BackboneGraph, GraphEdge
 from rhizome.nodes import Node
-
-
-@dataclass(frozen=True)
-class AnchorInfo:
-    """Derived metadata for how a node participates in an identity projection."""
-
-    origin: Optional[str]
-    path: Optional[str]
-    anchor: str
-
-
-@dataclass(frozen=True)
-class EventReference:
-    """Track the source event and optional log context for a warning."""
-
-    id: str
-    source_path: Optional[str]
-    line_number: Optional[int]
-
-    def label(self) -> str:
-        if self.source_path and self.line_number is not None:
-            return f"{self.id} ({self.source_path}:{self.line_number})"
-        if self.source_path:
-            return f"{self.id} ({self.source_path})"
-        return self.id
-
-
-@dataclass(frozen=True)
-class ProjectionWarning:
-    """Guidance for projection anomalies tied to reducer/log invariants."""
-
-    message: str
-    reference: Optional[str] = None
-    event_refs: Tuple[EventReference, ...] = field(default_factory=tuple)
+from rhizome.projection.identity_warnings import (
+    AnchorInfo,
+    ProjectionWarning,
+    build_identity_lookup,
+    collect_annotation_targets,
+    derive_anchor_info,
+    identity_projection_warnings,
+)
 
 
 @dataclass
@@ -61,15 +35,6 @@ class TreeModel:
     """Tree composed of entries for the current projection."""
 
     roots: List[TreeEntry]
-
-
-def _build_identity_lookup(graph: BackboneGraph) -> Dict[str, Tuple[str, str, str]]:
-    """Map stable UUIDs to their projection anchor tuples."""
-
-    return {
-        uuid_val: (origin, path, anchor)
-        for (origin, path, anchor), uuid_val in graph.projection_identities.items()
-    }
 
 
 def _group_semantic_edges(
@@ -151,15 +116,15 @@ class ProjectionRegistry:
 def _identity_render_tree(graph: BackboneGraph) -> TreeModel:
     """Build a deterministic tree of anchor nodes + attachments."""
 
-    identity_lookup = _build_identity_lookup(graph)
+    identity_lookup = build_identity_lookup(graph)
     semantic_outgoing, semantic_incoming = _group_semantic_edges(graph)
 
     anchor_info_by_node: Dict[str, AnchorInfo] = {
-        node_id: _derive_anchor_info(node, identity_lookup)
+        node_id: derive_anchor_info(node, identity_lookup)
         for node_id, node in graph.nodes.items()
     }
 
-    annotation_targets = _collect_annotation_targets(graph, identity_lookup)
+    annotation_targets = collect_annotation_targets(graph, identity_lookup)
 
     base_nodes = sorted(
         (node for node in graph.nodes.values() if node.type != "annotation"),
@@ -211,12 +176,12 @@ def _identity_render_detail(node_id: str, graph: BackboneGraph) -> str:
         return f"node {node_id} not found"
 
     outgoing_edges_map, incoming_edges_map = _group_semantic_edges(graph)
-    identity_lookup = _build_identity_lookup(graph)
-    annotation_targets = _collect_annotation_targets(graph, identity_lookup)
+    identity_lookup = build_identity_lookup(graph)
+    annotation_targets = collect_annotation_targets(graph, identity_lookup)
     attached_annotations = annotation_targets.get(node.id, [])
     incoming_list = incoming_edges_map.get(node.id, [])
     outgoing_list = outgoing_edges_map.get(node.id, [])
-    anchor_info = _derive_anchor_info(node, identity_lookup)
+    anchor_info = derive_anchor_info(node, identity_lookup)
 
     lines: List[str] = []
     name_or_id = node.name or node.id
@@ -297,170 +262,7 @@ def _identity_render_detail(node_id: str, graph: BackboneGraph) -> str:
     return "\n".join(lines)
 
 
-def _collect_annotation_targets(
-    graph: BackboneGraph, identity_lookup: Dict[str, Tuple[str, str, str]]
-) -> Dict[str, List[Node]]:
-    """Group annotation nodes by the id of the node they annotate."""
 
-    targets: Dict[str, Dict[str, Node]] = defaultdict(dict)
-
-    for edge in graph.edges.values():
-        if edge.type != "annotation":
-            continue
-        from_node = graph.nodes.get(edge.from_id)
-        to_node = graph.nodes.get(edge.to_id)
-        if from_node is None or to_node is None:
-            continue
-        targets[edge.to_id][from_node.id] = from_node
-
-    for node in graph.nodes.values():
-        if node.type != "annotation":
-            continue
-        for embedded in node.semantic.edges:
-            if embedded.kind != "annotation":
-                continue
-            if not embedded.to:
-                continue
-            if node.id in targets.get(embedded.to, {}):
-                continue
-            if embedded.to in graph.nodes:
-                targets[embedded.to][node.id] = node
-
-    return {
-        target_id: sorted(
-            nodes.values(),
-            key=lambda n: _node_sort_key(n, _derive_anchor_info(n, identity_lookup)),
-        )
-        for target_id, nodes in targets.items()
-    }
-
-
-def identity_projection_warnings(graph: BackboneGraph) -> List[ProjectionWarning]:
-    """Return lightweight diagnostics that highlight projection anomalies."""
-
-    def _node_event_refs(nodes: List[Node]) -> Tuple[EventReference, ...]:
-        seen: set[str] = set()
-        refs: List[EventReference] = []
-        for node in nodes:
-            event_id = graph.node_event_ids.get(node.id)
-            if event_id and event_id not in seen:
-                seen.add(event_id)
-                source_path, line_number = graph.event_locations.get(event_id, (None, None))
-                refs.append(EventReference(id=event_id, source_path=source_path, line_number=line_number))
-        return tuple(refs)
-
-    def _edge_event_refs(edges: List[GraphEdge]) -> Tuple[EventReference, ...]:
-        refs: List[EventReference] = []
-        seen: set[str] = set()
-        for edge in edges:
-            event_id = graph.edge_event_ids.get(edge.id)
-            if event_id and event_id not in seen:
-                seen.add(event_id)
-                source_path, line_number = graph.event_locations.get(event_id, (None, None))
-                refs.append(EventReference(id=event_id, source_path=source_path, line_number=line_number))
-        return tuple(refs)
-
-    identity_lookup = _build_identity_lookup(graph)
-    anchor_info_by_node = {
-        node_id: _derive_anchor_info(node, identity_lookup) for node_id, node in graph.nodes.items()
-    }
-
-    warnings: List[ProjectionWarning] = []
-
-    missing_anchor_nodes: List[Node] = []
-    for node in graph.nodes.values():
-        hints = getattr(node.meta, "projection_hints", None) or {}
-        has_projection_origin = bool(hints.get("source")) or bool(hints.get("origin"))
-        anchor_hint = hints.get("anchor")
-        if has_projection_origin and not anchor_hint:
-            missing_anchor_nodes.append(node)
-    if missing_anchor_nodes:
-        sample = ", ".join((node.name or node.id) for node in missing_anchor_nodes[:3])
-        ellipsis = "…" if len(missing_anchor_nodes) > 3 else ""
-        warnings.append(
-            ProjectionWarning(
-                message=(
-                    f"{len(missing_anchor_nodes)} nodes declare projection hints without anchors "
-                    f"({sample}{ellipsis})"
-                ),
-                reference="schema/projection.md#identity-rules",
-                event_refs=_node_event_refs(missing_anchor_nodes[:3]),
-            )
-        )
-
-    anchor_groups: Dict[Tuple[Optional[str], Optional[str], str], List[str]] = defaultdict(list)
-    for node_id, info in anchor_info_by_node.items():
-        key = (info.origin, info.path, info.anchor)
-        anchor_groups[key].append(node_id)
-    duplicate_groups = [
-        (key, nodes)
-        for key, nodes in anchor_groups.items()
-        if len(nodes) > 1 and key[0] and key[1] and key[2]
-    ]
-    for (origin, path, anchor), nodes in duplicate_groups:
-        node_refs = [graph.nodes[nid] for nid in nodes if nid in graph.nodes]
-        warnings.append(
-            ProjectionWarning(
-                message=f"{len(nodes)} nodes share anchor {anchor} at {origin}/{path}",
-                reference="schema/reducer.md (ID uniqueness)",
-                event_refs=_node_event_refs(node_refs),
-            )
-        )
-
-    annotation_targets = _collect_annotation_targets(graph, identity_lookup)
-    attached_annotation_ids: Set[str] = {
-        annotation.id for annotations in annotation_targets.values() for annotation in annotations
-    }
-    orphan_annotations = [
-        node
-        for node in graph.nodes.values()
-        if node.type == "annotation" and node.id not in attached_annotation_ids
-    ]
-    if orphan_annotations:
-        warnings.append(
-            ProjectionWarning(
-                message=f"{len(orphan_annotations)} orphan annotations remain",
-                reference="schema/projection.md#anchor-model",
-                event_refs=_node_event_refs(orphan_annotations),
-            )
-        )
-
-    dangling_edges = [
-        edge
-        for edge in graph.edges.values()
-        if edge.from_id not in graph.nodes or edge.to_id not in graph.nodes
-    ]
-    if dangling_edges:
-        warnings.append(
-            ProjectionWarning(
-                message=f"{len(dangling_edges)} edges reference missing nodes",
-                reference="schema/reducer.md (Node existence invariant)",
-                event_refs=_edge_event_refs(dangling_edges),
-            )
-        )
-
-    return warnings
-
-
-def _derive_anchor_info(
-    node: Node, identity_lookup: Dict[str, Tuple[str, str, str]]
-) -> AnchorInfo:
-    """Extract the anchor tuple for the given node."""
-
-    hints = getattr(node.meta, "projection_hints", None) or {}
-    anchor = hints.get("anchor")
-    origin = hints.get("source")
-    path = hints.get("path")
-
-    uuid_candidate = hints.get("uuid") or node.id
-    identity = identity_lookup.get(uuid_candidate) or identity_lookup.get(node.id)
-    if identity:
-        origin = origin or identity[0]
-        path = path or identity[1]
-        anchor = anchor or identity[2]
-
-    anchor_value = anchor or node.id
-    return AnchorInfo(origin=origin, path=path, anchor=anchor_value)
 
 
 def _build_anchor_entry(
@@ -483,7 +285,7 @@ def _build_anchor_entry(
         label = f"{label} | {stats}"
     entry = TreeEntry(entry_id=f"node-root:{node.id}", label=label, node_id=node.id)
     for target in sorted(
-        attachments, key=lambda n: _node_sort_key(n, _derive_anchor_info(n, identity_lookup))
+        attachments, key=lambda n: _node_sort_key(n, derive_anchor_info(n, identity_lookup))
     ):
         entry.children.append(_node_entry(target))
     return entry

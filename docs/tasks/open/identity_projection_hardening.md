@@ -72,9 +72,7 @@ TUI to surface inconsistencies that aren't obvious from static inspection.
 
 ## Technical smells to revisit
 
-- The viewer CLI currently imports
-  `rhizome_tui.projection.identity_projection_warnings` to reuse the same
-  heuristics that drive the TUI shadow view. That crosses layers (core viewer
-  depending on a Textual-specific module), so consider migrating the warning
-  helper(s) into a neutral `rhizome.projection` utility before expanding this
-  surface further.
+- The identity warning helpers now live under `rhizome.projection.identity_warnings`
+  and no longer force `rhizome.tools.viewer` to depend on `rhizome_tui`. Leave
+  this module in sync with any future projection refactors so higher layers can
+  continue sharing the same logic without importing UI-specific packages.

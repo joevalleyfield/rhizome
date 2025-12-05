@@ -12,7 +12,7 @@ from rhizome.bundles import Bundle, load_bundle
 from rhizome.event_log import replay_events
 from rhizome.graph import BackboneGraph, reduce_events
 from rhizome.snapshot import load_snapshot
-from rhizome_tui.projection import identity_projection_warnings
+from rhizome.projection.identity_warnings import identity_projection_warnings
 from rhizome.view import (
     bundle_to_json,
     events_to_json,
