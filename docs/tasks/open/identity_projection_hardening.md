@@ -52,10 +52,13 @@ TUI to surface inconsistencies that aren't obvious from static inspection.
   `python -m pytest tests/rhizome_tui/test_projection.py`.
 - Introduced an anchor context summary to the detail pane so origin/path info
   and semantic child/parent counts are surfaced when inspecting nodes.
+- Added lightweight heuristics for highlighting orphan annotations, duplicate
+  anchors, and dangling edges so warnings are surfaced explicitly in the detail
+  pane.
 
 ## Next steps
 
-- Add lightweight heuristics for flagging graph shape errors or missing anchors
-  so the projection coordinates with the logging/graph invariants.
+- Link the new warnings to reducer and log invariants so graph shape or missing
+  anchor conditions bubble up with actionable next steps.
 - Record any follow-up expectations for reducer diagnostics once the TUI
   exercises the identity metrics above.

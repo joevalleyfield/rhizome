@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import defaultdict
 import json
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Protocol, Tuple, Type
+from typing import Dict, List, Optional, Protocol, Tuple, Type, Set
 
 from rhizome.graph import BackboneGraph, GraphEdge
 from rhizome.nodes import Node
@@ -222,6 +222,15 @@ def _identity_render_detail(node_id: str, graph: BackboneGraph) -> str:
     lines.append(f"  semantic parents: {len(incoming_list)}")
     lines.append(f"  annotations: {len(attached_annotations)}")
 
+    warnings = _identity_projection_warnings(graph)
+    lines.append("")
+    lines.append("warnings:")
+    if warnings:
+        for warning in warnings:
+            lines.append(f"- {warning}")
+    else:
+        lines.append("  (none)")
+
     lines.append(f"body format: {node.body.format}")
     preview_label = "definition text" if node.type == "definition" else "body preview"
     preview_lines = _body_preview(
@@ -294,6 +303,64 @@ def _collect_annotation_targets(
         )
         for target_id, nodes in targets.items()
     }
+
+
+def _identity_projection_warnings(graph: BackboneGraph) -> List[str]:
+    """Return lightweight diagnostics that highlight projection anomalies."""
+
+    identity_lookup = _build_identity_lookup(graph)
+    anchor_info_by_node = {
+        node_id: _derive_anchor_info(node, identity_lookup) for node_id, node in graph.nodes.items()
+    }
+
+    warnings: List[str] = []
+
+    missing_anchor_nodes: List[Node] = []
+    for node in graph.nodes.values():
+        hints = getattr(node.meta, "projection_hints", None) or {}
+        has_projection_origin = bool(hints.get("source")) or bool(hints.get("origin"))
+        if has_projection_origin and "anchor" not in hints:
+            missing_anchor_nodes.append(node)
+    if missing_anchor_nodes:
+        sample = ", ".join((node.name or node.id) for node in missing_anchor_nodes[:3])
+        ellipsis = "…" if len(missing_anchor_nodes) > 3 else ""
+        warnings.append(
+            f"{len(missing_anchor_nodes)} nodes declare projection hints without anchors ({sample}{ellipsis})"
+        )
+
+    anchor_groups: Dict[Tuple[Optional[str], Optional[str], str], List[str]] = defaultdict(list)
+    for node_id, info in anchor_info_by_node.items():
+        key = (info.origin, info.path, info.anchor)
+        anchor_groups[key].append(node_id)
+    duplicate_groups = [
+        (key, nodes)
+        for key, nodes in anchor_groups.items()
+        if len(nodes) > 1 and key[0] and key[1] and key[2]
+    ]
+    for (origin, path, anchor), nodes in duplicate_groups:
+        warnings.append(f"{len(nodes)} nodes share anchor {anchor} at {origin}/{path}")
+
+    annotation_targets = _collect_annotation_targets(graph, identity_lookup)
+    attached_annotation_ids: Set[str] = {
+        annotation.id for annotations in annotation_targets.values() for annotation in annotations
+    }
+    orphan_annotations = [
+        node
+        for node in graph.nodes.values()
+        if node.type == "annotation" and node.id not in attached_annotation_ids
+    ]
+    if orphan_annotations:
+        warnings.append(f"{len(orphan_annotations)} orphan annotations remain")
+
+    dangling_edges = [
+        edge
+        for edge in graph.edges.values()
+        if edge.from_id not in graph.nodes or edge.to_id not in graph.nodes
+    ]
+    if dangling_edges:
+        warnings.append(f"{len(dangling_edges)} edges reference missing nodes")
+
+    return warnings
 
 
 def _derive_anchor_info(

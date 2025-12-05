@@ -50,6 +50,8 @@ def test_render_detail_includes_projection_hints_and_body() -> None:
     assert "anchor context:" in detail
     assert "semantic children" in detail
     assert "semantic parents" in detail
+    assert "warnings:" in detail
+    assert "(none)" in detail
 
 
 def test_projection_registry_names_include_all_views() -> None:
