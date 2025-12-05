@@ -66,11 +66,19 @@ TUI to surface inconsistencies that aren't obvious from static inspection.
   jump directly to the offending entry in the JSONL.
 - Each warning now also includes the actual JSONL line (e.g., `First duplicate
   anchor`) so triage can begin without opening a text editor.
+- Extended `tests/rhizome_tui/test_projection.py` to assert that identity
+  warnings mention the referenced event IDs, their file/line locations, and the
+  matching JSONL snippets so the detail pane can fully trace anomalies back to
+  their sources.
 
 ## Next steps
 
-- Continue cataloging reducer/log outputs so each warning can surface the exact
-  event/log entry (IDs, file locations) that caused the anomaly for quicker triage.
+- Keep cataloging reducer/log outputs as new diagnostics emerge so each warning
+  can continue to surface the exact event, file, line, and snippet that triggered
+  the anomaly and keep the identity detail pane actionable.
+- Revisit the exit criteria (graph shape errors, missing anchors, identity
+  mis-resolutions, reducer inconsistencies, clean node context inspection) with
+  fresh replay scenarios whenever the underlying reducers or projections change.
 
 ## Technical smells to revisit
 
@@ -78,3 +86,11 @@ TUI to surface inconsistencies that aren't obvious from static inspection.
   and no longer force `rhizome.tools.viewer` to depend on `rhizome_tui`. Leave
   this module in sync with any future projection refactors so higher layers can
   continue sharing the same logic without importing UI-specific packages.
+- Adding a direct call to `rhizome.tools.viewer warnings` inside `ci-local.sh`
+  would bind the local CI script to a fairly heavyweight CLI and make the
+  projection diagnostics harder to run in isolation; keep such checks optional or
+  split into a dedicated smoke harness instead of botching the main script.
+- Any inclination to pull `rhizome_tui` into the viewer CLI should be treated
+  as a layer violation: the viewer should stay in `rhizome.tools` and depend only
+  on projection primitives so we can reuse the warning heuristics without dragging
+  UI-specific packages into backend tooling.
