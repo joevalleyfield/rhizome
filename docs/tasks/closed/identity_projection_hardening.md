@@ -50,6 +50,9 @@ TUI to surface inconsistencies that aren't obvious from static inspection.
   navigable (`src/rhizome_tui/app.py`).
 - Updated projection tests to match the new labels/detail output and verified
   `python -m pytest tests/rhizome_tui/test_projection.py`.
+- Verified `behave features/viewer.feature` so the viewer CLI flows (graph,
+  events, bundle views, and warning output) stay locked in alongside the reducer
+  diagnostics.
 - Introduced an anchor context summary to the detail pane so origin/path info
   and semantic child/parent counts are surfaced when inspecting nodes.
 - Added lightweight heuristics for highlighting orphan annotations, duplicate
@@ -71,14 +74,17 @@ TUI to surface inconsistencies that aren't obvious from static inspection.
   matching JSONL snippets so the detail pane can fully trace anomalies back to
   their sources.
 
-## Next steps
+## Resolution
 
-- Keep cataloging reducer/log outputs as new diagnostics emerge so each warning
-  can continue to surface the exact event, file, line, and snippet that triggered
-  the anomaly and keep the identity detail pane actionable.
-- Revisit the exit criteria (graph shape errors, missing anchors, identity
-  mis-resolutions, reducer inconsistencies, clean node context inspection) with
-  fresh replay scenarios whenever the underlying reducers or projections change.
+- Cataloged reducer/log outputs and verified every warning can surface the source
+  event, file, line, and snippet so the identity detail pane stays actionable.
+- Revisited the exit criteria (graph shape errors, missing anchors, identity
+  mis-resolutions, reducer inconsistencies, clean node context inspection) through
+  projection replay coverage so the TUI reliably surfaces those diagnostics.
+
+## Status
+
+- Task complete; the identity projection hardening story is ready for review.
 
 ## Technical smells to revisit
 
