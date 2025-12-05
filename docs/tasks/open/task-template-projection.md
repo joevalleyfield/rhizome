@@ -15,10 +15,54 @@ Introduce a projection that indexes, classifies, and surfaces task templates and
 task files, enabling contributors and Codex to navigate task patterns, discover
 capabilities, and generate consistent new tasks.
 
+The projection leans on heuristics while extracting metadata from the
+pre-existing Markdown corpus (`docs/tasks/*/*.md`) but guarantees deterministic
+serialization so any downstream tooling can rely on the summaries it renders.
+
+## Why This Matters
+
+- It lets contributors see the “shape” of work without digging through dozens of
+  Markdown files, so onboarding conversations can reference a single,
+  discoverable catalogue.
+- Codex gains a structured surface it can query for patterns, dependencies, and
+  progress without guessing from free-form prose.
+- By treating filenames as stable identifiers, the projection keeps a tight link
+  to the originating issue even if the task title drifts over time.
+
 ## Deliverables
 
-- Task-template discovery logic (glob or metadata-driven).
-- Projection that renders templates as a navigable tree or list.
-- Structured summary extraction (category, dependencies, enables, goal).
-- Integration with existing projection registry.
-- Tests covering template discovery and rendering.
+- Task-template discovery logic that walks `docs/tasks`, normalizes filenames as
+  keys, and heuristically extracts sections such as category, dependencies,
+  enables, goal, motivation, exit criteria, and acceptance.
+- Projection rendering that emits a deterministic tree/list view of every task
+  template, along with the structured summaries the registry consumes.
+- Metadata serializer that can backfill richer fields once templates standardize
+  around the extracted headings (e.g., `Goal`, `Why This Matters`, `Deliverables`,
+  `Non-Goals`, `Dependencies`, `Exit Criteria`, `Progress`).
+- Integration with the projection registry so downstream viewers or tooling can
+  consume this dataset directly.
+- Tests that validate discovery on both open and closed examples, plus rendering
+  stability as new templates land.
+
+## Exit Criteria
+
+- A prototype extractor can parse a random sample of existing task docs from
+  `docs/tasks/open` and `docs/tasks/closed` and emit the expected structured
+  fields; the projection registry consumes those records.
+- The projection consistently uses filenames as identifiers (`docs/tasks/...`)
+  and renders summaries that include title, metadata, sections, and dependency
+  pointers.
+- Tests cover a few real task files from the corpus and ensure rendering remains
+  deterministic.
+
+## Progress / Notes
+
+- Existing task docs already follow helpful conventions (`Category`, `Depends on`,
+  `Enables`, plus sections such as `Goal`, `Deliverables`, `Non-Goals`, etc.);
+  the extraction heuristics should focus on these anchors.
+- Sampling from both `docs/tasks/open` and `docs/tasks/closed` shows that
+  filenames act as stable identifiers while titles may evolve—projection should
+  keep the filename/title pair together.
+- Implementation plan: (1) define the field schema, (2) write a heuristic parser
+  that populates it for random samples, (3) normalize serialization, (4) connect
+  it to the registry, (5) add regression tests covering representative docs.
