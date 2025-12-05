@@ -55,10 +55,14 @@ TUI to surface inconsistencies that aren't obvious from static inspection.
 - Added lightweight heuristics for highlighting orphan annotations, duplicate
   anchors, and dangling edges so warnings are surfaced explicitly in the detail
   pane.
+- Each warning now points directly at the reducer/log invariant docs
+  (`schema/projection.md`, `schema/reducer.md`) so users know which constraints to
+  verify in the log/reducer stack when an anomaly appears.
 
 ## Next steps
 
-- Link the new warnings to reducer and log invariants so graph shape or missing
-  anchor conditions bubble up with actionable next steps.
+- Expand CI/log regression coverage so identity-projection warnings appear
+  alongside reducer invariants in `ci-local.sh`/Behave flows when the log hits
+  missing anchor or shape errors.
 - Record any follow-up expectations for reducer diagnostics once the TUI
   exercises the identity metrics above.

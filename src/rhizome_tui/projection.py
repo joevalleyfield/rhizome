@@ -20,6 +20,14 @@ class AnchorInfo:
     anchor: str
 
 
+@dataclass(frozen=True)
+class ProjectionWarning:
+    """Guidance for projection anomalies tied to reducer/log invariants."""
+
+    message: str
+    reference: Optional[str] = None
+
+
 @dataclass
 class TreeEntry:
     """Single entry inside the projection tree view."""
@@ -227,7 +235,9 @@ def _identity_render_detail(node_id: str, graph: BackboneGraph) -> str:
     lines.append("warnings:")
     if warnings:
         for warning in warnings:
-            lines.append(f"- {warning}")
+            lines.append(f"- {warning.message}")
+            if warning.reference:
+                lines.append(f"    -> see {warning.reference}")
     else:
         lines.append("  (none)")
 
@@ -305,7 +315,7 @@ def _collect_annotation_targets(
     }
 
 
-def _identity_projection_warnings(graph: BackboneGraph) -> List[str]:
+def _identity_projection_warnings(graph: BackboneGraph) -> List[ProjectionWarning]:
     """Return lightweight diagnostics that highlight projection anomalies."""
 
     identity_lookup = _build_identity_lookup(graph)
@@ -313,7 +323,7 @@ def _identity_projection_warnings(graph: BackboneGraph) -> List[str]:
         node_id: _derive_anchor_info(node, identity_lookup) for node_id, node in graph.nodes.items()
     }
 
-    warnings: List[str] = []
+    warnings: List[ProjectionWarning] = []
 
     missing_anchor_nodes: List[Node] = []
     for node in graph.nodes.values():
@@ -325,7 +335,13 @@ def _identity_projection_warnings(graph: BackboneGraph) -> List[str]:
         sample = ", ".join((node.name or node.id) for node in missing_anchor_nodes[:3])
         ellipsis = "…" if len(missing_anchor_nodes) > 3 else ""
         warnings.append(
-            f"{len(missing_anchor_nodes)} nodes declare projection hints without anchors ({sample}{ellipsis})"
+            ProjectionWarning(
+                message=(
+                    f"{len(missing_anchor_nodes)} nodes declare projection hints without anchors "
+                    f"({sample}{ellipsis})"
+                ),
+                reference="schema/projection.md#identity-rules",
+            )
         )
 
     anchor_groups: Dict[Tuple[Optional[str], Optional[str], str], List[str]] = defaultdict(list)
@@ -338,7 +354,12 @@ def _identity_projection_warnings(graph: BackboneGraph) -> List[str]:
         if len(nodes) > 1 and key[0] and key[1] and key[2]
     ]
     for (origin, path, anchor), nodes in duplicate_groups:
-        warnings.append(f"{len(nodes)} nodes share anchor {anchor} at {origin}/{path}")
+        warnings.append(
+            ProjectionWarning(
+                message=f"{len(nodes)} nodes share anchor {anchor} at {origin}/{path}",
+                reference="schema/reducer.md (ID uniqueness)",
+            )
+        )
 
     annotation_targets = _collect_annotation_targets(graph, identity_lookup)
     attached_annotation_ids: Set[str] = {
@@ -350,7 +371,12 @@ def _identity_projection_warnings(graph: BackboneGraph) -> List[str]:
         if node.type == "annotation" and node.id not in attached_annotation_ids
     ]
     if orphan_annotations:
-        warnings.append(f"{len(orphan_annotations)} orphan annotations remain")
+        warnings.append(
+            ProjectionWarning(
+                message=f"{len(orphan_annotations)} orphan annotations remain",
+                reference="schema/projection.md#anchor-model",
+            )
+        )
 
     dangling_edges = [
         edge
@@ -358,7 +384,12 @@ def _identity_projection_warnings(graph: BackboneGraph) -> List[str]:
         if edge.from_id not in graph.nodes or edge.to_id not in graph.nodes
     ]
     if dangling_edges:
-        warnings.append(f"{len(dangling_edges)} edges reference missing nodes")
+        warnings.append(
+            ProjectionWarning(
+                message=f"{len(dangling_edges)} edges reference missing nodes",
+                reference="schema/reducer.md (Node existence invariant)",
+            )
+        )
 
     return warnings
 

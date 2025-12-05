@@ -1,7 +1,9 @@
 from pathlib import Path
+from typing import Dict, Optional
 
 from rhizome.event_log import EventLogEntry, replay_events
-from rhizome.graph import BackboneGraph, reduce_events
+from rhizome.graph import BackboneGraph, GraphEdge, reduce_events
+from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection
 
 from rhizome.tools.notebook_bridge import _load_session, session_to_events
 from rhizome_tui.projection import (
@@ -103,3 +105,58 @@ def test_node_list_projection_orders_nodes_alphabetically() -> None:
     assert len(tree.roots) == len(graph.nodes)
     assert tree.roots[0].label.startswith("Annotation: Alpha follow-up")
     assert tree.roots[-1].label.startswith("Definition: Target Beta")
+
+
+def _make_test_node(node_id: str, *, type_: str = "definition", name: Optional[str] = None, hints: Optional[Dict[str, Optional[str]]] = None) -> Node:
+    return Node(
+        type=type_,
+        id=node_id,
+        name=name or node_id,
+        semantic=SemanticSection(inputs=[], outputs=[], edges=[]),
+        body=BodySection(format="markdown", content=f"content {node_id}"),
+        meta=MetaSection(
+            tags=[],
+            created=None,
+            modified=None,
+            role=None,
+            state=None,
+            thread=None,
+            projection_hints=hints,
+            order=None,
+            lineage=None,
+        ),
+    )
+
+
+def test_warnings_reference_reducer_invariants() -> None:
+    graph = BackboneGraph()
+    anchor_hint = {"source": "test", "path": "dup-path", "anchor": "dup-anchor"}
+    duplicate_a = _make_test_node("dup-a", name="Duplicate A", hints=anchor_hint)
+    duplicate_b = _make_test_node("dup-b", name="Duplicate B", hints=anchor_hint)
+    missing_anchor = _make_test_node("missing-anchor", name="Missing Anchor", hints={"source": "test"})
+    orphan_annotation = _make_test_node("orphan-ann", type_="annotation", name="Orphan Annotation", hints=None)
+
+    graph.add_node(duplicate_a)
+    graph.add_node(duplicate_b)
+    graph.add_node(missing_anchor)
+    graph.add_node(orphan_annotation)
+
+    graph.edges["dangling"] = GraphEdge(
+        id="dangling",
+        type="semantic",
+        from_id="ghost-node",
+        to_id="missing-anchor",
+        role=None,
+        projection=None,
+        meta=None,
+    )
+
+    detail = render_detail("dup-a", graph)
+    assert "- 2 nodes share anchor dup-anchor at test/dup-path" in detail
+    assert "-> see schema/reducer.md (ID uniqueness)" in detail
+    assert "nodes declare projection hints without anchors" in detail
+    assert "-> see schema/projection.md#identity-rules" in detail
+    assert "orphan annotations remain" in detail
+    assert "-> see schema/projection.md#anchor-model" in detail
+    assert "edges reference missing nodes" in detail
+    assert "-> see schema/reducer.md (Node existence invariant)" in detail
