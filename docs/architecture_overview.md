@@ -21,6 +21,34 @@ the system.
 
 ---
 
+## Forward Vision
+
+“Forward” means reducing the distance between Rhizome today and the unified
+knowledge medium described in `vision.md`. Concretely:
+
+- **Integration depth increases** across conversation, narrative, tasks, code,
+  events, graph, and projections so that every surface understands the same
+  core structure.
+- **Bundle and sublog operators** become first-class citizens so provenance and
+  replay abstractions flow through reducers, projections, and event-driven tools.
+- **Surfaces become interchangeable:** updates on one projection transit through
+  the reducer stack and produce coherent updates across identity anchors,
+  lineage invariants, and downstream views.
+- **Semantic continuity strengthens:** identity, lineage, and reducer invariants
+  become richer and more reliable, providing deterministic hooks for TUI/viewer
+  diagnostics.
+- **Cognitive friction decreases:** navigation fits human thought patterns —
+  recursive, exploratory, nonlinear — with the TUI serving as the debugging
+  substrate that keeps projections light and tethered to the event log.
+- **Expressiveness increases:** Rhizome captures intentions, reasoning, and
+  transformations beyond what any single surface can express alone.
+
+This “Forward” articulation touches projections, bundle/sublog operators, the
+reducer stack, identity/lineage invariants, provenance/event log semantics, and
+the TUI that surfaces them.
+
+---
+
 ## 1. Core Insight
 
 Rhizome represents three fundamental ideas:

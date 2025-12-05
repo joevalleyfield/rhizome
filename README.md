@@ -9,6 +9,11 @@ Every idea, definition, annotation, or structured block becomes a **node**.
 Every relationship becomes a **typed edge**.  
 Every change becomes a **replayable event**.
 
+**Rhizome is a fluid knowledge medium.  
+Ideas take shape as conversation, code, or narrative — and move freely among
+them. Every artifact carries identity and lineage. Knowledge becomes a living
+graph, executable and explorable.**
+
 You browse and edit it like a directory.  
 You evolve it like a Git repo.  
 You reason with it like a graph.

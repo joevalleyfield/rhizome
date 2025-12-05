@@ -86,6 +86,7 @@ any form and seamlessly evolve across conversation, code, and narrative while
 preserving identity, meaning, and executability.**
 
 This governs task boundaries:
+
 - If work moves the system toward this, it belongs in the task.
 - If not, it belongs in cleanup or future.
 - If it improves fluidity across modalities, it is high priority.
@@ -107,9 +108,30 @@ Codex should add this only if it sharpens the README without redundancy.
 - README optionally carries the manifesto paragraph if Codex judges it helpful.
 - All additions fit naturally with existing documentation tone and hierarchy.
 
+## Progress
+
+- Added the “Rhizome’s Destination” section to `docs/vision.md`, making the
+  compendious description the top-line of the vision document while preserving
+  the existing philosophy and principles.
+- Introduced a “Forward Vision” section in `docs/architecture_overview.md` that
+  spells out how projections, bundles/sublogs, reducers, identity/lineage
+  invariants, provenance/event log semantics, and the TUI collaborate to reduce
+  the distance to the unified knowledge medium.
+- Created `CONTRIBUTING.md` to embed the pithy “Forward is movement…” definition
+  and to capture how that definition scopes future tasks and reviews.
+- Tucked the optional manifesto into `README.md` so the landing page now echoes
+  the fluid knowledge medium language without duplicating the vision doc.
+
+## Resolution
+
+- All required docs now incorporate the prescribed expressions of “forward,” so
+  the vision integration work is complete and visible in the documentation
+  hierarchy.
+
 ## Notes
 
 Codex has discretion in:
+
 - Exact placement of sections,
 - Adjusting headings for rhythm and readability,
 - Avoiding duplication across surfaces.
