@@ -1,0 +1,38 @@
+[
+  {
+    "id": "docs/tasks/closed/fixture-closed.md",
+    "title": "Task: Fixture Closed Task",
+    "metadata": {
+      "Category": "Fixture",
+      "Depends on": [
+        "upstream-task.md"
+      ],
+      "Enables": [
+        "regression checks"
+      ]
+    },
+    "sections": {
+      "Goal": "Validate the catalog fixture matches expectations",
+      "Status": "Done"
+    },
+    "status": "Done"
+  },
+  {
+    "id": "docs/tasks/open/fixture-open.md",
+    "title": "Task: Fixture Open Task",
+    "metadata": {
+      "Category": "Fixture",
+      "Depends on": [
+        "base-task.md"
+      ],
+      "Enables": [
+        "catalog generation"
+      ]
+    },
+    "sections": {
+      "Goal": "Ensure fixture catalogs render",
+      "Status": "In progress"
+    },
+    "status": "In progress"
+  }
+]

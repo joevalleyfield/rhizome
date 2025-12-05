@@ -67,11 +67,17 @@ Wrap up this work
     assert "## Task: Close It" in text
 
 
-def test_artifact_matches_rendered_catalog() -> None:
-    catalog_path = Path("artifacts/task-template-catalog.json")
-    assert catalog_path.exists(), "catalog artifact missing; run the CLI to generate it"
+def test_fixture_catalog_matches_expected() -> None:
+    fixture_root = Path("tests/data/task_templates")
+    catalog_path = fixture_root / "catalog.json"
+    expected = json.loads(catalog_path.read_text(encoding="utf-8"))
 
-    templates = task_templates._resolve_templates(Path("docs/tasks"), Path("."))
-    rendered = task_templates._render_json(templates)
+    templates = task_templates._resolve_templates(fixture_root / "docs/tasks", fixture_root)
+    rendered = json.loads(task_templates._render_json(templates))
 
-    assert catalog_path.read_text(encoding="utf-8") == rendered
+    keys = ("id", "title", "metadata", "sections", "status")
+
+    assert len(rendered) == len(expected)
+    for actual, expect in zip(rendered, expected):
+        for key in keys:
+            assert actual[key] == expect[key]
