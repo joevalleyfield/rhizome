@@ -6,6 +6,7 @@ import argparse
 import json
 import sys
 from pathlib import Path
+from typing import cast
 
 from rhizome.bundles import Bundle, load_bundle
 from rhizome.event_log import replay_events
@@ -140,10 +141,20 @@ def _render_projection_warnings(graph: BackboneGraph, fmt: str) -> str:
     if fmt == "json":
         return json.dumps(
             [
-                {
-                    "message": warning.message,
-                    **({"reference": warning.reference} if warning.reference else {}),
-                }
+                cast(
+                    dict,
+                    {
+                        "message": warning.message,
+                        **({"reference": warning.reference} if warning.reference else {}),
+                        **(
+                            {
+                                "events": [ref.label() for ref in warning.event_refs]
+                            }
+                            if warning.event_refs
+                            else {}
+                        ),
+                    },
+                )
                 for warning in warnings
             ],
             indent=2,
@@ -153,8 +164,9 @@ def _render_projection_warnings(graph: BackboneGraph, fmt: str) -> str:
     if warnings:
         for warning in warnings:
             lines.append(f"- {warning.message}")
-            if warning.events:
-                lines.append(f"    events: {', '.join(warning.events)}")
+            if warning.event_refs:
+                events_line = ", ".join(ref.label() for ref in warning.event_refs)
+                lines.append(f"    events: {events_line}")
             if warning.reference:
                 lines.append(f"    -> see {warning.reference}")
     else:

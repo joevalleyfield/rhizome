@@ -21,12 +21,28 @@ class AnchorInfo:
 
 
 @dataclass(frozen=True)
+class EventReference:
+    """Track the source event and optional log context for a warning."""
+
+    id: str
+    source_path: Optional[str]
+    line_number: Optional[int]
+
+    def label(self) -> str:
+        if self.source_path and self.line_number is not None:
+            return f"{self.id} ({self.source_path}:{self.line_number})"
+        if self.source_path:
+            return f"{self.id} ({self.source_path})"
+        return self.id
+
+
+@dataclass(frozen=True)
 class ProjectionWarning:
     """Guidance for projection anomalies tied to reducer/log invariants."""
 
     message: str
     reference: Optional[str] = None
-    events: Tuple[str, ...] = field(default_factory=tuple)
+    event_refs: Tuple[EventReference, ...] = field(default_factory=tuple)
 
 
 @dataclass
@@ -237,8 +253,9 @@ def _identity_render_detail(node_id: str, graph: BackboneGraph) -> str:
     if warnings:
         for warning in warnings:
             lines.append(f"- {warning.message}")
-            if warning.events:
-                lines.append(f"    events: {', '.join(warning.events)}")
+            if warning.event_refs:
+                events_line = ", ".join(ref.label() for ref in warning.event_refs)
+                lines.append(f"    events: {events_line}")
             if warning.reference:
                 lines.append(f"    -> see {warning.reference}")
     else:
@@ -321,24 +338,26 @@ def _collect_annotation_targets(
 def identity_projection_warnings(graph: BackboneGraph) -> List[ProjectionWarning]:
     """Return lightweight diagnostics that highlight projection anomalies."""
 
-    def _node_event_refs(nodes: List[Node]) -> Tuple[str, ...]:
+    def _node_event_refs(nodes: List[Node]) -> Tuple[EventReference, ...]:
         seen: set[str] = set()
-        refs: List[str] = []
+        refs: List[EventReference] = []
         for node in nodes:
             event_id = graph.node_event_ids.get(node.id)
             if event_id and event_id not in seen:
                 seen.add(event_id)
-                refs.append(event_id)
+                source_path, line_number = graph.event_locations.get(event_id, (None, None))
+                refs.append(EventReference(id=event_id, source_path=source_path, line_number=line_number))
         return tuple(refs)
 
-    def _edge_event_refs(edges: List[GraphEdge]) -> Tuple[str, ...]:
-        refs: List[str] = []
+    def _edge_event_refs(edges: List[GraphEdge]) -> Tuple[EventReference, ...]:
+        refs: List[EventReference] = []
         seen: set[str] = set()
         for edge in edges:
             event_id = graph.edge_event_ids.get(edge.id)
             if event_id and event_id not in seen:
                 seen.add(event_id)
-                refs.append(event_id)
+                source_path, line_number = graph.event_locations.get(event_id, (None, None))
+                refs.append(EventReference(id=event_id, source_path=source_path, line_number=line_number))
         return tuple(refs)
 
     identity_lookup = _build_identity_lookup(graph)
@@ -365,7 +384,7 @@ def identity_projection_warnings(graph: BackboneGraph) -> List[ProjectionWarning
                     f"({sample}{ellipsis})"
                 ),
                 reference="schema/projection.md#identity-rules",
-                events=_node_event_refs(missing_anchor_nodes[:3]),
+                event_refs=_node_event_refs(missing_anchor_nodes[:3]),
             )
         )
 
@@ -384,7 +403,7 @@ def identity_projection_warnings(graph: BackboneGraph) -> List[ProjectionWarning
             ProjectionWarning(
                 message=f"{len(nodes)} nodes share anchor {anchor} at {origin}/{path}",
                 reference="schema/reducer.md (ID uniqueness)",
-                events=_node_event_refs(node_refs),
+                event_refs=_node_event_refs(node_refs),
             )
         )
 
@@ -402,7 +421,7 @@ def identity_projection_warnings(graph: BackboneGraph) -> List[ProjectionWarning
             ProjectionWarning(
                 message=f"{len(orphan_annotations)} orphan annotations remain",
                 reference="schema/projection.md#anchor-model",
-                events=_node_event_refs(orphan_annotations),
+                event_refs=_node_event_refs(orphan_annotations),
             )
         )
 
@@ -416,7 +435,7 @@ def identity_projection_warnings(graph: BackboneGraph) -> List[ProjectionWarning
             ProjectionWarning(
                 message=f"{len(dangling_edges)} edges reference missing nodes",
                 reference="schema/reducer.md (Node existence invariant)",
-                events=_edge_event_refs(dangling_edges),
+                event_refs=_edge_event_refs(dangling_edges),
             )
         )
 

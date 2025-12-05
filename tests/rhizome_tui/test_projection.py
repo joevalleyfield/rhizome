@@ -149,6 +149,15 @@ def test_warnings_reference_reducer_invariants() -> None:
             "orphan-ann": "e-orphan-ann",
         }
     )
+    graph.event_locations.update(
+        {
+            "e-dup-a": ("tests/data/identity_warnings/bad_identity.jsonl", 1),
+            "e-dup-b": ("tests/data/identity_warnings/bad_identity.jsonl", 2),
+            "e-missing-anchor": ("tests/data/identity_warnings/bad_identity.jsonl", 3),
+            "e-orphan-ann": ("tests/data/identity_warnings/bad_identity.jsonl", 4),
+            "e-dangling": ("tests/data/identity_warnings/bad_identity.jsonl", 5),
+        }
+    )
 
     graph.edges["dangling"] = GraphEdge(
         id="dangling",
@@ -170,6 +179,7 @@ def test_warnings_reference_reducer_invariants() -> None:
     assert "-> see schema/projection.md#anchor-model" in detail
     assert "edges reference missing nodes" in detail
     assert "-> see schema/reducer.md (Node existence invariant)" in detail
-    assert "events: e-missing-anchor" in detail
-    assert "events: e-dup-a" in detail
-    assert "events: e-orphan-ann" in detail
+    assert "e-missing-anchor (tests/data/identity_warnings/bad_identity.jsonl:3)" in detail
+    assert "e-dup-a (tests/data/identity_warnings/bad_identity.jsonl:1)" in detail
+    assert "e-dup-b (tests/data/identity_warnings/bad_identity.jsonl:2)" in detail
+    assert "e-orphan-ann (tests/data/identity_warnings/bad_identity.jsonl:4)" in detail

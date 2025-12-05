@@ -52,6 +52,7 @@ class BackboneGraph:
     projection_identities: Dict[Tuple[str, str, str], str] = field(default_factory=dict)
     node_event_ids: Dict[str, str] = field(default_factory=dict)
     edge_event_ids: Dict[str, str] = field(default_factory=dict)
+    event_locations: Dict[str, Tuple[Optional[str], Optional[int]]] = field(default_factory=dict)
 
     def add_node(self, node: Node) -> None:
         if node.id in self.nodes:
@@ -66,12 +67,16 @@ class BackboneGraph:
     def delete_node(self, node_id: str) -> None:
         if node_id in self.nodes:
             del self.nodes[node_id]
-            self.node_event_ids.pop(node_id, None)
+            event_id = self.node_event_ids.pop(node_id, None)
+            if event_id:
+                self.event_locations.pop(event_id, None)
         # Drop edges incident to this node to keep the graph consistent.
         to_delete = [eid for eid, e in self.edges.items() if e.from_id == node_id or e.to_id == node_id]
         for eid in to_delete:
             del self.edges[eid]
-            self.edge_event_ids.pop(eid, None)
+            edge_event_id = self.edge_event_ids.pop(eid, None)
+            if edge_event_id:
+                self.event_locations.pop(edge_event_id, None)
 
     def add_edge(self, edge: GraphEdge) -> None:
         if edge.id in self.edges:
@@ -86,7 +91,9 @@ class BackboneGraph:
     def delete_edge(self, edge_id: str) -> None:
         if edge_id in self.edges:
             del self.edges[edge_id]
-            self.edge_event_ids.pop(edge_id, None)
+            edge_event_id = self.edge_event_ids.pop(edge_id, None)
+            if edge_event_id:
+                self.event_locations.pop(edge_event_id, None)
 
 
 def _ensure_no_semantic_cycle(graph: BackboneGraph, source: str, target: str) -> None:
@@ -166,6 +173,10 @@ def apply_event(graph: BackboneGraph, event: EventLogEntry) -> None:
         _register_projection_identity_from_node(graph, node)
         graph.add_node(node)
         graph.node_event_ids[node.id] = event.id
+        graph.event_locations[event.id] = (
+            str(event.source_path) if event.source_path else None,
+            event.line_number,
+        )
     elif etype == "node_updated":
         prior_id = payload.get("prior_id")
         if not isinstance(prior_id, str):
@@ -176,12 +187,23 @@ def apply_event(graph: BackboneGraph, event: EventLogEntry) -> None:
         _register_projection_identity_from_node(graph, node)
         graph.update_node(node)
         graph.node_event_ids[node.id] = event.id
+        graph.event_locations[event.id] = (
+            str(event.source_path) if event.source_path else None,
+            event.line_number,
+        )
+        graph.event_locations[event.id] = (
+            str(event.source_path) if event.source_path else None,
+            event.line_number,
+        )
+        graph.event_locations[event.id] = (
+            str(event.source_path) if event.source_path else None,
+            event.line_number,
+        )
     elif etype == "node_deleted":
         node_id = payload.get("id")
         if not isinstance(node_id, str):
             raise ValueError("node_deleted payload must include id string")
         graph.delete_node(node_id)
-        graph.node_event_ids.pop(node_id, None)
     elif etype == "edge_created":
         edge_obj = payload.get("edge")
         if not isinstance(edge_obj, dict):
@@ -216,6 +238,11 @@ def apply_event(graph: BackboneGraph, event: EventLogEntry) -> None:
                 meta=meta if isinstance(meta, dict) else None,
             )
         )
+        graph.edge_event_ids[edge_id] = event.id
+        graph.event_locations[event.id] = (
+            str(event.source_path) if event.source_path else None,
+            event.line_number,
+        )
     elif etype == "edge_deleted":
         edge_id = payload.get("id")
         if not isinstance(edge_id, str):
@@ -232,6 +259,10 @@ def apply_event(graph: BackboneGraph, event: EventLogEntry) -> None:
         _register_projection_identity_from_node(graph, node)
         graph.add_node(node)
         graph.node_event_ids[node.id] = event.id
+        graph.event_locations[event.id] = (
+            str(event.source_path) if event.source_path else None,
+            event.line_number,
+        )
     elif etype == "annotation_updated":
         prior_id = payload.get("prior_id")
         if not isinstance(prior_id, str):
@@ -249,7 +280,6 @@ def apply_event(graph: BackboneGraph, event: EventLogEntry) -> None:
         if not isinstance(node_id, str):
             raise ValueError("annotation_deleted payload must include id string")
         graph.delete_node(node_id)
-        graph.node_event_ids.pop(node_id, None)
     elif etype == "annotation_reordered":
         node_id = payload.get("id")
         order_obj = payload.get("order")
@@ -282,6 +312,10 @@ def apply_event(graph: BackboneGraph, event: EventLogEntry) -> None:
             )
         )
         graph.node_event_ids[node.id] = event.id
+        graph.event_locations[event.id] = (
+            str(event.source_path) if event.source_path else None,
+            event.line_number,
+        )
     elif etype in {"meta_attached", "meta_detached"}:
         from rhizome.reducer.annotations import apply_meta_event
         apply_meta_event(graph, event)
@@ -300,7 +334,6 @@ def _apply_cell_event(graph: BackboneGraph, event: EventLogEntry) -> None:
         if not isinstance(node_id, str):
             raise ValueError("cell_deleted payload must include id string")
         graph.delete_node(node_id)
-        graph.node_event_ids.pop(node_id, None)
         return
 
     prior: Optional[Node] = None
@@ -314,11 +347,19 @@ def _apply_cell_event(graph: BackboneGraph, event: EventLogEntry) -> None:
     if etype == "cell_created":
         graph.add_node(node)
         graph.node_event_ids[node.id] = event.id
+        graph.event_locations[event.id] = (
+            str(event.source_path) if event.source_path else None,
+            event.line_number,
+        )
     elif etype in {"cell_updated", "cell_executed"}:
         if node.id not in graph.nodes:
             raise ValueError(f"cannot {etype} missing cell: {node.id}")
         graph.update_node(node)
         graph.node_event_ids[node.id] = event.id
+        graph.event_locations[event.id] = (
+            str(event.source_path) if event.source_path else None,
+            event.line_number,
+        )
     else:
         raise ValueError(f"unsupported cell event type: {etype}")
 

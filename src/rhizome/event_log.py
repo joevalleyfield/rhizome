@@ -42,6 +42,8 @@ class EventLogEntry:
     prev: Optional[str] = None
     hash: str = ""
     payload: Dict[str, object] = field(default_factory=dict)
+    line_number: Optional[int] = field(default=None, compare=False, repr=False)
+    source_path: Optional[Path] = field(default=None, compare=False, repr=False)
 
     @classmethod
     def from_dict(cls, raw: EventDict) -> "EventLogEntry":
@@ -194,6 +196,8 @@ def replay_events(path: Path) -> Iterator[EventLogEntry]:
                     continue
                 raw: EventDict = json.loads(line)
                 entry = EventLogEntry.from_dict(raw)
+                entry.line_number = line_number
+                entry.source_path = path
 
                 if previous_hash is not None and entry.prev != previous_hash:
                     raise ValueError(
