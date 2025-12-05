@@ -66,3 +66,12 @@ TUI to surface inconsistencies that aren't obvious from static inspection.
 
 - Continue cataloging reducer/log outputs so each warning can surface the exact
   event/log entry (IDs, file locations) that caused the anomaly for quicker triage.
+
+## Technical smells to revisit
+
+- The viewer CLI currently imports
+  `rhizome_tui.projection.identity_projection_warnings` to reuse the same
+  heuristics that drive the TUI shadow view. That crosses layers (core viewer
+  depending on a Textual-specific module), so consider migrating the warning
+  helper(s) into a neutral `rhizome.projection` utility before expanding this
+  surface further.
