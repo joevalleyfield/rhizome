@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Dict, List, Optional, Tuple, Set
 
 from rhizome.graph import BackboneGraph, GraphEdge
@@ -26,6 +27,7 @@ class EventReference:
     id: str
     source_path: Optional[str]
     line_number: Optional[int]
+    source_line: Optional[str] = None
 
     def label(self) -> str:
         if self.source_path and self.line_number is not None:
@@ -33,6 +35,11 @@ class EventReference:
         if self.source_path:
             return f"{self.id} ({self.source_path})"
         return self.id
+
+    def detail(self) -> Optional[str]:
+        if self.source_line:
+            return self.source_line.strip()
+        return None
 
 
 @dataclass(frozen=True)
@@ -42,6 +49,22 @@ class ProjectionWarning:
     message: str
     reference: Optional[str] = None
     event_refs: Tuple[EventReference, ...] = field(default_factory=tuple)
+
+
+def _safe_load_line(path: Optional[str], line_number: Optional[int]) -> Optional[str]:
+    if not path or line_number is None:
+        return None
+    target = Path(path)
+    if not target.exists():
+        return None
+    try:
+        with target.open("r", encoding="utf-8") as f:
+            for current, line in enumerate(f, start=1):
+                if current == line_number:
+                    return line.rstrip("\n")
+    except OSError:
+        return None
+    return None
 
 
 def build_identity_lookup(graph: BackboneGraph) -> Dict[str, Tuple[str, str, str]]:
@@ -117,7 +140,14 @@ def identity_projection_warnings(graph: BackboneGraph) -> List[ProjectionWarning
             if event_id and event_id not in seen:
                 seen.add(event_id)
                 source_path, line_number = graph.event_locations.get(event_id, (None, None))
-                refs.append(EventReference(id=event_id, source_path=source_path, line_number=line_number))
+                refs.append(
+                    EventReference(
+                        id=event_id,
+                        source_path=source_path,
+                        line_number=line_number,
+                        source_line=_safe_load_line(source_path, line_number),
+                    )
+                )
         return tuple(refs)
 
     def _edge_event_refs(edges: List[GraphEdge]) -> Tuple[EventReference, ...]:
@@ -128,7 +158,14 @@ def identity_projection_warnings(graph: BackboneGraph) -> List[ProjectionWarning
             if event_id and event_id not in seen:
                 seen.add(event_id)
                 source_path, line_number = graph.event_locations.get(event_id, (None, None))
-                refs.append(EventReference(id=event_id, source_path=source_path, line_number=line_number))
+                refs.append(
+                    EventReference(
+                        id=event_id,
+                        source_path=source_path,
+                        line_number=line_number,
+                        source_line=_safe_load_line(source_path, line_number),
+                    )
+                )
         return tuple(refs)
 
     identity_lookup = build_identity_lookup(graph)

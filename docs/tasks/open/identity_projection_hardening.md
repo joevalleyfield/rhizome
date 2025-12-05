@@ -64,6 +64,8 @@ TUI to surface inconsistencies that aren't obvious from static inspection.
 - Warnings now list each source event with its log path/line (e.g.,
   `e-dup-a (tests/data/identity_warnings/bad_identity.jsonl:1)`) so operators can
   jump directly to the offending entry in the JSONL.
+- Each warning now also includes the actual JSONL line (e.g., `First duplicate
+  anchor`) so triage can begin without opening a text editor.
 
 ## Next steps
 

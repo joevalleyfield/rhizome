@@ -6,7 +6,7 @@ import argparse
 import json
 import sys
 from pathlib import Path
-from typing import cast
+from typing import List
 
 from rhizome.bundles import Bundle, load_bundle
 from rhizome.event_log import replay_events
@@ -139,26 +139,20 @@ def _resolve_format(fmt: str | None) -> str:
 def _render_projection_warnings(graph: BackboneGraph, fmt: str) -> str:
     warnings = identity_projection_warnings(graph)
     if fmt == "json":
-        return json.dumps(
-            [
-                cast(
-                    dict,
-                    {
-                        "message": warning.message,
-                        **({"reference": warning.reference} if warning.reference else {}),
-                        **(
-                            {
-                                "events": [ref.label() for ref in warning.event_refs]
-                            }
-                            if warning.event_refs
-                            else {}
-                        ),
-                    },
-                )
-                for warning in warnings
-            ],
-            indent=2,
-        )
+        payloads: List[dict] = []
+        for warning in warnings:
+            entry: dict = {
+                "message": warning.message,
+            }
+            if warning.reference:
+                entry["reference"] = warning.reference
+            if warning.event_refs:
+                entry["events"] = [
+                    {"label": ref.label(), **({"detail": ref.detail()} if ref.detail() else {})}
+                    for ref in warning.event_refs
+                ]
+            payloads.append(entry)
+        return json.dumps(payloads, indent=2, ensure_ascii=False)
 
     lines: list[str] = ["Projection warnings:"]
     if warnings:
@@ -167,6 +161,10 @@ def _render_projection_warnings(graph: BackboneGraph, fmt: str) -> str:
             if warning.event_refs:
                 events_line = ", ".join(ref.label() for ref in warning.event_refs)
                 lines.append(f"    events: {events_line}")
+                for ref in warning.event_refs:
+                    detail = ref.detail()
+                    if detail:
+                        lines.append(f"      {detail}")
             if warning.reference:
                 lines.append(f"    -> see {warning.reference}")
     else:

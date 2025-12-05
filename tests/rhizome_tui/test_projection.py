@@ -183,3 +183,7 @@ def test_warnings_reference_reducer_invariants() -> None:
     assert "e-dup-a (tests/data/identity_warnings/bad_identity.jsonl:1)" in detail
     assert "e-dup-b (tests/data/identity_warnings/bad_identity.jsonl:2)" in detail
     assert "e-orphan-ann (tests/data/identity_warnings/bad_identity.jsonl:4)" in detail
+    assert "First duplicate anchor" in detail
+    assert "Second duplicate anchor" in detail
+    assert "Projected without anchor" in detail
+    assert "Stranded note" in detail

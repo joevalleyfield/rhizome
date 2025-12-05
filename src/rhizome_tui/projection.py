@@ -221,6 +221,10 @@ def _identity_render_detail(node_id: str, graph: BackboneGraph) -> str:
             if warning.event_refs:
                 events_line = ", ".join(ref.label() for ref in warning.event_refs)
                 lines.append(f"    events: {events_line}")
+                for ref in warning.event_refs:
+                    detail = ref.detail()
+                    if detail:
+                        lines.append(f"      {detail}")
             if warning.reference:
                 lines.append(f"    -> see {warning.reference}")
     else:
