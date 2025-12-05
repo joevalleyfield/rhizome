@@ -1,0 +1,20 @@
+# Task Instance Projection
+
+Category: Projection Layer / Task System Depends on: task_template_identity.md,
+task_shape_projection.md Enables: conformity checking, task graph, contributor
+workflows
+
+Goal Define structured `TaskInstance` records that attach real tasks to their
+originating template and expose validated metadata for downstream analysis.
+
+Deliverables
+
+- Create `schema/task_instance.yaml` that references templates and enforces
+  required metadata from the task shape grammar.
+- Implement a projection that lifts existing tasks into structured instances
+  tied to template identities.
+- Add tests that verify conformance enforcement and ensure instance records
+  resolve back to their templates.
+
+Exit Criteria Real tasks are represented as instances that reference templates
+and satisfy the structured metadata requirements.

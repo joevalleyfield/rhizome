@@ -665,6 +665,31 @@
     "status": null
   },
   {
+    "id": "docs/tasks/closed/task-template-projection.md",
+    "title": "Task Template Projection",
+    "path": "/Users/tim/Documents/Projects/rhizome/docs/tasks/closed/task-template-projection.md",
+    "metadata": {
+      "Category": "Projection Layer / Knowledge Navigation",
+      "Depends on": [
+        "vision_integration.md",
+        "universal_projection_identity.md"
+      ],
+      "Enables": [
+        "task graph projection",
+        "codex-assisted task authoring",
+        "contributor onboarding improvements"
+      ]
+    },
+    "sections": {
+      "Goal": "Introduced a projection that indexed, classified, and surfaced task templates\nand task files, enabling contributors and Codex to navigate task patterns,\ndiscover capabilities, and generate consistent new tasks.\n\nThe projection leaned on heuristics while extracting metadata from the\npre-existing Markdown corpus (`docs/tasks/*/*.md`) but guaranteed deterministic\nserialization so any downstream tooling could rely on the summaries it rendered.",
+      "Why This Matters": "- It let contributors see the “shape” of work without digging through dozens of\n  Markdown files, so onboarding conversations could reference a single,\n  discoverable catalogue.\n- Codex gained a structured surface it could query for patterns, dependencies,\n  and progress without guessing from free-form prose.\n- By treating filenames as stable identifiers, the projection kept a tight link\n  to the originating issue even if the task title drifted over time.",
+      "Deliverables": "- Task-template discovery logic that walked `docs/tasks`, normalized filenames\n  as keys, and heuristically extracted sections such as category, dependencies,\n  enables, goal, motivation, exit criteria, and acceptance.\n- Projection rendering that emitted a deterministic tree/list view of every task\n  template, along with the structured summaries the registry consumed.\n- Metadata serializer that backfilled richer fields once templates standardized\n  around the extracted headings (e.g., `Goal`, `Why This Matters`, `Deliverables`,\n  `Non-Goals`, `Dependencies`, `Exit Criteria`, `Progress`).\n- Integration with the projection registry so downstream viewers or tooling\n  consumed this dataset directly.\n- Tests that validated discovery on both open and closed examples, plus rendering\n  stability as new templates landed.",
+      "Exit Criteria": "- A prototype extractor parsed random samples of existing task docs from\n  `docs/tasks/open` and `docs/tasks/closed` and emitted the expected structured\n  fields; the projection registry consumed those records.\n- The projection consistently used filenames as identifiers (`docs/tasks/...`)\n  and rendered summaries that included title, metadata, sections, and dependency\n  pointers.\n- Tests covered a few real task files from the corpus and ensured rendering\n  remained deterministic.",
+      "Progress / Notes": "- Existing task docs already follow helpful conventions (`Category`, `Depends on`,\n  `Enables`, plus sections such as `Goal`, `Deliverables`, `Non-Goals`, etc.);\n  the extraction heuristics should focus on these anchors.\n- Sampling from both `docs/tasks/open` and `docs/tasks/closed` shows that\n  filenames act as stable identifiers while titles may evolve—projection should\n  keep the filename/title pair together.\n- Implementation plan: (1) define the field schema, (2) write a heuristic parser\n  that populates it for random samples, (3) normalize serialization, (4) connect\n  it to the registry, (5) add regression tests covering representative docs.\n- Added `rhizome.task_templates` plus pytest coverage so discovery heuristics can\n  normalize real task files before the registry grows beyond this sample set.\n- Added `TaskTemplateProjection` to `rhizome_tui.projection`, registering the\n  metadata-driven view with the TUI and covering tree/detail rendering so\n  contributors can browse extracted summaries directly.\n- Added `rhizome.tools.task_templates` CLI so the catalog can be serialized as\n  deterministic JSON/Markdown, making the projection’s data easily consumable\n  outside the TUI and giving Codex a concrete artifact to reference.\n- `ci-local` now produces `artifacts/task-template-catalog.json` via the CLI and\n  a regression test compares the committed artifact against the current rendering\n  so catalog drift must be accompanied by regeneration.\n- Added fixture data under `tests/data/task_templates` plus a regression test that\n  validates CLI output against that fixture so unit tests no longer depend on the\n  live `docs/tasks` corpus."
+    },
+    "status": null
+  },
+  {
     "id": "docs/tasks/closed/tighten-porcelain-contract.md",
     "title": "Task: Tighten Porcelain Contract (v0.7 alignment) — Completed",
     "path": "/Users/tim/Documents/Projects/rhizome/docs/tasks/closed/tighten-porcelain-contract.md",
@@ -813,34 +838,9 @@
     "status": "Completed"
   },
   {
-    "id": "docs/tasks/open/task-template-projection.md",
-    "title": "Task Template Projection",
-    "path": "/Users/tim/Documents/Projects/rhizome/docs/tasks/open/task-template-projection.md",
-    "metadata": {
-      "Category": "Projection Layer / Knowledge Navigation",
-      "Depends on": [
-        "vision_integration.md",
-        "universal_projection_identity.md"
-      ],
-      "Enables": [
-        "task graph projection",
-        "codex-assisted task authoring",
-        "contributor onboarding improvements"
-      ]
-    },
-    "sections": {
-      "Goal": "Introduced a projection that indexed, classified, and surfaced task templates\nand task files, enabling contributors and Codex to navigate task patterns,\ndiscover capabilities, and generate consistent new tasks.\n\nThe projection leaned on heuristics while extracting metadata from the\npre-existing Markdown corpus (`docs/tasks/*/*.md`) but guaranteed deterministic\nserialization so any downstream tooling could rely on the summaries it rendered.",
-      "Why This Matters": "- It let contributors see the “shape” of work without digging through dozens of\n  Markdown files, so onboarding conversations could reference a single,\n  discoverable catalogue.\n- Codex gained a structured surface it could query for patterns, dependencies,\n  and progress without guessing from free-form prose.\n- By treating filenames as stable identifiers, the projection kept a tight link\n  to the originating issue even if the task title drifted over time.",
-      "Deliverables": "- Task-template discovery logic that walked `docs/tasks`, normalized filenames\n  as keys, and heuristically extracted sections such as category, dependencies,\n  enables, goal, motivation, exit criteria, and acceptance.\n- Projection rendering that emitted a deterministic tree/list view of every task\n  template, along with the structured summaries the registry consumed.\n- Metadata serializer that backfilled richer fields once templates standardized\n  around the extracted headings (e.g., `Goal`, `Why This Matters`, `Deliverables`,\n  `Non-Goals`, `Dependencies`, `Exit Criteria`, `Progress`).\n- Integration with the projection registry so downstream viewers or tooling\n  consumed this dataset directly.\n- Tests that validated discovery on both open and closed examples, plus rendering\n  stability as new templates landed.",
-      "Exit Criteria": "- A prototype extractor parsed random samples of existing task docs from\n  `docs/tasks/open` and `docs/tasks/closed` and emitted the expected structured\n  fields; the projection registry consumed those records.\n- The projection consistently used filenames as identifiers (`docs/tasks/...`)\n  and rendered summaries that included title, metadata, sections, and dependency\n  pointers.\n- Tests covered a few real task files from the corpus and ensured rendering\n  remained deterministic.",
-      "Progress / Notes": "- Existing task docs already follow helpful conventions (`Category`, `Depends on`,\n  `Enables`, plus sections such as `Goal`, `Deliverables`, `Non-Goals`, etc.);\n  the extraction heuristics should focus on these anchors.\n- Sampling from both `docs/tasks/open` and `docs/tasks/closed` shows that\n  filenames act as stable identifiers while titles may evolve—projection should\n  keep the filename/title pair together.\n- Implementation plan: (1) define the field schema, (2) write a heuristic parser\n  that populates it for random samples, (3) normalize serialization, (4) connect\n  it to the registry, (5) add regression tests covering representative docs.\n- Added `rhizome.task_templates` plus pytest coverage so discovery heuristics can\n  normalize real task files before the registry grows beyond this sample set.\n- Added `TaskTemplateProjection` to `rhizome_tui.projection`, registering the\n  metadata-driven view with the TUI and covering tree/detail rendering so\n  contributors can browse extracted summaries directly.\n- Added `rhizome.tools.task_templates` CLI so the catalog can be serialized as\n  deterministic JSON/Markdown, making the projection’s data easily consumable\n  outside the TUI and giving Codex a concrete artifact to reference.\n- `ci-local` now produces `artifacts/task-template-catalog.json` via the CLI and\n  a regression test compares the committed artifact against the current rendering\n  so catalog drift must be accompanied by regeneration.\n- Added fixture data under `tests/data/task_templates` plus a regression test that\n  validates CLI output against that fixture so unit tests no longer depend on the\n  live `docs/tasks` corpus."
-    },
-    "status": null
-  },
-  {
-    "id": "docs/tasks/open/vision_integration.md",
+    "id": "docs/tasks/closed/vision_integration.md",
     "title": "Rhizome Vision Integration",
-    "path": "/Users/tim/Documents/Projects/rhizome/docs/tasks/open/vision_integration.md",
+    "path": "/Users/tim/Documents/Projects/rhizome/docs/tasks/closed/vision_integration.md",
     "metadata": {
       "Category": "Documentation / Architecture",
       "Depends on": [
@@ -863,6 +863,70 @@
       "Resolution": "- All required docs now incorporate the prescribed expressions of “forward,” so\n  the vision integration work is complete and visible in the documentation\n  hierarchy.",
       "Notes": "Codex has discretion in:\n\n- Exact placement of sections,\n- Adjusting headings for rhythm and readability,\n- Avoiding duplication across surfaces.\n\nThe priority is ensuring the vision becomes an enduring, visible part of the\ndocumentation, guiding both human contributors and future automation."
     },
+    "status": null
+  },
+  {
+    "id": "docs/tasks/open/task_dependency_edges.md",
+    "title": "Task Dependency Edges",
+    "path": "/Users/tim/Documents/Projects/rhizome/docs/tasks/open/task_dependency_edges.md",
+    "metadata": {},
+    "sections": {},
+    "status": null
+  },
+  {
+    "id": "docs/tasks/open/task_graph_projection.md",
+    "title": "Task Graph Projection",
+    "path": "/Users/tim/Documents/Projects/rhizome/docs/tasks/open/task_graph_projection.md",
+    "metadata": {},
+    "sections": {},
+    "status": null
+  },
+  {
+    "id": "docs/tasks/open/task_instance_projection.md",
+    "title": "Task Instance Projection",
+    "path": "/Users/tim/Documents/Projects/rhizome/docs/tasks/open/task_instance_projection.md",
+    "metadata": {},
+    "sections": {},
+    "status": null
+  },
+  {
+    "id": "docs/tasks/open/task_shape_projection.md",
+    "title": "Task Shape Projection",
+    "path": "/Users/tim/Documents/Projects/rhizome/docs/tasks/open/task_shape_projection.md",
+    "metadata": {},
+    "sections": {},
+    "status": null
+  },
+  {
+    "id": "docs/tasks/open/task_template_capability_lattice.md",
+    "title": "Task Template Capability Lattice",
+    "path": "/Users/tim/Documents/Projects/rhizome/docs/tasks/open/task_template_capability_lattice.md",
+    "metadata": {},
+    "sections": {},
+    "status": null
+  },
+  {
+    "id": "docs/tasks/open/task_template_catalog_artifact.md",
+    "title": "Task Template Catalog Artifact",
+    "path": "/Users/tim/Documents/Projects/rhizome/docs/tasks/open/task_template_catalog_artifact.md",
+    "metadata": {},
+    "sections": {},
+    "status": null
+  },
+  {
+    "id": "docs/tasks/open/task_template_identity.md",
+    "title": "Task Template Identity",
+    "path": "/Users/tim/Documents/Projects/rhizome/docs/tasks/open/task_template_identity.md",
+    "metadata": {},
+    "sections": {},
+    "status": null
+  },
+  {
+    "id": "docs/tasks/open/task_template_surface_abstraction.md",
+    "title": "Task Template Surface Abstraction",
+    "path": "/Users/tim/Documents/Projects/rhizome/docs/tasks/open/task_template_surface_abstraction.md",
+    "metadata": {},
+    "sections": {},
     "status": null
   }
 ]

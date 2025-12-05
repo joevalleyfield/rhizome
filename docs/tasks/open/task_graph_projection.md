@@ -1,0 +1,20 @@
+# Task Graph Projection
+
+Category: Knowledge Navigation / Graph Layer Depends on:
+task_dependency_edges.md, task_instance_projection.md Enables: navigation UI,
+consistency analysis, contributor onboarding
+
+Goal Construct the unified graph where templates and task instances coexist with
+typed edges so contributors can explore chains, completion status, and planning
+surfaces.
+
+Deliverables
+
+- Design a graph projection schema that defines nodes (templates, instances) and
+  typed edges (depends_on, enables, implements, instantiates).
+- Update tooling (e.g., TUI viewer) to surface the graph and its metadata.
+- Add tests that cover representative subgraphs and ensure determinism across
+  projections.
+
+Exit Criteria Navigation is possible through the graph: templates, instances,
+and their dependencies appear consistently.
