@@ -1,0 +1,85 @@
+from __future__ import annotations
+
+from pathlib import Path
+from textwrap import dedent
+
+import pytest
+
+from rhizome.task_templates import discover_task_templates, parse_task_template
+
+
+def _write_task(path: Path, content: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(dedent(content).lstrip(), encoding="utf-8")
+
+
+def test_parse_task_template_metadata_and_sections(tmp_path: Path) -> None:
+    task_dir = tmp_path / "docs/tasks/open"
+    file_path = task_dir / "sample-task.md"
+    _write_task(
+        file_path,
+        """
+# Task: Sample Task
+
+- Category: Example
+- Depends on:
+  - doc-one.md
+  - doc-two.md
+- Enables:
+  - discovery
+
+## Goal
+Do the sample work
+
+## Status
+Draft
+""",
+    )
+
+    template = parse_task_template(file_path, repo_root=tmp_path)
+
+    assert template.id == "docs/tasks/open/sample-task.md"
+    assert template.title == "Task: Sample Task"
+    assert template.metadata["Category"] == "Example"
+    assert template.metadata["Depends on"] == ["doc-one.md", "doc-two.md"]
+    assert template.metadata["Enables"] == ["discovery"]
+    assert template.sections["Goal"] == "Do the sample work"
+    assert template.status == "Draft"
+
+
+def test_discover_task_templates_returns_both_open_and_closed(tmp_path: Path) -> None:
+    open_path = tmp_path / "docs/tasks/open/open-task.md"
+    _write_task(
+        open_path,
+        """
+# Task: Open Task
+
+## Goal
+Open goal
+""",
+    )
+
+    closed_path = tmp_path / "docs/tasks/closed/closed-task.md"
+    _write_task(
+        closed_path,
+        """
+# Task: Closed Task
+
+## Goal
+Closed goal
+""",
+    )
+
+    templates = discover_task_templates(
+        root=tmp_path / "docs/tasks", repo_root=tmp_path
+    )
+
+    assert [template.id for template in templates] == [
+        "docs/tasks/closed/closed-task.md",
+        "docs/tasks/open/open-task.md",
+    ]
+
+    assert {template.sections.get("Goal") for template in templates} == {
+        "Open goal",
+        "Closed goal",
+    }

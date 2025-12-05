@@ -66,3 +66,5 @@ serialization so any downstream tooling can rely on the summaries it renders.
 - Implementation plan: (1) define the field schema, (2) write a heuristic parser
   that populates it for random samples, (3) normalize serialization, (4) connect
   it to the registry, (5) add regression tests covering representative docs.
+- Added `rhizome.task_templates` plus pytest coverage so discovery heuristics can
+  normalize real task files before the registry grows beyond this sample set.
