@@ -141,6 +141,15 @@ def test_warnings_reference_reducer_invariants() -> None:
     graph.add_node(missing_anchor)
     graph.add_node(orphan_annotation)
 
+    graph.node_event_ids.update(
+        {
+            "dup-a": "e-dup-a",
+            "dup-b": "e-dup-b",
+            "missing-anchor": "e-missing-anchor",
+            "orphan-ann": "e-orphan-ann",
+        }
+    )
+
     graph.edges["dangling"] = GraphEdge(
         id="dangling",
         type="semantic",
@@ -150,6 +159,7 @@ def test_warnings_reference_reducer_invariants() -> None:
         projection=None,
         meta=None,
     )
+    graph.edge_event_ids["dangling"] = "e-dangling"
 
     detail = render_detail("dup-a", graph)
     assert "- 2 nodes share anchor dup-anchor at test/dup-path" in detail
@@ -160,3 +170,6 @@ def test_warnings_reference_reducer_invariants() -> None:
     assert "-> see schema/projection.md#anchor-model" in detail
     assert "edges reference missing nodes" in detail
     assert "-> see schema/reducer.md (Node existence invariant)" in detail
+    assert "events: e-missing-anchor" in detail
+    assert "events: e-dup-a" in detail
+    assert "events: e-orphan-ann" in detail

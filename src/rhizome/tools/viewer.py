@@ -153,6 +153,8 @@ def _render_projection_warnings(graph: BackboneGraph, fmt: str) -> str:
     if warnings:
         for warning in warnings:
             lines.append(f"- {warning.message}")
+            if warning.events:
+                lines.append(f"    events: {', '.join(warning.events)}")
             if warning.reference:
                 lines.append(f"    -> see {warning.reference}")
     else:

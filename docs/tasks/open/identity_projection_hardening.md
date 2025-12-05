@@ -61,6 +61,8 @@ TUI to surface inconsistencies that aren't obvious from static inspection.
 - Added a `rhizome.tools.viewer warnings` command plus Behave coverage over
   `tests/data/identity_warnings/bad_identity.jsonl` so reducer invariants are
   exercised whenever missing anchors or duplicates surface.
+- Warnings now also list the source event IDs (e.g., `e-dup-a`, `e-missing-anchor`)
+  so operators can jump directly to the log entry that triggered each alert.
 
 ## Next steps
 
