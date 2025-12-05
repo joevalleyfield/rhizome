@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import defaultdict
 import json
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Protocol, Tuple, Type
+from typing import Dict, List, Optional, Protocol, Set, Tuple, Type
 
 from rhizome.graph import BackboneGraph, GraphEdge
 from rhizome.nodes import Node
@@ -267,6 +267,97 @@ def _identity_render_detail(node_id: str, graph: BackboneGraph) -> str:
 
 
 
+def _conversation_role(node: Node) -> Optional[str]:
+    """Return the role tag assigned to a conversation node, if available."""
+
+    if node.meta.role:
+        return node.meta.role
+    for tag in _node_tags(node):
+        if tag.startswith("role:"):
+            _, _, value = tag.partition(":")
+            if value:
+                return value
+    return None
+
+
+def _conversation_context_lines(
+    node: Node,
+    graph: BackboneGraph,
+    incoming_edges: List[GraphEdge],
+    outgoing_edges: List[GraphEdge],
+) -> List[str]:
+    """Render conversation-specific metadata for the detail pane."""
+
+    details: List[str] = []
+    role = _conversation_role(node)
+    if role:
+        details.append(f"  role: {role}")
+    order = getattr(node.meta, "order", None) or {}
+    position = order.get("position")
+    if isinstance(position, int):
+        details.append(f"  projection order: {position}")
+    if node.meta.created:
+        details.append(f"  created: {node.meta.created}")
+    event_id = graph.node_event_ids.get(node.id)
+    if event_id:
+        source_path, line_number = graph.event_locations.get(event_id, (None, None))
+        label = event_id
+        if source_path:
+            location = source_path
+            if line_number is not None:
+                location = f"{location}:{line_number}"
+            label = f"{label} ({location})"
+        details.append(f"  event: {label}")
+
+    previous_nodes: List[str] = []
+    for edge in incoming_edges:
+        counterpart = graph.nodes.get(edge.from_id)
+        label = _conversation_role(counterpart) or _node_display_name(counterpart)
+        previous_nodes.append(f"{label} ({edge.from_id})")
+    if previous_nodes:
+        details.append(f"  previous message: {', '.join(previous_nodes)}")
+
+    next_nodes: List[str] = []
+    for edge in outgoing_edges:
+        counterpart = graph.nodes.get(edge.to_id)
+        label = _conversation_role(counterpart) or _node_display_name(counterpart)
+        next_nodes.append(f"{label} ({edge.to_id})")
+    if next_nodes:
+        details.append(f"  next message: {', '.join(next_nodes)}")
+
+    projection_sources: Set[str] = set()
+    for edge in incoming_edges + outgoing_edges:
+        projection = edge.projection
+        if projection and isinstance(projection, dict):
+            source = projection.get("projection_source")
+            if isinstance(source, str):
+                projection_sources.add(source)
+    for source in sorted(projection_sources):
+        details.append(f"  projection source: {source}")
+
+    if not details:
+        return []
+    return ["conversation context:"] + details
+
+
+def _conversation_render_detail(node_id: str, graph: BackboneGraph) -> str:
+    """Enhance the identity detail view with conversation metadata."""
+
+    base_detail = _identity_render_detail(node_id, graph)
+    node = graph.nodes.get(node_id)
+    if node is None or "projection:conversation" not in _node_tags(node):
+        return base_detail
+
+    outgoing_edges_map, incoming_edges_map = _group_semantic_edges(graph)
+    context_lines = _conversation_context_lines(
+        node,
+        graph,
+        incoming_edges_map.get(node_id, []),
+        outgoing_edges_map.get(node_id, []),
+    )
+    if not context_lines:
+        return base_detail
+    return base_detail + "\n\n" + "\n".join(context_lines)
 
 
 def _build_anchor_entry(
@@ -543,7 +634,7 @@ class ConversationProjection:
         return _conversation_render_tree(graph)
 
     def render_detail(self, node_id: str, graph: BackboneGraph) -> str:
-        return _identity_render_detail(node_id, graph)
+        return _conversation_render_detail(node_id, graph)
 
 
 class NotebookProjection:

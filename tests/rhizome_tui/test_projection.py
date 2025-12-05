@@ -78,6 +78,25 @@ def test_conversation_projection_groups_messages() -> None:
     assert root.children[0].label.startswith("User")
 
 
+def test_conversation_detail_highlights_context() -> None:
+    graph = _load_graph_from_fixture(Path("tests/data/conversation/valid_events.jsonl"))
+    projection = ConversationProjection()
+    detail = projection.render_detail("1b03f00f-314c-5aae-a921-a9c833c3e07e", graph)
+    assert "conversation context:" in detail
+    assert "role: user" in detail
+    assert "projection order: 0" in detail
+    assert (
+        "event: ab7cecd4-bcd7-5d96-ad7f-7248dfc97d87 (tests/data/conversation/valid_events.jsonl:1)"
+        in detail
+    )
+    assert "next message: assistant" in detail
+    assert "projection source: tests/data/transcript/cliptools_sample.md" in detail
+
+    follow_up = projection.render_detail("828af538-2252-5e11-8650-a396b6e091d0", graph)
+    assert "previous message: user" in follow_up
+    assert "projection order: 1" in follow_up
+
+
 def _load_notebook_graph() -> BackboneGraph:
     session = _load_session(Path("tests/data/notebook/roundtrip.json"), None)
     events = [EventLogEntry.from_dict(event) for event in session_to_events(session)]

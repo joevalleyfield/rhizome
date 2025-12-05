@@ -525,6 +525,11 @@ def _apply_append_message_event(graph: BackboneGraph, event: EventLogEntry) -> N
         ),
     )
     graph.add_node(node)
+    graph.node_event_ids[node.id] = event.id
+    graph.event_locations[event.id] = (
+        str(event.source_path) if event.source_path else None,
+        event.line_number,
+    )
 
     prev_order = state.last_order
     prev_node = state.last_node_id

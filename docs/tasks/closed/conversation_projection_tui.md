@@ -33,18 +33,24 @@ projection-specific logic encapsulated inside `src/rhizome_tui/projection.py`.
   nodes under a `Conversation` root and format the message preview.
 - The TUI status bar and detail view already refresh when switching projections,
   so the conversation projection shares the same plumbing.
+- Conversation detail rendering now surfaces role, projection order, creation
+  timestamp, event origin, projection source, and neighbor links; the new unit
+  test (`tests/rhizome_tui/test_projection.py`) exercises this against
+  `tests/data/conversation/valid_events.jsonl`.
 
-## Next Steps
+## Resolution
 
-1. Flesh out the conversation detail renderer so it highlights role, order,
-   projection source, and any semantic edges (e.g., next/previous) when
-   `render_detail` runs inside the conversation context.
-2. Add a small fixture log or snapshot that contains richer conversation
-   metadata (roles, annotation edges) and verify it shows correctly in both the
-   Identity and Conversation projections.
-3. Consider adding Behave coverage or a manual checklist that steps through the
-   `p` key and verifies the conversation view text to keep the BDD narrative
-   alive.
+- Documented conversation detail rendering that surfaces role, projection order,
+  projection source, event origins, and neighbor links so the conversation
+  projection now delivers the promised metadata; `tests/rhizome_tui/test_projection.py`
+  exercises those details against `tests/data/conversation/valid_events.jsonl`.
+- Trusted the existing projection cycle coverage (`tests/rhizome_tui/test_app.py`)
+  to keep the `p` key path working, so the conversation view remains reachable
+  from the Textual viewer.
+
+## Status
+
+- Task complete; the conversation projection TUI story is ready for review.
 
 ## Testing
 
