@@ -1,0 +1,159 @@
+# Task Instance Schema v0
+
+This schema describes structured **Task Instances** that reference Task Templates
+and carry the normalized metadata emitted by the Task Shape grammar. Instances
+are produced by the TaskInstanceProjection and enable conformity checks,
+dependency analysis, and UI navigation.
+
+Instances are deterministic records that live alongside template definitions in
+the Backbone Graph, letting reducers correlate actual work with pattern
+introductions.
+
+---
+
+## 1. Canonical Fields
+
+Task instance documents are YAML objects with the following ordered keys:
+
+```yaml
+id: <uuid-v4-string>
+template_identity:
+  file_id: <string?>
+  human_title: <string?>
+  stable_uuid: <string?>
+instance_title: <string>
+sections: <TemplateSection[]>
+status:
+  state: <string?>        # e.g., in-progress, blocked, done
+  progress: <ProgressEntry[]>
+anchors: <Anchor[]>
+meta:
+  created_at: <timestamp?>
+  updated_at: <timestamp?>
+  assigned_to: <string?>
+  projection_origin: <string?>
+  schema_version: <string>
+```
+
+Each key is deterministic; serializers MUST respect the order to keep catalog
+projections stable.
+
+## 2. Template Linkage
+
+```yaml
+template_identity:
+  file_id: <path?>
+  human_title: <string?>
+  stable_uuid: <uuid?>
+```
+
+- `template_identity` mirrors the template triple so instances can be traced back
+  even if the template’s source mutates.
+- Fields MAY be `null` when the instance was created before identity enrichment,
+  but the projection MUST still emit the structure.
+
+## 3. Instance Title
+
+`instance_title` is the contributor-friendly label shown in UIs. It MAY differ
+from `human_title` when a contributor customizes the instance (e.g., “Prepare
+Demo Talk” vs “Task Shape Projection”).
+
+## 4. Sections & Compliance
+
+Instances share the same `sections` structure as templates, ensuring that the
+Task Shape grammar is enforced end-to-end. Each section includes:
+
+```yaml
+sections:
+  - name: <string>
+    canonical_name: <string>
+    content: <string>
+    required: <bool>
+    order: <integer>
+```
+
+Reducers can compare template sections to instance sections for drift analysis
+and conformity checking.
+
+## 5. Status & Progress
+
+Lifecycle tracking sits in `status`:
+
+```
+status:
+  state: <string?>
+  progress:
+    - ts: <timestamp>
+      summary: <string>
+      percent: <integer?>
+```
+
+Tools SHOULD append progress entries in chronological order so the projection
+is deterministic.
+
+## 6. Anchors & Metadata
+
+Instance anchors help map the record back to its source surface:
+
+```
+anchors:
+  - origin: <string>
+    path: <string>
+    section: <string?>
+```
+
+Metadata fields track projection context:
+
+```
+meta:
+  created_at: <timestamp?>
+  updated_at: <timestamp?>
+  assigned_to: <string?>
+  projection_origin: <string?>
+  schema_version: "task_instance:v0"
+```
+
+## 7. Example
+
+```yaml
+id: "dbf2f6e8-8f16-4fe1-8874-91d5b6ad8c3a"
+template_identity:
+  file_id: "docs/tasks/open/task_shape_projection.md"
+  human_title: "Task Shape Projection"
+  stable_uuid: null
+instance_title: "Draft Task Shape Grammar"
+sections:
+  - name: "Category"
+    canonical_name: "category"
+    content: "Projection Layer / Schema"
+    required: true
+    order: 1
+  - name: "Goal"
+    canonical_name: "goal"
+    content: "Define grammar and projection for templates."
+    required: true
+    order: 2
+status:
+  state: "in-progress"
+  progress:
+    - ts: "2025-11-18T12:00:00Z"
+      summary: "Initial schema drafted."
+anchors:
+  - origin: "notebook"
+    path: "notebooks/task-shapes.ipynb[cells/4]"
+    section: "Goal"
+meta:
+  created_at: "2025-11-18T12:00:00Z"
+  updated_at: "2025-11-18T12:00:00Z"
+  assigned_to: "user:tim"
+  projection_origin: "notebook"
+  schema_version: "task_instance:v0"
+```
+
+---
+
+### Future Work
+
+Task Instance Schema v0 keeps the surface granular enough for validators to
+compare against templates. Later versions may add richer references to bundle
+contexts, reviewer comments, or automation provenance.

@@ -1,0 +1,207 @@
+# Task Template Schema v0
+
+This schema captures the canonical projection of a **Task Template** in
+Rhizome. The goal is to describe the normalized form that all ingestion
+surfaces (Markdown, notebooks, agent output) emit, so downstream consumers can
+reason about templates without access to the original source dialect.
+
+The projection enforces deterministic field ordering, preserves the filename/
+title duality, and treats dependencies/capabilities as first-class relationships.
+
+---
+
+## 1. Canonical Structure
+
+Template documents are written as YAML objects with the following top-level
+keys in this order:
+
+```yaml
+identity:
+  file_id: <string>
+  human_title: <string>
+  stable_uuid: <string?> # optional reservation for future upgrades
+anchors: <Anchor[]>
+sections: <TemplateSection[]>
+dependencies: <TemplateDependency[]>
+capabilities: <CapabilityNode[]>
+lifecycle:
+  state: <string?>
+  progress: <ProgressEntry[]?>
+meta:
+  schema_version: <string>
+  generated_at: <timestamp>
+  projection_origin: <string?>
+```
+
+Keys MUST be emitted in this order to avoid spurious diffs. Optional fields may be
+omitted when unknown but SHOULD be present once the projection layer has
+resolved them.
+
+## 2. Template Identity
+
+```yaml
+identity:
+  file_id: <path>           # canonical path (relative to repo root)
+  human_title: <string>     # derived from filename/title pair
+  stable_uuid: <uuid?>      # reserved slot for a future immutable identifier
+```
+
+- `file_id` is the discovery surface (Markdown path, notebook URI, etc.).
+- `human_title` preserves the readable heading/title and is mandatory even if
+  `file_id` changes (e.g., during moves).
+- `stable_uuid` is optional now but MUST remain structurally present so
+  downstream projections can reference it once assigned.
+
+## 3. Anchors & Registry Metadata
+
+Anchors describe where the template lives inside its source. They help the
+registry resolve and rehydrate templates when a file changes.
+
+```yaml
+anchors:
+  - origin: <string>   # e.g., markdown, notebook, codex
+    path: <string>     # relative path or notebook cell id
+    section: <string?> # optional sub-section name
+```
+
+`meta` captures projection bookkeeping:
+
+```yaml
+meta:
+  schema_version: "task_template:v0"
+  generated_at: <timestamp>
+  projection_origin: <string?> # e.g., markdown, codex, notebook
+```
+
+
+## 4. Task Shape Grammar
+
+Each template is an instantiation of the Task Shape grammar. Sections are
+ordered arrays that preserve the normalized rhythm of:
+
+Required sections:
+
+- `Category`
+- `Goal`
+- `Deliverables`
+- `Exit Criteria`
+
+Optional sections (any order unless canonicalized):
+
+- `Why This Matters`
+- `Non-Goals`
+- `Progress`
+- `Notes`
+
+```
+sections:
+  - name: <string>
+    canonical_name: <string> # normalized label (lowercase, hyphenated)
+    content: <string>        # markdown/text under the heading
+    required: <bool>
+    order: <integer>         # deterministically assigned slot
+```
+
+- `canonical_name` ensures heading variants (e.g., “Exit Criteria” vs.
+  “Acceptance”) map to the same slot.
+- `order` enforces stable ordering even if the source dialect reorders headings.
+- `required` flags the grammar-mandated sections; parsers MUST emit them even
+  if empty to keep projection outputs consistent.
+
+## 5. Dependencies & Capability Edges
+
+Dependencies materialize as typed edges in the BackboneGraph. The projection
+emits them from the template surface:
+
+```
+dependencies:
+  - type: depends_on | enables | implements | instantiates
+    target:
+      identity:
+        file_id: <string>
+        human_title: <string>
+    description: <string?> # optional narrative
+```
+
+- `depends_on` edges become **constraint** edges.
+- `enables` edges become **capability** introductions.
+- `implements`/`instantiates` are reserved for future template→task bridges.
+
+Capabilites referenced by a template live in the `capabilities` array:
+
+```
+capabilities:
+  - id: <string>
+    name: <string>
+    description: <string?>
+    introduced_by: <identity> # cross-link to template identity
+```
+
+Capabilites are knowledge nodes that Codex and the registry can recommend,
+identify gaps for, or validate coverage over time.
+
+## 6. Lifecycle & Progress
+
+Lifecycle hints help reducers reason about readiness:
+
+```
+lifecycle:
+  state: <string?>                # e.g., draft, reviewed, approved
+  progress:
+    - ts: <timestamp>
+      summary: <string>
+      percent: <integer?>         # optional 0-100
+```
+
+Tasks MAY append progress entries; schema enforces deterministic ordering by
+time. Reducers can collapse `progress` into status dashboards or flag stale
+templates.
+
+## 7. Example
+
+```yaml
+identity:
+  file_id: "docs/tasks/open/task_shape_projection.md"
+  human_title: "Task Shape Projection"
+  stable_uuid: null
+anchors:
+  - origin: markdown
+    path: "docs/tasks/open/task_shape_projection.md"
+    section: "Goal"
+sections:
+  - name: "Category"
+    canonical_name: "category"
+    content: "Projection Layer / Schema"
+    required: true
+    order: 1
+  - name: "Goal"
+    canonical_name: "goal"
+    content: "Define the canonical grammar..."
+    required: true
+    order: 2
+dependencies: []
+capabilities:
+  - id: "cap:task-grammar"
+    name: "Task Shape Grammar"
+    description: "Defines required/optional sections for templates."
+    introduced_by:
+      identity:
+        file_id: "docs/tasks/open/task_shape_projection.md"
+        human_title: "Task Shape Projection"
+lifecycle:
+  state: "draft"
+  progress: []
+meta:
+  schema_version: "task_template:v0"
+  generated_at: "2025-11-17T00:00:00Z"
+  projection_origin: "markdown"
+```
+
+--- 
+
+### Future Work
+
+Schema v0 intentionally keeps the surface deterministic and lean. Later
+versions may add richer provenance, per-section schema references, or explicit
+bundle relationships. The current projection keeps templates stable so the
+dependency graph and Codex surface can evolve without re-ingesting every source.
