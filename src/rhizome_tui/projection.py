@@ -230,7 +230,7 @@ def _identity_render_detail(node_id: str, graph: BackboneGraph) -> str:
     lines.append(f"  semantic parents: {len(incoming_list)}")
     lines.append(f"  annotations: {len(attached_annotations)}")
 
-    warnings = _identity_projection_warnings(graph)
+    warnings = identity_projection_warnings(graph)
     lines.append("")
     lines.append("warnings:")
     if warnings:
@@ -315,7 +315,7 @@ def _collect_annotation_targets(
     }
 
 
-def _identity_projection_warnings(graph: BackboneGraph) -> List[ProjectionWarning]:
+def identity_projection_warnings(graph: BackboneGraph) -> List[ProjectionWarning]:
     """Return lightweight diagnostics that highlight projection anomalies."""
 
     identity_lookup = _build_identity_lookup(graph)
@@ -329,7 +329,8 @@ def _identity_projection_warnings(graph: BackboneGraph) -> List[ProjectionWarnin
     for node in graph.nodes.values():
         hints = getattr(node.meta, "projection_hints", None) or {}
         has_projection_origin = bool(hints.get("source")) or bool(hints.get("origin"))
-        if has_projection_origin and "anchor" not in hints:
+        anchor_hint = hints.get("anchor")
+        if has_projection_origin and not anchor_hint:
             missing_anchor_nodes.append(node)
     if missing_anchor_nodes:
         sample = ", ".join((node.name or node.id) for node in missing_anchor_nodes[:3])

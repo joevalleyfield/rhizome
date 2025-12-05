@@ -3,7 +3,7 @@ from __future__ import annotations
 import subprocess
 from pathlib import Path
 
-from behave import then, when
+from behave import given, then, when
 
 
 @when('I view the graph via the viewer CLI as "{fmt}"')
@@ -66,6 +66,35 @@ def step_when_view_bundle(context, bundle_path):  # type: ignore[no-untyped-def]
         text=True,
     )
     context.viewer_bundle = result.stdout
+
+
+@given('a warning log at "{log_path}"')
+def step_given_warning_log(context, log_path):  # type: ignore[no-untyped-def]
+    context.viewer_warning_log = Path(log_path).resolve()
+
+
+@when("I view projection warnings via the viewer CLI")
+def step_when_view_projection_warnings(context):  # type: ignore[no-untyped-def]
+    result = subprocess.run(
+        [
+            "python",
+            "-m",
+            "rhizome.tools.viewer",
+            "warnings",
+            "--log",
+            str(context.viewer_warning_log),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    context.viewer_warnings = result.stdout
+
+
+@then('the viewer warnings mention "{snippet}"')
+def step_then_viewer_warnings_mention(context, snippet):  # type: ignore[no-untyped-def]
+    output = getattr(context, "viewer_warnings", "").strip()
+    assert snippet in output, output
 
 
 @then("the viewer text output lists {nodes:d} nodes and {edges:d} edges")

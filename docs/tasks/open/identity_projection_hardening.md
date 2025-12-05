@@ -58,11 +58,11 @@ TUI to surface inconsistencies that aren't obvious from static inspection.
 - Each warning now points directly at the reducer/log invariant docs
   (`schema/projection.md`, `schema/reducer.md`) so users know which constraints to
   verify in the log/reducer stack when an anomaly appears.
+- Added a `rhizome.tools.viewer warnings` command plus Behave coverage over
+  `tests/data/identity_warnings/bad_identity.jsonl` so reducer invariants are
+  exercised whenever missing anchors or duplicates surface.
 
 ## Next steps
 
-- Expand CI/log regression coverage so identity-projection warnings appear
-  alongside reducer invariants in `ci-local.sh`/Behave flows when the log hits
-  missing anchor or shape errors.
-- Record any follow-up expectations for reducer diagnostics once the TUI
-  exercises the identity metrics above.
+- Continue cataloging reducer/log outputs so each warning can surface the exact
+  event/log entry (IDs, file locations) that caused the anomaly for quicker triage.

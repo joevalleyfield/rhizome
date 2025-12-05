@@ -11,6 +11,7 @@ from rhizome.bundles import Bundle, load_bundle
 from rhizome.event_log import replay_events
 from rhizome.graph import BackboneGraph, reduce_events
 from rhizome.snapshot import load_snapshot
+from rhizome_tui.projection import identity_projection_warnings
 from rhizome.view import (
     bundle_to_json,
     events_to_json,
@@ -134,6 +135,31 @@ def _resolve_format(fmt: str | None) -> str:
     return fmt
 
 
+def _render_projection_warnings(graph: BackboneGraph, fmt: str) -> str:
+    warnings = identity_projection_warnings(graph)
+    if fmt == "json":
+        return json.dumps(
+            [
+                {
+                    "message": warning.message,
+                    **({"reference": warning.reference} if warning.reference else {}),
+                }
+                for warning in warnings
+            ],
+            indent=2,
+        )
+
+    lines: list[str] = ["Projection warnings:"]
+    if warnings:
+        for warning in warnings:
+            lines.append(f"- {warning.message}")
+            if warning.reference:
+                lines.append(f"    -> see {warning.reference}")
+    else:
+        lines.append("  (none)")
+    return "\n".join(lines)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="View Rhizome graphs, events, and bundles")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -185,6 +211,15 @@ def main(argv: list[str] | None = None) -> int:
         help="Output format (default: text)",
     )
 
+    warnings_p = sub.add_parser("warnings", help="Inspect identity projection invariants")
+    warnings_p.add_argument("--log", required=True, type=Path, help="Path to events.jsonl")
+    warnings_p.add_argument(
+        "--format",
+        choices=["text", "json"],
+        default="text",
+        help="Render warnings in text or json (default: text)",
+    )
+
     args = parser.parse_args(argv)
     output_format = _resolve_format(getattr(args, "format", None))
 
@@ -230,6 +265,11 @@ def main(argv: list[str] | None = None) -> int:
             print(view_bundle(bundle))
         else:
             print(_render_bundle_with_graph(bundle, graph, output_format))
+        return 0
+
+    if args.cmd == "warnings":
+        graph = _load_graph(args.log, None)
+        print(_render_projection_warnings(graph, output_format))
         return 0
 
     return 1
