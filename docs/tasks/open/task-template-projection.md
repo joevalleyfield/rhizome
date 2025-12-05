@@ -68,3 +68,9 @@ serialization so any downstream tooling can rely on the summaries it renders.
   it to the registry, (5) add regression tests covering representative docs.
 - Added `rhizome.task_templates` plus pytest coverage so discovery heuristics can
   normalize real task files before the registry grows beyond this sample set.
+- Added `TaskTemplateProjection` to `rhizome_tui.projection`, registering the
+  metadata-driven view with the TUI and covering tree/detail rendering so
+  contributors can browse extracted summaries directly.
+- Added `rhizome.tools.task_templates` CLI so the catalog can be serialized as
+  deterministic JSON/Markdown, making the projection’s data easily consumable
+  outside the TUI and giving Codex a concrete artifact to reference.

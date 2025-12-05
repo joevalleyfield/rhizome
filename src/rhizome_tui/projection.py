@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections import defaultdict
 import json
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Protocol, Set, Tuple, Type
+from typing import Dict, List, Optional, Protocol, Set, Tuple, Type, Union
 
 from rhizome.graph import BackboneGraph, GraphEdge
 from rhizome.nodes import Node
@@ -17,6 +17,7 @@ from rhizome.projection.identity_warnings import (
     derive_anchor_info,
     identity_projection_warnings,
 )
+from rhizome.task_templates import TaskTemplate, discover_task_templates
 
 
 @dataclass
@@ -650,8 +651,105 @@ class NotebookProjection:
         return _identity_render_detail(node_id, graph)
 
 
+def _task_template_snapshot() -> List[TaskTemplate]:
+    return sorted(discover_task_templates(), key=lambda template: template.id)
+
+
+def _metadata_value_summary(value: Union[str, List[str]]) -> str:
+    if isinstance(value, list):
+        return ", ".join(value)
+    return value
+
+
+def _task_template_label(template: TaskTemplate) -> str:
+    label_parts = [template.title]
+    extras: List[str] = []
+
+    category = template.metadata.get("Category")
+    if category:
+        extras.append(f"Category: {_metadata_value_summary(category)}")
+    if template.status:
+        extras.append(f"Status: {template.status}")
+
+    if extras:
+        label_parts.append(" | ".join(extras))
+
+    label_parts.append(template.id)
+    return " — ".join(label_parts)
+
+
+def _render_metadata(metadata: Dict[str, Union[str, List[str]]]) -> List[str]:
+    lines: List[str] = []
+    for key in sorted(metadata):
+        value = metadata[key]
+        if isinstance(value, list):
+            lines.append(f"  {key}:")
+            for item in value:
+                lines.append(f"    - {item}")
+        else:
+            lines.append(f"  {key}: {value}")
+    return lines
+
+
+def _render_sections(sections: Dict[str, str]) -> List[str]:
+    lines: List[str] = []
+    for key in sorted(sections):
+        body = sections[key]
+        lines.append(f"  {key}:")
+        for section_line in body.splitlines():
+            lines.append(f"    {section_line}")
+    return lines
+
+
+def _task_template_detail(template: TaskTemplate) -> str:
+    lines = [
+        template.title,
+        f"id: {template.id}",
+        f"path: {template.path}",
+    ]
+    if template.status:
+        lines.append(f"status: {template.status}")
+
+    if template.metadata:
+        lines.append("")
+        lines.append("metadata:")
+        lines.extend(_render_metadata(template.metadata))
+
+    if template.sections:
+        lines.append("")
+        lines.append("sections:")
+        lines.extend(_render_sections(template.sections))
+
+    return "\n".join(lines)
+
+
+class TaskTemplateProjection:
+    name = "task_templates"
+    label = "Task Templates"
+
+    def render_tree(self, graph: BackboneGraph) -> TreeModel:
+        templates = _task_template_snapshot()
+        children = [
+            TreeEntry(
+                entry_id=f"task:{template.id}",
+                label=_task_template_label(template),
+                node_id=template.id,
+            )
+            for template in templates
+        ]
+        root = TreeEntry(entry_id="group:task-templates", label="Task Templates", node_id=None, children=children)
+        return TreeModel(roots=[root])
+
+    def render_detail(self, node_id: str, graph: BackboneGraph) -> str:
+        templates = {template.id: template for template in _task_template_snapshot()}
+        template = templates.get(node_id)
+        if template is None:
+            return f"task template {node_id} not found"
+        return _task_template_detail(template)
+
+
 projection_registry = ProjectionRegistry(
-    [IdentityProjection, NodeListProjection, ConversationProjection, NotebookProjection]
+    [IdentityProjection, NodeListProjection, ConversationProjection, NotebookProjection, TaskTemplateProjection]
 )
 
 
