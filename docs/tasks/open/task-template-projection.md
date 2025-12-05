@@ -74,3 +74,6 @@ serialization so any downstream tooling can rely on the summaries it renders.
 - Added `rhizome.tools.task_templates` CLI so the catalog can be serialized as
   deterministic JSON/Markdown, making the projection’s data easily consumable
   outside the TUI and giving Codex a concrete artifact to reference.
+- `ci-local` now produces `artifacts/task-template-catalog.json` via the CLI and
+  a regression test compares the committed artifact against the current rendering
+  so catalog drift must be accompanied by regeneration.

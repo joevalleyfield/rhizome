@@ -65,3 +65,13 @@ Wrap up this work
     text = output_path.read_text(encoding="utf-8")
     assert "# Task Template Catalog" in text
     assert "## Task: Close It" in text
+
+
+def test_artifact_matches_rendered_catalog() -> None:
+    catalog_path = Path("artifacts/task-template-catalog.json")
+    assert catalog_path.exists(), "catalog artifact missing; run the CLI to generate it"
+
+    templates = task_templates._resolve_templates(Path("docs/tasks"), Path("."))
+    rendered = task_templates._render_json(templates)
+
+    assert catalog_path.read_text(encoding="utf-8") == rendered

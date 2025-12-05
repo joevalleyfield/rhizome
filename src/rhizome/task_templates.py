@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Sequence, Tuple, Union
 
+
+logger = logging.getLogger(__name__)
 
 @dataclass
 class TaskTemplate:
@@ -70,7 +73,10 @@ def discover_task_templates(
     for candidate in sorted(root_path.rglob("*.md")):
         if not candidate.is_file():
             continue
-        templates.append(parse_task_template(candidate, repo_root=repo_root))
+        try:
+            templates.append(parse_task_template(candidate, repo_root=repo_root))
+        except ValueError as exc:
+            logger.debug("skipping %s: %s", candidate, exc)
 
     return templates
 
