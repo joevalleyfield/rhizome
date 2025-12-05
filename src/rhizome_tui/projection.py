@@ -185,10 +185,13 @@ def _identity_render_detail(node_id: str, graph: BackboneGraph) -> str:
     if node is None:
         return f"node {node_id} not found"
 
-    incoming_edges, outgoing_edges = _group_semantic_edges(graph)
+    outgoing_edges_map, incoming_edges_map = _group_semantic_edges(graph)
     identity_lookup = _build_identity_lookup(graph)
     annotation_targets = _collect_annotation_targets(graph, identity_lookup)
     attached_annotations = annotation_targets.get(node.id, [])
+    incoming_list = incoming_edges_map.get(node.id, [])
+    outgoing_list = outgoing_edges_map.get(node.id, [])
+    anchor_info = _derive_anchor_info(node, identity_lookup)
 
     lines: List[str] = []
     name_or_id = node.name or node.id
@@ -210,6 +213,15 @@ def _identity_render_detail(node_id: str, graph: BackboneGraph) -> str:
         for key, value in sorted(node.meta.projection_hints.items()):
             lines.append(f"  {key}: {value}")
 
+    lines.append("")
+    lines.append("anchor context:")
+    lines.append(f"  anchor: {anchor_info.anchor}")
+    lines.append(f"  origin: {anchor_info.origin or '(missing)'}")
+    lines.append(f"  path: {anchor_info.path or '(missing)'}")
+    lines.append(f"  semantic children: {len(outgoing_list)}")
+    lines.append(f"  semantic parents: {len(incoming_list)}")
+    lines.append(f"  annotations: {len(attached_annotations)}")
+
     lines.append(f"body format: {node.body.format}")
     preview_label = "definition text" if node.type == "definition" else "body preview"
     preview_lines = _body_preview(
@@ -220,7 +232,7 @@ def _identity_render_detail(node_id: str, graph: BackboneGraph) -> str:
 
     lines.append("")
     lines.append("incoming semantic edges:")
-    incoming_list = incoming_edges.get(node.id, [])
+    # incoming_list already computed above
     if incoming_list:
         lines.extend(_format_semantic_edge_lines(incoming_list, graph, incoming=True))
     else:
@@ -228,7 +240,6 @@ def _identity_render_detail(node_id: str, graph: BackboneGraph) -> str:
 
     lines.append("")
     lines.append("outgoing semantic edges:")
-    outgoing_list = outgoing_edges.get(node.id, [])
     if outgoing_list:
         lines.extend(_format_semantic_edge_lines(outgoing_list, graph, incoming=False))
     else:

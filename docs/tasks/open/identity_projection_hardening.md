@@ -50,3 +50,12 @@ TUI to surface inconsistencies that aren't obvious from static inspection.
   navigable (`src/rhizome_tui/app.py`).
 - Updated projection tests to match the new labels/detail output and verified
   `python -m pytest tests/rhizome_tui/test_projection.py`.
+- Introduced an anchor context summary to the detail pane so origin/path info
+  and semantic child/parent counts are surfaced when inspecting nodes.
+
+## Next steps
+
+- Add lightweight heuristics for flagging graph shape errors or missing anchors
+  so the projection coordinates with the logging/graph invariants.
+- Record any follow-up expectations for reducer diagnostics once the TUI
+  exercises the identity metrics above.
