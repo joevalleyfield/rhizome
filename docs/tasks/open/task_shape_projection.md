@@ -27,3 +27,7 @@ Progress
 - Drafted `schema/task_template.yaml` to capture how the grammar, identity
   triple, and dependency/capability structures must appear in the canonical
   projection.
+- Implemented a grammar-driven parser in `rhizome.task_templates` that normalizes
+  section headings, inserts required placeholders, and feeds the CLI/TUI plus
+  tests under `tests/tasks/test_template_projection.py` and
+  `tests/rhizome_tui/test_task_template_projection.py`.

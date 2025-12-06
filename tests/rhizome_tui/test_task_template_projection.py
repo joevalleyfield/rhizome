@@ -1,8 +1,25 @@
 from pathlib import Path
+from typing import List
 
 from rhizome.graph import BackboneGraph
-from rhizome.task_templates import TaskTemplate
+from rhizome.task_templates import TaskTemplate, TemplateSection
 from rhizome_tui.projection import TaskTemplateProjection
+
+
+def _entries_from_sections(sections: dict[str, str]) -> List[TemplateSection]:
+    entries: List[TemplateSection] = []
+    for order, (name, content) in enumerate(sections.items()):
+        canonical = name.strip().lower().replace(" ", "-")
+        entries.append(
+            TemplateSection(
+                name=name,
+                canonical_name=canonical,
+                content=content,
+                required=False,
+                order=order,
+            )
+        )
+    return entries
 
 
 def _make_template(
@@ -18,7 +35,7 @@ def _make_template(
         title=title,
         path=Path(id_value),
         metadata=metadata or {},
-        sections=sections or {},
+        sections=_entries_from_sections(sections or {}),
         status=status,
     )
 
@@ -56,7 +73,7 @@ def test_task_template_projection_tree_and_detail(monkeypatch) -> None:
     assert "Focus Task" in detail
     assert "metadata:" in detail
     assert "sections:" in detail
-    assert "Goal:" in detail
+    assert "Goal [" in detail
 
     missing = projection.render_detail("docs/tasks/open/missing.md", BackboneGraph())
     assert "not found" in missing

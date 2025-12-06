@@ -11,10 +11,43 @@
         "regression checks"
       ]
     },
-    "sections": {
-      "Goal": "Validate the catalog fixture matches expectations",
-      "Status": "Done"
-    },
+    "sections": [
+      {
+        "name": "Category",
+        "canonical_name": "category",
+        "content": "",
+        "required": true,
+        "order": 0
+      },
+      {
+        "name": "Goal",
+        "canonical_name": "goal",
+        "content": "Validate the catalog fixture matches expectations",
+        "required": true,
+        "order": 1
+      },
+      {
+        "name": "Deliverables",
+        "canonical_name": "deliverables",
+        "content": "",
+        "required": true,
+        "order": 2
+      },
+      {
+        "name": "Exit Criteria",
+        "canonical_name": "exit-criteria",
+        "content": "",
+        "required": true,
+        "order": 3
+      },
+      {
+        "name": "Status",
+        "canonical_name": "status",
+        "content": "Done",
+        "required": false,
+        "order": 8
+      }
+    ],
     "status": "Done"
   },
   {
@@ -29,10 +62,43 @@
         "catalog generation"
       ]
     },
-    "sections": {
-      "Goal": "Ensure fixture catalogs render",
-      "Status": "In progress"
-    },
+    "sections": [
+      {
+        "name": "Category",
+        "canonical_name": "category",
+        "content": "",
+        "required": true,
+        "order": 0
+      },
+      {
+        "name": "Goal",
+        "canonical_name": "goal",
+        "content": "Ensure fixture catalogs render",
+        "required": true,
+        "order": 1
+      },
+      {
+        "name": "Deliverables",
+        "canonical_name": "deliverables",
+        "content": "",
+        "required": true,
+        "order": 2
+      },
+      {
+        "name": "Exit Criteria",
+        "canonical_name": "exit-criteria",
+        "content": "",
+        "required": true,
+        "order": 3
+      },
+      {
+        "name": "Status",
+        "canonical_name": "status",
+        "content": "In progress",
+        "required": false,
+        "order": 8
+      }
+    ],
     "status": "In progress"
   }
 ]

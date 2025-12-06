@@ -5,10 +5,32 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, List, Sequence, Tuple, Union
+from typing import Dict, Iterable, Iterator, List, Sequence, Tuple, Union
 
+import yaml
 
 logger = logging.getLogger(__name__)
+
+
+@dataclass
+class TemplateSection:
+    """Normalized representation of a section inside a task template."""
+
+    name: str
+    canonical_name: str
+    content: str
+    required: bool
+    order: int
+
+    def to_dict(self) -> Dict[str, Union[str, bool, int]]:
+        return {
+            "name": self.name,
+            "canonical_name": self.canonical_name,
+            "content": self.content,
+            "required": self.required,
+            "order": self.order,
+        }
+
 
 @dataclass
 class TaskTemplate:
@@ -18,18 +40,186 @@ class TaskTemplate:
     title: str
     path: Path
     metadata: Dict[str, Union[str, List[str]]]
-    sections: Dict[str, str]
+    sections: List[TemplateSection]
     status: str | None
 
-    def to_dict(self) -> Dict[str, Union[str, List[str], Dict[str, str]]]:
+    def to_dict(self) -> Dict[str, Union[str, List[TemplateSection], Dict[str, Union[str, List[str]]]]]:
         return {
             "id": self.id,
             "title": self.title,
             "path": str(self.path),
             "metadata": self.metadata,
-            "sections": self.sections,
+            "sections": [section.to_dict() for section in self.sections],
             "status": self.status,
         }
+
+
+def _slugify(text: str) -> str:
+    slug = "".join(ch if ch.isalnum() or ch == "-" else "-" for ch in text.strip().lower())
+    return "-".join(part for part in slug.split("-") if part)
+
+
+def _resolve_schema_dir() -> Path:
+    current = Path(__file__).resolve()
+    for parent in current.parents:
+        schema_dir = parent / "schema"
+        if schema_dir.is_dir():
+            return schema_dir
+    raise FileNotFoundError("schema directory not found relative to task_templates module")
+
+
+def _load_task_shape_grammar() -> Dict[str, Union[List[str], Dict[str, str], Dict[str, Union[bool, Dict[str, str]]]]]:
+    schema_dir = _resolve_schema_dir()
+    grammar_path = schema_dir / "task_shape.yaml"
+    if not grammar_path.exists():
+        raise FileNotFoundError(f"{grammar_path} not found")
+    with grammar_path.open(encoding="utf-8") as fh:
+        data = yaml.safe_load(fh)
+    return data or {}
+
+
+_TASK_SHAPE_GRAMMAR = _load_task_shape_grammar()
+_CANONICAL_NAMES = dict(_TASK_SHAPE_GRAMMAR.get("canonical_names", {}))
+_REQUIRED_SECTIONS = tuple(
+    _CANONICAL_NAMES.get(entry, _slugify(entry)) for entry in _TASK_SHAPE_GRAMMAR.get("required_sections", [])
+)
+_OPTIONAL_SECTIONS = tuple(
+    _CANONICAL_NAMES.get(entry, _slugify(entry)) for entry in _TASK_SHAPE_GRAMMAR.get("optional_sections", [])
+)
+_CANONICAL_DISPLAY = {v: k for k, v in _CANONICAL_NAMES.items()}
+_CANONICAL_BY_DISPLAY = {display.lower(): canonical for display, canonical in _CANONICAL_NAMES.items()}
+_CANONICAL_BY_VALUE = {canonical.lower(): canonical for canonical in _CANONICAL_NAMES.values()}
+_DETERMINISTIC_ORDER = tuple(
+    _CANONICAL_NAMES.get(entry, _slugify(entry)) for entry in _TASK_SHAPE_GRAMMAR.get("deterministic_order", [])
+)
+_ORDER_INDEX = {canonical: idx for idx, canonical in enumerate(_DETERMINISTIC_ORDER)}
+_NORMALIZATION_HINTS = {}
+for chunk in _TASK_SHAPE_GRAMMAR.get("normalization_hints", []):
+    if isinstance(chunk, dict):
+        _NORMALIZATION_HINTS.update(chunk)
+_HEADING_ALIASES = {
+    alias.lower(): canonical
+    for alias, canonical_display in (_NORMALIZATION_HINTS.get("heading_aliases") or {}).items()
+    if (canonical := _CANONICAL_NAMES.get(canonical_display))
+}
+_TRIM_WHITESPACE = bool(_NORMALIZATION_HINTS.get("trim_whitespace"))
+_COLLAPSE_BLANK_LINES = bool(_NORMALIZATION_HINTS.get("collapse_blank_lines"))
+
+
+def _canonical_section_name(raw_name: str) -> str:
+    normalized = raw_name.strip()
+    key = normalized.lower()
+    if key in _HEADING_ALIASES:
+        return _HEADING_ALIASES[key]
+    if key in _CANONICAL_BY_DISPLAY:
+        return _CANONICAL_BY_DISPLAY[key]
+    if key in _CANONICAL_BY_VALUE:
+        return _CANONICAL_BY_VALUE[key]
+    return _slugify(normalized)
+
+
+def _normalize_section_content(lines: Sequence[str]) -> str:
+    text_lines = [line.rstrip() for line in lines]
+    if _TRIM_WHITESPACE:
+        text_lines = [line.strip() for line in text_lines]
+    content = "\n".join(text_lines).strip()
+    if _COLLAPSE_BLANK_LINES:
+        collapsed: List[str] = []
+        previous_blank = False
+        for line in content.splitlines():
+            if not line.strip():
+                if previous_blank:
+                    continue
+                previous_blank = True
+                collapsed.append("")
+                continue
+            previous_blank = False
+            collapsed.append(line)
+        content = "\n".join(collapsed).strip()
+    return content
+
+
+def _collect_section_blocks(lines: Sequence[str]) -> List[Tuple[str, List[str]]]:
+    sections: List[Tuple[str, List[str]]] = []
+    current_name: str | None = None
+    buffer: List[str] = []
+    started = False
+
+    for raw in lines:
+        stripped = raw.strip()
+        if stripped.startswith("## "):
+            if current_name:
+                sections.append((current_name, buffer))
+            current_name = stripped[3:].strip()
+            buffer = []
+            started = True
+            continue
+        if not started:
+            continue
+        buffer.append(raw)
+
+    if current_name:
+        sections.append((current_name, buffer))
+
+    return sections
+
+
+def _build_sections(lines: Sequence[str]) -> List[TemplateSection]:
+    raw_sections = _collect_section_blocks(lines)
+    canonical_sections: Dict[str, TemplateSection] = {}
+    other_sections: List[TemplateSection] = []
+    extra_order = len(_DETERMINISTIC_ORDER)
+
+    for raw_name, block in raw_sections:
+        canonical = _canonical_section_name(raw_name)
+        content = _normalize_section_content(block)
+        required = canonical in _REQUIRED_SECTIONS
+        if canonical in _ORDER_INDEX and canonical not in canonical_sections:
+            section = TemplateSection(
+                name=raw_name,
+                canonical_name=canonical,
+                content=content,
+                required=required,
+                order=_ORDER_INDEX[canonical],
+            )
+            canonical_sections[canonical] = section
+        else:
+            sections_entry = TemplateSection(
+                name=raw_name,
+                canonical_name=canonical,
+                content=content,
+                required=required,
+                order=extra_order,
+            )
+            other_sections.append(sections_entry)
+            extra_order += 1
+
+    ordered_sections: List[TemplateSection] = []
+    for canonical in _DETERMINISTIC_ORDER:
+        section = canonical_sections.get(canonical)
+        if section:
+            ordered_sections.append(section)
+        elif canonical in _REQUIRED_SECTIONS:
+            display_name = _CANONICAL_DISPLAY.get(canonical, canonical.replace("-", " ").title())
+            ordered_sections.append(
+                TemplateSection(
+                    name=display_name,
+                    canonical_name=canonical,
+                    content="",
+                    required=True,
+                    order=_ORDER_INDEX[canonical],
+                )
+            )
+
+    ordered_sections.extend(sorted(other_sections, key=lambda sec: sec.order))
+    return ordered_sections
+
+
+def _extract_status(sections: Iterable[TemplateSection]) -> str | None:
+    for section in sections:
+        if section.name.strip().lower() == "status":
+            return section.content or None
+    return None
 
 
 def parse_task_template(path: Path, *, repo_root: Path | None = None) -> TaskTemplate:
@@ -41,8 +231,8 @@ def parse_task_template(path: Path, *, repo_root: Path | None = None) -> TaskTem
     title_idx, title = _find_title(lines)
     metadata, consumed = _parse_metadata(lines[title_idx + 1 :])
     section_lines = lines[title_idx + 1 + consumed :]
-    sections = _parse_sections(section_lines)
-    status = sections.get("Status")
+    sections = _build_sections(section_lines)
+    status = _extract_status(sections)
 
     try:
         relative_id = path.relative_to(repo_root)
@@ -149,39 +339,3 @@ def _collect_nested(
         idx += 1
 
     return items, idx
-
-
-def _parse_sections(lines: Sequence[str]) -> Dict[str, str]:
-    sections: Dict[str, str] = {}
-    current: str | None = None
-    buffer: List[str] = []
-    started = False
-
-    for raw in lines:
-        stripped = raw.strip()
-        if stripped.startswith("## "):
-            if current:
-                cleaned = _clean_section(buffer)
-                if cleaned:
-                    sections[current] = cleaned
-            current = stripped[3:].strip()
-            buffer = []
-            started = True
-            continue
-
-        if not started:
-            continue
-
-        buffer.append(raw)
-
-    if current:
-        cleaned = _clean_section(buffer)
-        if cleaned:
-            sections[current] = cleaned
-
-    return sections
-
-
-def _clean_section(lines: Sequence[str]) -> str:
-    text = "\n".join(lines).strip()
-    return text

@@ -43,7 +43,9 @@ Draft
     assert template.metadata["Category"] == "Example"
     assert template.metadata["Depends on"] == ["doc-one.md", "doc-two.md"]
     assert template.metadata["Enables"] == ["discovery"]
-    assert template.sections["Goal"] == "Do the sample work"
+    goal_section = next(section for section in template.sections if section.name == "Goal")
+    assert goal_section.content == "Do the sample work"
+    assert goal_section.canonical_name == "goal"
     assert template.status == "Draft"
 
 
@@ -79,7 +81,8 @@ Closed goal
         "docs/tasks/open/open-task.md",
     ]
 
-    assert {template.sections.get("Goal") for template in templates} == {
+    contents = {next(section for section in template.sections if section.name == "Goal").content for template in templates}
+    assert contents == {
         "Open goal",
         "Closed goal",
     }

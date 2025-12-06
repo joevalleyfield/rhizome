@@ -32,9 +32,9 @@ def _render_markdown(templates: List[TaskTemplate]) -> str:
                     lines.append(f"  - {key}: {value}")
         if template.sections:
             lines.append("- sections:")
-            for key in sorted(template.sections):
-                lines.append(f"  - {key}:")
-                for line in template.sections[key].splitlines():
+            for section in template.sections:
+                lines.append(f"  - {section.name}:")
+                for line in section.content.splitlines():
                     lines.append(f"    {line}")
         lines.append("")
 

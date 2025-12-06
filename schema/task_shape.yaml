@@ -1,9 +1,9 @@
 # Task Shape Grammar v0
-
-This schema captures the required and optional sections that form the Task
-Shape grammar consumed by task-template and task-instance projections. It does
-not describe content but instead enforces canonical field names, ordering, and
-the distinction between required/optional slots.
+#
+# This schema captures the required and optional sections that form the Task
+# Shape grammar consumed by task-template and task-instance projections. It does
+# not describe content but instead enforces canonical field names, ordering, and
+# the distinction between required/optional slots.
 
 ---
 
@@ -45,10 +45,6 @@ normalization_hints:
   - heading_aliases:
       Acceptance Criteria: Exit Criteria
       Context: Why This Matters
-
-###
-
-### Future Work
-
-- extend `progress` to include structured `percent` and `status`.
-- add per-section validation rules (e.g., deliverables should include actionable verbs).
+# Future Work
+# - Extend `progress` to include structured `percent` and `status`.
+# - Add per-section validation rules (e.g., deliverables should include actionable verbs).

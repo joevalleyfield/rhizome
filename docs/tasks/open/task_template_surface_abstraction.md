@@ -24,3 +24,6 @@ Progress
 - Defined the Task Shape grammar in `schema/task_shape.yaml`, giving adapters
   clear required/optional sections, canonical names, and ordering rules to
   normalize against before feeding into any projection.
+- Extended `rhizome.task_templates`, the catalog CLI, and the TUI to consume the
+  grammar-normalized sections so Markdown inputs already produce the canonical
+  projection expected from other surfaces.

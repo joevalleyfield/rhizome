@@ -17,7 +17,7 @@ from rhizome.projection.identity_warnings import (
     derive_anchor_info,
     identity_projection_warnings,
 )
-from rhizome.task_templates import TaskTemplate, discover_task_templates
+from rhizome.task_templates import TaskTemplate, TemplateSection, discover_task_templates
 
 
 @dataclass
@@ -691,12 +691,11 @@ def _render_metadata(metadata: Dict[str, Union[str, List[str]]]) -> List[str]:
     return lines
 
 
-def _render_sections(sections: Dict[str, str]) -> List[str]:
+def _render_sections(sections: List[TemplateSection]) -> List[str]:
     lines: List[str] = []
-    for key in sorted(sections):
-        body = sections[key]
-        lines.append(f"  {key}:")
-        for section_line in body.splitlines():
+    for section in sections:
+        lines.append(f"  {section.name} [{section.canonical_name}]:")
+        for section_line in section.content.splitlines():
             lines.append(f"    {section_line}")
     return lines
 
