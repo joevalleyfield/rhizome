@@ -11,6 +11,9 @@ Deliverables
 
 - Create `schema/task_instance.yaml` that references templates and enforces
   required metadata from the task shape grammar.
+- Embed the canonical template summaries (per `schema/task_template_catalog.yaml`)
+  into each task instance so downstream viewers can render template capabilities,
+  dependencies, lifecycle hints, and anchors without reparsing the original doc.
 - Implement a projection that lifts existing tasks into structured instances
   tied to template identities.
 - Add tests that verify conformance enforcement and ensure instance records

@@ -21,6 +21,23 @@ template_identity:
   file_id: <string?>
   human_title: <string?>
   stable_uuid: <string?>
+template_summary:
+  identity:
+    file_id: <string?>
+    human_title: <string?>
+    stable_uuid: <string?>
+  capabilities: <CapabilityRef[]>
+  dependencies: <DependencyRef[]>
+  lifecycle:
+    state: <string?>
+    progress_count: <integer>
+  anchors: <Anchor[]>
+  projection:
+    origin: <string?>
+    path: <string?>
+  meta:
+    schema_version: <string>
+    generated_at: <timestamp>
 instance_title: <string>
 sections: <TemplateSection[]>
 status:
@@ -52,13 +69,27 @@ template_identity:
 - Fields MAY be `null` when the instance was created before identity enrichment,
   but the projection MUST still emit the structure.
 
-## 3. Instance Title
+## 3. Template Summary
+
+```yaml
+template_summary: <TemplateSummary?>
+```
+
+- `template_summary` reuses the `TemplateSummary` structure described in
+  `schema/task_template_catalog.yaml`. Reducers and viewers can render this block
+  to show template capabilities, dependencies, lifecycle hints, anchors, and
+  projection provenance without reloading the raw template body.
+- The projection SHOULD emit the summary for instances that can be linked to a
+  known template, and it MUST adhere to the deterministic ordering defined by the
+  catalog schema to keep downstream comparisons stable.
+
+## 4. Instance Title
 
 `instance_title` is the contributor-friendly label shown in UIs. It MAY differ
 from `human_title` when a contributor customizes the instance (e.g., “Prepare
 Demo Talk” vs “Task Shape Projection”).
 
-## 4. Sections & Compliance
+## 5. Sections & Compliance
 
 Instances share the same `sections` structure as templates, ensuring that the
 Task Shape grammar is enforced end-to-end. Each section includes:
@@ -75,7 +106,7 @@ sections:
 Reducers can compare template sections to instance sections for drift analysis
 and conformity checking.
 
-## 5. Status & Progress
+## 6. Status & Progress
 
 Lifecycle tracking sits in `status`:
 
@@ -91,7 +122,7 @@ status:
 Tools SHOULD append progress entries in chronological order so the projection
 is deterministic.
 
-## 6. Anchors & Metadata
+## 7. Anchors & Metadata
 
 Instance anchors help map the record back to its source surface:
 
@@ -113,7 +144,7 @@ meta:
   schema_version: "task_instance:v0"
 ```
 
-## 7. Example
+## 8. Example
 
 ```yaml
 id: "dbf2f6e8-8f16-4fe1-8874-91d5b6ad8c3a"
@@ -121,6 +152,26 @@ template_identity:
   file_id: "docs/tasks/open/task_shape_projection.md"
   human_title: "Task Shape Projection"
   stable_uuid: null
+template_summary:
+  identity:
+    file_id: "docs/tasks/open/task_shape_projection.md"
+    human_title: "Task Shape Projection"
+    stable_uuid: null
+  capabilities: []
+  dependencies: []
+  lifecycle:
+    state: "draft"
+    progress_count: 0
+  anchors:
+    - origin: "markdown"
+      path: "docs/tasks/open/task_shape_projection.md"
+      section: null
+  projection:
+    origin: "markdown"
+    path: "docs/tasks/open/task_shape_projection.md"
+  meta:
+    schema_version: "task_template:v0"
+    generated_at: "2025-11-18T12:00:00Z"
 instance_title: "Draft Task Shape Grammar"
 sections:
   - name: "Category"

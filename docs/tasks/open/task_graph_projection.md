@@ -12,6 +12,9 @@ Deliverables
 
 - Design a graph projection schema that defines nodes (templates, instances) and
   typed edges (depends_on, enables, implements, instantiates).
+- Ensure template and instance nodes carry the canonical template summaries
+  (`schema/task_template_catalog.yaml`) so the graph surface can render
+  capabilities, dependencies, and anchors without re-ingesting the full template.
 - Update tooling (e.g., TUI viewer) to surface the graph and its metadata.
 - Add tests that cover representative subgraphs and ensure determinism across
   projections.

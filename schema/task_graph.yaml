@@ -38,12 +38,33 @@ nodes:
       schema_version: <string>
       type: <string>        # e.g., "task_template", "task_instance", "capability"
       projection_origin: <string?>
+    template_summary:
+      identity:
+        file_id: <string?>
+        human_title: <string?>
+        stable_uuid: <string?>
+      capabilities: <CapabilityRef[]>
+      dependencies: <DependencyRef[]>
+      lifecycle:
+        state: <string?>
+        progress_count: <integer>
+      anchors: <Anchor[]>
+      projection:
+        origin: <string?>
+        path: <string?>
+      meta:
+        schema_version: <string>
+        generated_at: <timestamp>
     tags: <string[]?>
     summary: <string?>     # optional short text for UIs
 ```
 
 - `nodes` embed identity triples so resolvers can find the original template or instance.
 - `kind` determines available metadata, but the projection keeps fields uniform for determinism.
+- `template_summary` mirrors the catalog’s `TemplateSummary` block (`schema/task_template_catalog.yaml`) so viewers can
+  render template capabilities, dependencies, and lifecycle hints without reloading the template’s body. The field is
+  REQUIRED for `template` nodes and SHOULD be emitted for `instance` nodes that trace back to a template; capability nodes
+  may omit this block.
 
 ## 3. Edges
 
@@ -78,6 +99,34 @@ nodes:
     meta:
       schema_version: "task_template:v0"
       type: "task_template"
+    template_summary:
+      identity:
+        file_id: "docs/tasks/open/task_shape_projection.md"
+        human_title: "Task Shape Projection"
+        stable_uuid: null
+      capabilities:
+        - id: "cap:task-grammar"
+          name: "Task Shape Grammar"
+          description: "Defines required sections for templates."
+          introduced_by:
+            identity:
+              file_id: "docs/tasks/open/task_shape_projection.md"
+              human_title: "Task Shape Projection"
+              stable_uuid: null
+      dependencies: []
+      lifecycle:
+        state: "draft"
+        progress_count: 0
+      anchors:
+        - origin: "markdown"
+          path: "docs/tasks/open/task_shape_projection.md"
+          section: "Goal"
+      projection:
+        origin: "markdown"
+        path: "docs/tasks/open/task_shape_projection.md"
+      meta:
+        schema_version: "task_template:v0"
+        generated_at: "2025-11-18T00:00:00Z"
     summary: "Defines the Task Shape grammar."
   - id: "instance:draft-task-shape-grammar"
     kind: instance
@@ -88,6 +137,26 @@ nodes:
     meta:
       schema_version: "task_instance:v0"
       type: "task_instance"
+    template_summary:
+      identity:
+        file_id: "docs/tasks/open/task_shape_projection.md"
+        human_title: "Task Shape Projection"
+        stable_uuid: null
+      capabilities: []
+      dependencies: []
+      lifecycle:
+        state: "in-progress"
+        progress_count: 1
+      anchors:
+        - origin: "notebook"
+          path: "notebooks/task-shapes.ipynb[cells/4]"
+          section: "Goal"
+      projection:
+        origin: "notebook"
+        path: "notebooks/task-shapes.ipynb"
+      meta:
+        schema_version: "task_template:v0"
+        generated_at: "2025-11-18T00:00:00Z"
     summary: "Initial shape grammar task instance."
   - id: "cap:task-grammar"
     kind: capability
