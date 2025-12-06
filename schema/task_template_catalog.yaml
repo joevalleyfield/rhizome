@@ -1,0 +1,116 @@
+# Task Template Catalog Schema v0
+
+This schema describes the deterministic **Task Template Catalog** artifact
+that Rhizome emits (e.g., `artifacts/task-template-catalog.json`). The catalog
+is a projection output that enumerates every normalized template plus registry
+metadata so downstream agents (Codex, UI, reducers) can reason over a single
+fact surface.
+
+The catalog is intentionally versioned and lightweight; it summarizes template
+identity, capabilities, and projection metadata without re-serializing their
+full bodies. Catalog producers MUST keep the order of keys stable and the
+template list sorted by `(identity.file_id, identity.human_title)`.
+
+---
+
+## 1. Catalog Envelope
+
+```yaml
+schema_version: "task_template_catalog:v0"
+catalog_version: <string>         # e.g. "2025-11-18T00:00:00Z"
+generated_at: <timestamp>
+provenance:
+  source: <string?>               # e.g. "local:cli", "ci-local"
+  commit: <string?>               # optional git ref
+templates: <TemplateSummary[]>
+```
+
+- `schema_version` is fixed for this artifact and MUST be promoted when the
+  catalog layout changes.
+- `catalog_version` is an arbitrary string identifying the projection run.
+- `generated_at` records the timestamp of the last write.
+- `provenance` fields are optional but aid debugging across versions.
+
+## 2. Template Summary
+
+Each `TemplateSummary` is a deterministic snapshot of the canonical template.
+
+```
+templates:
+  - identity:
+      file_id: <string>
+      human_title: <string>
+      stable_uuid: <string?>
+    capabilities: <CapabilityRef[]>
+    dependencies: <DependencyRef[]>
+    lifecycle:
+      state: <string?>
+      progress_count: <integer>
+    anchors: <Anchor[]>
+    projection:
+      origin: <string?>
+      path: <string?>
+    meta:
+      schema_version: <string>
+      generated_at: <timestamp>
+```
+
+- `capabilities` references a template’s introduced capabilities by id.
+- `dependencies` enumerates typed edges emitted from the template so the catalog
+  also functions as a quick graph sanity check.
+- `progress_count` is derived from `lifecycle.progress`; zero if empty.
+- `projection` records the surface that generated this template for upstream
+  tooling.
+- `meta.schema_version` should match `task_template:v0` (or the relevant
+  version of the template schema being cataloged).
+
+## 3. Determinism Guarantees
+
+- Catalog writers MUST sort the `templates` array lexicographically.
+- Optional values SHOULD be emitted as `null` when unknown to keep record
+  shapes consistent.
+- The catalog file MUST be emitted in a canonical serialization (e.g., JSON
+  with stable key order) to avoid spurious diffs.
+
+## 4. Example
+
+```yaml
+schema_version: "task_template_catalog:v0"
+catalog_version: "2025-11-18T00:00:00Z"
+generated_at: "2025-11-18T00:00:00Z"
+provenance:
+  source: "local:cli"
+templates:
+  - identity:
+      file_id: "docs/tasks/open/task_shape_projection.md"
+      human_title: "Task Shape Projection"
+      stable_uuid: null
+    capabilities:
+      - id: "cap:task-grammar"
+        name: "Task Shape Grammar"
+    dependencies: []
+    lifecycle:
+      state: "draft"
+      progress_count: 0
+    anchors:
+      - origin: "markdown"
+        path: "docs/tasks/open/task_shape_projection.md"
+        section: "Goal"
+    projection:
+      origin: "markdown"
+      path: "docs/tasks/open/task_shape_projection.md"
+    meta:
+      schema_version: "task_template:v0"
+      generated_at: "2025-11-17T23:00:00Z"
+```
+
+---
+
+### Future Work
+
+Future schema versions may add:
+
+- `templates[].summary` for quick previews in UIs.
+- `catalog.continuation` tokens for pagination.
+- `capability_coverage` buckets to track how many templates expose each
+  capability.
