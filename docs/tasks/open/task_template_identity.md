@@ -18,3 +18,9 @@ Deliverables
 
 Exit Criteria All template records include a normalized identity structure and
 can be resolved using the expanded triple.
+
+Progress
+
+- Embedded the identity triple directly in `schema/task_template.yaml`, so
+  projections already output `file_id`, `human_title`, and the reserved
+  `stable_uuid` slot as part of each template record.

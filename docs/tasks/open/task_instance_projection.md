@@ -18,3 +18,9 @@ Deliverables
 
 Exit Criteria Real tasks are represented as instances that reference templates
 and satisfy the structured metadata requirements.
+
+Progress
+
+- Drafted `schema/task_instance.yaml` so the projection already has a
+  deterministic schema linking instances to template identities and reusing the
+  Task Shape sections.
