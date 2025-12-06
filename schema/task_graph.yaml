@@ -1,0 +1,120 @@
+# Task Graph Schema v0
+
+This schema describes the deterministic projection that merges task templates,
+task instances, and capability nodes into a unified BackboneGraph substructure
+with typed edges. The goal is to keep the navigation graph consumable by
+Codex, TUI viewers, and reducers without re-parsing the original sources.
+
+---
+
+## 1. Envelope
+
+Graph documents are YAML objects with stable ordering:
+
+```yaml
+schema_version: "task_graph:v0"
+generated_at: <timestamp>
+provenance:
+  source: <string?>       # e.g., "cli", "ci-local"
+  commit: <string?>       # optional git ref
+nodes: <GraphNode[]>
+edges: <GraphEdge[]>
+```
+
+- `nodes` include templates, instances, and capability meta nodes.
+- `edges` carry typed relations (`depends_on`, `enables`, `implements`, `instantiates`), borrowing from the template projection.
+
+## 2. Nodes
+
+```yaml
+nodes:
+  - id: <string>           # stable node key (e.g., template.file_id, instance.id)
+    kind: template | instance | capability
+    identity:
+      file_id: <string?>
+      human_title: <string?>
+      stable_uuid: <string?>
+    meta:
+      schema_version: <string>
+      type: <string>        # e.g., "task_template", "task_instance", "capability"
+      projection_origin: <string?>
+    tags: <string[]?>
+    summary: <string?>     # optional short text for UIs
+```
+
+- `nodes` embed identity triples so resolvers can find the original template or instance.
+- `kind` determines available metadata, but the projection keeps fields uniform for determinism.
+
+## 3. Edges
+
+```
+edges:
+  - id: <string>           # e.g., uuid or deterministic hash
+    from: <node id>
+    to: <node id>
+    type: depends_on | enables | implements | instantiates
+    description: <string?>
+    meta:
+      projection_origin: <string?>
+```
+
+- Edges mirror the typed relationships introduced in templates and instances.
+- Reducers compute the DAG deterministically using `from`/`to` and `type`.
+
+## 4. Example
+
+```yaml
+schema_version: "task_graph:v0"
+generated_at: "2025-11-18T00:00:00Z"
+provenance:
+  source: "local:cli"
+nodes:
+  - id: "docs/tasks/open/task_shape_projection.md"
+    kind: template
+    identity:
+      file_id: "docs/tasks/open/task_shape_projection.md"
+      human_title: "Task Shape Projection"
+      stable_uuid: null
+    meta:
+      schema_version: "task_template:v0"
+      type: "task_template"
+    summary: "Defines the Task Shape grammar."
+  - id: "instance:draft-task-shape-grammar"
+    kind: instance
+    identity:
+      file_id: "docs/tasks/open/task_shape_projection.md"
+      human_title: "Task Shape Projection"
+      stable_uuid: null
+    meta:
+      schema_version: "task_instance:v0"
+      type: "task_instance"
+    summary: "Initial shape grammar task instance."
+  - id: "cap:task-grammar"
+    kind: capability
+    identity:
+      file_id: "docs/tasks/open/task_shape_projection.md"
+      human_title: "Task Shape Projection"
+      stable_uuid: null
+    meta:
+      schema_version: "capability:v0"
+      type: "capability"
+    summary: "Task Shape Grammar capability."
+edges:
+  - id: "edge:enabled-task-grammar"
+    from: "docs/tasks/open/task_shape_projection.md"
+    to: "cap:task-grammar"
+    type: enables
+    description: "Template introduces the Task Shape Grammar capability."
+  - id: "edge:instantiates-draft"
+    from: "docs/tasks/open/task_shape_projection.md"
+    to: "instance:draft-task-shape-grammar"
+    type: instantiates
+    description: "Template instantiates the draft task."
+```
+
+---
+
+### Future Work
+
+- Integrate calendar/time metadata for `instance` nodes to enable planning surfaces.
+- Add `edge.weight` or `edge.state` for richer navigation signals (e.g., blocked vs ready).

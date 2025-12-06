@@ -18,3 +18,9 @@ Deliverables
 
 Exit Criteria Navigation is possible through the graph: templates, instances,
 and their dependencies appear consistently.
+
+Progress
+
+- Drafted `schema/task_graph.yaml` to codify the node/edge envelope, typed
+  relationships, and provenance that this projection must emit so downstream
+  viewers and evaluators can consume a deterministic graph.
