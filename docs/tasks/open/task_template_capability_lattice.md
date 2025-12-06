@@ -18,3 +18,9 @@ Deliverables
 
 Exit Criteria Capabilities surface as nodes connected to templates in the
 lattice and can be used for coverage/recommendation reasoning.
+
+Progress
+
+- Drafted `schema/capability.yaml` so capability nodes have deterministic
+  identifiers, descriptions, and template back-links that can plug into the
+  lattice projection.

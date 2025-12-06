@@ -1,0 +1,56 @@
+# Capability Schema v0
+
+This schema formalizes the **Capability** node that task templates introduce.
+Capabilities function as lightweight knowledge nodes that downstream projections
+(graph, registry, Codex) can reason over to understand what work patterns unlock
+what abilities.
+
+---
+
+## 1. Canonical Fields
+
+Capability documents are YAML objects with the following deterministic keys:
+
+```yaml
+id: <string>               # stable capability identifier (e.g., "task-grammar")
+name: <string>             # human-friendly label
+description: <string?>     # optional prose summary
+introduced_by:
+  identity:
+    file_id: <string>
+    human_title: <string>
+    stable_uuid: <string?>
+  anchors: <Anchor[]?>      # optional pointer back to the template
+meta:
+  schema_version: "capability:v0"
+  generated_at: <timestamp>
+```
+
+- `id` is the stable handle used for capability coverage, recommendations, and
+  lattice operations.
+- `introduced_by.identity` mirrors the template identity triple so the graph
+  can connect capabilities back to the originating template.
+- `anchors` are optional cross-links when the capability is documented in
+  multiple sections.
+
+## 2. Example
+
+```yaml
+id: "task-grammar"
+name: "Task Shape Grammar"
+description: "Defines required/optional sections for template authoring."
+introduced_by:
+  identity:
+    file_id: "docs/tasks/open/task_shape_projection.md"
+    human_title: "Task Shape Projection"
+    stable_uuid: null
+meta:
+  schema_version: "capability:v0"
+  generated_at: "2025-11-18T00:00:00Z"
+```
+
+---
+
+### Future Work
+
+- Add fields for capability tiers, related domains, and automated coverage stats.
