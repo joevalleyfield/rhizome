@@ -18,4 +18,5 @@ Template grammar is stable, deterministic, and referenced by the registry.
 
 Progress
 
-- Drafted `schema/task_template.yaml` to capture the required/optional sections, canonical naming, and deterministic ordering that this task specifies.
+- Drafted `schema/task_shape.yaml` with the required/optional slots, canonical names, ordering rules, and normalization hints that form the Task Shape grammar referenced by this task.
+- Drafted `schema/task_template.yaml` to capture how the grammar, identity triple, and dependency/capability structures must appear in the canonical projection.

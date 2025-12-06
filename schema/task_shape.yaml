@@ -1,0 +1,54 @@
+# Task Shape Grammar v0
+
+This schema captures the required and optional sections that form the Task
+Shape grammar consumed by task-template and task-instance projections. It does
+not describe content but instead enforces canonical field names, ordering, and
+the distinction between required/optional slots.
+
+---
+
+required_sections:
+  - Category
+  - Goal
+  - Deliverables
+  - Exit Criteria
+
+optional_sections:
+  - Why This Matters
+  - Non-Goals
+  - Progress
+  - Notes
+
+canonical_names:
+  Category: category
+  Goal: goal
+  Deliverables: deliverables
+  Exit Criteria: exit-criteria
+  Why This Matters: why-this-matters
+  Non-Goals: non-goals
+  Progress: progress
+  Notes: notes
+
+deterministic_order:
+  - Category
+  - Goal
+  - Deliverables
+  - Exit Criteria
+  - Why This Matters
+  - Non-Goals
+  - Progress
+  - Notes
+
+normalization_hints:
+  - trim_whitespace: true
+  - collapse_blank_lines: true
+  - heading_aliases:
+      Acceptance Criteria: Exit Criteria
+      Context: Why This Matters
+
+###
+
+### Future Work
+
+- extend `progress` to include structured `percent` and `status`.
+- add per-section validation rules (e.g., deliverables should include actionable verbs).
