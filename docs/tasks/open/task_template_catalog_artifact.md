@@ -23,3 +23,7 @@ Progress
 
 - Drafted `schema/task_template_catalog.yaml` to capture the catalog envelope,
   template summaries, and determinism requirements described in this task.
+- Extended `rhizome.tools.task_templates` so the catalog CLI emits the versioned
+  projection (`schema_version: task_template_catalog:v0`) with identity,
+  capability, and dependency summaries, keeping `artifacts/task-template-catalog.json`
+  aligned with the schema contract.

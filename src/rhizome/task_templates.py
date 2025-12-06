@@ -5,11 +5,25 @@ from __future__ import annotations
 import logging
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, Iterable, Iterator, List, Sequence, Tuple, Union
+from typing import Any, Dict, Iterable, Iterator, List, Sequence, Tuple, Union
 
 import yaml
 
 logger = logging.getLogger(__name__)
+
+
+def _slugify(text: str) -> str:
+    slug = "".join(ch if ch.isalnum() or ch == "-" else "-" for ch in text.strip().lower())
+    return "-".join(part for part in slug.split("-") if part)
+
+
+def _ensure_list(value: Union[str, List[str], None]) -> List[str]:
+    if value is None:
+        return []
+    if isinstance(value, list):
+        return [item for item in value if item]
+    stripped = value.strip()
+    return [stripped] if stripped else []
 
 
 @dataclass
@@ -53,12 +67,76 @@ class TaskTemplate:
             "status": self.status,
         }
 
-
-def _slugify(text: str) -> str:
-    slug = "".join(ch if ch.isalnum() or ch == "-" else "-" for ch in text.strip().lower())
-    return "-".join(part for part in slug.split("-") if part)
-
-
+    def to_summary(self, *, generated_at: str, projection_origin: str) -> Dict[str, Any]:
+        identity = {
+            "file_id": self.id,
+            "human_title": self.title,
+            "stable_uuid": None,
+        }
+        capabilities: List[Dict[str, Any]] = []
+        seen: set[str] = set()
+        for raw_name in sorted(_ensure_list(self.metadata.get("Enables"))):
+            if not raw_name:
+                continue
+            slug = _slugify(raw_name or "capability")
+            if not slug:
+                slug = "capability"
+            if slug in seen:
+                continue
+            seen.add(slug)
+            capabilities.append(
+                {
+                    "id": f"cap:{slug}",
+                    "name": raw_name,
+                    "description": None,
+                    "introduced_by": {"identity": dict(identity)},
+                }
+            )
+        dependencies: List[Dict[str, Any]] = []
+        for target in sorted(_ensure_list(self.metadata.get("Depends on"))):
+            if not target:
+                continue
+            dependencies.append(
+                {
+                    "type": "depends_on",
+                    "target": {
+                        "identity": {"file_id": target, "human_title": None, "stable_uuid": None}
+                    },
+                    "description": None,
+                }
+            )
+        for capability in capabilities:
+            dependencies.append(
+                {
+                    "type": "enables",
+                    "target": {
+                        "identity": {
+                            "file_id": capability["id"],
+                            "human_title": capability["name"],
+                            "stable_uuid": None,
+                        }
+                    },
+                    "description": None,
+                }
+            )
+        progress_count = sum(
+            1
+            for section in self.sections
+            if section.canonical_name == "progress" and section.content.strip()
+        )
+        lifecycle = {"state": self.status, "progress_count": progress_count}
+        anchors = [{"origin": "markdown", "path": self.id, "section": None}]
+        projection = {"origin": projection_origin, "path": self.id}
+        summary_meta = {"schema_version": "task_template:v0", "generated_at": generated_at}
+        return {
+            "identity": identity,
+            "capabilities": capabilities,
+            "dependencies": dependencies,
+            "lifecycle": lifecycle,
+            "anchors": anchors,
+            "projection": projection,
+            "meta": summary_meta,
+        }
 def _resolve_schema_dir() -> Path:
     current = Path(__file__).resolve()
     for parent in current.parents:

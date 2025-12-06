@@ -1,104 +1,139 @@
-[
-  {
-    "id": "docs/tasks/closed/fixture-closed.md",
-    "title": "Task: Fixture Closed Task",
-    "metadata": {
-      "Category": "Fixture",
-      "Depends on": [
-        "upstream-task.md"
-      ],
-      "Enables": [
-        "regression checks"
-      ]
-    },
-    "sections": [
-      {
-        "name": "Category",
-        "canonical_name": "category",
-        "content": "",
-        "required": true,
-        "order": 0
-      },
-      {
-        "name": "Goal",
-        "canonical_name": "goal",
-        "content": "Validate the catalog fixture matches expectations",
-        "required": true,
-        "order": 1
-      },
-      {
-        "name": "Deliverables",
-        "canonical_name": "deliverables",
-        "content": "",
-        "required": true,
-        "order": 2
-      },
-      {
-        "name": "Exit Criteria",
-        "canonical_name": "exit-criteria",
-        "content": "",
-        "required": true,
-        "order": 3
-      },
-      {
-        "name": "Status",
-        "canonical_name": "status",
-        "content": "Done",
-        "required": false,
-        "order": 8
-      }
-    ],
-    "status": "Done"
+{
+  "schema_version": "task_template_catalog:v0",
+  "catalog_version": "fixtures",
+  "generated_at": "2025-01-01T00:00:00Z",
+  "provenance": {
+    "source": "tests",
+    "commit": "fixture-commit"
   },
-  {
-    "id": "docs/tasks/open/fixture-open.md",
-    "title": "Task: Fixture Open Task",
-    "metadata": {
-      "Category": "Fixture",
-      "Depends on": [
-        "base-task.md"
+  "templates": [
+    {
+      "identity": {
+        "file_id": "docs/tasks/closed/fixture-closed.md",
+        "human_title": "Task: Fixture Closed Task",
+        "stable_uuid": null
+      },
+      "capabilities": [
+        {
+          "id": "cap:regression-checks",
+          "name": "regression checks",
+          "description": null,
+          "introduced_by": {
+            "identity": {
+              "file_id": "docs/tasks/closed/fixture-closed.md",
+              "human_title": "Task: Fixture Closed Task",
+              "stable_uuid": null
+            }
+          }
+        }
       ],
-      "Enables": [
-        "catalog generation"
-      ]
-    },
-    "sections": [
-      {
-        "name": "Category",
-        "canonical_name": "category",
-        "content": "",
-        "required": true,
-        "order": 0
+      "dependencies": [
+        {
+          "type": "depends_on",
+          "target": {
+            "identity": {
+              "file_id": "upstream-task.md",
+              "human_title": null,
+              "stable_uuid": null
+            }
+          },
+          "description": null
+        },
+        {
+          "type": "enables",
+          "target": {
+            "identity": {
+              "file_id": "cap:regression-checks",
+              "human_title": "regression checks",
+              "stable_uuid": null
+            }
+          },
+          "description": null
+        }
+      ],
+      "lifecycle": {
+        "state": "Done",
+        "progress_count": 0
       },
-      {
-        "name": "Goal",
-        "canonical_name": "goal",
-        "content": "Ensure fixture catalogs render",
-        "required": true,
-        "order": 1
+      "anchors": [
+        {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/fixture-closed.md",
+          "section": null
+        }
+      ],
+      "projection": {
+        "origin": "markdown",
+        "path": "docs/tasks/closed/fixture-closed.md"
       },
-      {
-        "name": "Deliverables",
-        "canonical_name": "deliverables",
-        "content": "",
-        "required": true,
-        "order": 2
-      },
-      {
-        "name": "Exit Criteria",
-        "canonical_name": "exit-criteria",
-        "content": "",
-        "required": true,
-        "order": 3
-      },
-      {
-        "name": "Status",
-        "canonical_name": "status",
-        "content": "In progress",
-        "required": false,
-        "order": 8
+      "meta": {
+        "schema_version": "task_template:v0",
+        "generated_at": "2025-01-01T00:00:00Z"
       }
-    ],
-    "status": "In progress"
-  }
-]
+    },
+    {
+      "identity": {
+        "file_id": "docs/tasks/open/fixture-open.md",
+        "human_title": "Task: Fixture Open Task",
+        "stable_uuid": null
+      },
+      "capabilities": [
+        {
+          "id": "cap:catalog-generation",
+          "name": "catalog generation",
+          "description": null,
+          "introduced_by": {
+            "identity": {
+              "file_id": "docs/tasks/open/fixture-open.md",
+              "human_title": "Task: Fixture Open Task",
+              "stable_uuid": null
+            }
+          }
+        }
+      ],
+      "dependencies": [
+        {
+          "type": "depends_on",
+          "target": {
+            "identity": {
+              "file_id": "base-task.md",
+              "human_title": null,
+              "stable_uuid": null
+            }
+          },
+          "description": null
+        },
+        {
+          "type": "enables",
+          "target": {
+            "identity": {
+              "file_id": "cap:catalog-generation",
+              "human_title": "catalog generation",
+              "stable_uuid": null
+            }
+          },
+          "description": null
+        }
+      ],
+      "lifecycle": {
+        "state": "In progress",
+        "progress_count": 0
+      },
+      "anchors": [
+        {
+          "origin": "markdown",
+          "path": "docs/tasks/open/fixture-open.md",
+          "section": null
+        }
+      ],
+      "projection": {
+        "origin": "markdown",
+        "path": "docs/tasks/open/fixture-open.md"
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "generated_at": "2025-01-01T00:00:00Z"
+      }
+    }
+  ]
+}

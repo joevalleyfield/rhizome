@@ -21,16 +21,39 @@ def test_cli_serializes_json(capsys, tmp_path: Path) -> None:
 
 ## Goal
 Do the sample work
+
+## Status
+Draft
 """,
     )
 
-    rv = task_templates.main(["--root", str(tmp_path / "docs/tasks"), "--repo-root", str(tmp_path)])
+    rv = task_templates.main(
+        [
+            "--root",
+            str(tmp_path / "docs/tasks"),
+            "--repo-root",
+            str(tmp_path),
+            "--generated-at",
+            "2025-01-01T00:00:00Z",
+            "--catalog-version",
+            "test-catalog",
+            "--provenance-source",
+            "tests",
+            "--provenance-commit",
+            "fixture",
+        ]
+    )
     assert rv == 0
     captured = capsys.readouterr()
     payload = json.loads(captured.out)
-    assert isinstance(payload, list)
-    assert payload[0]["title"] == "Task: Sample Task"
-    assert payload[0]["metadata"]["Category"] == "Example"
+    assert payload["schema_version"] == "task_template_catalog:v0"
+    assert payload["generated_at"] == "2025-01-01T00:00:00Z"
+    assert payload["catalog_version"] == "test-catalog"
+    template = payload["templates"][0]
+    assert template["identity"]["human_title"] == "Task: Sample Task"
+    assert template["lifecycle"]["state"] == "Draft"
+    assert template["capabilities"] == []
+    assert template["dependencies"] == []
 
 
 def test_cli_serializes_markdown(tmp_path: Path) -> None:
@@ -73,11 +96,13 @@ def test_fixture_catalog_matches_expected() -> None:
     expected = json.loads(catalog_path.read_text(encoding="utf-8"))
 
     templates = task_templates._resolve_templates(fixture_root / "docs/tasks", fixture_root)
-    rendered = json.loads(task_templates._render_json(templates))
+    rendered = task_templates._build_catalog(
+        templates,
+        catalog_version="fixtures",
+        generated_at="2025-01-01T00:00:00Z",
+        provenance_source="tests",
+        provenance_commit="fixture-commit",
+        projection_origin="markdown",
+    )
 
-    keys = ("id", "title", "metadata", "sections", "status")
-
-    assert len(rendered) == len(expected)
-    for actual, expect in zip(rendered, expected):
-        for key in keys:
-            assert actual[key] == expect[key]
+    assert rendered == expected
