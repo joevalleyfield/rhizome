@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 
 set -euo pipefail
-cd /Users/tim/Documents/Projects/rhizome
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+cd "${SCRIPT_DIR}/.."
 
 # Generate placeholder TaskInstance records from every template.
 python -m rhizome.task_instance_generator \

@@ -5,3 +5,4 @@ __pycache__/
 .behave-tmp-cli/
 .DS_Store
 .npm-cache
+tmp/

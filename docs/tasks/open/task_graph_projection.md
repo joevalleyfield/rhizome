@@ -38,3 +38,7 @@ Progress
   materializing its nodes/edges into a lightweight `BackboneGraph`, letting
   `scripts/demos/task-demo` inspect `artifacts/task-graph.json` immediately after
   generation.
+- Added a curated sample catalog under `tests/data/task_examples` (shared with the
+  test fixtures) and teach `ci-local.sh` how to recreate the projection from that
+  set so the projection machinery can stay small while the real task docs evolve
+  separately.
