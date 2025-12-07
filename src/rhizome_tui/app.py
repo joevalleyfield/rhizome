@@ -13,6 +13,7 @@ from textual.widgets._tree import TreeNode
 
 from rhizome.event_log import EventLogEntry, replay_events
 from rhizome.graph import BackboneGraph, reduce_events
+from rhizome.task_graph_snapshot import load_graph_from_snapshot_path
 
 from rhizome_tui.projection import Projection, TreeEntry, TreeModel, projection_registry
 
@@ -96,9 +97,12 @@ class RhizomeTuiApp(App):
     detail_widget: TextArea
     status_widget: Static
 
-    def __init__(self, log_path: Path, **kwargs):
+    def __init__(self, log_path: Path | None = None, snapshot_path: Path | None = None, **kwargs):
         super().__init__(**kwargs)
+        if log_path is None and snapshot_path is None:
+            raise ValueError("either log_path or snapshot_path is required")
         self.log_path = log_path
+        self.snapshot_path = snapshot_path
         self.snapshot = GraphSnapshot(BackboneGraph(), 0, None, None)
         self.tree_model = TreeModel([])
         self.selected_entry_id = None
@@ -131,7 +135,7 @@ class RhizomeTuiApp(App):
         self._refresh_graph()
 
     def _refresh_graph(self, *, force: bool = False) -> None:
-        mtime = self._log_mtime()
+        mtime = self._source_mtime()
         if not force and self.last_mtime == mtime:
             return
         self.last_mtime = mtime
@@ -143,6 +147,9 @@ class RhizomeTuiApp(App):
         self._update_detail_from_selection()
 
     def _load_graph_snapshot(self) -> GraphSnapshot:
+        if self.snapshot_path is not None:
+            return self._load_snapshot_graph()
+        assert self.log_path is not None
         if not self.log_path.exists():
             return GraphSnapshot(BackboneGraph(), 0, None, "log file missing")
         try:
@@ -153,11 +160,33 @@ class RhizomeTuiApp(App):
         last_event = events[-1] if events else None
         return GraphSnapshot(graph=graph, event_count=len(events), last_event=last_event, error=None)
 
-    def _log_mtime(self) -> Optional[float]:
+    def _load_snapshot_graph(self) -> GraphSnapshot:
+        assert self.snapshot_path is not None
+        if not self.snapshot_path.exists():
+            return GraphSnapshot(BackboneGraph(), 0, None, "snapshot file missing")
         try:
-            return self.log_path.stat().st_mtime
+            graph = load_graph_from_snapshot_path(self.snapshot_path)
+        except Exception as exc:
+            return GraphSnapshot(BackboneGraph(), 0, None, f"snapshot error: {exc}")
+        return GraphSnapshot(graph=graph, event_count=0, last_event=None, error=None)
+
+    def _source_path(self) -> Path | None:
+        return self.snapshot_path or self.log_path
+
+    def _source_mtime(self) -> Optional[float]:
+        path = self._source_path()
+        if path is None:
+            return None
+        try:
+            return path.stat().st_mtime
         except OSError:
             return None
+
+    def _source_label(self) -> str:
+        path = self._source_path()
+        if path is None:
+            return "(no source)"
+        return str(path)
 
     def _rebuild_tree(self) -> None:
         root = self.tree_widget.root
@@ -230,15 +259,21 @@ class RhizomeTuiApp(App):
         self._update_detail_from_selection()
 
     def _update_detail_from_selection(self) -> None:
-        node = self.tree_widget.cursor_node
-        entry = getattr(node, "data", None)
+        self._update_detail_from_node(self.tree_widget.cursor_node)
+
+    def _update_detail_from_node(self, node: TreeNode | None) -> None:
+        entry = getattr(node, "data", None) if node is not None else None
         text = "(no nodes)"
         if isinstance(entry, TreeEntry):
             if entry.node_id:
                 text = self.active_projection.render_detail(entry.node_id, self.snapshot.graph)
             else:
                 text = entry.label
+        self._set_detail_text(text)
+
+    def _set_detail_text(self, text: str) -> None:
         self.detail_widget.text = text
+        self.detail_widget.refresh()
 
     def _update_status(self) -> None:
         status = self._build_status_line()
@@ -256,7 +291,7 @@ class RhizomeTuiApp(App):
         )
         projection_label = self.active_projection.label if self.active_projection else self.projection_name
         return (
-            f"log: {self.log_path} | projection: {projection_label} | events: {self.snapshot.event_count} | last: {last}"
+            f"source: {self._source_label()} | projection: {projection_label} | events: {self.snapshot.event_count} | last: {last}"
             f"{error_part} | {instr}"
         )
 
@@ -272,7 +307,10 @@ class RhizomeTuiApp(App):
         entry = getattr(event.node, "data", None)
         if isinstance(entry, TreeEntry):
             self.selected_entry_id = entry.entry_id
-            self._update_detail_from_selection()
+            self._update_detail_from_node(event.node)
+
+    async def on_tree_node_highlighted(self, event: Tree.NodeHighlighted) -> None:
+        self._update_detail_from_node(event.node)
 
     def action_refresh(self) -> None:
         self._refresh_graph(force=True)
@@ -299,7 +337,7 @@ class RhizomeTuiApp(App):
             focus_target.focus()
 
 
-def run(log_path: Path) -> None:
-    """Launch the textual viewer against the given log."""
+def run(log_path: Path | None = None, snapshot_path: Path | None = None) -> None:
+    """Launch the textual viewer against the given graph source."""
 
-    RhizomeTuiApp(log_path).run()
+    RhizomeTuiApp(log_path=log_path, snapshot_path=snapshot_path).run()

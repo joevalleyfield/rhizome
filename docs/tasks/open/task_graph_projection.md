@@ -43,3 +43,4 @@ Progress
   the test fixtures) and teach `ci-local.sh` how to recreate the projection from
   that set so the projection machinery can stay small while the real task docs
   evolve separately.
+- Routed the CLI/TUI viewer surfaces directly to `artifacts/task-graph.json`, introducing a reusable snapshot loader and letting `rhizome tui --snapshot` replay the graph with instant detail refreshes on every cursor move so the navigation surface now validates the projection output end-to-end.

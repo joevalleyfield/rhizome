@@ -875,7 +875,7 @@ def _handle_projection_source_tree(args: argparse.Namespace) -> int:
 
 
 def _handle_tui(args: argparse.Namespace) -> int:
-    run_tui(args.log)
+    run_tui(args.log, args.snapshot)
     return 0
 
 
@@ -1055,6 +1055,7 @@ def _add_projection(subparsers: argparse._SubParsersAction[argparse.ArgumentPars
 def _add_tui(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     tui = subparsers.add_parser("tui", help="interactive projection viewer")
     tui.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log path")
+    tui.add_argument("--snapshot", type=Path, help="graph snapshot path (task_graph projection)")
 
 
 def build_parser() -> argparse.ArgumentParser:

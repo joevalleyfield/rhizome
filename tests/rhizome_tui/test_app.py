@@ -1,9 +1,11 @@
 import asyncio
+import json
 from pathlib import Path
 
 from textual.widgets import Static
 
 from rhizome_tui.app import RhizomeTuiApp
+from rhizome_tui.projection import projection_registry, TreeEntry
 
 
 def _fixture_log_path() -> Path:
@@ -52,5 +54,41 @@ def test_help_overlay_toggles() -> None:
             await pilot.press("escape")
             assert help_widget.has_class("hidden")
             assert app.focused is app.tree_widget
+
+    asyncio.run(interact())
+
+
+def test_snapshot_source_status_line(tmp_path) -> None:
+    snapshot = tmp_path / "task-graph.json"
+    payload = {
+        "schema_version": "task_graph:v0",
+        "nodes": [{"id": "template:a", "kind": "template", "summary": "A template"}],
+        "edges": [],
+    }
+    snapshot.write_text(json.dumps(payload), encoding="utf-8")
+    app = RhizomeTuiApp(snapshot_path=snapshot)
+    app.snapshot = app._load_graph_snapshot()
+    status = app._build_status_line()
+    assert f"source: {snapshot}" in status
+    assert "events: 0" in status
+    assert app.snapshot.error is None
+
+
+def test_detail_updates_with_cursor(tmp_path) -> None:
+    # Use the real graph artifact so we have multiple nodes to walk.
+    app = RhizomeTuiApp(snapshot_path=Path("artifacts/task-graph.json"))
+
+    async def interact() -> None:
+        async with app.run_test() as pilot:
+            await pilot.pause(0.1)
+            for _ in range(4):
+                await pilot.press("down")
+                await pilot.pause(0.05)
+                node = app.tree_widget.cursor_node
+                entry = getattr(node, "data", None)
+                if not isinstance(entry, TreeEntry) or not entry.node_id:
+                    continue
+                expected = projection_registry.get(None).render_detail(entry.node_id, app.snapshot.graph)
+                assert app.detail_widget.text == expected
 
     asyncio.run(interact())
