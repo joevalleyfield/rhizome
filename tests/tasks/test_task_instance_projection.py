@@ -4,6 +4,7 @@ from pathlib import Path
 from textwrap import dedent
 
 from rhizome.task_instances import discover_task_instances, load_task_instance
+from rhizome.task_instance_projection import project_task_instances
 
 
 def _write_instance(path: Path, content: str) -> None:
@@ -103,3 +104,18 @@ def test_discover_task_instances_sorts_results(tmp_path: Path) -> None:
     instances = discover_task_instances(base)
 
     assert [instance.id for instance in instances] == ["instance:alpha", "instance:beta"]
+
+
+def test_project_task_instances_serializes_schema(tmp_path: Path) -> None:
+    base = tmp_path / "instances"
+    _write_instance(base / "one.yaml", _instance_yaml("instance:one", "One Task"))
+
+    snapshots = project_task_instances(base)
+
+    assert len(snapshots) == 1
+    output = snapshots[0]
+    assert output["id"] == "instance:one"
+    assert output["instance_title"] == "One Task"
+    assert output["template_summary"]["identity"]["file_id"] == "docs/tasks/open/task_shape_projection.md"
+    assert output["template_summary"]["capabilities"][0]["name"] == "Task Shape Grammar"
+    assert output["status"]["progress"][0]["percent"] == 10

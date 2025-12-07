@@ -31,3 +31,7 @@ Progress
   ensure instance YAML documents expose the canonical template summary block
   and can be discovered deterministically, so the projection surface already
   has a loader before wiring graph outputs.
+- Built `rhizome.task_instance_projection` so the loader can rehydrate instances
+  into canonical mappings (including template summaries, sections, and metadata)
+  and added tests to keep the serialized projections deterministic even before
+  they feed into graph consumers.

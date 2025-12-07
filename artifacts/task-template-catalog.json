@@ -1,10 +1,10 @@
 {
   "schema_version": "task_template_catalog:v0",
-  "catalog_version": "2025-12-07T00:02:12Z",
-  "generated_at": "2025-12-07T00:02:12Z",
+  "catalog_version": "2025-12-07T00:22:25Z",
+  "generated_at": "2025-12-07T00:22:25Z",
   "provenance": {
     "source": "local:cli",
-    "commit": "d889a5b99a9031f5fb45a49e9ebf92828a0186f2"
+    "commit": "ac983aff7fc1e5812b54cbdf9ba1bb4102904d8d"
   },
   "templates": [
     {
@@ -32,7 +32,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -60,7 +60,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -88,7 +88,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -116,7 +116,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -144,7 +144,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -184,7 +184,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -212,7 +212,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -240,7 +240,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -268,7 +268,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -377,7 +377,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -405,7 +405,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -445,7 +445,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -473,7 +473,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -548,7 +548,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -576,7 +576,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -616,7 +616,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -748,7 +748,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -776,7 +776,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -804,7 +804,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -947,7 +947,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -975,7 +975,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -1015,7 +1015,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -1055,7 +1055,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -1083,7 +1083,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -1111,7 +1111,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -1139,7 +1139,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -1179,7 +1179,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -1207,7 +1207,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -1235,7 +1235,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -1263,7 +1263,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -1291,7 +1291,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -1355,7 +1355,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -1383,7 +1383,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -1481,7 +1481,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -1521,7 +1521,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -1549,7 +1549,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -1577,7 +1577,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -1605,7 +1605,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -1633,7 +1633,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -1661,7 +1661,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -1689,7 +1689,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -1729,7 +1729,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -1850,7 +1850,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -1878,7 +1878,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -1906,7 +1906,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -1934,7 +1934,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -2009,7 +2009,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -2073,7 +2073,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -2101,7 +2101,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -2129,7 +2129,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -2157,7 +2157,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -2197,7 +2197,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -2225,7 +2225,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -2357,7 +2357,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -2385,7 +2385,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -2413,7 +2413,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -2441,7 +2441,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -2469,7 +2469,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -2497,7 +2497,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -2525,7 +2525,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -2553,7 +2553,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     },
     {
@@ -2581,7 +2581,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T00:02:12Z"
+        "generated_at": "2025-12-07T00:22:25Z"
       }
     }
   ]
