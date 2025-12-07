@@ -245,6 +245,8 @@ future structural composition experiments.
     - Runs `pytest`, then `behave`, then
       `npx markdownlint-cli2 README.md schema/**/*.md`.
     - Intended as the "run this before you push" check for local development.
+    - Artifact regeneration has moved to `scripts/generate-task-artifacts.sh`
+      so the CI workflow no longer mutates tracked files by default.
 
 ---
 
@@ -293,5 +295,7 @@ The seam analysis reordered priorities. The authoritative sequence lives in
   - Tasks: `docs/tasks/closed/notebook_projection.md`,
     `docs/tasks/closed/conversation_projection.md`.
 
-Run `ci-local.sh` before publishing (pytest → behave → markdownlint). For quick
-doc lint only: `npx markdownlint README.md schema/**/*.md docs/**/*.md`.
+Run `ci-local.sh` before publishing (pytest → behave → markdownlint). Regenerate
+the curated task artifacts with `scripts/generate-task-artifacts.sh` when you
+need fresh catalog or graph exports. For quick doc lint only:
+`npx markdownlint README.md schema/**/*.md docs/**/*.md`.

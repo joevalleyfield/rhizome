@@ -23,27 +23,6 @@ behave
 echo "[ci-local] Running markdownlint..."
 npx markdownlint-cli2 README.md "docs/**/*.md" "schema/**/*.md"
 
-echo "[ci-local] Generating task template catalog (root=${TASK_TEMPLATES_ROOT})..."
-mkdir -p artifacts
-python -m rhizome.tools.task_templates \
-  --root "${TASK_TEMPLATES_ROOT}" \
-  --format json \
-  --out artifacts/task-template-catalog.json
-
-echo "[ci-local] Generating task graph artifact..."
-if [ "${TASK_INSTANCES_ROOT}" = "tmp/ci-task-instances" ]; then
-  rm -rf "${TASK_INSTANCES_ROOT}"
-fi
-mkdir -p "${TASK_INSTANCES_ROOT}"
-python -m rhizome.task_instance_generator \
-  --templates-root "${TASK_TEMPLATES_ROOT}" \
-  --instances-root "${TASK_INSTANCES_ROOT}" \
-  --generated-at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-  --assigned-to "ci"
-python -m rhizome.tools.task_graph \
-  --templates-root "${TASK_TEMPLATES_ROOT}" \
-  --instances-root "${TASK_INSTANCES_ROOT}" \
-  --provenance-source "ci" \
-  --out artifacts/task-graph.json
-
 echo "[ci-local] All checks passed."
+
+echo "[ci-local] Artifact generation moved to scripts/generate-task-artifacts.sh"
