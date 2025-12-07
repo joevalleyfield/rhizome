@@ -27,3 +27,7 @@ Progress
 - Drafted `schema/task_graph.yaml` to codify the node/edge envelope, typed
   relationships, and provenance that this projection must emit so downstream
   viewers and evaluators can consume a deterministic graph.
+- Built `rhizome.task_graph_projection` plus regression tests that take the
+  catalog-style template summaries and TaskInstance records, emit schema-aligned
+  nodes for templates, capabilities, and instances, and verify the enables,
+  depends_on, and instantiates edges read back correctly before wiring the TUI.

@@ -30,8 +30,8 @@ def project_task_instances(root: Path | None = None) -> List[Dict[str, object]]:
 def _instance_to_mapping(instance: TaskInstance) -> Dict[str, object]:
     return {
         "id": instance.id,
-        "template_identity": _identity_to_mapping(instance.template_identity),
-        "template_summary": _template_summary_to_mapping(instance.template_summary),
+        "template_identity": identity_to_mapping(instance.template_identity),
+        "template_summary": template_summary_to_mapping(instance.template_summary),
         "instance_title": instance.instance_title,
         "sections": [_section_to_mapping(section) for section in instance.sections],
         "status": _status_to_mapping(instance.status),
@@ -40,7 +40,7 @@ def _instance_to_mapping(instance: TaskInstance) -> Dict[str, object]:
     }
 
 
-def _identity_to_mapping(identity: TemplateIdentity) -> Dict[str, Optional[str]]:
+def identity_to_mapping(identity: TemplateIdentity) -> Dict[str, Optional[str]]:
     return {
         "file_id": identity.file_id,
         "human_title": identity.human_title,
@@ -48,9 +48,9 @@ def _identity_to_mapping(identity: TemplateIdentity) -> Dict[str, Optional[str]]
     }
 
 
-def _template_summary_to_mapping(summary: TemplateSummary) -> Dict[str, object]:
+def template_summary_to_mapping(summary: TemplateSummary) -> Dict[str, object]:
     return {
-        "identity": _identity_to_mapping(summary.identity),
+        "identity": identity_to_mapping(summary.identity),
         "capabilities": [_capability_to_mapping(cap) for cap in summary.capabilities],
         "dependencies": [_dependency_to_mapping(dep) for dep in summary.dependencies],
         "lifecycle": _lifecycle_to_mapping(summary.lifecycle),
@@ -65,14 +65,14 @@ def _capability_to_mapping(cap: TemplateCapability) -> Dict[str, object]:
         "id": cap.id,
         "name": cap.name,
         "description": cap.description,
-        "introduced_by": {"identity": _identity_to_mapping(cap.introduced_by)},
+        "introduced_by": {"identity": identity_to_mapping(cap.introduced_by)},
     }
 
 
 def _dependency_to_mapping(dep: DependencyRef) -> Dict[str, object]:
     return {
         "type": dep.type,
-        "target": {"identity": _identity_to_mapping(dep.target)},
+        "target": {"identity": identity_to_mapping(dep.target)},
         "description": dep.description,
     }
 
