@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from dataclasses import asdict
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, Iterable, List, Optional, Tuple
 
 from .graph import BackboneGraph, GraphEdge
 from .nodes import BodySection, MetaSection, Node, Port, SemanticEdge, SemanticSection
@@ -182,15 +182,37 @@ def save_snapshot(graph: BackboneGraph, path: Path) -> None:
 def load_snapshot(path: Path) -> BackboneGraph:
     """Load a graph snapshot from JSON."""
     loaded = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(loaded, dict):
+        raise ValueError("snapshot must be a mapping")
+    return load_snapshot_from_data(loaded)
+
+
+def load_snapshot_from_data(loaded: Dict[str, object]) -> BackboneGraph:
+    """Deserialize a snapshot from parsed JSON data."""
     graph = BackboneGraph()
-
-    for node_id, mapping in loaded.get("nodes", {}).items():
+    for node_id, mapping in _named_mappings(loaded.get("nodes"), "id"):
         graph.nodes[node_id] = _node_from_mapping(mapping)
-
-    for edge_id, mapping in loaded.get("edges", {}).items():
+    for edge_id, mapping in _named_mappings(loaded.get("edges"), "id"):
         graph.edges[edge_id] = _edge_from_mapping(mapping)
-
     return graph
+
+
+def _named_mappings(raw: object | None, id_key: str) -> Iterable[Tuple[str, Dict[str, object]]]:
+    """Yield (id, mapping) pairs from either a dict or a list of dicts."""
+    if raw is None:
+        return
+    if isinstance(raw, dict):
+        for entry_id, mapping in raw.items():
+            if isinstance(entry_id, str) and isinstance(mapping, dict):
+                yield entry_id, mapping
+        return
+    if isinstance(raw, list):
+        for entry in raw:
+            if not isinstance(entry, dict):
+                continue
+            entry_id = entry.get(id_key)
+            if isinstance(entry_id, str):
+                yield entry_id, entry
 
 
 def diff_snapshots(path_a: Path, path_b: Path) -> Dict[str, object]:

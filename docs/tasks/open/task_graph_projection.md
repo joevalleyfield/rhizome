@@ -34,3 +34,7 @@ Progress
 - Added `rhizome.tools.task_graph` and CI plumbing so `ci-local` now writes
   `artifacts/task-graph.json`, keeping the graph artifact aligned with the schema
   and making the projection consumable by downstream tooling.
+- Extended `rhizome.tools.viewer` to import the projection artifact by
+  materializing its nodes/edges into a lightweight `BackboneGraph`, letting
+  `scripts/demos/task-demo` inspect `artifacts/task-graph.json` immediately after
+  generation.

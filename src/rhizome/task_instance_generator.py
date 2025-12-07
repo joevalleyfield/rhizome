@@ -119,3 +119,7 @@ def main(argv: list[str] | None = None) -> int:
         assigned_to=args.assigned_to,
     )
     return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

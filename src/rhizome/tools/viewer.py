@@ -10,8 +10,9 @@ from typing import List
 
 from rhizome.bundles import Bundle, load_bundle
 from rhizome.event_log import replay_events
-from rhizome.graph import BackboneGraph, reduce_events
-from rhizome.snapshot import load_snapshot
+from rhizome.graph import BackboneGraph, GraphEdge, reduce_events
+from rhizome.snapshot import load_snapshot_from_data
+from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection
 from rhizome.projection.identity_warnings import identity_projection_warnings
 from rhizome.view import (
     bundle_to_json,
@@ -37,8 +38,97 @@ def _load_graph(log_path: Path | None, snapshot_path: Path | None) -> BackboneGr
     if log_path is not None:
         return _build_graph_from_log(log_path)
     if snapshot_path is not None:
-        return load_snapshot(snapshot_path)
+        payload = json.loads(snapshot_path.read_text(encoding="utf-8"))
+        if not isinstance(payload, dict):
+            raise ValueError("snapshot must be a JSON mapping")
+        schema_version = payload.get("schema_version")
+        if isinstance(schema_version, str) and schema_version.startswith("task_graph"):
+            return _load_graph_from_task_projection(payload)
+        return load_snapshot_from_data(payload)
     raise ValueError("either --log or --snapshot is required")
+
+
+_TASK_GRAPH_KIND_TO_NODE_TYPE = {
+    "template": "definition",
+    "capability": "annotation",
+    "instance": "instance",
+}
+
+
+def _task_graph_node_type(kind: str | None) -> str:
+    return _TASK_GRAPH_KIND_TO_NODE_TYPE.get(kind, "definition")
+
+
+def _build_task_graph_node(entry: dict[str, object]) -> Node:
+    node_id = entry.get("id")
+    if not isinstance(node_id, str):
+        raise ValueError("task graph node missing id")
+    kind = entry.get("kind")
+    summary = entry.get("summary")
+    template_summary = entry.get("template_summary")
+    content: object
+    if isinstance(template_summary, dict):
+        content = {"kind": kind, "summary": summary, "template_summary": template_summary}
+    else:
+        content = {"kind": kind, "summary": summary, "node": entry}
+    return Node(
+        type=_task_graph_node_type(kind if isinstance(kind, str) else None),
+        id=node_id,
+        name=summary if isinstance(summary, str) else None,
+        semantic=SemanticSection(inputs=[], outputs=[], edges=[]),
+        body=BodySection(format="task_graph", content=content),
+        meta=MetaSection(
+            tags=[kind if isinstance(kind, str) else "task_graph"],
+            created=None,
+            modified=None,
+            role=None,
+            state=None,
+            thread=None,
+            projection_hints=None,
+            order=None,
+            lineage=None,
+        ),
+    )
+
+
+def _load_graph_from_task_projection(payload: dict[str, object]) -> BackboneGraph:
+    nodes_raw = payload.get("nodes")
+    edges_raw = payload.get("edges")
+    if not isinstance(nodes_raw, list) or not isinstance(edges_raw, list):
+        raise ValueError("task graph projection payload missing nodes/edges")
+    graph = BackboneGraph()
+    for node_entry in nodes_raw:
+        if not isinstance(node_entry, dict):
+            continue
+        graph.add_node(_build_task_graph_node(node_entry))
+    schema_version = payload.get("schema_version")
+    projection_source = schema_version if isinstance(schema_version, str) and schema_version else "task_graph"
+    projection_template = {"source": projection_source, "origin": "task_graph"}
+    for edge_entry in edges_raw:
+        if not isinstance(edge_entry, dict):
+            continue
+        edge_id = edge_entry.get("id")
+        edge_type = edge_entry.get("type")
+        from_id = edge_entry.get("from")
+        to_id = edge_entry.get("to")
+        if not all(isinstance(value, str) for value in (edge_id, edge_type, from_id, to_id)):
+            continue
+        if from_id not in graph.nodes or to_id not in graph.nodes:
+            continue
+        if edge_id in graph.edges:
+            continue
+        role = edge_entry.get("description") if isinstance(edge_entry.get("description"), str) else None
+        graph.add_edge(
+            GraphEdge(
+                id=edge_id,
+                type=edge_type,
+                from_id=from_id,
+                to_id=to_id,
+                role=role,
+                projection=dict(projection_template),
+            )
+        )
+    return graph
 
 
 def _render_graph(graph: BackboneGraph, fmt: str, show_cell_outputs: bool = False, show_projection: bool = False) -> str:

@@ -35,6 +35,9 @@ Progress
   TaskInstance placeholder that includes the template summary, metadata, and
   deterministic ID; the generator writes YAML visible to the graph pipeline
   before any interactive tooling wires up real tasks.
+- Added an `if __name__ == "__main__"` guard to `rhizome.task_instance_generator`
+  so running `python -m rhizome.task_instance_generator` actually emits the
+  canonical template summaries that fuel downstream projections and demos.
 - Built `rhizome.task_instance_projection` so the loader can rehydrate instances
   into canonical mappings (including template summaries, sections, and metadata)
   and added tests to keep the serialized projections deterministic even before

@@ -1,0 +1,4517 @@
+{
+  "schema_version": "task_graph:v0",
+  "generated_at": "2025-12-07T01:21:05Z",
+  "provenance": {
+    "source": "local:cli",
+    "commit": "8217298551ad42922359256378f48cb171262329"
+  },
+  "nodes": [
+    {
+      "id": "cap:annotation-overlays-md",
+      "kind": "capability",
+      "identity": {
+        "file_id": "docs/tasks/closed/identity_projection_hardening.md",
+        "human_title": "Identity Projection Hardening",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "capability:v0",
+        "type": "capability",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "annotation_overlays.md"
+    },
+    {
+      "id": "cap:bundle-acceptance-upgrade-md-reducer-invariant-enforcement-md",
+      "kind": "capability",
+      "identity": {
+        "file_id": "docs/tasks/closed/projection_metadata_harmonization.md",
+        "human_title": "Projection Metadata Contract Harmonization",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "capability:v0",
+        "type": "capability",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "bundle_acceptance_upgrade.md, reducer_invariant_enforcement.md,"
+    },
+    {
+      "id": "cap:clearer-task-boundaries",
+      "kind": "capability",
+      "identity": {
+        "file_id": "docs/tasks/closed/vision_integration.md",
+        "human_title": "Rhizome Vision Integration",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "capability:v0",
+        "type": "capability",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "clearer task boundaries"
+    },
+    {
+      "id": "cap:codex-assisted-task-authoring",
+      "kind": "capability",
+      "identity": {
+        "file_id": "docs/tasks/closed/task-template-projection.md",
+        "human_title": "Task Template Projection",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "capability:v0",
+        "type": "capability",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "codex-assisted task authoring"
+    },
+    {
+      "id": "cap:contributor-onboarding",
+      "kind": "capability",
+      "identity": {
+        "file_id": "docs/tasks/closed/vision_integration.md",
+        "human_title": "Rhizome Vision Integration",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "capability:v0",
+        "type": "capability",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "contributor onboarding"
+    },
+    {
+      "id": "cap:contributor-onboarding-improvements",
+      "kind": "capability",
+      "identity": {
+        "file_id": "docs/tasks/closed/task-template-projection.md",
+        "human_title": "Task Template Projection",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "capability:v0",
+        "type": "capability",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "contributor onboarding improvements"
+    },
+    {
+      "id": "cap:conversation-projection-tui-md",
+      "kind": "capability",
+      "identity": {
+        "file_id": "docs/tasks/closed/projection_switching.md",
+        "human_title": "Projection Switching (TUI)",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "capability:v0",
+        "type": "capability",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "conversation_projection_tui.md"
+    },
+    {
+      "id": "cap:identity-visual-debugger-md",
+      "kind": "capability",
+      "identity": {
+        "file_id": "docs/tasks/closed/identity_projection_hardening.md",
+        "human_title": "Identity Projection Hardening",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "capability:v0",
+        "type": "capability",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "identity_visual_debugger.md"
+    },
+    {
+      "id": "cap:interactive-viewer-md",
+      "kind": "capability",
+      "identity": {
+        "file_id": "docs/tasks/closed/minimal-tui-viewer.md",
+        "human_title": "Minimal Projection-Aware TUI Viewer",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "capability:v0",
+        "type": "capability",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "interactive_viewer.md"
+    },
+    {
+      "id": "cap:node-list-projection-md",
+      "kind": "capability",
+      "identity": {
+        "file_id": "docs/tasks/closed/projection_switching.md",
+        "human_title": "Projection Switching (TUI)",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "capability:v0",
+        "type": "capability",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "node_list_projection.md"
+    },
+    {
+      "id": "cap:projection-and-reducer-design-alignment",
+      "kind": "capability",
+      "identity": {
+        "file_id": "docs/tasks/closed/vision_integration.md",
+        "human_title": "Rhizome Vision Integration",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "capability:v0",
+        "type": "capability",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "projection and reducer design alignment"
+    },
+    {
+      "id": "cap:projection-cli-consistency-suite-md",
+      "kind": "capability",
+      "identity": {
+        "file_id": "docs/tasks/closed/conversation_cli_structural_equivalence_ft.md",
+        "human_title": "Conversation Projection: CLI Structural Equivalence",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "capability:v0",
+        "type": "capability",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "projection_cli_consistency_suite.md"
+    },
+    {
+      "id": "cap:projection-diffing-md",
+      "kind": "capability",
+      "identity": {
+        "file_id": "docs/tasks/closed/identity_projection_hardening.md",
+        "human_title": "Identity Projection Hardening",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "capability:v0",
+        "type": "capability",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "projection_diffing.md"
+    },
+    {
+      "id": "cap:projection-metadata-harmonization-md-bundle-acceptance-upgrade-md",
+      "kind": "capability",
+      "identity": {
+        "file_id": "docs/tasks/closed/universal_projection_identity.md",
+        "human_title": "Universal Projection Identity (Anchor → UUID Everywhere)",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "capability:v0",
+        "type": "capability",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "projection_metadata_harmonization.md, bundle_acceptance_upgrade.md,"
+    },
+    {
+      "id": "cap:projection-switching-md",
+      "kind": "capability",
+      "identity": {
+        "file_id": "docs/tasks/closed/minimal-tui-viewer.md",
+        "human_title": "Minimal Projection-Aware TUI Viewer",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "capability:v0",
+        "type": "capability",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "projection_switching.md"
+    },
+    {
+      "id": "cap:task-graph-projection",
+      "kind": "capability",
+      "identity": {
+        "file_id": "docs/tasks/closed/task-template-projection.md",
+        "human_title": "Task Template Projection",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "capability:v0",
+        "type": "capability",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "task graph projection"
+    },
+    {
+      "id": "cap:tighten-conversation-projection-contract-md",
+      "kind": "capability",
+      "identity": {
+        "file_id": "docs/tasks/closed/conversation_cli_structural_equivalence_ft.md",
+        "human_title": "Conversation Projection: CLI Structural Equivalence",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "capability:v0",
+        "type": "capability",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "tighten_conversation_projection_contract.md"
+    },
+    {
+      "id": "cap:viewer-snapshot-determinism-md",
+      "kind": "capability",
+      "identity": {
+        "file_id": "docs/tasks/closed/conversation_projection_tui.md",
+        "human_title": "Conversation Projection (TUI)",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "capability:v0",
+        "type": "capability",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "viewer_snapshot_determinism.md"
+    },
+    {
+      "id": "docs/tasks/closed/add-porcelain-ux.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/add-porcelain-ux.md",
+        "human_title": "Feature: Porcelain UX Layer (CLI + User-Facing Operations)",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Feature: Porcelain UX Layer (CLI + User-Facing Operations)",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/add-porcelain-ux.md",
+          "human_title": "Feature: Porcelain UX Layer (CLI + User-Facing Operations)",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/add-porcelain-ux.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/add-porcelain-ux.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/annotation_contract.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/annotation_contract.md",
+        "human_title": "Annotation Contract (closed)",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Annotation Contract (closed)",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/annotation_contract.md",
+          "human_title": "Annotation Contract (closed)",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/annotation_contract.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/annotation_contract.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/annotation_provenance_edges.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/annotation_provenance_edges.md",
+        "human_title": "Annotation / Provenance Edges",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Annotation / Provenance Edges",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/annotation_provenance_edges.md",
+          "human_title": "Annotation / Provenance Edges",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": "Complete (schema + helper stack supported provenance metadata, and bundle\nacceptance emitted canonical provenance edges).",
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/annotation_provenance_edges.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/annotation_provenance_edges.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/annotation_reducer_integration.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/annotation_reducer_integration.md",
+        "human_title": "Annotation Reducer Integration (closed)",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Annotation Reducer Integration (closed)",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/annotation_reducer_integration.md",
+          "human_title": "Annotation Reducer Integration (closed)",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/annotation_reducer_integration.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/annotation_reducer_integration.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/bundle_acceptance.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/bundle_acceptance.md",
+        "human_title": "Task: Bundle Acceptance (v0.6 pivot) — Done",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Task: Bundle Acceptance (v0.6 pivot) — Done",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/bundle_acceptance.md",
+          "human_title": "Task: Bundle Acceptance (v0.6 pivot) — Done",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/bundle_acceptance.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/bundle_acceptance.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/bundle_acceptance_upgrade.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/bundle_acceptance_upgrade.md",
+        "human_title": "Structural + Semantic Bundle Acceptance Upgrade",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Structural + Semantic Bundle Acceptance Upgrade",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/bundle_acceptance_upgrade.md",
+          "human_title": "Structural + Semantic Bundle Acceptance Upgrade",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [
+          {
+            "type": "depends_on",
+            "target": {
+              "identity": {
+                "file_id": "universal_projection_identity.md,",
+                "human_title": null,
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          }
+        ],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/bundle_acceptance_upgrade.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/bundle_acceptance_upgrade.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/bundle_to_sublog_operator.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/bundle_to_sublog_operator.md",
+        "human_title": "Bundle → Sublog Operator (“provenance”)",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Bundle → Sublog Operator (“provenance”)",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/bundle_to_sublog_operator.md",
+          "human_title": "Bundle → Sublog Operator (“provenance”)",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/bundle_to_sublog_operator.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/bundle_to_sublog_operator.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/bundles.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/bundles.md",
+        "human_title": "Task: Bundles as First-Class Units (v0.6 Arc)",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Task: Bundles as First-Class Units (v0.6 Arc)",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/bundles.md",
+          "human_title": "Task: Bundles as First-Class Units (v0.6 Arc)",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/bundles.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/bundles.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/cell_event_schema_v0.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/cell_event_schema_v0.md",
+        "human_title": "Notebook Cell Event Schema v0 — Closed",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Notebook Cell Event Schema v0 — Closed",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/cell_event_schema_v0.md",
+          "human_title": "Notebook Cell Event Schema v0 — Closed",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/cell_event_schema_v0.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/cell_event_schema_v0.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/conversation_cli_structural_equivalence_ft.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/conversation_cli_structural_equivalence_ft.md",
+        "human_title": "Conversation Projection: CLI Structural Equivalence",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Conversation Projection: CLI Structural Equivalence",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/conversation_cli_structural_equivalence_ft.md",
+          "human_title": "Conversation Projection: CLI Structural Equivalence",
+          "stable_uuid": null
+        },
+        "capabilities": [
+          {
+            "id": "cap:projection-cli-consistency-suite-md",
+            "name": "projection_cli_consistency_suite.md",
+            "description": null,
+            "introduced_by": {
+              "identity": {
+                "file_id": "docs/tasks/closed/conversation_cli_structural_equivalence_ft.md",
+                "human_title": "Conversation Projection: CLI Structural Equivalence",
+                "stable_uuid": null
+              }
+            }
+          },
+          {
+            "id": "cap:tighten-conversation-projection-contract-md",
+            "name": "tighten_conversation_projection_contract.md",
+            "description": null,
+            "introduced_by": {
+              "identity": {
+                "file_id": "docs/tasks/closed/conversation_cli_structural_equivalence_ft.md",
+                "human_title": "Conversation Projection: CLI Structural Equivalence",
+                "stable_uuid": null
+              }
+            }
+          }
+        ],
+        "dependencies": [
+          {
+            "type": "depends_on",
+            "target": {
+              "identity": {
+                "file_id": "conversation_projection.md",
+                "human_title": null,
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "depends_on",
+            "target": {
+              "identity": {
+                "file_id": "projection_event_mode_jsonl.md",
+                "human_title": null,
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "depends_on",
+            "target": {
+              "identity": {
+                "file_id": "viewer_cli.md",
+                "human_title": null,
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "enables",
+            "target": {
+              "identity": {
+                "file_id": "cap:projection-cli-consistency-suite-md",
+                "human_title": "projection_cli_consistency_suite.md",
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "enables",
+            "target": {
+              "identity": {
+                "file_id": "cap:tighten-conversation-projection-contract-md",
+                "human_title": "tighten_conversation_projection_contract.md",
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          }
+        ],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/conversation_cli_structural_equivalence_ft.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/conversation_cli_structural_equivalence_ft.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/conversation_event_reducer.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/conversation_event_reducer.md",
+        "human_title": "Conversation Event Reducer",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Conversation Event Reducer",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/conversation_event_reducer.md",
+          "human_title": "Conversation Event Reducer",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/conversation_event_reducer.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/conversation_event_reducer.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/conversation_projection.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/conversation_projection.md",
+        "human_title": "Conversation Projection (Closed)",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Conversation Projection (Closed)",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/conversation_projection.md",
+          "human_title": "Conversation Projection (Closed)",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [
+          {
+            "type": "depends_on",
+            "target": {
+              "identity": {
+                "file_id": "universal_projection_identity.md,",
+                "human_title": null,
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          }
+        ],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/conversation_projection.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/conversation_projection.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/conversation_projection_structural_fix.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/conversation_projection_structural_fix.md",
+        "human_title": "Conversation Projection – Structural Mode Fix",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Conversation Projection – Structural Mode Fix",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/conversation_projection_structural_fix.md",
+          "human_title": "Conversation Projection – Structural Mode Fix",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": "- `rhizome.conversation.projection.project_transcript` now emits structural\nbundles when asked and retains the event path for `append_message` mode.\n- `rhizome.tools.conversation_bundle` writes either events or the structural\nmapping, defaults to structural, and reports node/edge counts.\n- Behave and pytest cover structural bundle shape, viewer CLI rendering, and\nappend_message ordering. `README.md` and tests were updated accordingly.\n- Validated via\n`python -m pytest tests/conversation/test_conversation_projection.py` and\n`python -m behave features/conversation_projection.feature`.",
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/conversation_projection_structural_fix.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/conversation_projection_structural_fix.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/conversation_projection_tui.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/conversation_projection_tui.md",
+        "human_title": "Conversation Projection (TUI)",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Conversation Projection (TUI)",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/conversation_projection_tui.md",
+          "human_title": "Conversation Projection (TUI)",
+          "stable_uuid": null
+        },
+        "capabilities": [
+          {
+            "id": "cap:viewer-snapshot-determinism-md",
+            "name": "viewer_snapshot_determinism.md",
+            "description": null,
+            "introduced_by": {
+              "identity": {
+                "file_id": "docs/tasks/closed/conversation_projection_tui.md",
+                "human_title": "Conversation Projection (TUI)",
+                "stable_uuid": null
+              }
+            }
+          }
+        ],
+        "dependencies": [
+          {
+            "type": "depends_on",
+            "target": {
+              "identity": {
+                "file_id": "conversation_projection.md",
+                "human_title": null,
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "depends_on",
+            "target": {
+              "identity": {
+                "file_id": "projection_switching.md",
+                "human_title": null,
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "enables",
+            "target": {
+              "identity": {
+                "file_id": "cap:viewer-snapshot-determinism-md",
+                "human_title": "viewer_snapshot_determinism.md",
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          }
+        ],
+        "lifecycle": {
+          "state": "- Task complete; the conversation projection TUI story is ready for review.",
+          "progress_count": 1
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/conversation_projection_tui.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/conversation_projection_tui.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/flow_instantiation.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/flow_instantiation.md",
+        "human_title": "Task: Flow Instantiation (v0.5 Arc)",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Task: Flow Instantiation (v0.5 Arc)",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/flow_instantiation.md",
+          "human_title": "Task: Flow Instantiation (v0.5 Arc)",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/flow_instantiation.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/flow_instantiation.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/flow_instantiation_refresh.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/flow_instantiation_refresh.md",
+        "human_title": "Flow Instantiation Refresh (Closed)",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Flow Instantiation Refresh (Closed)",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/flow_instantiation_refresh.md",
+          "human_title": "Flow Instantiation Refresh (Closed)",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [
+          {
+            "type": "depends_on",
+            "target": {
+              "identity": {
+                "file_id": "universal_projection_identity.md,",
+                "human_title": null,
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          }
+        ],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/flow_instantiation_refresh.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/flow_instantiation_refresh.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/identity_projection_hardening.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/identity_projection_hardening.md",
+        "human_title": "Identity Projection Hardening",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Identity Projection Hardening",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/identity_projection_hardening.md",
+          "human_title": "Identity Projection Hardening",
+          "stable_uuid": null
+        },
+        "capabilities": [
+          {
+            "id": "cap:annotation-overlays-md",
+            "name": "annotation_overlays.md",
+            "description": null,
+            "introduced_by": {
+              "identity": {
+                "file_id": "docs/tasks/closed/identity_projection_hardening.md",
+                "human_title": "Identity Projection Hardening",
+                "stable_uuid": null
+              }
+            }
+          },
+          {
+            "id": "cap:identity-visual-debugger-md",
+            "name": "identity_visual_debugger.md",
+            "description": null,
+            "introduced_by": {
+              "identity": {
+                "file_id": "docs/tasks/closed/identity_projection_hardening.md",
+                "human_title": "Identity Projection Hardening",
+                "stable_uuid": null
+              }
+            }
+          },
+          {
+            "id": "cap:projection-diffing-md",
+            "name": "projection_diffing.md",
+            "description": null,
+            "introduced_by": {
+              "identity": {
+                "file_id": "docs/tasks/closed/identity_projection_hardening.md",
+                "human_title": "Identity Projection Hardening",
+                "stable_uuid": null
+              }
+            }
+          }
+        ],
+        "dependencies": [
+          {
+            "type": "depends_on",
+            "target": {
+              "identity": {
+                "file_id": "backbone_graph.md",
+                "human_title": null,
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "depends_on",
+            "target": {
+              "identity": {
+                "file_id": "reducer_invariant_enforcement.md",
+                "human_title": null,
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "depends_on",
+            "target": {
+              "identity": {
+                "file_id": "universal_projection_identity.md",
+                "human_title": null,
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "enables",
+            "target": {
+              "identity": {
+                "file_id": "cap:annotation-overlays-md",
+                "human_title": "annotation_overlays.md",
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "enables",
+            "target": {
+              "identity": {
+                "file_id": "cap:identity-visual-debugger-md",
+                "human_title": "identity_visual_debugger.md",
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "enables",
+            "target": {
+              "identity": {
+                "file_id": "cap:projection-diffing-md",
+                "human_title": "projection_diffing.md",
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          }
+        ],
+        "lifecycle": {
+          "state": "- Task complete; the identity projection hardening story is ready for review.",
+          "progress_count": 1
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/identity_projection_hardening.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/identity_projection_hardening.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/integration_spine.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/integration_spine.md",
+        "human_title": "Task: Integration Spine (v0.4 Arc)",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Task: Integration Spine (v0.4 Arc)",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/integration_spine.md",
+          "human_title": "Task: Integration Spine (v0.4 Arc)",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/integration_spine.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/integration_spine.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/markdown_bundle.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/markdown_bundle.md",
+        "human_title": "Task: Markdown ⇄ Bundle Layer (v0.7 Arc) — Closed",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Task: Markdown ⇄ Bundle Layer (v0.7 Arc) — Closed",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/markdown_bundle.md",
+          "human_title": "Task: Markdown ⇄ Bundle Layer (v0.7 Arc) — Closed",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/markdown_bundle.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/markdown_bundle.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/minimal-tui-viewer.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/minimal-tui-viewer.md",
+        "human_title": "Minimal Projection-Aware TUI Viewer",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Minimal Projection-Aware TUI Viewer",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/minimal-tui-viewer.md",
+          "human_title": "Minimal Projection-Aware TUI Viewer",
+          "stable_uuid": null
+        },
+        "capabilities": [
+          {
+            "id": "cap:identity-visual-debugger-md",
+            "name": "identity_visual_debugger.md",
+            "description": null,
+            "introduced_by": {
+              "identity": {
+                "file_id": "docs/tasks/closed/minimal-tui-viewer.md",
+                "human_title": "Minimal Projection-Aware TUI Viewer",
+                "stable_uuid": null
+              }
+            }
+          },
+          {
+            "id": "cap:interactive-viewer-md",
+            "name": "interactive_viewer.md",
+            "description": null,
+            "introduced_by": {
+              "identity": {
+                "file_id": "docs/tasks/closed/minimal-tui-viewer.md",
+                "human_title": "Minimal Projection-Aware TUI Viewer",
+                "stable_uuid": null
+              }
+            }
+          },
+          {
+            "id": "cap:projection-switching-md",
+            "name": "projection_switching.md",
+            "description": null,
+            "introduced_by": {
+              "identity": {
+                "file_id": "docs/tasks/closed/minimal-tui-viewer.md",
+                "human_title": "Minimal Projection-Aware TUI Viewer",
+                "stable_uuid": null
+              }
+            }
+          }
+        ],
+        "dependencies": [
+          {
+            "type": "depends_on",
+            "target": {
+              "identity": {
+                "file_id": "backbone_graph.md",
+                "human_title": null,
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "depends_on",
+            "target": {
+              "identity": {
+                "file_id": "event_schema_v0.md",
+                "human_title": null,
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "depends_on",
+            "target": {
+              "identity": {
+                "file_id": "reducer_invariant_enforcement.md",
+                "human_title": null,
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "depends_on",
+            "target": {
+              "identity": {
+                "file_id": "universal_projection_identity.md",
+                "human_title": null,
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "enables",
+            "target": {
+              "identity": {
+                "file_id": "cap:identity-visual-debugger-md",
+                "human_title": "identity_visual_debugger.md",
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "enables",
+            "target": {
+              "identity": {
+                "file_id": "cap:interactive-viewer-md",
+                "human_title": "interactive_viewer.md",
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "enables",
+            "target": {
+              "identity": {
+                "file_id": "cap:projection-switching-md",
+                "human_title": "projection_switching.md",
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          }
+        ],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 1
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/minimal-tui-viewer.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/minimal-tui-viewer.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/notebook_bridge.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/notebook_bridge.md",
+        "human_title": "Task: Notebook Bridge (v0.9 Arc) — Completed",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Task: Notebook Bridge (v0.9 Arc) — Completed",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/notebook_bridge.md",
+          "human_title": "Task: Notebook Bridge (v0.9 Arc) — Completed",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/notebook_bridge.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/notebook_bridge.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/notebook_bridge_identity_semantics.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/notebook_bridge_identity_semantics.md",
+        "human_title": "Notebook Bridge Identity + Semantics Upgrade",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Notebook Bridge Identity + Semantics Upgrade",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/notebook_bridge_identity_semantics.md",
+          "human_title": "Notebook Bridge Identity + Semantics Upgrade",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [
+          {
+            "type": "depends_on",
+            "target": {
+              "identity": {
+                "file_id": "universal_projection_identity.md,",
+                "human_title": null,
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          }
+        ],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/notebook_bridge_identity_semantics.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/notebook_bridge_identity_semantics.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/notebook_projection.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/notebook_projection.md",
+        "human_title": "Notebook Projection (Closed)",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Notebook Projection (Closed)",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/notebook_projection.md",
+          "human_title": "Notebook Projection (Closed)",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [
+          {
+            "type": "depends_on",
+            "target": {
+              "identity": {
+                "file_id": "universal_projection_identity.md,",
+                "human_title": null,
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          }
+        ],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/notebook_projection.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/notebook_projection.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/notebook_semantics.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/notebook_semantics.md",
+        "human_title": "Notebook Semantics (v0.9) – Delivered",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Notebook Semantics (v0.9) – Delivered",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/notebook_semantics.md",
+          "human_title": "Notebook Semantics (v0.9) – Delivered",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/notebook_semantics.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/notebook_semantics.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/notebook_semantics_next.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/notebook_semantics_next.md",
+        "human_title": "Notebook semantics follow-ups (post v0.9)",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Notebook semantics follow-ups (post v0.9)",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/notebook_semantics_next.md",
+          "human_title": "Notebook semantics follow-ups (post v0.9)",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/notebook_semantics_next.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/notebook_semantics_next.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/porcelain-followups.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/porcelain-followups.md",
+        "human_title": "Feature: Porcelain Follow-Ups (rename/delete/demos)",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Feature: Porcelain Follow-Ups (rename/delete/demos)",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/porcelain-followups.md",
+          "human_title": "Feature: Porcelain Follow-Ups (rename/delete/demos)",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/porcelain-followups.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/porcelain-followups.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/porcelain_contract_normalization.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/porcelain_contract_normalization.md",
+        "human_title": "Porcelain Contract Normalization (UUID-first)",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Porcelain Contract Normalization (UUID-first)",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/porcelain_contract_normalization.md",
+          "human_title": "Porcelain Contract Normalization (UUID-first)",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [
+          {
+            "type": "depends_on",
+            "target": {
+              "identity": {
+                "file_id": "universal_projection_identity.md,",
+                "human_title": null,
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          }
+        ],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/porcelain_contract_normalization.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/porcelain_contract_normalization.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/projection_cli_consistency_suite.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/projection_cli_consistency_suite.md",
+        "human_title": "Projection CLI consistency suite",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Projection CLI consistency suite",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/projection_cli_consistency_suite.md",
+          "human_title": "Projection CLI consistency suite",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/projection_cli_consistency_suite.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/projection_cli_consistency_suite.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/projection_event_mode_jsonl.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/projection_event_mode_jsonl.md",
+        "human_title": "Event-mode Projection JSONL Fixes",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Event-mode Projection JSONL Fixes",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/projection_event_mode_jsonl.md",
+          "human_title": "Event-mode Projection JSONL Fixes",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/projection_event_mode_jsonl.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/projection_event_mode_jsonl.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/projection_identity_architecture.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/projection_identity_architecture.md",
+        "human_title": "Projection & Identity Architecture (closed)",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Projection & Identity Architecture (closed)",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/projection_identity_architecture.md",
+          "human_title": "Projection & Identity Architecture (closed)",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/projection_identity_architecture.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/projection_identity_architecture.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/projection_invariants_hardening.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/projection_invariants_hardening.md",
+        "human_title": "Projection Invariants Hardening (v0.3)",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Projection Invariants Hardening (v0.3)",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/projection_invariants_hardening.md",
+          "human_title": "Projection Invariants Hardening (v0.3)",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/projection_invariants_hardening.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/projection_invariants_hardening.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/projection_metadata_harmonization.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/projection_metadata_harmonization.md",
+        "human_title": "Projection Metadata Contract Harmonization",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Projection Metadata Contract Harmonization",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/projection_metadata_harmonization.md",
+          "human_title": "Projection Metadata Contract Harmonization",
+          "stable_uuid": null
+        },
+        "capabilities": [
+          {
+            "id": "cap:bundle-acceptance-upgrade-md-reducer-invariant-enforcement-md",
+            "name": "bundle_acceptance_upgrade.md, reducer_invariant_enforcement.md,",
+            "description": null,
+            "introduced_by": {
+              "identity": {
+                "file_id": "docs/tasks/closed/projection_metadata_harmonization.md",
+                "human_title": "Projection Metadata Contract Harmonization",
+                "stable_uuid": null
+              }
+            }
+          }
+        ],
+        "dependencies": [
+          {
+            "type": "depends_on",
+            "target": {
+              "identity": {
+                "file_id": "universal_projection_identity.md",
+                "human_title": null,
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "enables",
+            "target": {
+              "identity": {
+                "file_id": "cap:bundle-acceptance-upgrade-md-reducer-invariant-enforcement-md",
+                "human_title": "bundle_acceptance_upgrade.md, reducer_invariant_enforcement.md,",
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          }
+        ],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/projection_metadata_harmonization.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/projection_metadata_harmonization.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/projection_roundtrip_fts.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/projection_roundtrip_fts.md",
+        "human_title": "Projection Round-Trip Feature Tests",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Projection Round-Trip Feature Tests",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/projection_roundtrip_fts.md",
+          "human_title": "Projection Round-Trip Feature Tests",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/projection_roundtrip_fts.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/projection_roundtrip_fts.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/projection_switching.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/projection_switching.md",
+        "human_title": "Projection Switching (TUI)",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Projection Switching (TUI)",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/projection_switching.md",
+          "human_title": "Projection Switching (TUI)",
+          "stable_uuid": null
+        },
+        "capabilities": [
+          {
+            "id": "cap:conversation-projection-tui-md",
+            "name": "conversation_projection_tui.md",
+            "description": null,
+            "introduced_by": {
+              "identity": {
+                "file_id": "docs/tasks/closed/projection_switching.md",
+                "human_title": "Projection Switching (TUI)",
+                "stable_uuid": null
+              }
+            }
+          },
+          {
+            "id": "cap:node-list-projection-md",
+            "name": "node_list_projection.md",
+            "description": null,
+            "introduced_by": {
+              "identity": {
+                "file_id": "docs/tasks/closed/projection_switching.md",
+                "human_title": "Projection Switching (TUI)",
+                "stable_uuid": null
+              }
+            }
+          }
+        ],
+        "dependencies": [
+          {
+            "type": "depends_on",
+            "target": {
+              "identity": {
+                "file_id": "minimal_tui_viewer.md",
+                "human_title": null,
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "depends_on",
+            "target": {
+              "identity": {
+                "file_id": "universal_projection_identity.md",
+                "human_title": null,
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "enables",
+            "target": {
+              "identity": {
+                "file_id": "cap:conversation-projection-tui-md",
+                "human_title": "conversation_projection_tui.md",
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "enables",
+            "target": {
+              "identity": {
+                "file_id": "cap:node-list-projection-md",
+                "human_title": "node_list_projection.md",
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          }
+        ],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 1
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/projection_switching.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/projection_switching.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/reducer_invariant_enforcement.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/reducer_invariant_enforcement.md",
+        "human_title": "Reducer Invariant Enforcement Layer",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Reducer Invariant Enforcement Layer",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/reducer_invariant_enforcement.md",
+          "human_title": "Reducer Invariant Enforcement Layer",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [
+          {
+            "type": "depends_on",
+            "target": {
+              "identity": {
+                "file_id": "universal_projection_identity.md,",
+                "human_title": null,
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          }
+        ],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/reducer_invariant_enforcement.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/reducer_invariant_enforcement.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/roadmap_backfill.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/roadmap_backfill.md",
+        "human_title": "Task: Roadmap Backfill (v0.1–v0.3 Audit)",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Task: Roadmap Backfill (v0.1–v0.3 Audit)",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/roadmap_backfill.md",
+          "human_title": "Task: Roadmap Backfill (v0.1–v0.3 Audit)",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": "Completed — remaining fixtures added under `examples/instance_annotation/` to\ndemonstrate instance/annotation nodes alongside the simple flow definitions.",
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/roadmap_backfill.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/roadmap_backfill.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/seam_execution_phases.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/seam_execution_phases.md",
+        "human_title": "Seam Execution Phases (Closed)",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Seam Execution Phases (Closed)",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/seam_execution_phases.md",
+          "human_title": "Seam Execution Phases (Closed)",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/seam_execution_phases.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/seam_execution_phases.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/snapshot_diff_prep_acceptance_tests.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/snapshot_diff_prep_acceptance_tests.md",
+        "human_title": "Snapshot Canonicalization Prep (Acceptance Tests)",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Snapshot Canonicalization Prep (Acceptance Tests)",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/snapshot_diff_prep_acceptance_tests.md",
+          "human_title": "Snapshot Canonicalization Prep (Acceptance Tests)",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": "Completed",
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/snapshot_diff_prep_acceptance_tests.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/snapshot_diff_prep_acceptance_tests.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/snapshot_diff_prep_canonicalization.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/snapshot_diff_prep_canonicalization.md",
+        "human_title": "Snapshot Canonicalization Prep (Metadata Field Ordering)",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Snapshot Canonicalization Prep (Metadata Field Ordering)",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/snapshot_diff_prep_canonicalization.md",
+          "human_title": "Snapshot Canonicalization Prep (Metadata Field Ordering)",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": "Completed",
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/snapshot_diff_prep_canonicalization.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/snapshot_diff_prep_canonicalization.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/snapshot_diff_ux.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/snapshot_diff_ux.md",
+        "human_title": "Snapshot Diff UX",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Snapshot Diff UX",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/snapshot_diff_ux.md",
+          "human_title": "Snapshot Diff UX",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": "Completed",
+          "progress_count": 1
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/snapshot_diff_ux.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/snapshot_diff_ux.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/snapshot_semantics_alignment.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/snapshot_semantics_alignment.md",
+        "human_title": "Snapshot Semantics Alignment — Completed",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Snapshot Semantics Alignment — Completed",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/snapshot_semantics_alignment.md",
+          "human_title": "Snapshot Semantics Alignment — Completed",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/snapshot_semantics_alignment.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/snapshot_semantics_alignment.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/source_tree_projection.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/source_tree_projection.md",
+        "human_title": "Source-Tree Projection (Closed)",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Source-Tree Projection (Closed)",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/source_tree_projection.md",
+          "human_title": "Source-Tree Projection (Closed)",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [
+          {
+            "type": "depends_on",
+            "target": {
+              "identity": {
+                "file_id": "universal_projection_identity.md,",
+                "human_title": null,
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          }
+        ],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/source_tree_projection.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/source_tree_projection.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/task-template-projection.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/task-template-projection.md",
+        "human_title": "Task Template Projection",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Task Template Projection",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/task-template-projection.md",
+          "human_title": "Task Template Projection",
+          "stable_uuid": null
+        },
+        "capabilities": [
+          {
+            "id": "cap:codex-assisted-task-authoring",
+            "name": "codex-assisted task authoring",
+            "description": null,
+            "introduced_by": {
+              "identity": {
+                "file_id": "docs/tasks/closed/task-template-projection.md",
+                "human_title": "Task Template Projection",
+                "stable_uuid": null
+              }
+            }
+          },
+          {
+            "id": "cap:contributor-onboarding-improvements",
+            "name": "contributor onboarding improvements",
+            "description": null,
+            "introduced_by": {
+              "identity": {
+                "file_id": "docs/tasks/closed/task-template-projection.md",
+                "human_title": "Task Template Projection",
+                "stable_uuid": null
+              }
+            }
+          },
+          {
+            "id": "cap:task-graph-projection",
+            "name": "task graph projection",
+            "description": null,
+            "introduced_by": {
+              "identity": {
+                "file_id": "docs/tasks/closed/task-template-projection.md",
+                "human_title": "Task Template Projection",
+                "stable_uuid": null
+              }
+            }
+          }
+        ],
+        "dependencies": [
+          {
+            "type": "depends_on",
+            "target": {
+              "identity": {
+                "file_id": "universal_projection_identity.md",
+                "human_title": null,
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "depends_on",
+            "target": {
+              "identity": {
+                "file_id": "vision_integration.md",
+                "human_title": null,
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "enables",
+            "target": {
+              "identity": {
+                "file_id": "cap:codex-assisted-task-authoring",
+                "human_title": "codex-assisted task authoring",
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "enables",
+            "target": {
+              "identity": {
+                "file_id": "cap:contributor-onboarding-improvements",
+                "human_title": "contributor onboarding improvements",
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "enables",
+            "target": {
+              "identity": {
+                "file_id": "cap:task-graph-projection",
+                "human_title": "task graph projection",
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          }
+        ],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/task-template-projection.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/task-template-projection.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/tighten-porcelain-contract.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/tighten-porcelain-contract.md",
+        "human_title": "Task: Tighten Porcelain Contract (v0.7 alignment) — Completed",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Task: Tighten Porcelain Contract (v0.7 alignment) — Completed",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/tighten-porcelain-contract.md",
+          "human_title": "Task: Tighten Porcelain Contract (v0.7 alignment) — Completed",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/tighten-porcelain-contract.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/tighten-porcelain-contract.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/tighten_conversation_projection_contract.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/tighten_conversation_projection_contract.md",
+        "human_title": "Tighten Projection CLI Contract",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Tighten Projection CLI Contract",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/tighten_conversation_projection_contract.md",
+          "human_title": "Tighten Projection CLI Contract",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": "- **Complete.** Structural and event behavior tests now embed every\nschema-defined invariant and compare CLI output against\n`project_transcript(...)`.\n- The structural scenario compares the CLI bundle to the API bundle\nbyte-for-byte after UUID/ordering normalization, and the event scenario\nperforms the same comparison for JSONL append_message streams.\n- The contract is guarded by runnable Behave steps\n(`features/conversation_projection.feature`) and the shared helpers in\n`features/steps/conversation_steps.py`.\n- Behave passes locally (`behave features/conversation_projection.feature`), and\n`ci-local.sh` already runs the full suite of Behave tests so the contract\nstays enforced in CI.",
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/tighten_conversation_projection_contract.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/tighten_conversation_projection_contract.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/tooling_annotation_api.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/tooling_annotation_api.md",
+        "human_title": "Tooling-Level Annotation API — Completed",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Tooling-Level Annotation API — Completed",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/tooling_annotation_api.md",
+          "human_title": "Tooling-Level Annotation API — Completed",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/tooling_annotation_api.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/tooling_annotation_api.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/tui-help-overlay.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/tui-help-overlay.md",
+        "human_title": "Identity Projection Help Overlay",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Identity Projection Help Overlay",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/tui-help-overlay.md",
+          "human_title": "Identity Projection Help Overlay",
+          "stable_uuid": null
+        },
+        "capabilities": [
+          {
+            "id": "cap:identity-visual-debugger-md",
+            "name": "identity_visual_debugger.md",
+            "description": null,
+            "introduced_by": {
+              "identity": {
+                "file_id": "docs/tasks/closed/tui-help-overlay.md",
+                "human_title": "Identity Projection Help Overlay",
+                "stable_uuid": null
+              }
+            }
+          }
+        ],
+        "dependencies": [
+          {
+            "type": "depends_on",
+            "target": {
+              "identity": {
+                "file_id": "identity_projection_hardening.md",
+                "human_title": null,
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "depends_on",
+            "target": {
+              "identity": {
+                "file_id": "minimal-tui-viewer.md",
+                "human_title": null,
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "enables",
+            "target": {
+              "identity": {
+                "file_id": "cap:identity-visual-debugger-md",
+                "human_title": "identity_visual_debugger.md",
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          }
+        ],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 1
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/tui-help-overlay.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/tui-help-overlay.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/universal_projection_identity.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/universal_projection_identity.md",
+        "human_title": "Universal Projection Identity (Anchor → UUID Everywhere)",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Universal Projection Identity (Anchor → UUID Everywhere)",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/universal_projection_identity.md",
+          "human_title": "Universal Projection Identity (Anchor → UUID Everywhere)",
+          "stable_uuid": null
+        },
+        "capabilities": [
+          {
+            "id": "cap:projection-metadata-harmonization-md-bundle-acceptance-upgrade-md",
+            "name": "projection_metadata_harmonization.md, bundle_acceptance_upgrade.md,",
+            "description": null,
+            "introduced_by": {
+              "identity": {
+                "file_id": "docs/tasks/closed/universal_projection_identity.md",
+                "human_title": "Universal Projection Identity (Anchor → UUID Everywhere)",
+                "stable_uuid": null
+              }
+            }
+          }
+        ],
+        "dependencies": [
+          {
+            "type": "depends_on",
+            "target": {
+              "identity": {
+                "file_id": "None",
+                "human_title": null,
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "enables",
+            "target": {
+              "identity": {
+                "file_id": "cap:projection-metadata-harmonization-md-bundle-acceptance-upgrade-md",
+                "human_title": "projection_metadata_harmonization.md, bundle_acceptance_upgrade.md,",
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          }
+        ],
+        "lifecycle": {
+          "state": "- Implemented anchor-based UUID hints in markdown (existing), notebook bridge,\nand flow instantiation; emitted nodes carry `source/path/anchor/uuid`.\n- Porcelain resolution is UUID-first; bundle acceptance prefers projection\nUUIDs.\n- Tests:\n\n```sh\npython -m pytest tests/notebook/test_bridge.py \\\ntests/flows/test_flow_projection_identity.py \\\ntests/porcelain/test_projection_resolution.py \\\ntests/porcelain/test_resolution_prompt_hints.py\n```",
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/universal_projection_identity.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/universal_projection_identity.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/v0_8_minimal_viewer.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/v0_8_minimal_viewer.md",
+        "human_title": "Task: v0.8 Minimal Viewer — Completed",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Task: v0.8 Minimal Viewer — Completed",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/v0_8_minimal_viewer.md",
+          "human_title": "Task: v0.8 Minimal Viewer — Completed",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/v0_8_minimal_viewer.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/v0_8_minimal_viewer.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/viewer.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/viewer.md",
+        "human_title": "Task: Minimal Viewer (v0.8 Arc)",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Task: Minimal Viewer (v0.8 Arc)",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/viewer.md",
+          "human_title": "Task: Minimal Viewer (v0.8 Arc)",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/viewer.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/viewer.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/viewer_annotation_surface.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/viewer_annotation_surface.md",
+        "human_title": "Viewer Annotation Surface — Completed",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Viewer Annotation Surface — Completed",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/viewer_annotation_surface.md",
+          "human_title": "Viewer Annotation Surface — Completed",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/viewer_annotation_surface.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/viewer_annotation_surface.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/viewer_snapshot_determinism.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/viewer_snapshot_determinism.md",
+        "human_title": "Viewer & Snapshot Determinism Pass",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Viewer & Snapshot Determinism Pass",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/viewer_snapshot_determinism.md",
+          "human_title": "Viewer & Snapshot Determinism Pass",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [
+          {
+            "type": "depends_on",
+            "target": {
+              "identity": {
+                "file_id": "universal_projection_identity.md,",
+                "human_title": null,
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          }
+        ],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/viewer_snapshot_determinism.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/viewer_snapshot_determinism.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/viewer_surface_polish.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/viewer_surface_polish.md",
+        "human_title": "Viewer Surface Polish (DOT + Visual Encodings)",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Viewer Surface Polish (DOT + Visual Encodings)",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/viewer_surface_polish.md",
+          "human_title": "Viewer Surface Polish (DOT + Visual Encodings)",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": "Completed",
+          "progress_count": 1
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/viewer_surface_polish.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/viewer_surface_polish.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/closed/vision_integration.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/closed/vision_integration.md",
+        "human_title": "Rhizome Vision Integration",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Rhizome Vision Integration",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/closed/vision_integration.md",
+          "human_title": "Rhizome Vision Integration",
+          "stable_uuid": null
+        },
+        "capabilities": [
+          {
+            "id": "cap:clearer-task-boundaries",
+            "name": "clearer task boundaries",
+            "description": null,
+            "introduced_by": {
+              "identity": {
+                "file_id": "docs/tasks/closed/vision_integration.md",
+                "human_title": "Rhizome Vision Integration",
+                "stable_uuid": null
+              }
+            }
+          },
+          {
+            "id": "cap:contributor-onboarding",
+            "name": "contributor onboarding",
+            "description": null,
+            "introduced_by": {
+              "identity": {
+                "file_id": "docs/tasks/closed/vision_integration.md",
+                "human_title": "Rhizome Vision Integration",
+                "stable_uuid": null
+              }
+            }
+          },
+          {
+            "id": "cap:projection-and-reducer-design-alignment",
+            "name": "projection and reducer design alignment",
+            "description": null,
+            "introduced_by": {
+              "identity": {
+                "file_id": "docs/tasks/closed/vision_integration.md",
+                "human_title": "Rhizome Vision Integration",
+                "stable_uuid": null
+              }
+            }
+          }
+        ],
+        "dependencies": [
+          {
+            "type": "depends_on",
+            "target": {
+              "identity": {
+                "file_id": "CONTRIBUTING.md",
+                "human_title": null,
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "depends_on",
+            "target": {
+              "identity": {
+                "file_id": "architecture/overview.md",
+                "human_title": null,
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "depends_on",
+            "target": {
+              "identity": {
+                "file_id": "vision.md (new)",
+                "human_title": null,
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "enables",
+            "target": {
+              "identity": {
+                "file_id": "cap:clearer-task-boundaries",
+                "human_title": "clearer task boundaries",
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "enables",
+            "target": {
+              "identity": {
+                "file_id": "cap:contributor-onboarding",
+                "human_title": "contributor onboarding",
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "enables",
+            "target": {
+              "identity": {
+                "file_id": "cap:projection-and-reducer-design-alignment",
+                "human_title": "projection and reducer design alignment",
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          }
+        ],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 1
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/closed/vision_integration.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/closed/vision_integration.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/open/task_dependency_edges.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/open/task_dependency_edges.md",
+        "human_title": "Task Dependency Edges",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Task Dependency Edges",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/open/task_dependency_edges.md",
+          "human_title": "Task Dependency Edges",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/open/task_dependency_edges.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/open/task_dependency_edges.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/open/task_graph_projection.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/open/task_graph_projection.md",
+        "human_title": "Task Graph Projection",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Task Graph Projection",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/open/task_graph_projection.md",
+          "human_title": "Task Graph Projection",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/open/task_graph_projection.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/open/task_graph_projection.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/open/task_instance_projection.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/open/task_instance_projection.md",
+        "human_title": "Task Instance Projection",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Task Instance Projection",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/open/task_instance_projection.md",
+          "human_title": "Task Instance Projection",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/open/task_instance_projection.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/open/task_instance_projection.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/open/task_shape_projection.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/open/task_shape_projection.md",
+        "human_title": "Task Shape Projection",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Task Shape Projection",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/open/task_shape_projection.md",
+          "human_title": "Task Shape Projection",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/open/task_shape_projection.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/open/task_shape_projection.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/open/task_template_capability_lattice.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/open/task_template_capability_lattice.md",
+        "human_title": "Task Template Capability Lattice",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Task Template Capability Lattice",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/open/task_template_capability_lattice.md",
+          "human_title": "Task Template Capability Lattice",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/open/task_template_capability_lattice.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/open/task_template_capability_lattice.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/open/task_template_catalog_artifact.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/open/task_template_catalog_artifact.md",
+        "human_title": "Task Template Catalog Artifact",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Task Template Catalog Artifact",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/open/task_template_catalog_artifact.md",
+          "human_title": "Task Template Catalog Artifact",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/open/task_template_catalog_artifact.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/open/task_template_catalog_artifact.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/open/task_template_identity.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/open/task_template_identity.md",
+        "human_title": "Task Template Identity",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Task Template Identity",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/open/task_template_identity.md",
+          "human_title": "Task Template Identity",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/open/task_template_identity.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/open/task_template_identity.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    },
+    {
+      "id": "docs/tasks/open/task_template_surface_abstraction.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "docs/tasks/open/task_template_surface_abstraction.md",
+        "human_title": "Task Template Surface Abstraction",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Task Template Surface Abstraction",
+      "template_summary": {
+        "identity": {
+          "file_id": "docs/tasks/open/task_template_surface_abstraction.md",
+          "human_title": "Task Template Surface Abstraction",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "docs/tasks/open/task_template_surface_abstraction.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "docs/tasks/open/task_template_surface_abstraction.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:21:05Z"
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge:depends_on:docs/tasks/closed/bundle_acceptance_upgrade.md->universal_projection_identity.md,",
+      "from": "docs/tasks/closed/bundle_acceptance_upgrade.md",
+      "to": "universal_projection_identity.md,",
+      "type": "depends_on",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:depends_on:docs/tasks/closed/conversation_cli_structural_equivalence_ft.md->conversation_projection.md",
+      "from": "docs/tasks/closed/conversation_cli_structural_equivalence_ft.md",
+      "to": "conversation_projection.md",
+      "type": "depends_on",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:depends_on:docs/tasks/closed/conversation_cli_structural_equivalence_ft.md->projection_event_mode_jsonl.md",
+      "from": "docs/tasks/closed/conversation_cli_structural_equivalence_ft.md",
+      "to": "projection_event_mode_jsonl.md",
+      "type": "depends_on",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:depends_on:docs/tasks/closed/conversation_cli_structural_equivalence_ft.md->viewer_cli.md",
+      "from": "docs/tasks/closed/conversation_cli_structural_equivalence_ft.md",
+      "to": "viewer_cli.md",
+      "type": "depends_on",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:depends_on:docs/tasks/closed/conversation_projection.md->universal_projection_identity.md,",
+      "from": "docs/tasks/closed/conversation_projection.md",
+      "to": "universal_projection_identity.md,",
+      "type": "depends_on",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:depends_on:docs/tasks/closed/conversation_projection_tui.md->conversation_projection.md",
+      "from": "docs/tasks/closed/conversation_projection_tui.md",
+      "to": "conversation_projection.md",
+      "type": "depends_on",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:depends_on:docs/tasks/closed/conversation_projection_tui.md->projection_switching.md",
+      "from": "docs/tasks/closed/conversation_projection_tui.md",
+      "to": "projection_switching.md",
+      "type": "depends_on",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:depends_on:docs/tasks/closed/flow_instantiation_refresh.md->universal_projection_identity.md,",
+      "from": "docs/tasks/closed/flow_instantiation_refresh.md",
+      "to": "universal_projection_identity.md,",
+      "type": "depends_on",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:depends_on:docs/tasks/closed/identity_projection_hardening.md->backbone_graph.md",
+      "from": "docs/tasks/closed/identity_projection_hardening.md",
+      "to": "backbone_graph.md",
+      "type": "depends_on",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:depends_on:docs/tasks/closed/identity_projection_hardening.md->reducer_invariant_enforcement.md",
+      "from": "docs/tasks/closed/identity_projection_hardening.md",
+      "to": "reducer_invariant_enforcement.md",
+      "type": "depends_on",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:depends_on:docs/tasks/closed/identity_projection_hardening.md->universal_projection_identity.md",
+      "from": "docs/tasks/closed/identity_projection_hardening.md",
+      "to": "universal_projection_identity.md",
+      "type": "depends_on",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:depends_on:docs/tasks/closed/minimal-tui-viewer.md->backbone_graph.md",
+      "from": "docs/tasks/closed/minimal-tui-viewer.md",
+      "to": "backbone_graph.md",
+      "type": "depends_on",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:depends_on:docs/tasks/closed/minimal-tui-viewer.md->event_schema_v0.md",
+      "from": "docs/tasks/closed/minimal-tui-viewer.md",
+      "to": "event_schema_v0.md",
+      "type": "depends_on",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:depends_on:docs/tasks/closed/minimal-tui-viewer.md->reducer_invariant_enforcement.md",
+      "from": "docs/tasks/closed/minimal-tui-viewer.md",
+      "to": "reducer_invariant_enforcement.md",
+      "type": "depends_on",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:depends_on:docs/tasks/closed/minimal-tui-viewer.md->universal_projection_identity.md",
+      "from": "docs/tasks/closed/minimal-tui-viewer.md",
+      "to": "universal_projection_identity.md",
+      "type": "depends_on",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:depends_on:docs/tasks/closed/notebook_bridge_identity_semantics.md->universal_projection_identity.md,",
+      "from": "docs/tasks/closed/notebook_bridge_identity_semantics.md",
+      "to": "universal_projection_identity.md,",
+      "type": "depends_on",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:depends_on:docs/tasks/closed/notebook_projection.md->universal_projection_identity.md,",
+      "from": "docs/tasks/closed/notebook_projection.md",
+      "to": "universal_projection_identity.md,",
+      "type": "depends_on",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:depends_on:docs/tasks/closed/porcelain_contract_normalization.md->universal_projection_identity.md,",
+      "from": "docs/tasks/closed/porcelain_contract_normalization.md",
+      "to": "universal_projection_identity.md,",
+      "type": "depends_on",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:depends_on:docs/tasks/closed/projection_metadata_harmonization.md->universal_projection_identity.md",
+      "from": "docs/tasks/closed/projection_metadata_harmonization.md",
+      "to": "universal_projection_identity.md",
+      "type": "depends_on",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:depends_on:docs/tasks/closed/projection_switching.md->minimal_tui_viewer.md",
+      "from": "docs/tasks/closed/projection_switching.md",
+      "to": "minimal_tui_viewer.md",
+      "type": "depends_on",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:depends_on:docs/tasks/closed/projection_switching.md->universal_projection_identity.md",
+      "from": "docs/tasks/closed/projection_switching.md",
+      "to": "universal_projection_identity.md",
+      "type": "depends_on",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:depends_on:docs/tasks/closed/reducer_invariant_enforcement.md->universal_projection_identity.md,",
+      "from": "docs/tasks/closed/reducer_invariant_enforcement.md",
+      "to": "universal_projection_identity.md,",
+      "type": "depends_on",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:depends_on:docs/tasks/closed/source_tree_projection.md->universal_projection_identity.md,",
+      "from": "docs/tasks/closed/source_tree_projection.md",
+      "to": "universal_projection_identity.md,",
+      "type": "depends_on",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:depends_on:docs/tasks/closed/task-template-projection.md->universal_projection_identity.md",
+      "from": "docs/tasks/closed/task-template-projection.md",
+      "to": "universal_projection_identity.md",
+      "type": "depends_on",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:depends_on:docs/tasks/closed/task-template-projection.md->vision_integration.md",
+      "from": "docs/tasks/closed/task-template-projection.md",
+      "to": "vision_integration.md",
+      "type": "depends_on",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:depends_on:docs/tasks/closed/tui-help-overlay.md->identity_projection_hardening.md",
+      "from": "docs/tasks/closed/tui-help-overlay.md",
+      "to": "identity_projection_hardening.md",
+      "type": "depends_on",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:depends_on:docs/tasks/closed/tui-help-overlay.md->minimal-tui-viewer.md",
+      "from": "docs/tasks/closed/tui-help-overlay.md",
+      "to": "minimal-tui-viewer.md",
+      "type": "depends_on",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:depends_on:docs/tasks/closed/universal_projection_identity.md->None",
+      "from": "docs/tasks/closed/universal_projection_identity.md",
+      "to": "None",
+      "type": "depends_on",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:depends_on:docs/tasks/closed/viewer_snapshot_determinism.md->universal_projection_identity.md,",
+      "from": "docs/tasks/closed/viewer_snapshot_determinism.md",
+      "to": "universal_projection_identity.md,",
+      "type": "depends_on",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:depends_on:docs/tasks/closed/vision_integration.md->CONTRIBUTING.md",
+      "from": "docs/tasks/closed/vision_integration.md",
+      "to": "CONTRIBUTING.md",
+      "type": "depends_on",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:depends_on:docs/tasks/closed/vision_integration.md->architecture/overview.md",
+      "from": "docs/tasks/closed/vision_integration.md",
+      "to": "architecture/overview.md",
+      "type": "depends_on",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:depends_on:docs/tasks/closed/vision_integration.md->vision.md (new)",
+      "from": "docs/tasks/closed/vision_integration.md",
+      "to": "vision.md (new)",
+      "type": "depends_on",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/conversation_cli_structural_equivalence_ft.md->cap:projection-cli-consistency-suite-md",
+      "from": "docs/tasks/closed/conversation_cli_structural_equivalence_ft.md",
+      "to": "cap:projection-cli-consistency-suite-md",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/conversation_cli_structural_equivalence_ft.md->cap:projection-cli-consistency-suite-md",
+      "from": "docs/tasks/closed/conversation_cli_structural_equivalence_ft.md",
+      "to": "cap:projection-cli-consistency-suite-md",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/conversation_cli_structural_equivalence_ft.md->cap:tighten-conversation-projection-contract-md",
+      "from": "docs/tasks/closed/conversation_cli_structural_equivalence_ft.md",
+      "to": "cap:tighten-conversation-projection-contract-md",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/conversation_cli_structural_equivalence_ft.md->cap:tighten-conversation-projection-contract-md",
+      "from": "docs/tasks/closed/conversation_cli_structural_equivalence_ft.md",
+      "to": "cap:tighten-conversation-projection-contract-md",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/conversation_projection_tui.md->cap:viewer-snapshot-determinism-md",
+      "from": "docs/tasks/closed/conversation_projection_tui.md",
+      "to": "cap:viewer-snapshot-determinism-md",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/conversation_projection_tui.md->cap:viewer-snapshot-determinism-md",
+      "from": "docs/tasks/closed/conversation_projection_tui.md",
+      "to": "cap:viewer-snapshot-determinism-md",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/identity_projection_hardening.md->cap:annotation-overlays-md",
+      "from": "docs/tasks/closed/identity_projection_hardening.md",
+      "to": "cap:annotation-overlays-md",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/identity_projection_hardening.md->cap:annotation-overlays-md",
+      "from": "docs/tasks/closed/identity_projection_hardening.md",
+      "to": "cap:annotation-overlays-md",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/identity_projection_hardening.md->cap:identity-visual-debugger-md",
+      "from": "docs/tasks/closed/identity_projection_hardening.md",
+      "to": "cap:identity-visual-debugger-md",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/identity_projection_hardening.md->cap:identity-visual-debugger-md",
+      "from": "docs/tasks/closed/identity_projection_hardening.md",
+      "to": "cap:identity-visual-debugger-md",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/identity_projection_hardening.md->cap:projection-diffing-md",
+      "from": "docs/tasks/closed/identity_projection_hardening.md",
+      "to": "cap:projection-diffing-md",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/identity_projection_hardening.md->cap:projection-diffing-md",
+      "from": "docs/tasks/closed/identity_projection_hardening.md",
+      "to": "cap:projection-diffing-md",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/minimal-tui-viewer.md->cap:identity-visual-debugger-md",
+      "from": "docs/tasks/closed/minimal-tui-viewer.md",
+      "to": "cap:identity-visual-debugger-md",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/minimal-tui-viewer.md->cap:identity-visual-debugger-md",
+      "from": "docs/tasks/closed/minimal-tui-viewer.md",
+      "to": "cap:identity-visual-debugger-md",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/minimal-tui-viewer.md->cap:interactive-viewer-md",
+      "from": "docs/tasks/closed/minimal-tui-viewer.md",
+      "to": "cap:interactive-viewer-md",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/minimal-tui-viewer.md->cap:interactive-viewer-md",
+      "from": "docs/tasks/closed/minimal-tui-viewer.md",
+      "to": "cap:interactive-viewer-md",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/minimal-tui-viewer.md->cap:projection-switching-md",
+      "from": "docs/tasks/closed/minimal-tui-viewer.md",
+      "to": "cap:projection-switching-md",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/minimal-tui-viewer.md->cap:projection-switching-md",
+      "from": "docs/tasks/closed/minimal-tui-viewer.md",
+      "to": "cap:projection-switching-md",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/projection_metadata_harmonization.md->cap:bundle-acceptance-upgrade-md-reducer-invariant-enforcement-md",
+      "from": "docs/tasks/closed/projection_metadata_harmonization.md",
+      "to": "cap:bundle-acceptance-upgrade-md-reducer-invariant-enforcement-md",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/projection_metadata_harmonization.md->cap:bundle-acceptance-upgrade-md-reducer-invariant-enforcement-md",
+      "from": "docs/tasks/closed/projection_metadata_harmonization.md",
+      "to": "cap:bundle-acceptance-upgrade-md-reducer-invariant-enforcement-md",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/projection_switching.md->cap:conversation-projection-tui-md",
+      "from": "docs/tasks/closed/projection_switching.md",
+      "to": "cap:conversation-projection-tui-md",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/projection_switching.md->cap:conversation-projection-tui-md",
+      "from": "docs/tasks/closed/projection_switching.md",
+      "to": "cap:conversation-projection-tui-md",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/projection_switching.md->cap:node-list-projection-md",
+      "from": "docs/tasks/closed/projection_switching.md",
+      "to": "cap:node-list-projection-md",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/projection_switching.md->cap:node-list-projection-md",
+      "from": "docs/tasks/closed/projection_switching.md",
+      "to": "cap:node-list-projection-md",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/task-template-projection.md->cap:codex-assisted-task-authoring",
+      "from": "docs/tasks/closed/task-template-projection.md",
+      "to": "cap:codex-assisted-task-authoring",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/task-template-projection.md->cap:codex-assisted-task-authoring",
+      "from": "docs/tasks/closed/task-template-projection.md",
+      "to": "cap:codex-assisted-task-authoring",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/task-template-projection.md->cap:contributor-onboarding-improvements",
+      "from": "docs/tasks/closed/task-template-projection.md",
+      "to": "cap:contributor-onboarding-improvements",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/task-template-projection.md->cap:contributor-onboarding-improvements",
+      "from": "docs/tasks/closed/task-template-projection.md",
+      "to": "cap:contributor-onboarding-improvements",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/task-template-projection.md->cap:task-graph-projection",
+      "from": "docs/tasks/closed/task-template-projection.md",
+      "to": "cap:task-graph-projection",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/task-template-projection.md->cap:task-graph-projection",
+      "from": "docs/tasks/closed/task-template-projection.md",
+      "to": "cap:task-graph-projection",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/tui-help-overlay.md->cap:identity-visual-debugger-md",
+      "from": "docs/tasks/closed/tui-help-overlay.md",
+      "to": "cap:identity-visual-debugger-md",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/tui-help-overlay.md->cap:identity-visual-debugger-md",
+      "from": "docs/tasks/closed/tui-help-overlay.md",
+      "to": "cap:identity-visual-debugger-md",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/universal_projection_identity.md->cap:projection-metadata-harmonization-md-bundle-acceptance-upgrade-md",
+      "from": "docs/tasks/closed/universal_projection_identity.md",
+      "to": "cap:projection-metadata-harmonization-md-bundle-acceptance-upgrade-md",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/universal_projection_identity.md->cap:projection-metadata-harmonization-md-bundle-acceptance-upgrade-md",
+      "from": "docs/tasks/closed/universal_projection_identity.md",
+      "to": "cap:projection-metadata-harmonization-md-bundle-acceptance-upgrade-md",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/vision_integration.md->cap:clearer-task-boundaries",
+      "from": "docs/tasks/closed/vision_integration.md",
+      "to": "cap:clearer-task-boundaries",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/vision_integration.md->cap:clearer-task-boundaries",
+      "from": "docs/tasks/closed/vision_integration.md",
+      "to": "cap:clearer-task-boundaries",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/vision_integration.md->cap:contributor-onboarding",
+      "from": "docs/tasks/closed/vision_integration.md",
+      "to": "cap:contributor-onboarding",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/vision_integration.md->cap:contributor-onboarding",
+      "from": "docs/tasks/closed/vision_integration.md",
+      "to": "cap:contributor-onboarding",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/vision_integration.md->cap:projection-and-reducer-design-alignment",
+      "from": "docs/tasks/closed/vision_integration.md",
+      "to": "cap:projection-and-reducer-design-alignment",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:docs/tasks/closed/vision_integration.md->cap:projection-and-reducer-design-alignment",
+      "from": "docs/tasks/closed/vision_integration.md",
+      "to": "cap:projection-and-reducer-design-alignment",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    }
+  ]
+}

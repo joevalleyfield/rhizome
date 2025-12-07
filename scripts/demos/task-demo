@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+cd /Users/tim/Documents/Projects/rhizome
+
+# Generate placeholder TaskInstance records from every template.
+python -m rhizome.task_instance_generator \
+  --instances-root docs/tasks/instances \
+  --generated-at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+  --assigned-to "user:tim"
+
+# Build the TaskGraph artifact using the newly generated instances.
+python -m rhizome.tools.task_graph --out artifacts/task-graph.json \
+  --generated-at "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+  --provenance-source "demo"
+
+# Inspect the generated graph with the viewer CLI in text mode.
+python -m rhizome.tools.viewer graph --snapshot artifacts/task-graph.json --format text
