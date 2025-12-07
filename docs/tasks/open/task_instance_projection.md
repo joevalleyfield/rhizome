@@ -27,3 +27,7 @@ Progress
 - Drafted `schema/task_instance.yaml` so the projection already has a
   deterministic schema linking instances to template identities and reusing the
   Task Shape sections.
+- Added `rhizome.task_instances` parsing helpers plus regression tests that
+  ensure instance YAML documents expose the canonical template summary block
+  and can be discovered deterministically, so the projection surface already
+  has a loader before wiring graph outputs.
