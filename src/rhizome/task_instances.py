@@ -309,6 +309,11 @@ def _parse_instance_meta(raw: object) -> TaskInstanceMeta:
     )
 
 
+def template_summary_from_mapping(raw: object) -> TemplateSummary:
+    """Parse the canonical template summary mapping produced by TaskTemplate."""
+    return _parse_template_summary(raw)
+
+
 def _expect_mapping(raw: object, context: str) -> Mapping[str, object]:
     if not isinstance(raw, Mapping):
         raise ValueError(f"{context} must be a mapping")

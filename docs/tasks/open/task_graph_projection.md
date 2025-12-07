@@ -31,3 +31,6 @@ Progress
   catalog-style template summaries and TaskInstance records, emit schema-aligned
   nodes for templates, capabilities, and instances, and verify the enables,
   depends_on, and instantiates edges read back correctly before wiring the TUI.
+- Added `rhizome.tools.task_graph` and CI plumbing so `ci-local` now writes
+  `artifacts/task-graph.json`, keeping the graph artifact aligned with the schema
+  and making the projection consumable by downstream tooling.

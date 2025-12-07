@@ -25,5 +25,7 @@ npx markdownlint-cli2 README.md "docs/**/*.md" "schema/**/*.md"
 echo "[ci-local] Generating task template catalog..."
 mkdir -p artifacts
 python -m rhizome.tools.task_templates --format json --out artifacts/task-template-catalog.json
+echo "[ci-local] Generating task graph artifact..."
+python -m rhizome.tools.task_graph --out artifacts/task-graph.json
 
 echo "[ci-local] All checks passed."
