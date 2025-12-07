@@ -31,6 +31,10 @@ Progress
   ensure instance YAML documents expose the canonical template summary block
   and can be discovered deterministically, so the projection surface already
   has a loader before wiring graph outputs.
+- Built `rhizome.task_instance_generator` so every template can produce a
+  TaskInstance placeholder that includes the template summary, metadata, and
+  deterministic ID; the generator writes YAML visible to the graph pipeline
+  before any interactive tooling wires up real tasks.
 - Built `rhizome.task_instance_projection` so the loader can rehydrate instances
   into canonical mappings (including template summaries, sections, and metadata)
   and added tests to keep the serialized projections deterministic even before

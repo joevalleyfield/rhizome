@@ -24,10 +24,10 @@ from rhizome.task_instances import (
 
 def project_task_instances(root: Path | None = None) -> List[Dict[str, object]]:
     instances = discover_task_instances(root)
-    return [_instance_to_mapping(instance) for instance in instances]
+    return [instance_to_mapping(instance) for instance in instances]
 
 
-def _instance_to_mapping(instance: TaskInstance) -> Dict[str, object]:
+def instance_to_mapping(instance: TaskInstance) -> Dict[str, object]:
     return {
         "id": instance.id,
         "template_identity": identity_to_mapping(instance.template_identity),
