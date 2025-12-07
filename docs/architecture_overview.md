@@ -27,10 +27,11 @@ the system.
 knowledge medium described in `vision.md`. Concretely:
 
 - **Integration depth increases** across conversation, narrative, tasks, code,
-  events, graph, and projections so that every surface understands the same
-  core structure.
+  events, graph, and projections so that every surface understands the same core
+  structure.
 - **Bundle and sublog operators** become first-class citizens so provenance and
-  replay abstractions flow through reducers, projections, and event-driven tools.
+  replay abstractions flow through reducers, projections, and event-driven
+  tools.
 - **Surfaces become interchangeable:** updates on one projection transit through
   the reducer stack and produce coherent updates across identity anchors,
   lineage invariants, and downstream views.

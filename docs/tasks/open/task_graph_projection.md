@@ -14,7 +14,8 @@ Deliverables
   typed edges (depends_on, enables, implements, instantiates).
 - Ensure template and instance nodes carry the canonical template summaries
   (`schema/task_template_catalog.yaml`) so the graph surface can render
-  capabilities, dependencies, and anchors without re-ingesting the full template.
+  capabilities, dependencies, and anchors without re-ingesting the full
+  template.
 - Update tooling (e.g., TUI viewer) to surface the graph and its metadata.
 - Add tests that cover representative subgraphs and ensure determinism across
   projections.
@@ -32,13 +33,13 @@ Progress
   nodes for templates, capabilities, and instances, and verify the enables,
   depends_on, and instantiates edges read back correctly before wiring the TUI.
 - Added `rhizome.tools.task_graph` and CI plumbing so `ci-local` now writes
-  `artifacts/task-graph.json`, keeping the graph artifact aligned with the schema
-  and making the projection consumable by downstream tooling.
+  `artifacts/task-graph.json`, keeping the graph artifact aligned with the
+  schema and making the projection consumable by downstream tooling.
 - Extended `rhizome.tools.viewer` to import the projection artifact by
   materializing its nodes/edges into a lightweight `BackboneGraph`, letting
-  `scripts/demos/task-demo` inspect `artifacts/task-graph.json` immediately after
-  generation.
-- Added a curated sample catalog under `tests/data/task_examples` (shared with the
-  test fixtures) and teach `ci-local.sh` how to recreate the projection from that
-  set so the projection machinery can stay small while the real task docs evolve
-  separately.
+  `scripts/demos/task-demo` inspect `artifacts/task-graph.json` immediately
+  after generation.
+- Added a curated sample catalog under `tests/data/task_examples` (shared with
+  the test fixtures) and teach `ci-local.sh` how to recreate the projection from
+  that set so the projection machinery can stay small while the real task docs
+  evolve separately.

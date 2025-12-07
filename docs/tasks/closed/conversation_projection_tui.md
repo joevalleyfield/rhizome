@@ -42,11 +42,12 @@ projection-specific logic encapsulated inside `src/rhizome_tui/projection.py`.
 
 - Documented conversation detail rendering that surfaces role, projection order,
   projection source, event origins, and neighbor links so the conversation
-  projection now delivers the promised metadata; `tests/rhizome_tui/test_projection.py`
-  exercises those details against `tests/data/conversation/valid_events.jsonl`.
-- Trusted the existing projection cycle coverage (`tests/rhizome_tui/test_app.py`)
-  to keep the `p` key path working, so the conversation view remains reachable
-  from the Textual viewer.
+  projection now delivers the promised metadata;
+  `tests/rhizome_tui/test_projection.py` exercises those details against
+  `tests/data/conversation/valid_events.jsonl`.
+- Trusted the existing projection cycle coverage
+  (`tests/rhizome_tui/test_app.py`) to keep the `p` key path working, so the
+  conversation view remains reachable from the Textual viewer.
 
 ## Status
 

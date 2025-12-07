@@ -21,7 +21,7 @@ echo "[ci-local] Running behave..."
 behave
 
 echo "[ci-local] Running markdownlint..."
-npx markdownlint-cli2 README.md "docs/**/*.md" "schema/**/*.md"
+npx markdownlint-cli2 README.md "docs/*.md" "docs/**/*.md" "schema/**/*.md"
 
 echo "[ci-local] All checks passed."
 

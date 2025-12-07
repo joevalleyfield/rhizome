@@ -7,14 +7,14 @@ _A self-hosting substrate for nonlinear reasoning._
 Rhizome’s destination is a fluid, unified knowledge medium.
 
 Conversation, code, and narrative are not separate artifacts — they are
-projections of the same semantic graph. Moving between them is frictionless:
-a thought in conversation becomes runnable code; code becomes documented
-reasoning; documentation becomes structured tasks; tasks become machine-checkable
-invariants. Knowledge accretes as a living structure. Identity and lineage
-are preserved across time and modalities. Navigation is nonlinear, allowing
-operators to zoom from sentence to reducer chain to test fixture to projection
-surface without losing context. Rhizome becomes a medium where thought,
-software, and explanation coexist in a continuous fabric.
+projections of the same semantic graph. Moving between them is frictionless: a
+thought in conversation becomes runnable code; code becomes documented
+reasoning; documentation becomes structured tasks; tasks become
+machine-checkable invariants. Knowledge accretes as a living structure. Identity
+and lineage are preserved across time and modalities. Navigation is nonlinear,
+allowing operators to zoom from sentence to reducer chain to test fixture to
+projection surface without losing context. Rhizome becomes a medium where
+thought, software, and explanation coexist in a continuous fabric.
 
 ---
 

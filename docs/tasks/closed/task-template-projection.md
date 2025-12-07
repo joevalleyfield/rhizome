@@ -37,12 +37,12 @@ serialization so any downstream tooling could rely on the summaries it rendered.
 - Projection rendering that emitted a deterministic tree/list view of every task
   template, along with the structured summaries the registry consumed.
 - Metadata serializer that backfilled richer fields once templates standardized
-  around the extracted headings (e.g., `Goal`, `Why This Matters`, `Deliverables`,
-  `Non-Goals`, `Dependencies`, `Exit Criteria`, `Progress`).
+  around the extracted headings (e.g., `Goal`, `Why This Matters`,
+  `Deliverables`, `Non-Goals`, `Dependencies`, `Exit Criteria`, `Progress`).
 - Integration with the projection registry so downstream viewers or tooling
   consumed this dataset directly.
-- Tests that validated discovery on both open and closed examples, plus rendering
-  stability as new templates landed.
+- Tests that validated discovery on both open and closed examples, plus
+  rendering stability as new templates landed.
 
 ## Exit Criteria
 
@@ -57,17 +57,18 @@ serialization so any downstream tooling could rely on the summaries it rendered.
 
 ## Progress / Notes
 
-- Existing task docs already follow helpful conventions (`Category`, `Depends on`,
-  `Enables`, plus sections such as `Goal`, `Deliverables`, `Non-Goals`, etc.);
-  the extraction heuristics should focus on these anchors.
+- Existing task docs already follow helpful conventions (`Category`,
+  `Depends on`, `Enables`, plus sections such as `Goal`, `Deliverables`,
+  `Non-Goals`, etc.); the extraction heuristics should focus on these anchors.
 - Sampling from both `docs/tasks/open` and `docs/tasks/closed` shows that
   filenames act as stable identifiers while titles may evolve—projection should
   keep the filename/title pair together.
 - Implementation plan: (1) define the field schema, (2) write a heuristic parser
   that populates it for random samples, (3) normalize serialization, (4) connect
   it to the registry, (5) add regression tests covering representative docs.
-- Added `rhizome.task_templates` plus pytest coverage so discovery heuristics can
-  normalize real task files before the registry grows beyond this sample set.
+- Added `rhizome.task_templates` plus pytest coverage so discovery heuristics
+  can normalize real task files before the registry grows beyond this sample
+  set.
 - Added `TaskTemplateProjection` to `rhizome_tui.projection`, registering the
   metadata-driven view with the TUI and covering tree/detail rendering so
   contributors can browse extracted summaries directly.
@@ -75,8 +76,8 @@ serialization so any downstream tooling could rely on the summaries it rendered.
   deterministic JSON/Markdown, making the projection’s data easily consumable
   outside the TUI and giving Codex a concrete artifact to reference.
 - `ci-local` now produces `artifacts/task-template-catalog.json` via the CLI and
-  a regression test compares the committed artifact against the current rendering
-  so catalog drift must be accompanied by regeneration.
-- Added fixture data under `tests/data/task_templates` plus a regression test that
-  validates CLI output against that fixture so unit tests no longer depend on the
-  live `docs/tasks` corpus.
+  a regression test compares the committed artifact against the current
+  rendering so catalog drift must be accompanied by regeneration.
+- Added fixture data under `tests/data/task_templates` plus a regression test
+  that validates CLI output against that fixture so unit tests no longer depend
+  on the live `docs/tasks` corpus.

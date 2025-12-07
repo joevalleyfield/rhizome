@@ -14,8 +14,8 @@
 ## Goal
 
 Stood up the smallest interactive UI that rendered a single projection on top of
-the BackboneGraph and updated live as events replayed, laying the foundation
-for future viewers (interactive, notebook, source-tree).
+the BackboneGraph and updated live as events replayed, laying the foundation for
+future viewers (interactive, notebook, source-tree).
 
 ## Deliverables
 
@@ -47,12 +47,15 @@ for future viewers (interactive, notebook, source-tree).
 
 - Hosted the UI with `textual` instead of curses for richer layout support.
 - Laid out panes as tree | detail | status.
-- Offered keybindings for up/down navigation, expand/collapse, refresh, and quit.
+- Offered keybindings for up/down navigation, expand/collapse, refresh, and
+  quit.
 
 ## Exit Criteria
 
-- Running `rhizome tui` displayed the identity projection from the live event log.
-- Editing the log (via porcelain ops / jj commits) reflected in the UI after refresh.
+- Running `rhizome tui` displayed the identity projection from the live event
+  log.
+- Editing the log (via porcelain ops / jj commits) reflected in the UI after
+  refresh.
 - Viewer could be extended with new projections without modifying the TUI core.
 
 ## Progress

@@ -245,8 +245,55 @@ future structural composition experiments.
     - Runs `pytest`, then `behave`, then
       `npx markdownlint-cli2 README.md schema/**/*.md`.
     - Intended as the "run this before you push" check for local development.
-    - Artifact regeneration has moved to `scripts/generate-task-artifacts.sh`
-      so the CI workflow no longer mutates tracked files by default.
+    - Artifact regeneration has moved to `scripts/generate-task-artifacts.sh` so
+      the CI workflow no longer mutates tracked files by default.
+  - `scripts/format-docs.sh`
+    - Lints/fixes markdown via `markdownlint-cli2 --fix` and then formats the
+      same docs with `prettier --prose-wrap always --print-width 80 --write`.
+    - Use this helper when you want to batch reformat `README.md`, `docs/*.md`,
+      `docs/**/*.md`, and `schema/**/*.md` before pushing or after markdownlint
+      reports fixes.
+
+## Recent Task Projection Changelog
+
+- **Schema foundations:** Captured the task-template and task-instance
+  projections as first-class artifacts (`schema/task_template.yaml`,
+  `schema/task_instance.yaml`) plus the normalized task-shape grammar
+  (`schema/task_shape.yaml`). Updated the associated task briefs
+  (`docs/tasks/open/task_shape_projection.md`,
+  `docs/tasks/open/task_template_identity.md`,
+  `docs/tasks/open/task_instance_projection.md`,
+  `docs/tasks/open/task_template_capability_lattice.md`) to reflect the new
+  completed schemas and remind follow-on work to rerun
+  `npx markdownlint README.md schema/**/*.md`.
+- **Grammar-aware template surface:** `src/rhizome/task_templates.py` now loads
+  the grammar, slugifies headings, emits canonical `TemplateSection` entries,
+  and exposes rich summary metadata that `rhizome.tools.task_templates` uses to
+  emit the versioned `artifacts/task-template-catalog.json`. TUI renderers,
+  fixtures, and regression tests (`tests/rhizome/tools/test_task_templates.py`,
+  `tests/tasks/test_template_projection.py`,
+  `tests/rhizome_tui/test_task_template_projection.py`) were updated to consume
+  the normalized catalog.
+- **Projection wiring:** Task instances and graph projections now carry the
+  catalog summary payloads and deterministic metadata via
+  `rhizome.task_instance_projection` and `rhizome.task_graph_projection`. The
+  loader, exporter, and projection tests ensure templates, capabilities,
+  instances, and the `enables`/`depends_on`/`instantiates` edge types exist
+  before wiring the viewer surface, and
+  `docs/tasks/open/task_instance_projection.md` plus
+  `docs/tasks/open/task_graph_projection.md` call out the progress.
+- **Pipeline tooling:** Added `python -m rhizome.tools.task_templates`,
+  `rhizome.task_instance_generator`, and `rhizome.tools.task_graph` CLIs so the
+  curated catalog and DAG artifacts can be regenerated deterministically from
+  template/instance roots; regression tests cover the CLI output and its
+  required nodes/edges, and docs (e.g.,
+  `docs/tasks/open/task_graph_projection.md`) describe the projection pipeline
+  for reviewers.
+- **Capability schema prep:** Documented `schema/capability.yaml` so capability
+  nodes have deterministic ids, descriptions, anchors, and structured `enables`
+  metadata; `docs/tasks/open/task_template_capability_lattice.md` notes that the
+  capability lattice projection will emit these nodes and why templates must
+  link to them.
 
 ---
 
