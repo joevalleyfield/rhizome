@@ -22,7 +22,8 @@ regressions. Prototype code should ship with a thin CLI—prefer
 `python -m tools.replay` or `node tools/graph-cli.mjs` style entry points so
 they can be executed without global installs. Once reducers and the reasoning
 bus emerge, wire up a `make check` target that chains `markdownlint`, unit
-tests, and any schema validators for reproducibility.
+tests, and any schema validators for reproducibility. After updating docs,
+scripts/format-docs.sh should be run to make the format consistent.
 
 ### JJ Change Management
 

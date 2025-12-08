@@ -245,8 +245,9 @@ future structural composition experiments.
     - Runs `pytest`, then `behave`, then
       `npx markdownlint-cli2 README.md schema/**/*.md`.
     - Intended as the "run this before you push" check for local development.
-    - Artifact regeneration has moved to `scripts/generate-task-artifacts.sh` so
-      the CI workflow no longer mutates tracked files by default.
+    - Task graph / capability lattice generation is intentionally manual-only
+      until the publication gate is green; see
+      `docs/tasks/open/task_graph_publication_gate.md`.
   - `scripts/format-docs.sh`
     - Lints/fixes markdown via `markdownlint-cli2 --fix` and then formats the
       same docs with `prettier --prose-wrap always --print-width 80 --write`.
