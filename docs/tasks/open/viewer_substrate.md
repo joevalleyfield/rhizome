@@ -49,5 +49,7 @@ Progress
   sections.
 - Focus cycling (tab) hooked up; TUI rebuilds the view graph when filters
   change.
+- Lens registry now exposes metadata/descriptors and supports dynamic lens
+  insertion for overlays/help.
 - Still to extract: richer keyboard grammar (filters overlay), filter
-  grouping/presentation, bundle/live adapters, and lens registration hooks.
+  grouping/presentation, and live adapters.

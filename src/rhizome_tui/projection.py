@@ -88,6 +88,7 @@ class Projection(Protocol):
 
     name: str
     label: str
+    group: Optional[str]
 
     def render_tree(self, graph: BackboneGraph) -> TreeModel:
         ...
@@ -105,14 +106,17 @@ class ProjectionRegistry:
     def __init__(self, projections: List[Type[Projection]]) -> None:
         if not projections:
             raise ValueError("projection registry requires at least one projection")
-        self._constructors = projections
-        self._by_name: Dict[str, Type[Projection]] = {proj.name: proj for proj in projections}
+        self._order: List[str] = []
+        self._by_name: Dict[str, Type[Projection]] = {}
+        self._groups: Dict[str, Optional[str]] = {}
+        for proj in projections:
+            self.register(proj)
 
     def names(self) -> List[str]:
-        return [proj.name for proj in self._constructors]
+        return list(self._order)
 
     def default_name(self) -> str:
-        return self._constructors[0].name
+        return self._order[0]
 
     def get(self, name: Optional[str]) -> Projection:
         if name is None:
@@ -130,6 +134,29 @@ class ProjectionRegistry:
             return names[0]
         idx = names.index(current)
         return names[(idx + 1) % len(names)]
+
+    def register(self, projection: Type[Projection], *, after: Optional[str] = None) -> None:
+        if projection.name in self._by_name:
+            raise ValueError(f"projection {projection.name} already registered")
+        if after is None or after not in self._order:
+            self._order.append(projection.name)
+        else:
+            idx = self._order.index(after) + 1
+            self._order.insert(idx, projection.name)
+        self._by_name[projection.name] = projection
+        self._groups[projection.name] = getattr(projection, "group", None)
+
+    def descriptors(self) -> List[Dict[str, Optional[str]]]:
+        """Expose projection metadata for help overlays and lens selection."""
+
+        return [
+            {
+                "name": name,
+                "label": getattr(self._by_name[name], "label", name),
+                "group": self._groups.get(name),
+            }
+            for name in self._order
+        ]
 
 
 def _identity_render_tree(graph: BackboneGraph) -> TreeModel:
@@ -634,6 +661,7 @@ class IdentityProjection:
 
     name = "identity"
     label = "Identity"
+    group: Optional[str] = "Core"
 
     def render_tree(self, graph: BackboneGraph) -> TreeModel:
         return _identity_render_tree(graph)
@@ -674,6 +702,7 @@ class NodeListProjection:
 
     name = "node_list"
     label = "Node list"
+    group: Optional[str] = "Core"
 
     def render_tree(self, graph: BackboneGraph) -> TreeModel:
         entries = sorted(graph.nodes.values(), key=lambda node: (node.name or "", node.id))
@@ -693,6 +722,7 @@ class ConversationProjection:
 
     name = "conversation"
     label = "Conversation"
+    group: Optional[str] = "Lenses"
 
     def render_tree(self, graph: BackboneGraph) -> TreeModel:
         return _conversation_render_tree(graph)
@@ -709,6 +739,7 @@ class NotebookProjection:
 
     name = "notebook"
     label = "Notebook"
+    group: Optional[str] = "Lenses"
 
     def render_tree(self, graph: BackboneGraph) -> TreeModel:
         return _notebook_render_tree(graph)
@@ -794,6 +825,7 @@ def _task_template_detail(template: TaskTemplate) -> str:
 class TaskTemplateProjection:
     name = "task_templates"
     label = "Task Templates"
+    group: Optional[str] = "Lenses"
 
     def render_tree(self, graph: BackboneGraph) -> TreeModel:
         templates = _task_template_snapshot()

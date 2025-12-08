@@ -10,7 +10,9 @@ from rhizome_tui.projection import (
     ConversationProjection,
     NodeListProjection,
     NotebookProjection,
+    ProjectionRegistry,
     TaskTemplateProjection,
+    TreeModel,
     projection_registry,
     render_detail,
     render_tree,
@@ -66,6 +68,34 @@ def test_projection_registry_names_include_all_views() -> None:
     assert projection_registry.next_projection("notebook") == "task_templates"
     assert projection_registry.next_projection("task_templates") == "identity"
     assert projection_registry.next_projection("unknown") == "identity"
+
+
+def test_projection_registry_registers_with_groups() -> None:
+    class DemoProjection:
+        name = "demo"
+        label = "Demo Lens"
+        group = "Extras"
+
+        def render_tree(self, graph: BackboneGraph) -> TreeModel:
+            return TreeModel(roots=[])
+
+        def render_detail(self, node_id: str, graph: BackboneGraph) -> str:
+            return f"demo detail for {node_id}"
+
+        def filters(self, graph: BackboneGraph):
+            return None
+
+    registry = ProjectionRegistry([NodeListProjection])
+    registry.register(DemoProjection, after="node_list")
+
+    assert registry.names() == ["node_list", "demo"]
+    descriptors = registry.descriptors()
+    assert descriptors == [
+        {"name": "node_list", "label": "Node list", "group": "Core"},
+        {"name": "demo", "label": "Demo Lens", "group": "Extras"},
+    ]
+    assert registry.next_projection("node_list") == "demo"
+    assert isinstance(registry.get("demo"), DemoProjection)
 
 
 def test_conversation_projection_groups_messages() -> None:
