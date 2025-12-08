@@ -13,7 +13,14 @@ from textual.widgets._tree import TreeNode
 from rhizome.graph import BackboneGraph
 
 from rhizome_tui.projection import Projection, TreeEntry, TreeModel, projection_registry
-from rhizome_tui.substrate import GraphFrame, LogSource, SnapshotSource
+from rhizome_tui.substrate import (
+    DetailDocument,
+    DetailSection,
+    FocusState,
+    GraphFrame,
+    LogSource,
+    SnapshotSource,
+)
 
 
 class RhizomeTuiApp(App):
@@ -86,6 +93,7 @@ class RhizomeTuiApp(App):
     tree_widget: Tree
     detail_widget: TextArea
     status_widget: Static
+    focus_state: FocusState
 
     def __init__(self, log_path: Path | None = None, snapshot_path: Path | None = None, **kwargs):
         super().__init__(**kwargs)
@@ -108,6 +116,7 @@ class RhizomeTuiApp(App):
         self.show_uuid_suffix = False
         self.help_visible = False
         self.last_focus = None
+        self.focus_state = FocusState(["tree", "detail"])
 
     def compose(self) -> ComposeResult:
         with Container(id="main"):
@@ -196,9 +205,11 @@ class RhizomeTuiApp(App):
 
     def action_focus_tree(self) -> None:
         self.tree_widget.focus()
+        self.focus_state.focus("tree")
 
     def action_focus_detail(self) -> None:
         self.detail_widget.focus()
+        self.focus_state.focus("detail")
 
     def action_toggle_uuid_suffix(self) -> None:
         self.show_uuid_suffix = not self.show_uuid_suffix
@@ -230,10 +241,20 @@ class RhizomeTuiApp(App):
         text = "(no nodes)"
         if isinstance(entry, TreeEntry):
             if entry.node_id:
-                text = self.active_projection.render_detail(entry.node_id, self.frame.graph)
+                text = self._render_detail(entry.node_id)
             else:
                 text = entry.label
         self._set_detail_text(text)
+
+    def _render_detail(self, node_id: str) -> str:
+        detail = self.active_projection.render_detail(node_id, self.frame.graph)
+        if isinstance(detail, DetailDocument):
+            return detail.render_text()
+        if isinstance(detail, DetailSection):
+            return DetailDocument(sections=[detail]).render_text()
+        if isinstance(detail, str):
+            return detail
+        return str(detail)
 
     def _set_detail_text(self, text: str) -> None:
         self.detail_widget.text = text

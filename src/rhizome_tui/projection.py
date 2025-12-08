@@ -18,6 +18,7 @@ from rhizome.projection.identity_warnings import (
     identity_projection_warnings,
 )
 from rhizome.task_templates import TaskTemplate, TemplateSection, discover_task_templates
+from rhizome_tui.substrate import DetailDocument, DetailField, DetailSection
 
 
 @dataclass
@@ -170,7 +171,7 @@ def _identity_render_tree(graph: BackboneGraph) -> TreeModel:
 
 
 def _identity_render_detail(node_id: str, graph: BackboneGraph) -> str:
-    """Render a plain-text detail view for a single node."""
+    """Render a structured detail view for a single node."""
 
     node = graph.nodes.get(node_id)
     if node is None:
@@ -184,87 +185,101 @@ def _identity_render_detail(node_id: str, graph: BackboneGraph) -> str:
     outgoing_list = outgoing_edges_map.get(node.id, [])
     anchor_info = derive_anchor_info(node, identity_lookup)
 
-    lines: List[str] = []
-    name_or_id = node.name or node.id
-    lines.append(f"{name_or_id} [{node.type}]")
-    lines.append(f"id: {node.id}")
-
+    header = f"{node.name or node.id} [{node.type}]"
+    identity_fields: List[DetailField] = [DetailField("id", node.id)]
     if node.meta.tags:
-        lines.append(f"tags: {', '.join(node.meta.tags)}")
-
+        identity_fields.append(DetailField("tags", ", ".join(node.meta.tags)))
     if node.meta.role:
-        lines.append(f"role: {node.meta.role}")
+        identity_fields.append(DetailField("role", node.meta.role))
     if node.meta.state:
-        lines.append(f"state: {node.meta.state}")
+        identity_fields.append(DetailField("state", node.meta.state))
     if node.meta.thread:
-        lines.append(f"thread: {node.meta.thread}")
+        identity_fields.append(DetailField("thread", node.meta.thread))
 
+    hint_fields: List[DetailField] = []
     if node.meta.projection_hints:
-        lines.append("projection hints:")
         for key, value in sorted(node.meta.projection_hints.items()):
-            lines.append(f"  {key}: {value}")
+            hint_fields.append(DetailField(key, str(value)))
 
-    lines.append("")
-    lines.append("anchor context:")
-    lines.append(f"  anchor: {anchor_info.anchor}")
-    lines.append(f"  origin: {anchor_info.origin or '(missing)'}")
-    lines.append(f"  path: {anchor_info.path or '(missing)'}")
-    lines.append(f"  semantic children: {len(outgoing_list)}")
-    lines.append(f"  semantic parents: {len(incoming_list)}")
-    lines.append(f"  annotations: {len(attached_annotations)}")
+    anchor_section = DetailSection(
+        title="anchor context",
+        fields=[
+            DetailField("anchor", anchor_info.anchor),
+            DetailField("origin", anchor_info.origin or "(missing)"),
+            DetailField("path", anchor_info.path or "(missing)"),
+            DetailField("semantic children", str(len(outgoing_list))),
+            DetailField("semantic parents", str(len(incoming_list))),
+            DetailField("annotations", str(len(attached_annotations))),
+        ],
+    )
 
     warnings = identity_projection_warnings(graph)
-    lines.append("")
-    lines.append("warnings:")
-    if warnings:
-        for warning in warnings:
-            lines.append(f"- {warning.message}")
-            if warning.event_refs:
-                events_line = ", ".join(ref.label() for ref in warning.event_refs)
-                lines.append(f"    events: {events_line}")
-                for ref in warning.event_refs:
-                    detail = ref.detail()
-                    if detail:
-                        lines.append(f"      {detail}")
-            if warning.reference:
-                lines.append(f"    -> see {warning.reference}")
-    else:
-        lines.append("  (none)")
+    warning_section = DetailSection(
+        title="warnings",
+        body="\n".join(_format_warning_lines(warnings)) if warnings else "  (none)",
+    )
 
-    lines.append(f"body format: {node.body.format}")
     preview_label = "definition text" if node.type == "definition" else "body preview"
     preview_lines = _body_preview(
         node.body.content, max_lines=10 if node.type == "definition" else 5
     )
-    lines.append(f"{preview_label}:")
-    lines.extend(preview_lines)
+    body_section = DetailSection(
+        title=preview_label,
+        body="\n".join(preview_lines),
+    )
 
-    lines.append("")
-    lines.append("incoming semantic edges:")
-    # incoming_list already computed above
-    if incoming_list:
-        lines.extend(_format_semantic_edge_lines(incoming_list, graph, incoming=True))
-    else:
-        lines.append("  (none)")
+    incoming_section = DetailSection(
+        title="incoming semantic edges",
+        body="\n".join(_format_semantic_edge_lines(incoming_list, graph, incoming=True))
+        if incoming_list
+        else "  (none)",
+    )
+    outgoing_section = DetailSection(
+        title="outgoing semantic edges",
+        body="\n".join(_format_semantic_edge_lines(outgoing_list, graph, incoming=False))
+        if outgoing_list
+        else "  (none)",
+    )
+    annotation_body = (
+        "\n".join(f"- {_format_node_label(annotation)}" for annotation in sorted(attached_annotations, key=lambda n: (n.name or n.id)))
+        if attached_annotations
+        else "  (none)"
+    )
+    annotation_section = DetailSection(
+        title="annotations",
+        body=annotation_body,
+    )
 
-    lines.append("")
-    lines.append("outgoing semantic edges:")
-    if outgoing_list:
-        lines.extend(_format_semantic_edge_lines(outgoing_list, graph, incoming=False))
-    else:
-        lines.append("  (none)")
+    sections: List[DetailSection] = [
+        DetailSection(title="identity", fields=identity_fields),
+        anchor_section,
+        warning_section,
+        body_section,
+        incoming_section,
+        outgoing_section,
+        annotation_section,
+    ]
 
-    lines.append("")
-    lines.append("annotations:")
-    if attached_annotations:
-        for annotation in sorted(
-            attached_annotations, key=lambda n: (n.name or n.id)
-        ):
-            lines.append(f"- {_format_node_label(annotation)}")
-    else:
-        lines.append("  (none)")
+    if hint_fields:
+        sections.insert(1, DetailSection(title="projection hints", fields=hint_fields))
 
-    return "\n".join(lines)
+    return DetailDocument(header=header, sections=sections)
+
+
+def _format_warning_lines(warnings: List[ProjectionWarning]) -> List[str]:
+    lines: List[str] = []
+    for warning in warnings:
+        lines.append(f"- {warning.message}")
+        if warning.event_refs:
+            events_line = ", ".join(ref.label() for ref in warning.event_refs)
+            lines.append(f"  events: {events_line}")
+            for ref in warning.event_refs:
+                detail = ref.detail()
+                if detail:
+                    lines.append(f"    {detail}")
+        if warning.reference:
+            lines.append(f"  -> see {warning.reference}")
+    return lines
 
 
 

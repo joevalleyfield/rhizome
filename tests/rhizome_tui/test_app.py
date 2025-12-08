@@ -97,7 +97,8 @@ def test_detail_updates_with_cursor(tmp_path) -> None:
                 entry = getattr(node, "data", None)
                 if not isinstance(entry, TreeEntry) or not entry.node_id:
                     continue
-                expected = projection_registry.get(None).render_detail(entry.node_id, app.frame.graph)
+                rendered = projection_registry.get(None).render_detail(entry.node_id, app.frame.graph)
+                expected = rendered.render_text() if hasattr(rendered, "render_text") else rendered
                 assert app.detail_widget.text == expected
 
     asyncio.run(interact())
