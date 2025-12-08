@@ -26,6 +26,24 @@ Deliverables
 - Sampling notes: document how to regenerate the task graph (current and
   historical) and how to pull representative tasks for future refinement.
 
+Sampling notes
+
+- Current graph:
+  `python -m rhizome.tools.task_graph --out artifacts/task-graph.json`
+- Historical example (replace commit):
+
+  ```bash
+  git archive <commit> docs/tasks | tar -x -C /tmp/rhizome_tasks
+  python -m rhizome.tools.task_graph \
+    --templates-root /tmp/rhizome_tasks/docs/tasks \
+    --instances-root /tmp/rhizome_tasks/docs/tasks/instances \
+    --repo-root /tmp/rhizome_tasks \
+    --out /tmp/rhizome_tasks/task-graph-<commit>.json
+  ```
+
+- Browse via TUI: `python -m rhizome.porcelain.cli tui --snapshot <artifact>`
+  and pick Task Graph lens to copy patterns.
+
 Exit Criteria A reviewer can pick a concern (e.g., projection fidelity or
 reducer/identity alignment), grab the recommended template with clear fill-in
 instructions, and author a new task with consistent fields and metadata. The
