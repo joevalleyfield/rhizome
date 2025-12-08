@@ -5,7 +5,8 @@ from pathlib import Path
 from textual.widgets import Static
 
 from rhizome_tui.app import RhizomeTuiApp
-from rhizome_tui.projection import projection_registry, TreeEntry
+from rhizome_tui.projection import ProjectionRegistry, projection_registry, TreeEntry, TreeModel
+from rhizome_tui.substrate import FilterDefinition, FilterState, SnapshotSource
 
 
 def _fixture_log_path() -> Path:
@@ -185,6 +186,59 @@ def test_filter_overlay_toggles(tmp_path) -> None:
             assert "[x]" in str(overlay.content)
             await pilot.press("f")
             assert overlay.has_class("hidden")
+
+    asyncio.run(interact())
+
+
+def test_filter_hotkeys_extend_beyond_three(tmp_path) -> None:
+    snapshot = tmp_path / "graph.json"
+    payload = {
+        "schema_version": "backbone:v0",
+        "nodes": [
+            {
+                "id": "def:a",
+                "type": "definition",
+                "name": "A",
+                "semantic": {"edges": [], "inputs": [], "outputs": []},
+                "body": {"format": "markdown", "content": "A"},
+                "meta": {"tags": ["template"]},
+            }
+        ],
+        "edges": [],
+    }
+    snapshot.write_text(json.dumps(payload), encoding="utf-8")
+
+    class FilterHeavyProjection:
+        name = "filter-heavy"
+        label = "Filter-heavy"
+        group = "Tests"
+
+        def render_tree(self, graph):
+            return TreeModel(roots=[TreeEntry(entry_id="node:def:a", label="A", node_id="def:a")])
+
+        def render_detail(self, node_id, graph):
+            return f"detail for {node_id}"
+
+        def filters(self, graph):
+            return FilterState(
+                [
+                    FilterDefinition(f"f{i}", f"Filter {i}", predicate=lambda node, i=i: True, mode="exclude")
+                    for i in range(1, 5)
+                ]
+            )
+
+    registry = ProjectionRegistry([FilterHeavyProjection])
+    app = RhizomeTuiApp(snapshot_path=snapshot, projection_registry_override=registry)
+
+    async def interact() -> None:
+        async with app.run_test() as pilot:
+            await pilot.pause(0.1)
+            overlay = app.query_one("#filter-overlay", Static)
+            await pilot.press("f")
+            assert "Filter 4" in str(overlay.content)
+            await pilot.press("4")
+            await pilot.pause(0.05)
+            assert "[x]" in str(overlay.content)
 
     asyncio.run(interact())
 

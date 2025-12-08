@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from rhizome.event_log import replay_events
 from rhizome_tui.substrate import (
     BundleSource,
     DetailDocument,
@@ -13,6 +14,7 @@ from rhizome_tui.substrate import (
     FocusState,
     LogSource,
     NavigationState,
+    ReducerSource,
     SnapshotSource,
     stable_node_sort,
 )
@@ -134,6 +136,26 @@ def test_bundle_source_reports_missing_bundle(tmp_path: Path) -> None:
     frame = source.load()
     assert frame.graph.nodes == {}
     assert frame.error and "bundle" in frame.error.lower()
+
+
+def test_reducer_source_builds_graph_from_provider() -> None:
+    provider_calls = 0
+
+    def _provider():
+        nonlocal provider_calls
+        provider_calls += 1
+        return replay_events(Path("tests/viewer/annotations/events.jsonl"))
+
+    source = ReducerSource(_provider, label_text="live-bus")
+    frame = source.load()
+    assert frame.mode == "live"
+    assert frame.error is None
+    assert frame.event_count > 0
+    assert frame.last_event is not None
+    assert provider_calls == 1
+    assert "target-alpha" in frame.graph.nodes
+    assert "live-bus" in frame.source_label
+    assert source.mtime() is not None
 
 
 def test_log_source_replays_event_log() -> None:

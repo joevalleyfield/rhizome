@@ -22,6 +22,7 @@ from rhizome_tui.substrate import (
     GraphSource,
     FilterState,
     LogSource,
+    ReducerSource,
     SnapshotSource,
 )
 
@@ -98,7 +99,7 @@ class RhizomeTuiApp(App):
 
     BINDINGS = [
         ("q", "quit", "Quit"),
-        ("r", "refresh", "Reload log"),
+        ("r", "refresh", "Reload source"),
         ("p", "cycle_projection", "Switch projection"),
         ("space", "toggle_node", "Toggle branch"),
         ("e", "expand_all", "Expand all branches"),
@@ -110,6 +111,12 @@ class RhizomeTuiApp(App):
         ("1", "toggle_filter_1", "Toggle filter 1"),
         ("2", "toggle_filter_2", "Toggle filter 2"),
         ("3", "toggle_filter_3", "Toggle filter 3"),
+        ("4", "toggle_filter_4", "Toggle filter 4"),
+        ("5", "toggle_filter_5", "Toggle filter 5"),
+        ("6", "toggle_filter_6", "Toggle filter 6"),
+        ("7", "toggle_filter_7", "Toggle filter 7"),
+        ("8", "toggle_filter_8", "Toggle filter 8"),
+        ("9", "toggle_filter_9", "Toggle filter 9"),
         ("u", "toggle_uuid_suffix", "Toggle UUID suffix"),
         ("?", "toggle_help", "Show help"),
         ("escape", "toggle_help", "Hide help"),
@@ -135,17 +142,28 @@ class RhizomeTuiApp(App):
     filter_state: Optional[FilterState]
     view_graph: BackboneGraph
 
-    def __init__(self, log_path: Path | None = None, snapshot_path: Path | None = None, bundle_path: Path | None = None, **kwargs):
+    def __init__(
+        self,
+        log_path: Path | None = None,
+        snapshot_path: Path | None = None,
+        bundle_path: Path | None = None,
+        graph_source: GraphSource | None = None,
+        projection_registry_override=None,
+        **kwargs,
+    ):
         super().__init__(**kwargs)
-        if log_path is None and snapshot_path is None:
-            raise ValueError("either log_path or snapshot_path is required")
-        if log_path is not None and snapshot_path is not None:
-            raise ValueError("provide only one of log_path or snapshot_path")
+        if graph_source is None:
+            if log_path is None and snapshot_path is None:
+                raise ValueError("either graph_source or log_path/snapshot_path is required")
+            if log_path is not None and snapshot_path is not None:
+                raise ValueError("provide only one of log_path or snapshot_path")
         self.log_path = log_path
         self.snapshot_path = snapshot_path
         self.bundle_path = bundle_path
         base_source: GraphSource
-        if log_path is not None:
+        if graph_source is not None:
+            base_source = graph_source
+        elif log_path is not None:
             base_source = LogSource(log_path)
         else:
             assert snapshot_path is not None
@@ -159,8 +177,9 @@ class RhizomeTuiApp(App):
         self.selected_entry_id = None
         self.last_mtime = None
         self.entry_nodes = {}
-        self.projection_name = projection_registry.default_name()
-        self.active_projection = projection_registry.get(self.projection_name)
+        self.projection_registry = projection_registry_override or projection_registry
+        self.projection_name = self.projection_registry.default_name()
+        self.active_projection = self.projection_registry.get(self.projection_name)
         self.show_uuid_suffix = False
         self.help_visible = False
         self.filters_visible = False
@@ -197,7 +216,7 @@ class RhizomeTuiApp(App):
             return
         self.last_mtime = mtime
         self.frame = self.graph_source.load()
-        self.active_projection = projection_registry.get(self.projection_name)
+        self.active_projection = self.projection_registry.get(self.projection_name)
         self.filter_state = self._build_filter_state()
         self.view_graph = self._filtered_graph()
         self.tree_model = self.active_projection.render_tree(self.view_graph)
@@ -296,6 +315,24 @@ class RhizomeTuiApp(App):
 
     def action_toggle_filter_3(self) -> None:
         self._toggle_filter_by_index(2)
+
+    def action_toggle_filter_4(self) -> None:
+        self._toggle_filter_by_index(3)
+
+    def action_toggle_filter_5(self) -> None:
+        self._toggle_filter_by_index(4)
+
+    def action_toggle_filter_6(self) -> None:
+        self._toggle_filter_by_index(5)
+
+    def action_toggle_filter_7(self) -> None:
+        self._toggle_filter_by_index(6)
+
+    def action_toggle_filter_8(self) -> None:
+        self._toggle_filter_by_index(7)
+
+    def action_toggle_filter_9(self) -> None:
+        self._toggle_filter_by_index(8)
 
     def action_toggle_uuid_suffix(self) -> None:
         self.show_uuid_suffix = not self.show_uuid_suffix
@@ -454,7 +491,7 @@ class RhizomeTuiApp(App):
         self._refresh_graph(force=True)
 
     def action_cycle_projection(self) -> None:
-        self.projection_name = projection_registry.next_projection(self.projection_name)
+        self.projection_name = self.projection_registry.next_projection(self.projection_name)
         self._refresh_graph(force=True)
 
     def action_toggle_node(self) -> None:

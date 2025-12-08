@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Dict, Iterable, List, Optional, Protocol, Sequence
+import time
 
 from rhizome.bundles import load_bundle
 from rhizome.event_log import EventLogEntry, replay_events
@@ -184,6 +185,43 @@ class BundleSource:
         if base_mtime is not None:
             times.append(base_mtime)
         return max(times) if times else None
+
+
+@dataclass
+class ReducerSource:
+    """Load a graph from a reducer/event provider for live viewing."""
+
+    provider: Callable[[], Iterable[EventLogEntry]]
+    label_text: str = "reducer"
+    mode: str = "live"
+    _last_mtime: Optional[float] = None
+
+    def load(self) -> GraphFrame:
+        try:
+            events = list(self.provider())
+            graph = reduce_events(BackboneGraph(), events)
+            last_event = events[-1] if events else None
+            error = None
+        except Exception as exc:  # pragma: no cover - defensive
+            graph = BackboneGraph()
+            last_event = None
+            error = f"reducer error: {exc}"
+        self._last_mtime = time.time()
+        return GraphFrame(
+            graph=graph,
+            event_count=len(events),
+            last_event=last_event,
+            error=error,
+            mode=self.mode,
+            source_label=self.label(),
+        )
+
+    def label(self) -> str:
+        return self.label_text
+
+    def mtime(self) -> Optional[float]:
+        # Always advance to encourage refresh in live mode.
+        return time.time()
 
 
 def stable_node_sort(nodes: Iterable[Node]) -> List[Node]:
