@@ -58,5 +58,7 @@ Progress
   groups filters by lens-defined group labels.
 - Keyboard overlay polished: help overlay now groups bindings by area
   (navigation, focus, filters, projections) with overlay tips.
-- Still to extract: any live-mode niceties (status/backoff) and future lens
-  registration hooks as lenses grow.
+- Lens help hooks added: projections can inject lens notes into the help overlay.
+- Status now reflects mode (static/live) with last refresh time for live sources.
+- Still to extract: any remaining live-mode niceties (backoff/reconnect) and
+  future lens registration hooks as lenses grow.

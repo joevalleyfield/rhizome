@@ -25,6 +25,7 @@ class GraphFrame:
     error: Optional[str]
     mode: str  # static | live
     source_label: str
+    refreshed_at: float | None = None
 
 
 class GraphSource(Protocol):
@@ -58,6 +59,7 @@ class SnapshotSource:
                 error="snapshot file missing",
                 mode=self.mode,
                 source_label=str(self.path),
+                refreshed_at=time.time(),
             )
         try:
             graph = load_graph_from_snapshot_path(self.path)
@@ -69,6 +71,7 @@ class SnapshotSource:
                 error=f"snapshot error: {exc}",
                 mode=self.mode,
                 source_label=str(self.path),
+                refreshed_at=time.time(),
             )
         return GraphFrame(
             graph=graph,
@@ -77,6 +80,7 @@ class SnapshotSource:
             error=None,
             mode=self.mode,
             source_label=str(self.path),
+            refreshed_at=time.time(),
         )
 
     def label(self) -> str:
@@ -105,6 +109,7 @@ class LogSource:
                 error="log file missing",
                 mode=self.mode,
                 source_label=str(self.path),
+                refreshed_at=time.time(),
             )
         try:
             events = list(replay_events(self.path))
@@ -124,6 +129,7 @@ class LogSource:
             error=error,
             mode=self.mode,
             source_label=str(self.path),
+            refreshed_at=time.time(),
         )
 
     def label(self) -> str:
@@ -159,6 +165,7 @@ class BundleSource:
                 error=f"bundle error: {exc}",
                 mode=self.mode,
                 source_label=self.label(),
+                refreshed_at=time.time(),
             )
 
         base_frame = self.base_source.load()
@@ -170,6 +177,7 @@ class BundleSource:
             error=base_frame.error,
             mode=self.mode,
             source_label=self.label(),
+            refreshed_at=time.time(),
         )
 
     def label(self) -> str:
@@ -214,6 +222,7 @@ class ReducerSource:
             error=error,
             mode=self.mode,
             source_label=self.label(),
+            refreshed_at=self._last_mtime,
         )
 
     def label(self) -> str:

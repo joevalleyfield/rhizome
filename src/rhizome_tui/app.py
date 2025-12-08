@@ -427,8 +427,11 @@ class RhizomeTuiApp(App):
         if self.filter_state:
             active = [desc["label"] for desc in self.filter_state.descriptors() if desc["active"]]
             filters_label = ", ".join(active) if active else "none"
+        mode_part = f"mode: {self.frame.mode}"
+        if self.frame.mode == "live" and self.frame.refreshed_at:
+            mode_part += f" (refreshed {self.frame.refreshed_at:.0f})"
         return (
-            f"source: {self._source_label()} | projection: {projection_label} | events: {self.frame.event_count} | last: {last}"
+            f"source: {self._source_label()} | {mode_part} | projection: {projection_label} | events: {self.frame.event_count} | last: {last}"
             f"{error_part} | filters: {filters_label} | {instr}"
         )
 
@@ -483,6 +486,14 @@ class RhizomeTuiApp(App):
                 padded_key = key.ljust(max_key_width)
                 lines.append(f"  {padded_key} — {description}")
         lines.append("")
+        lens_help = getattr(self.active_projection, "help", None)
+        if callable(lens_help):
+            extra = lens_help()
+            if extra:
+                lines.append("Lens notes:")
+                for note in extra:
+                    lines.append(f"  - {note}")
+                lines.append("")
         lines.append("Tip: filters overlay groups lens-provided filters; tab cycles focus between tree/detail/overlays.")
         return "\n".join(lines)
 

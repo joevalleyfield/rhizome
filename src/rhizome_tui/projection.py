@@ -99,6 +99,9 @@ class Projection(Protocol):
     def filters(self, graph: BackboneGraph) -> Optional[FilterState]:
         ...
 
+    def help(self) -> Optional[List[str]]:
+        ...
+
 
 class ProjectionRegistry:
     """Maintain an ordered registry of projection providers."""
@@ -699,6 +702,9 @@ class IdentityProjection:
             ]
         )
 
+    def help(self) -> Optional[List[str]]:
+        return ["Filters: hide definitions/instances/annotations; tab cycles focus; p cycles projections."]
+
 
 class NodeListProjection:
     """Simple projection that lists every node alphabetically."""
@@ -719,6 +725,9 @@ class NodeListProjection:
     def filters(self, graph: BackboneGraph) -> Optional[FilterState]:
         return IdentityProjection().filters(graph)
 
+    def help(self) -> Optional[List[str]]:
+        return ["Node list: sorted alphabetically; filters inherited from Identity."]
+
 
 class ConversationProjection:
     """Projection that surfaces conversation messages sequentially."""
@@ -736,6 +745,9 @@ class ConversationProjection:
     def filters(self, graph: BackboneGraph) -> Optional[FilterState]:
         return IdentityProjection().filters(graph)
 
+    def help(self) -> Optional[List[str]]:
+        return ["Conversation: tree orders messages sequentially; filters mirror Identity."]
+
 
 class NotebookProjection:
     """Projection focused on notebook sessions."""
@@ -752,6 +764,9 @@ class NotebookProjection:
 
     def filters(self, graph: BackboneGraph) -> Optional[FilterState]:
         return IdentityProjection().filters(graph)
+
+    def help(self) -> Optional[List[str]]:
+        return ["Notebook: groups by container; filters mirror Identity."]
 
 
 def _task_template_snapshot() -> List[TaskTemplate]:
