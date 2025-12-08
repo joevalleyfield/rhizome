@@ -34,5 +34,10 @@ guide lives in docs, and exemplar templates are checked in for reuse.
 Progress
 
 - Task sets (current and historical) can be regenerated via
-  `python -m rhizome.tools.task_graph ...` for sampling; no authoring guide or
-  curated templates exist yet.
+  `python -m rhizome.tools.task_graph ...` for sampling.
+- Authoring guide drafted in `docs/task_template_authoring.md` with common
+  fields, concern-specific refinements, selection guidance, sampling commands,
+  and example mappings.
+- Exemplar templates added under `docs/tasks/templates/` for key concerns
+  (projection fidelity, reducer/identity, viewer/TUI, notebook/flow,
+  conversation, capability lattice, tooling/CLI, onboarding).
