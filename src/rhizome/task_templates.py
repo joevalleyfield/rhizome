@@ -293,6 +293,58 @@ def _build_sections(lines: Sequence[str]) -> List[TemplateSection]:
     return ordered_sections
 
 
+def _build_sections_from_payload(sections: Dict[str, Any]) -> List[TemplateSection]:
+    canonical_sections: Dict[str, TemplateSection] = {}
+    other_sections: List[TemplateSection] = []
+    extra_order = len(_DETERMINISTIC_ORDER)
+
+    for raw_name, content_value in sections.items():
+        raw_text = "" if content_value is None else str(content_value)
+        content = _normalize_section_content(raw_text.splitlines())
+        canonical = _canonical_section_name(raw_name)
+        required = canonical in _REQUIRED_SECTIONS
+        if canonical in _ORDER_INDEX and canonical not in canonical_sections:
+            section = TemplateSection(
+                name=raw_name,
+                canonical_name=canonical,
+                content=content,
+                required=required,
+                order=_ORDER_INDEX[canonical],
+            )
+            canonical_sections[canonical] = section
+        else:
+            other_sections.append(
+                TemplateSection(
+                    name=raw_name,
+                    canonical_name=canonical,
+                    content=content,
+                    required=required,
+                    order=extra_order,
+                )
+            )
+            extra_order += 1
+
+    ordered_sections: List[TemplateSection] = []
+    for canonical in _DETERMINISTIC_ORDER:
+        section = canonical_sections.get(canonical)
+        if section:
+            ordered_sections.append(section)
+        elif canonical in _REQUIRED_SECTIONS:
+            display_name = _CANONICAL_DISPLAY.get(canonical, canonical.replace("-", " ").title())
+            ordered_sections.append(
+                TemplateSection(
+                    name=display_name,
+                    canonical_name=canonical,
+                    content="",
+                    required=True,
+                    order=_ORDER_INDEX[canonical],
+                )
+            )
+
+    ordered_sections.extend(sorted(other_sections, key=lambda sec: sec.order))
+    return ordered_sections
+
+
 def _extract_status(sections: Iterable[TemplateSection]) -> str | None:
     for section in sections:
         if section.name.strip().lower() == "status":
@@ -322,6 +374,38 @@ def parse_task_template(path: Path, *, repo_root: Path | None = None) -> TaskTem
     return TaskTemplate(
         id=id_value,
         title=title,
+        path=path,
+        metadata=metadata,
+        sections=sections,
+        status=status,
+    )
+
+
+def parse_task_template_payload(payload: Dict[str, Any], *, repo_root: Path | None = None) -> TaskTemplate:
+    """Parse a structured payload into a TaskTemplate using Task Shape normalization."""
+
+    if "title" not in payload:
+        raise ValueError("task template payload missing `title`")
+
+    repo_root = (repo_root or Path(".")).resolve()
+    raw_id = str(payload.get("id") or payload.get("path") or "")
+    if not raw_id:
+        raise ValueError("task template payload missing `id` or `path`")
+    path = (repo_root / raw_id).resolve()
+    try:
+        relative_id = path.relative_to(repo_root)
+        id_value = relative_id.as_posix()
+    except ValueError:
+        id_value = raw_id
+
+    sections_payload = payload.get("sections") or {}
+    sections = _build_sections_from_payload(sections_payload)
+    status = payload.get("status") or _extract_status(sections)
+    metadata = payload.get("metadata") or {}
+
+    return TaskTemplate(
+        id=id_value,
+        title=str(payload["title"]),
         path=path,
         metadata=metadata,
         sections=sections,

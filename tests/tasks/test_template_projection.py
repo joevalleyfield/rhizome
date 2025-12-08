@@ -5,7 +5,11 @@ from textwrap import dedent
 
 import pytest
 
-from rhizome.task_templates import discover_task_templates, parse_task_template
+from rhizome.task_templates import (
+    discover_task_templates,
+    parse_task_template,
+    parse_task_template_payload,
+)
 
 
 def _write_task(path: Path, content: str) -> None:
@@ -86,3 +90,56 @@ Closed goal
         "Open goal",
         "Closed goal",
     }
+
+
+def test_payload_adapter_matches_markdown_normalization(tmp_path: Path) -> None:
+    task_dir = tmp_path / "docs/tasks/open"
+    file_path = task_dir / "sample-task.md"
+    _write_task(
+        file_path,
+        """
+# Task: Sample Task
+
+- Category: Example
+- Depends on:
+  - doc-one.md
+  - doc-two.md
+- Enables:
+  - discovery
+
+## Goal
+Do the sample work
+
+## Deliverables
+- One
+- Two
+
+## Exit Criteria
+All done
+
+## Status
+Draft
+""",
+    )
+
+    markdown_template = parse_task_template(file_path, repo_root=tmp_path)
+
+    payload = {
+        "id": "docs/tasks/open/sample-task.md",
+        "title": "Task: Sample Task",
+        "metadata": {
+            "Category": "Example",
+            "Depends on": ["doc-one.md", "doc-two.md"],
+            "Enables": ["discovery"],
+        },
+        "sections": {
+            "Goal": "Do the sample work",
+            "Deliverables": "- One\n- Two",
+            "Exit Criteria": "All done",
+            "Status": "Draft",
+        },
+    }
+
+    payload_template = parse_task_template_payload(payload, repo_root=tmp_path)
+
+    assert payload_template.to_dict() == markdown_template.to_dict()
