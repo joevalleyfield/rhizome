@@ -7,10 +7,10 @@ cd "${ROOT_DIR}"
 
 DOCS_PATHS='README.md docs/*.md docs/**/*.md schema/**/*.md'
 
-echo "[format-docs] Running markdownlint --fix..."
-npx markdownlint-cli2 README.md "docs/*.md" "docs/**/*.md" "schema/**/*.md" --fix
-
 echo "[format-docs] Running prettier on prose..."
 npx prettier --prose-wrap always --print-width 80 --write README.md "docs/*.md" "docs/**/*.md" "schema/**/*.md"
+
+echo "[format-docs] Running markdownlint --fix..."
+npx markdownlint-cli2 README.md "docs/*.md" "docs/**/*.md" "schema/**/*.md" --fix
 
 echo "[format-docs] Formatting complete."
