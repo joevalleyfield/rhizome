@@ -1,0 +1,42 @@
+# Viewer Substrate
+
+Category: Viewer / Interaction Framework Depends on: snapshot/viewer tooling
+Supersedes: interactive_viewer.md Enables: task-graph lens, capability lattice
+lens, identity graph lens, bundle structure lens, notebook cell lens,
+conversation lens
+
+Goal Build a reusable viewer substrate (TUI-first) that loads static snapshots
+or connects live to the reducer, exposes a common navigation loop, focus/cursor
+model, deterministic ordering, filter plumbing, and detail-pane contract. Lenses
+plug into this substrate to render specific graph/bundle shapes without
+re-implementing input adapters or keyboard grammar.
+
+Deliverables
+
+- Input adapters: snapshot loader, bundle loader, live reducer connector with a
+  mode toggle (`static` vs `live`).
+- Navigation + focus model: explicit state machine for node/edge focus, stable
+  cursor semantics, and predictable transitions.
+- Deterministic ordering contract: shared sort helpers so lenses can rely on
+  stable node/edge order; document default sort (e.g., lexical id) and how
+  lenses can override.
+- Filter plumbing: typed filters (node/edge kinds, provenance tags) with a
+  shared toggle UX; lens hooks to register filter options.
+- Detail-pane contract: schema-aware rendering surface that lenses populate with
+  sections (identity, anchors, provenance, metadata) without reinventing layout.
+- Keyboard grammar: shared bindings for movement, filter toggles, detail pane,
+  and lens switching; documented for reuse.
+- Tests: fixture-driven snapshot load, navigation loop, filter toggles, and
+  detail-pane rendering using a minimal generic graph to avoid lens-specific
+  coupling.
+
+Exit Criteria Running a single command (e.g.,
+`python -m rhizome.tools.viewer --snapshot artifacts/task-graph.json`) mounts
+the substrate, loads a snapshot, and exposes navigation/filter/detail primitives
+that lenses can consume; lens wiring lives elsewhere.
+
+Progress
+
+- Existing TUI loads task-graph snapshots and renders details on cursor move;
+  substrate abstractions (focus model, filter plumbing, detail contracts) remain
+  to be extracted and generalized.
