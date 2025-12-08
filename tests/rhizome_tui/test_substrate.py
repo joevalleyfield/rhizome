@@ -1,0 +1,166 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from rhizome_tui.substrate import (
+    FilterState,
+    LogSource,
+    NavigationState,
+    SnapshotSource,
+    stable_node_sort,
+)
+
+
+def _write_snapshot(path: Path, nodes: list[dict]) -> None:
+    payload = {"schema_version": "backbone:v0", "nodes": nodes, "edges": []}
+    path.write_text(json.dumps(payload), encoding="utf-8")
+
+
+def test_snapshot_source_loads_graph(tmp_path: Path) -> None:
+    snapshot = tmp_path / "graph.json"
+    _write_snapshot(
+        snapshot,
+        [
+            {
+                "id": "template:a",
+                "type": "definition",
+                "name": "A",
+                "semantic": {"edges": [], "inputs": [], "outputs": []},
+                "body": {"format": "markdown", "content": "A"},
+                "meta": {"tags": ["template"]},
+            }
+        ],
+    )
+
+    source = SnapshotSource(snapshot)
+    frame = source.load()
+
+    assert frame.mode == "static"
+    assert frame.error is None
+    assert frame.event_count == 0
+    assert "template:a" in frame.graph.nodes
+    assert frame.last_event is None
+    assert frame.source_label.endswith("graph.json")
+
+
+def test_snapshot_source_reports_missing_file(tmp_path: Path) -> None:
+    missing = tmp_path / "missing.json"
+    frame = SnapshotSource(missing).load()
+    assert frame.graph.nodes == {}
+    assert frame.error and "missing" in frame.error
+
+
+def test_log_source_replays_event_log() -> None:
+    log_path = Path("tests/viewer/annotations/events.jsonl")
+    source = LogSource(log_path)
+
+    frame = source.load()
+
+    assert frame.mode == "live"
+    assert frame.error is None
+    assert frame.event_count > 0
+    assert frame.last_event is not None
+    assert "target-alpha" in frame.graph.nodes
+
+
+def test_navigation_state_orders_ids() -> None:
+    state = NavigationState(["c", "a", "b"])
+    assert state.cursor_id == "a"
+
+    state.move(1)
+    assert state.cursor_id == "b"
+
+    state.move(5)
+    assert state.cursor_id == "c"
+
+    state.move(-2)
+    assert state.cursor_id == "a"
+
+
+def test_navigation_state_respects_initial_cursor() -> None:
+    state = NavigationState(["c", "a", "b"], cursor_id="c")
+    assert state.cursor_id == "c"
+    state.move(1)
+    assert state.cursor_id == "c"
+
+
+def test_filter_state_applies_predicates(tmp_path: Path) -> None:
+    snapshot = tmp_path / "graph.json"
+    _write_snapshot(
+        snapshot,
+        [
+            {
+                "id": "def:a",
+                "type": "definition",
+                "name": "A",
+                "semantic": {"edges": [], "inputs": [], "outputs": []},
+                "body": {"format": "markdown", "content": "A"},
+                "meta": {"tags": ["template"]},
+            },
+            {
+                "id": "ann:a",
+                "type": "annotation",
+                "name": "Note",
+                "semantic": {"edges": [], "inputs": [], "outputs": []},
+                "body": {"format": "markdown", "content": "note"},
+                "meta": {"tags": ["annotation"]},
+            },
+        ],
+    )
+    graph = SnapshotSource(snapshot).load().graph
+
+    filters = FilterState(
+        {
+            "definitions": lambda node: node.type == "definition",
+            "annotations": lambda node: node.type == "annotation",
+        }
+    )
+
+    # Default state keeps everything.
+    assert {n.id for n in filters.apply(graph)} == {"def:a", "ann:a"}
+
+    filters.toggle("definitions")
+    assert {n.id for n in filters.apply(graph)} == {"ann:a"}
+
+    filters.toggle("annotations")
+    assert {n.id for n in filters.apply(graph)} == set()
+
+    filters.toggle("definitions")
+    assert {n.id for n in filters.apply(graph)} == {"def:a"}
+
+
+def test_stable_node_sort_orders_by_name_then_id(tmp_path: Path) -> None:
+    snapshot = tmp_path / "graph.json"
+    _write_snapshot(
+        snapshot,
+        [
+            {
+                "id": "def:b",
+                "type": "definition",
+                "name": "Beta",
+                "semantic": {"edges": [], "inputs": [], "outputs": []},
+                "body": {"format": "markdown", "content": "B"},
+                "meta": {"tags": []},
+            },
+            {
+                "id": "def:a",
+                "type": "definition",
+                "name": "Alpha",
+                "semantic": {"edges": [], "inputs": [], "outputs": []},
+                "body": {"format": "markdown", "content": "A"},
+                "meta": {"tags": []},
+            },
+            {
+                "id": "def:a-2",
+                "type": "definition",
+                "name": "Alpha",
+                "semantic": {"edges": [], "inputs": [], "outputs": []},
+                "body": {"format": "markdown", "content": "A2"},
+                "meta": {"tags": []},
+            },
+        ],
+    )
+    graph = SnapshotSource(snapshot).load().graph
+    ordered = stable_node_sort(graph.nodes.values())
+    assert [node.id for node in ordered] == ["def:a", "def:a-2", "def:b"]

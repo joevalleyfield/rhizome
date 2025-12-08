@@ -37,6 +37,8 @@ that lenses can consume; lens wiring lives elsewhere.
 
 Progress
 
-- Existing TUI loads task-graph snapshots and renders details on cursor move;
-  substrate abstractions (focus model, filter plumbing, detail contracts) remain
-  to be extracted and generalized.
+- Substrate scaffolding added: snapshot/log sources, deterministic sort helper,
+  navigation cursor, and toggle filters with pytest coverage; TUI now consumes
+  the shared frame loader.
+- Still to extract: focus/detail contracts, shared keyboard grammar, filter
+  metadata/labels, bundle/live adapters, and lens registration hooks.

@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, List, Optional
 from textual.app import App, ComposeResult
@@ -11,19 +10,10 @@ from textual.widget import Widget
 from textual.widgets import Static, TextArea, Tree
 from textual.widgets._tree import TreeNode
 
-from rhizome.event_log import EventLogEntry, replay_events
-from rhizome.graph import BackboneGraph, reduce_events
-from rhizome.task_graph_snapshot import load_graph_from_snapshot_path
+from rhizome.graph import BackboneGraph
 
 from rhizome_tui.projection import Projection, TreeEntry, TreeModel, projection_registry
-
-
-@dataclass
-class GraphSnapshot:
-    graph: BackboneGraph
-    event_count: int
-    last_event: Optional[EventLogEntry]
-    error: Optional[str]
+from rhizome_tui.substrate import GraphFrame, LogSource, SnapshotSource
 
 
 class RhizomeTuiApp(App):
@@ -82,7 +72,7 @@ class RhizomeTuiApp(App):
         ("escape", "toggle_help", "Hide help"),
     ]
 
-    snapshot: GraphSnapshot
+    frame: GraphFrame
     tree_model: TreeModel
     selected_entry_id: Optional[str]
     last_mtime: Optional[float]
@@ -103,7 +93,12 @@ class RhizomeTuiApp(App):
             raise ValueError("either log_path or snapshot_path is required")
         self.log_path = log_path
         self.snapshot_path = snapshot_path
-        self.snapshot = GraphSnapshot(BackboneGraph(), 0, None, None)
+        if log_path is not None:
+            self.graph_source = LogSource(log_path)
+        else:
+            assert snapshot_path is not None
+            self.graph_source = SnapshotSource(snapshot_path)
+        self.frame = GraphFrame(BackboneGraph(), 0, None, None, "static", "(unset)")
         self.tree_model = TreeModel([])
         self.selected_entry_id = None
         self.last_mtime = None
@@ -139,54 +134,23 @@ class RhizomeTuiApp(App):
         if not force and self.last_mtime == mtime:
             return
         self.last_mtime = mtime
-        self.snapshot = self._load_graph_snapshot()
+        self.frame = self.graph_source.load()
         self.active_projection = projection_registry.get(self.projection_name)
-        self.tree_model = self.active_projection.render_tree(self.snapshot.graph)
+        self.tree_model = self.active_projection.render_tree(self.frame.graph)
         self._rebuild_tree()
         self._update_status()
         self._update_detail_from_selection()
 
-    def _load_graph_snapshot(self) -> GraphSnapshot:
-        if self.snapshot_path is not None:
-            return self._load_snapshot_graph()
-        assert self.log_path is not None
-        if not self.log_path.exists():
-            return GraphSnapshot(BackboneGraph(), 0, None, "log file missing")
-        try:
-            events = list(replay_events(self.log_path))
-        except Exception as exc:
-            return GraphSnapshot(BackboneGraph(), 0, None, f"log error: {exc}")
-        graph = reduce_events(BackboneGraph(), events)
-        last_event = events[-1] if events else None
-        return GraphSnapshot(graph=graph, event_count=len(events), last_event=last_event, error=None)
-
-    def _load_snapshot_graph(self) -> GraphSnapshot:
-        assert self.snapshot_path is not None
-        if not self.snapshot_path.exists():
-            return GraphSnapshot(BackboneGraph(), 0, None, "snapshot file missing")
-        try:
-            graph = load_graph_from_snapshot_path(self.snapshot_path)
-        except Exception as exc:
-            return GraphSnapshot(BackboneGraph(), 0, None, f"snapshot error: {exc}")
-        return GraphSnapshot(graph=graph, event_count=0, last_event=None, error=None)
-
     def _source_path(self) -> Path | None:
-        return self.snapshot_path or self.log_path
+        if isinstance(self.graph_source, (LogSource, SnapshotSource)):
+            return self.graph_source.path
+        return None
 
     def _source_mtime(self) -> Optional[float]:
-        path = self._source_path()
-        if path is None:
-            return None
-        try:
-            return path.stat().st_mtime
-        except OSError:
-            return None
+        return self.graph_source.mtime()
 
     def _source_label(self) -> str:
-        path = self._source_path()
-        if path is None:
-            return "(no source)"
-        return str(path)
+        return self.graph_source.label()
 
     def _rebuild_tree(self) -> None:
         root = self.tree_widget.root
@@ -266,7 +230,7 @@ class RhizomeTuiApp(App):
         text = "(no nodes)"
         if isinstance(entry, TreeEntry):
             if entry.node_id:
-                text = self.active_projection.render_detail(entry.node_id, self.snapshot.graph)
+                text = self.active_projection.render_detail(entry.node_id, self.frame.graph)
             else:
                 text = entry.label
         self._set_detail_text(text)
@@ -281,17 +245,17 @@ class RhizomeTuiApp(App):
 
     def _build_status_line(self) -> str:
         last = "(no events)"
-        if self.snapshot.last_event:
-            evt = self.snapshot.last_event
+        if self.frame.last_event:
+            evt = self.frame.last_event
             last = f"{evt.type} {evt.id[:8]} {evt.ts}"
-        error_part = f" | error: {self.snapshot.error}" if self.snapshot.error else ""
+        error_part = f" | error: {self.frame.error}" if self.frame.error else ""
         instr = (
             "q=quit ↑↓/←→ nav space toggle r reload p cycle"
             " e expand_all c collapse_all t tree d detail u uuid"
         )
         projection_label = self.active_projection.label if self.active_projection else self.projection_name
         return (
-            f"source: {self._source_label()} | projection: {projection_label} | events: {self.snapshot.event_count} | last: {last}"
+            f"source: {self._source_label()} | projection: {projection_label} | events: {self.frame.event_count} | last: {last}"
             f"{error_part} | {instr}"
         )
 

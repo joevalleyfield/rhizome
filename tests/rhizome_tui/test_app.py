@@ -62,16 +62,25 @@ def test_snapshot_source_status_line(tmp_path) -> None:
     snapshot = tmp_path / "task-graph.json"
     payload = {
         "schema_version": "task_graph:v0",
-        "nodes": [{"id": "template:a", "kind": "template", "summary": "A template"}],
+        "nodes": [
+            {
+                "id": "template:a",
+                "type": "definition",
+                "name": "A template",
+                "semantic": {"edges": [], "inputs": [], "outputs": []},
+                "body": {"format": "markdown", "content": "body"},
+                "meta": {"tags": ["template"]},
+            }
+        ],
         "edges": [],
     }
     snapshot.write_text(json.dumps(payload), encoding="utf-8")
     app = RhizomeTuiApp(snapshot_path=snapshot)
-    app.snapshot = app._load_graph_snapshot()
+    app.frame = app.graph_source.load()
     status = app._build_status_line()
     assert f"source: {snapshot}" in status
     assert "events: 0" in status
-    assert app.snapshot.error is None
+    assert app.frame.error is None
 
 
 def test_detail_updates_with_cursor(tmp_path) -> None:
@@ -88,7 +97,7 @@ def test_detail_updates_with_cursor(tmp_path) -> None:
                 entry = getattr(node, "data", None)
                 if not isinstance(entry, TreeEntry) or not entry.node_id:
                     continue
-                expected = projection_registry.get(None).render_detail(entry.node_id, app.snapshot.graph)
+                expected = projection_registry.get(None).render_detail(entry.node_id, app.frame.graph)
                 assert app.detail_widget.text == expected
 
     asyncio.run(interact())
