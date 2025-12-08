@@ -51,7 +51,11 @@ def test_help_overlay_toggles() -> None:
             assert help_widget.has_class("hidden")
             await pilot.press("?")
             assert not help_widget.has_class("hidden")
-            assert "Keybindings:" in str(help_widget.content)
+            text = str(help_widget.content)
+            assert "Keybindings:" in text
+            assert "Navigation:" in text
+            assert "Filters:" in text
+            assert "Overlays & exit:" in text
             await pilot.press("escape")
             assert help_widget.has_class("hidden")
             assert app.focused is app.tree_widget

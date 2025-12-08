@@ -53,7 +53,7 @@ class RhizomeTuiApp(App):
         background: $surface;
         color: $text;
     }
-    #help-overlay {
+    #help-overlay, #filter-overlay {
         width: 60%;
         max-height: 70%;
         dock: top;
@@ -61,38 +61,15 @@ class RhizomeTuiApp(App):
         padding: 1;
         border: round $accent;
         background: $surface;
-        align: center middle;
         layer: overlay;
     }
-    #help-overlay.hidden {
-        display: none;
+    #help-overlay {
+        align: left top;
     }
     #filter-overlay {
-        width: 40%;
-        max-height: 50%;
-        dock: top;
-        margin: 1;
-        padding: 1;
-        border: round $accent;
-        background: $surface;
-        align: left middle;
-        layer: overlay;
+        align: left top;
     }
-    #filter-overlay.hidden {
-        display: none;
-    }
-    #filter-overlay {
-        width: 40%;
-        max-height: 50%;
-        dock: top;
-        margin: 1;
-        padding: 1;
-        border: round $accent;
-        background: $surface;
-        align: left middle;
-        layer: overlay;
-    }
-    #filter-overlay.hidden {
+    #help-overlay.hidden, #filter-overlay.hidden {
         display: none;
     }
     """
@@ -456,11 +433,57 @@ class RhizomeTuiApp(App):
         )
 
     def _build_help_text(self) -> str:
+        sections = [
+            (
+                "Navigation",
+                [
+                    ("↑/↓/←/→", "Move cursor"),
+                    ("space", "Toggle branch"),
+                    ("e / c", "Expand all / collapse all"),
+                ],
+            ),
+            (
+                "Focus & detail",
+                [
+                    ("t / d", "Focus tree / detail"),
+                    ("tab", "Cycle focus"),
+                    ("u", "Toggle UUID suffix"),
+                ],
+            ),
+            (
+                "Filters",
+                [
+                    ("f", "Show filters overlay"),
+                    ("1-9", "Toggle filters (while overlay open)"),
+                ],
+            ),
+            (
+                "Projections",
+                [
+                    ("p", "Cycle projections"),
+                ],
+            ),
+            (
+                "Overlays & exit",
+                [
+                    ("?", "Toggle this help"),
+                    ("escape", "Close help"),
+                    ("r", "Refresh source"),
+                    ("q", "Quit"),
+                ],
+            ),
+        ]
+
         lines = ["Keybindings:"]
-        max_key_width = max(len(key) for key, *_ in self.BINDINGS)
-        for key, _, description in self.BINDINGS:
-            padded_key = key.ljust(max_key_width)
-            lines.append(f"{padded_key} — {description}")
+        for title, bindings in sections:
+            lines.append("")
+            lines.append(f"{title}:")
+            max_key_width = max(len(key) for key, _ in bindings)
+            for key, description in bindings:
+                padded_key = key.ljust(max_key_width)
+                lines.append(f"  {padded_key} — {description}")
+        lines.append("")
+        lines.append("Tip: filters overlay groups lens-provided filters; tab cycles focus between tree/detail/overlays.")
         return "\n".join(lines)
 
     def _render_filter_lines(self) -> str:

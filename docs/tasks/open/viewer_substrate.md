@@ -56,4 +56,7 @@ Progress
 - Filter/keyboard grammar broadened: filters hotkeys now span 1-9 and work
   with registry-provided descriptors for overlay/help surfaces; overlay now
   groups filters by lens-defined group labels.
-- Still to extract: richer keyboard overlays beyond filters.
+- Keyboard overlay polished: help overlay now groups bindings by area
+  (navigation, focus, filters, projections) with overlay tips.
+- Still to extract: any live-mode niceties (status/backoff) and future lens
+  registration hooks as lenses grow.
