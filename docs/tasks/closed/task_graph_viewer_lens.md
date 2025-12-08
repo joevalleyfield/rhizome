@@ -27,7 +27,19 @@ Exit Criteria From the substrate entry point, a user can select the task-graph
 lens and interactively explore templates/capabilities/instances with filters and
 detail panes; lattice data enriches capabilities when present.
 
-Progress
+Status
 
-- TUI already reads task-graph snapshots and shows node/edge details; it needs
-  to be refactored to consume the substrate contracts once they exist.\*\*\*
+- Added a `task_graph` projection that groups templates/instances/capabilities,
+  sorts deterministically by id, and plugs into the lens registry alongside
+  identity/notebook/task-template views.
+- Filters now include node-type hides plus edge-type includes
+  (depends_on/enables/instantiates) surfaced through the shared overlay with
+  group labels.
+- Detail pane emits structured sections: identity, capabilities, dependencies,
+  lifecycle, anchors, provenance, and incoming/outgoing edge neighbors; lattice
+  metadata is surfaced when present in the task graph payload.
+- Help overlay carries lens notes about filter semantics and available sections;
+  status bar reflects lens choice.
+- Tests added for grouping, filters, and detail rendering using
+  `artifacts/task-graph.json`; registry expectations updated and the rhizome_tui
+  suite now covers the lens wiring end-to-end.

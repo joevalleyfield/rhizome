@@ -840,6 +840,292 @@ def _task_template_detail(template: TaskTemplate) -> str:
     return "\n".join(lines)
 
 
+def _task_kind(node: Node) -> str:
+    content = node.body.content
+    if isinstance(content, dict):
+        kind = content.get("kind")
+        if isinstance(kind, str):
+            return kind
+    if node.meta.tags:
+        return node.meta.tags[0]
+    return node.type
+
+
+def _task_payload(node: Node) -> Dict[str, object]:
+    content = node.body.content
+    if isinstance(content, dict):
+        summary = content.get("template_summary")
+        if isinstance(summary, dict):
+            return summary
+        node_payload = content.get("node")
+        if isinstance(node_payload, dict):
+            return node_payload
+    return {}
+
+
+def _task_edge_types(graph: BackboneGraph) -> Dict[str, Set[str]]:
+    edge_types: Dict[str, Set[str]] = defaultdict(set)
+    for edge in graph.edges.values():
+        edge_types[edge.from_id].add(edge.type)
+        edge_types[edge.to_id].add(edge.type)
+    return edge_types
+
+
+def _task_entry_label(node: Node, edge_types: Set[str]) -> str:
+    kind = _task_kind(node)
+    prefix = {"template": "📄", "instance": "🧩", "capability": "◇"}.get(kind, "•")
+    suffix = f" [{', '.join(sorted(edge_types))}]" if edge_types else ""
+    return f"{prefix} {node.name or node.id}{suffix}"
+
+
+def _task_identity_section(node: Node, kind: str, payload: Dict[str, object]) -> DetailSection:
+    identity = payload.get("identity") if isinstance(payload, dict) else None
+    fields = [
+        DetailField("id", node.id),
+        DetailField("kind", kind),
+        DetailField("node type", node.type),
+    ]
+    if isinstance(identity, dict):
+        human_title = identity.get("human_title")
+        file_id = identity.get("file_id")
+        uuid = identity.get("stable_uuid")
+        if isinstance(human_title, str):
+            fields.append(DetailField("title", human_title))
+        if isinstance(file_id, str):
+            fields.append(DetailField("file id", file_id))
+        if isinstance(uuid, str):
+            fields.append(DetailField("stable uuid", uuid))
+    return DetailSection(title="Identity", fields=fields)
+
+
+def _task_capabilities_section(payload: Dict[str, object]) -> DetailSection:
+    caps = payload.get("capabilities") if isinstance(payload, dict) else None
+    lines: List[str] = []
+    if isinstance(caps, list):
+        for entry in caps:
+            if not isinstance(entry, dict):
+                continue
+            cap_id = entry.get("id")
+            cap_name = entry.get("name")
+            introduced_by = entry.get("introduced_by")
+            intro_title: Optional[str] = None
+            if isinstance(introduced_by, dict):
+                identity = introduced_by.get("identity")
+                if isinstance(identity, dict):
+                    intro_title = identity.get("human_title") or identity.get("file_id")
+            parts = [cap_name or cap_id or "(unknown capability)"]
+            if cap_id and cap_name and cap_id != cap_name:
+                parts.append(f"[{cap_id}]")
+            if intro_title:
+                parts.append(f"introduced by {intro_title}")
+            lines.append(" - " + " ".join(parts))
+    body = "\n".join(lines) if lines else None
+    return DetailSection(title="Capabilities", body=body)
+
+
+def _task_dependencies_section(payload: Dict[str, object]) -> DetailSection:
+    deps = payload.get("dependencies") if isinstance(payload, dict) else None
+    lines: List[str] = []
+    if isinstance(deps, list):
+        for dep in deps:
+            if not isinstance(dep, dict):
+                continue
+            dep_type = dep.get("type") if isinstance(dep.get("type"), str) else "depends_on"
+            description = dep.get("description") if isinstance(dep.get("description"), str) else None
+            target = dep.get("target")
+            label = "(unknown target)"
+            if isinstance(target, dict):
+                ident = target.get("identity")
+                if isinstance(ident, dict):
+                    label = ident.get("human_title") or ident.get("file_id") or label
+            if description:
+                lines.append(f"{dep_type} -> {label} ({description})")
+            else:
+                lines.append(f"{dep_type} -> {label}")
+    body = "\n".join(lines) if lines else None
+    return DetailSection(title="Dependencies", body=body)
+
+
+def _task_lifecycle_section(payload: Dict[str, object]) -> DetailSection:
+    lifecycle = payload.get("lifecycle") if isinstance(payload, dict) else None
+    fields: List[DetailField] = []
+    if isinstance(lifecycle, dict):
+        state = lifecycle.get("state")
+        progress = lifecycle.get("progress_count")
+        if state is not None:
+            fields.append(DetailField("state", str(state)))
+        if progress is not None:
+            fields.append(DetailField("progress_count", str(progress)))
+    return DetailSection(title="Lifecycle", fields=fields)
+
+
+def _task_anchors_section(payload: Dict[str, object]) -> DetailSection:
+    anchors = payload.get("anchors") if isinstance(payload, dict) else None
+    lines: List[str] = []
+    if isinstance(anchors, list):
+        for anchor in anchors:
+            if not isinstance(anchor, dict):
+                continue
+            origin = anchor.get("origin") or "(unknown origin)"
+            path = anchor.get("path") or "(unknown path)"
+            section = anchor.get("section")
+            suffix = f"#{section}" if section else ""
+            lines.append(f"{origin}: {path}{suffix}")
+    body = "\n".join(lines) if lines else None
+    return DetailSection(title="Anchors", body=body)
+
+
+def _task_provenance_section(payload: Dict[str, object]) -> DetailSection:
+    projection = payload.get("projection") if isinstance(payload, dict) else None
+    meta = payload.get("meta") if isinstance(payload, dict) else None
+    fields: List[DetailField] = []
+    if isinstance(projection, dict):
+        origin = projection.get("origin")
+        path = projection.get("path")
+        if isinstance(origin, str):
+            fields.append(DetailField("projection origin", origin))
+        if isinstance(path, str):
+            fields.append(DetailField("projection path", path))
+    if isinstance(meta, dict):
+        schema_version = meta.get("schema_version")
+        generated_at = meta.get("generated_at")
+        if isinstance(schema_version, str):
+            fields.append(DetailField("schema_version", schema_version))
+        if isinstance(generated_at, str):
+            fields.append(DetailField("generated_at", generated_at))
+    return DetailSection(title="Provenance", fields=fields)
+
+
+def _task_edges_section(node_id: str, graph: BackboneGraph) -> DetailSection:
+    outgoing: Dict[str, List[str]] = defaultdict(list)
+    incoming: Dict[str, List[str]] = defaultdict(list)
+    for edge in graph.edges.values():
+        if edge.from_id == node_id:
+            outgoing[edge.type].append(edge.to_id)
+        if edge.to_id == node_id:
+            incoming[edge.type].append(edge.from_id)
+    lines: List[str] = ["outgoing:"]
+    if outgoing:
+        for edge_type in sorted(outgoing):
+            targets = ", ".join(sorted(outgoing[edge_type]))
+            lines.append(f"- {edge_type}: {targets}")
+    else:
+        lines.append("  (none)")
+    lines.append("incoming:")
+    if incoming:
+        for edge_type in sorted(incoming):
+            sources = ", ".join(sorted(incoming[edge_type]))
+            lines.append(f"- {edge_type}: {sources}")
+    else:
+        lines.append("  (none)")
+    return DetailSection(title="Graph edges", body="\n".join(lines))
+
+
+class TaskGraphProjection:
+    """Projection that renders task graph artifacts as a lens."""
+
+    name = "task_graph"
+    label = "Task Graph"
+    group: Optional[str] = "Lenses"
+
+    def render_tree(self, graph: BackboneGraph) -> TreeModel:
+        edge_types = _task_edge_types(graph)
+        groups = [("template", "Templates"), ("instance", "Instances"), ("capability", "Capabilities")]
+        roots: List[TreeEntry] = []
+        for kind, label in groups:
+            nodes = [node for node in graph.nodes.values() if _task_kind(node) == kind]
+            if not nodes:
+                continue
+            children = [
+                TreeEntry(
+                    entry_id=f"task:{node.id}",
+                    label=_task_entry_label(node, edge_types.get(node.id, set())),
+                    node_id=node.id,
+                )
+                for node in sorted(nodes, key=lambda n: n.id)
+            ]
+            roots.append(TreeEntry(entry_id=f"group:{kind}", label=f"{label} ({len(children)})", node_id=None, children=children))
+        return TreeModel(roots=roots)
+
+    def render_detail(self, node_id: str, graph: BackboneGraph) -> DetailDocument | str:
+        node = graph.nodes.get(node_id)
+        if node is None:
+            return f"node {node_id} not found"
+        kind = _task_kind(node)
+        payload = _task_payload(node)
+        sections = [
+            _task_identity_section(node, kind, payload),
+            _task_capabilities_section(payload),
+            _task_dependencies_section(payload),
+            _task_lifecycle_section(payload),
+            _task_anchors_section(payload),
+            _task_provenance_section(payload),
+            _task_edges_section(node_id, graph),
+        ]
+        return DetailDocument(header=f"{node.name or node.id} [{kind}]", sections=sections)
+
+    def filters(self, graph: BackboneGraph) -> Optional[FilterState]:
+        edge_types = _task_edge_types(graph)
+        filters = [
+            FilterDefinition(
+                name="hide_templates",
+                label="Hide templates",
+                predicate=lambda node: _task_kind(node) == "template",
+                mode="exclude",
+                default_active=False,
+                group="Node types",
+            ),
+            FilterDefinition(
+                name="hide_instances",
+                label="Hide instances",
+                predicate=lambda node: _task_kind(node) == "instance",
+                mode="exclude",
+                default_active=False,
+                group="Node types",
+            ),
+            FilterDefinition(
+                name="hide_capabilities",
+                label="Hide capabilities",
+                predicate=lambda node: _task_kind(node) == "capability",
+                mode="exclude",
+                default_active=False,
+                group="Node types",
+            ),
+            FilterDefinition(
+                name="edge_depends_on",
+                label="Only nodes with depends_on edges",
+                predicate=lambda node, edge_types=edge_types: "depends_on" in edge_types.get(node.id, set()),
+                mode="include",
+                default_active=False,
+                group="Edge types",
+            ),
+            FilterDefinition(
+                name="edge_enables",
+                label="Only nodes with enables edges",
+                predicate=lambda node, edge_types=edge_types: "enables" in edge_types.get(node.id, set()),
+                mode="include",
+                default_active=False,
+                group="Edge types",
+            ),
+            FilterDefinition(
+                name="edge_instantiates",
+                label="Only nodes with instantiates edges",
+                predicate=lambda node, edge_types=edge_types: "instantiates" in edge_types.get(node.id, set()),
+                mode="include",
+                default_active=False,
+                group="Edge types",
+            ),
+        ]
+        return FilterState(filters)
+
+    def help(self) -> Optional[List[str]]:
+        return [
+            "Task graph lens groups templates, instances, and capabilities with deterministic id ordering.",
+            "Edge filters (depends_on/enables/instantiates) act as includes; combine to narrow the view.",
+            "Detail pane shows anchors, provenance, lifecycle, and edge neighbors; capability data is enriched when present.",
+        ]
+
+
 class TaskTemplateProjection:
     name = "task_templates"
     label = "Task Templates"
@@ -867,7 +1153,14 @@ class TaskTemplateProjection:
 
 
 projection_registry = ProjectionRegistry(
-    [IdentityProjection, NodeListProjection, ConversationProjection, NotebookProjection, TaskTemplateProjection]
+    [
+        IdentityProjection,
+        NodeListProjection,
+        ConversationProjection,
+        NotebookProjection,
+        TaskGraphProjection,
+        TaskTemplateProjection,
+    ]
 )
 
 

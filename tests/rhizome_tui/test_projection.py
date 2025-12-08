@@ -60,12 +60,13 @@ def test_render_detail_includes_projection_hints_and_body() -> None:
 
 
 def test_projection_registry_names_include_all_views() -> None:
-    expected = ["identity", "node_list", "conversation", "notebook", "task_templates"]
+    expected = ["identity", "node_list", "conversation", "notebook", "task_graph", "task_templates"]
     assert projection_registry.names() == expected
     assert projection_registry.default_name() == "identity"
     assert projection_registry.get("conversation").name == "conversation"
     assert projection_registry.next_projection("conversation") == "notebook"
-    assert projection_registry.next_projection("notebook") == "task_templates"
+    assert projection_registry.next_projection("notebook") == "task_graph"
+    assert projection_registry.next_projection("task_graph") == "task_templates"
     assert projection_registry.next_projection("task_templates") == "identity"
     assert projection_registry.next_projection("unknown") == "identity"
 
