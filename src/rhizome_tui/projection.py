@@ -18,7 +18,21 @@ from rhizome.projection.identity_warnings import (
     identity_projection_warnings,
 )
 from rhizome.task_templates import TaskTemplate, TemplateSection, discover_task_templates
-from rhizome_tui.substrate import DetailDocument, DetailField, DetailSection
+from rhizome_tui.substrate import (
+    DetailDocument,
+    DetailField,
+    DetailSection,
+    FilterDefinition,
+    FilterState,
+)
+
+
+def _detail_to_text(detail: object) -> str:
+    if isinstance(detail, DetailDocument):
+        return detail.render_text()
+    if isinstance(detail, DetailSection):
+        return DetailDocument(sections=[detail]).render_text()
+    return str(detail)
 
 
 @dataclass
@@ -225,6 +239,7 @@ def _identity_render_detail(node_id: str, graph: BackboneGraph) -> str:
     )
     body_section = DetailSection(
         title=preview_label,
+        fields=[DetailField("body format", node.body.format)],
         body="\n".join(preview_lines),
     )
 
@@ -362,7 +377,7 @@ def _conversation_render_detail(node_id: str, graph: BackboneGraph) -> str:
     base_detail = _identity_render_detail(node_id, graph)
     node = graph.nodes.get(node_id)
     if node is None or "projection:conversation" not in _node_tags(node):
-        return base_detail
+        return _detail_to_text(base_detail)
 
     outgoing_edges_map, incoming_edges_map = _group_semantic_edges(graph)
     context_lines = _conversation_context_lines(
@@ -372,8 +387,8 @@ def _conversation_render_detail(node_id: str, graph: BackboneGraph) -> str:
         outgoing_edges_map.get(node_id, []),
     )
     if not context_lines:
-        return base_detail
-    return base_detail + "\n\n" + "\n".join(context_lines)
+        return _detail_to_text(base_detail)
+    return _detail_to_text(base_detail) + "\n\n" + "\n".join(context_lines)
 
 
 def _build_anchor_entry(
@@ -772,4 +787,5 @@ def render_tree(graph: BackboneGraph) -> TreeModel:
 
 
 def render_detail(node_id: str, graph: BackboneGraph) -> str:
-    return projection_registry.get(None).render_detail(node_id, graph)
+    detail = projection_registry.get(None).render_detail(node_id, graph)
+    return _detail_to_text(detail)
