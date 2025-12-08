@@ -466,8 +466,13 @@ class RhizomeTuiApp(App):
     def _render_filter_lines(self) -> str:
         if not self.filter_state:
             return "No filters available."
-        lines = ["Filters (press 1/2/3 to toggle):"]
+        lines = ["Filters (press 1-9 to toggle):"]
+        current_group: Optional[str] = None
         for idx, desc in enumerate(self.filter_state.descriptors(), start=1):
+            if desc.get("group") != current_group:
+                current_group = desc.get("group")
+                if current_group:
+                    lines.append(f"[{current_group}]")
             marker = "[x]" if desc["active"] else "[ ]"
             label = desc["label"]
             lines.append(f"{idx}. {marker} {label}")
@@ -508,20 +513,6 @@ class RhizomeTuiApp(App):
             self.help_widget.focus()
         else:
             self.help_widget.add_class("hidden")
-            focus_target = self.last_focus or self.tree_widget
-            focus_target.focus()
-
-    def action_toggle_filters_overlay(self) -> None:
-        if self.filter_state is None:
-            return
-        self.filters_visible = not self.filters_visible
-        if self.filters_visible:
-            self._update_filters_overlay()
-            self.filter_overlay_widget.remove_class("hidden")
-            self.last_focus = getattr(self, "focused", None)
-            self.filter_overlay_widget.focus()
-        else:
-            self.filter_overlay_widget.add_class("hidden")
             focus_target = self.last_focus or self.tree_widget
             focus_target.focus()
 

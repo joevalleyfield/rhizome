@@ -274,7 +274,7 @@ def test_filter_state_labels_and_modes(tmp_path: Path) -> None:
     )
 
     assert filters.descriptors() == [
-        {"name": "only-definitions", "label": "Only definitions", "mode": "include", "active": False}
+        {"name": "only-definitions", "label": "Only definitions", "mode": "include", "active": False, "group": None}
     ]
     assert {n.id for n in filters.apply(graph)} == {"def:a", "inst:a"}
 

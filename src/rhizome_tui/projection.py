@@ -678,6 +678,7 @@ class IdentityProjection:
                     predicate=lambda node: node.type == "definition",
                     mode="exclude",
                     default_active=False,
+                    group="Types",
                 ),
                 FilterDefinition(
                     name="hide-instances",
@@ -685,6 +686,7 @@ class IdentityProjection:
                     predicate=lambda node: node.type == "instance",
                     mode="exclude",
                     default_active=False,
+                    group="Types",
                 ),
                 FilterDefinition(
                     name="hide-annotations",
@@ -692,6 +694,7 @@ class IdentityProjection:
                     predicate=lambda node: node.type == "annotation",
                     mode="exclude",
                     default_active=False,
+                    group="Types",
                 ),
             ]
         )

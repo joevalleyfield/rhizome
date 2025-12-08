@@ -179,7 +179,7 @@ def test_filter_overlay_toggles(tmp_path) -> None:
             assert overlay.has_class("hidden")
             await pilot.press("f")
             assert not overlay.has_class("hidden")
-            assert "Filters" in str(overlay.content)
+            assert "Filters (press 1-9" in str(overlay.content)
             assert "Hide definitions" in str(overlay.content)
             await pilot.press("1")
             await pilot.pause(0.05)
@@ -222,7 +222,13 @@ def test_filter_hotkeys_extend_beyond_three(tmp_path) -> None:
         def filters(self, graph):
             return FilterState(
                 [
-                    FilterDefinition(f"f{i}", f"Filter {i}", predicate=lambda node, i=i: True, mode="exclude")
+                    FilterDefinition(
+                        f"f{i}",
+                        f"Filter {i}",
+                        predicate=lambda node, i=i: True,
+                        mode="exclude",
+                        group="Primary" if i < 3 else "Secondary",
+                    )
                     for i in range(1, 5)
                 ]
             )
@@ -236,6 +242,8 @@ def test_filter_hotkeys_extend_beyond_three(tmp_path) -> None:
             overlay = app.query_one("#filter-overlay", Static)
             await pilot.press("f")
             assert "Filter 4" in str(overlay.content)
+            assert "[Primary]" in str(overlay.content)
+            assert "[Secondary]" in str(overlay.content)
             await pilot.press("4")
             await pilot.pause(0.05)
             assert "[x]" in str(overlay.content)

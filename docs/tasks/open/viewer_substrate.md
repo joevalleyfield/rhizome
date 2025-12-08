@@ -54,5 +54,6 @@ Progress
 - Live adapter added: reducer-backed GraphSource for live mode with periodic
   refresh support alongside snapshots/logs/bundles.
 - Filter/keyboard grammar broadened: filters hotkeys now span 1-9 and work
-  with registry-provided descriptors for overlay/help surfaces.
-- Still to extract: filter grouping/presentation and richer keyboard overlays.
+  with registry-provided descriptors for overlay/help surfaces; overlay now
+  groups filters by lens-defined group labels.
+- Still to extract: richer keyboard overlays beyond filters.

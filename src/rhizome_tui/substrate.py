@@ -289,6 +289,7 @@ class FilterDefinition:
     predicate: Callable[[Node], bool]
     mode: str = "exclude"  # exclude hides matching nodes, include keeps only matching
     default_active: bool = False
+    group: Optional[str] = None
 
     def __post_init__(self) -> None:
         if self.mode not in {"exclude", "include"}:
@@ -343,6 +344,7 @@ class FilterState:
                 "label": self._filters[name].label,
                 "mode": self._filters[name].mode,
                 "active": name in self._active,
+                "group": self._filters[name].group,
             }
             for name in self._order
         ]
