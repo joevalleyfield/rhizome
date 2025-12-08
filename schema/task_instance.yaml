@@ -174,16 +174,11 @@ template_summary:
     generated_at: "2025-11-18T12:00:00Z"
 instance_title: "Draft Task Shape Grammar"
 sections:
-  - name: "Category"
-    canonical_name: "category"
-    content: "Projection Layer / Schema"
-    required: true
-    order: 1
   - name: "Goal"
     canonical_name: "goal"
     content: "Define grammar and projection for templates."
     required: true
-    order: 2
+    order: 1
 status:
   state: "in-progress"
   progress:

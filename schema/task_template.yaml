@@ -44,6 +44,9 @@ identity:
   file_id: <path>           # canonical path (relative to repo root)
   human_title: <string>     # derived from filename/title pair
   stable_uuid: <uuid?>      # reserved slot for a future immutable identifier
+
+# Optional top-level category to avoid overloading sections.
+category: <string?>
 ```
 
 - `file_id` is the discovery surface (Markdown path, notebook URI, etc.).
@@ -81,13 +84,13 @@ ordered arrays that preserve the normalized rhythm of:
 
 Required sections:
 
-- `Category`
 - `Goal`
 - `Deliverables`
 - `Exit Criteria`
 
 Optional sections (any order unless canonicalized):
 
+- `Category` (optional; may be expressed as top-level `category` instead)
 - `Why This Matters`
 - `Non-Goals`
 - `Progress`

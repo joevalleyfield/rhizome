@@ -8,32 +8,32 @@
 ---
 
 required_sections:
-  - Category
   - Goal
   - Deliverables
   - Exit Criteria
 
 optional_sections:
+  - Category
   - Why This Matters
   - Non-Goals
   - Progress
   - Notes
 
 canonical_names:
-  Category: category
   Goal: goal
   Deliverables: deliverables
   Exit Criteria: exit-criteria
+  Category: category
   Why This Matters: why-this-matters
   Non-Goals: non-goals
   Progress: progress
   Notes: notes
 
 deterministic_order:
-  - Category
   - Goal
   - Deliverables
   - Exit Criteria
+  - Category
   - Why This Matters
   - Non-Goals
   - Progress
