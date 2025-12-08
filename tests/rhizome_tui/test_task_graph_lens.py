@@ -7,7 +7,7 @@ from rhizome_tui.substrate import DetailDocument
 
 
 def _load_task_graph():
-    return load_graph_from_snapshot_path(Path("artifacts/task-graph.json"))
+    return load_graph_from_snapshot_path(Path("tests/data/task_graph_fixture.json"))
 
 
 def _node_kind(node) -> Optional[str]:

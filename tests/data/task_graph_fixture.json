@@ -1,0 +1,536 @@
+{
+  "schema_version": "task_graph:v0",
+  "generated_at": "2025-12-07T01:54:32Z",
+  "provenance": {
+    "source": "ci",
+    "commit": "0f6d4a63519fb21ffe21185d779667823bb7b500"
+  },
+  "nodes": [
+    {
+      "id": "cap:deterministic-task-graph-samples",
+      "kind": "capability",
+      "identity": {
+        "file_id": "tests/data/task_examples/open/ci-example-task-template.md",
+        "human_title": "Task: CI Example Template",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "capability:v0",
+        "type": "capability",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "deterministic task graph samples"
+    },
+    {
+      "id": "cap:task-graph-navigation",
+      "kind": "capability",
+      "identity": {
+        "file_id": "tests/data/task_examples/open/ci-example-task-followup.md",
+        "human_title": "Task: CI Navigation Follow-up",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "capability:v0",
+        "type": "capability",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "task graph navigation"
+    },
+    {
+      "id": "instance:tests-data-task-examples-open-ci-example-task-followup-md",
+      "kind": "instance",
+      "identity": {
+        "file_id": "tests/data/task_examples/open/ci-example-task-followup.md",
+        "human_title": "Task: CI Navigation Follow-up",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_instance:v0",
+        "type": "task_instance",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Task: CI Navigation Follow-up",
+      "template_summary": {
+        "identity": {
+          "file_id": "tests/data/task_examples/open/ci-example-task-followup.md",
+          "human_title": "Task: CI Navigation Follow-up",
+          "stable_uuid": null
+        },
+        "capabilities": [
+          {
+            "id": "cap:task-graph-navigation",
+            "name": "task graph navigation",
+            "description": null,
+            "introduced_by": {
+              "identity": {
+                "file_id": "tests/data/task_examples/open/ci-example-task-followup.md",
+                "human_title": "Task: CI Navigation Follow-up",
+                "stable_uuid": null
+              }
+            }
+          }
+        ],
+        "dependencies": [
+          {
+            "type": "depends_on",
+            "target": {
+              "identity": {
+                "file_id": "tests/data/task_examples/open/ci-example-task-template.md",
+                "human_title": null,
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "enables",
+            "target": {
+              "identity": {
+                "file_id": "cap:task-graph-navigation",
+                "human_title": "task graph navigation",
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          }
+        ],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "tests/data/task_examples/open/ci-example-task-followup.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "tests/data/task_examples/open/ci-example-task-followup.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:54:31Z"
+        }
+      }
+    },
+    {
+      "id": "instance:tests-data-task-examples-open-ci-example-task-template-md",
+      "kind": "instance",
+      "identity": {
+        "file_id": "tests/data/task_examples/open/ci-example-task-template.md",
+        "human_title": "Task: CI Example Template",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_instance:v0",
+        "type": "task_instance",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Task: CI Example Template",
+      "template_summary": {
+        "identity": {
+          "file_id": "tests/data/task_examples/open/ci-example-task-template.md",
+          "human_title": "Task: CI Example Template",
+          "stable_uuid": null
+        },
+        "capabilities": [
+          {
+            "id": "cap:deterministic-task-graph-samples",
+            "name": "deterministic task graph samples",
+            "description": null,
+            "introduced_by": {
+              "identity": {
+                "file_id": "tests/data/task_examples/open/ci-example-task-template.md",
+                "human_title": "Task: CI Example Template",
+                "stable_uuid": null
+              }
+            }
+          }
+        ],
+        "dependencies": [
+          {
+            "type": "depends_on",
+            "target": {
+              "identity": {
+                "file_id": "docs/tasks/open/task_graph_projection.md",
+                "human_title": null,
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "enables",
+            "target": {
+              "identity": {
+                "file_id": "cap:deterministic-task-graph-samples",
+                "human_title": "deterministic task graph samples",
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          }
+        ],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "tests/data/task_examples/open/ci-example-task-template.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "tests/data/task_examples/open/ci-example-task-template.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:54:31Z"
+        }
+      }
+    },
+    {
+      "id": "instance:tests-data-task-examples-readme-md",
+      "kind": "instance",
+      "identity": {
+        "file_id": "tests/data/task_examples/README.md",
+        "human_title": "Task Example Fixtures",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_instance:v0",
+        "type": "task_instance",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Task Example Fixtures",
+      "template_summary": {
+        "identity": {
+          "file_id": "tests/data/task_examples/README.md",
+          "human_title": "Task Example Fixtures",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "tests/data/task_examples/README.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "tests/data/task_examples/README.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:54:31Z"
+        }
+      }
+    },
+    {
+      "id": "tests/data/task_examples/README.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "tests/data/task_examples/README.md",
+        "human_title": "Task Example Fixtures",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Task Example Fixtures",
+      "template_summary": {
+        "identity": {
+          "file_id": "tests/data/task_examples/README.md",
+          "human_title": "Task Example Fixtures",
+          "stable_uuid": null
+        },
+        "capabilities": [],
+        "dependencies": [],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "tests/data/task_examples/README.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "tests/data/task_examples/README.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:54:32Z"
+        }
+      }
+    },
+    {
+      "id": "tests/data/task_examples/open/ci-example-task-followup.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "tests/data/task_examples/open/ci-example-task-followup.md",
+        "human_title": "Task: CI Navigation Follow-up",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Task: CI Navigation Follow-up",
+      "template_summary": {
+        "identity": {
+          "file_id": "tests/data/task_examples/open/ci-example-task-followup.md",
+          "human_title": "Task: CI Navigation Follow-up",
+          "stable_uuid": null
+        },
+        "capabilities": [
+          {
+            "id": "cap:task-graph-navigation",
+            "name": "task graph navigation",
+            "description": null,
+            "introduced_by": {
+              "identity": {
+                "file_id": "tests/data/task_examples/open/ci-example-task-followup.md",
+                "human_title": "Task: CI Navigation Follow-up",
+                "stable_uuid": null
+              }
+            }
+          }
+        ],
+        "dependencies": [
+          {
+            "type": "depends_on",
+            "target": {
+              "identity": {
+                "file_id": "tests/data/task_examples/open/ci-example-task-template.md",
+                "human_title": null,
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "enables",
+            "target": {
+              "identity": {
+                "file_id": "cap:task-graph-navigation",
+                "human_title": "task graph navigation",
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          }
+        ],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "tests/data/task_examples/open/ci-example-task-followup.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "tests/data/task_examples/open/ci-example-task-followup.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:54:32Z"
+        }
+      }
+    },
+    {
+      "id": "tests/data/task_examples/open/ci-example-task-template.md",
+      "kind": "template",
+      "identity": {
+        "file_id": "tests/data/task_examples/open/ci-example-task-template.md",
+        "human_title": "Task: CI Example Template",
+        "stable_uuid": null
+      },
+      "meta": {
+        "schema_version": "task_template:v0",
+        "type": "task_template",
+        "projection_origin": "markdown"
+      },
+      "tags": [],
+      "summary": "Task: CI Example Template",
+      "template_summary": {
+        "identity": {
+          "file_id": "tests/data/task_examples/open/ci-example-task-template.md",
+          "human_title": "Task: CI Example Template",
+          "stable_uuid": null
+        },
+        "capabilities": [
+          {
+            "id": "cap:deterministic-task-graph-samples",
+            "name": "deterministic task graph samples",
+            "description": null,
+            "introduced_by": {
+              "identity": {
+                "file_id": "tests/data/task_examples/open/ci-example-task-template.md",
+                "human_title": "Task: CI Example Template",
+                "stable_uuid": null
+              }
+            }
+          }
+        ],
+        "dependencies": [
+          {
+            "type": "depends_on",
+            "target": {
+              "identity": {
+                "file_id": "docs/tasks/open/task_graph_projection.md",
+                "human_title": null,
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          },
+          {
+            "type": "enables",
+            "target": {
+              "identity": {
+                "file_id": "cap:deterministic-task-graph-samples",
+                "human_title": "deterministic task graph samples",
+                "stable_uuid": null
+              }
+            },
+            "description": null
+          }
+        ],
+        "lifecycle": {
+          "state": null,
+          "progress_count": 0
+        },
+        "anchors": [
+          {
+            "origin": "markdown",
+            "path": "tests/data/task_examples/open/ci-example-task-template.md",
+            "section": null
+          }
+        ],
+        "projection": {
+          "origin": "markdown",
+          "path": "tests/data/task_examples/open/ci-example-task-template.md"
+        },
+        "meta": {
+          "schema_version": "task_template:v0",
+          "generated_at": "2025-12-07T01:54:32Z"
+        }
+      }
+    }
+  ],
+  "edges": [
+    {
+      "id": "edge:depends_on:tests/data/task_examples/open/ci-example-task-followup.md->tests/data/task_examples/open/ci-example-task-template.md",
+      "from": "tests/data/task_examples/open/ci-example-task-followup.md",
+      "to": "tests/data/task_examples/open/ci-example-task-template.md",
+      "type": "depends_on",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:depends_on:tests/data/task_examples/open/ci-example-task-template.md->docs/tasks/open/task_graph_projection.md",
+      "from": "tests/data/task_examples/open/ci-example-task-template.md",
+      "to": "docs/tasks/open/task_graph_projection.md",
+      "type": "depends_on",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:tests/data/task_examples/open/ci-example-task-followup.md->cap:task-graph-navigation",
+      "from": "tests/data/task_examples/open/ci-example-task-followup.md",
+      "to": "cap:task-graph-navigation",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:tests/data/task_examples/open/ci-example-task-followup.md->cap:task-graph-navigation",
+      "from": "tests/data/task_examples/open/ci-example-task-followup.md",
+      "to": "cap:task-graph-navigation",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:tests/data/task_examples/open/ci-example-task-template.md->cap:deterministic-task-graph-samples",
+      "from": "tests/data/task_examples/open/ci-example-task-template.md",
+      "to": "cap:deterministic-task-graph-samples",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:enables:tests/data/task_examples/open/ci-example-task-template.md->cap:deterministic-task-graph-samples",
+      "from": "tests/data/task_examples/open/ci-example-task-template.md",
+      "to": "cap:deterministic-task-graph-samples",
+      "type": "enables",
+      "meta": {
+        "projection_origin": "task_graph"
+      }
+    },
+    {
+      "id": "edge:instantiates:tests/data/task_examples/README.md->instance:tests-data-task-examples-readme-md",
+      "from": "tests/data/task_examples/README.md",
+      "to": "instance:tests-data-task-examples-readme-md",
+      "type": "instantiates",
+      "meta": {
+        "projection_origin": "task_graph"
+      },
+      "description": "Task Example Fixtures"
+    },
+    {
+      "id": "edge:instantiates:tests/data/task_examples/open/ci-example-task-followup.md->instance:tests-data-task-examples-open-ci-example-task-followup-md",
+      "from": "tests/data/task_examples/open/ci-example-task-followup.md",
+      "to": "instance:tests-data-task-examples-open-ci-example-task-followup-md",
+      "type": "instantiates",
+      "meta": {
+        "projection_origin": "task_graph"
+      },
+      "description": "Task: CI Navigation Follow-up"
+    },
+    {
+      "id": "edge:instantiates:tests/data/task_examples/open/ci-example-task-template.md->instance:tests-data-task-examples-open-ci-example-task-template-md",
+      "from": "tests/data/task_examples/open/ci-example-task-template.md",
+      "to": "instance:tests-data-task-examples-open-ci-example-task-template-md",
+      "type": "instantiates",
+      "meta": {
+        "projection_origin": "task_graph"
+      },
+      "description": "Task: CI Example Template"
+    }
+  ]
+}
