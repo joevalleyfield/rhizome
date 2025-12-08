@@ -531,7 +531,7 @@ class RhizomeTuiApp(App):
             focus_target.focus()
 
 
-def run(log_path: Path | None = None, snapshot_path: Path | None = None) -> None:
+def run(log_path: Path | None = None, snapshot_path: Path | None = None, bundle_path: Path | None = None) -> None:
     """Launch the textual viewer against the given graph source."""
 
-    RhizomeTuiApp(log_path=log_path, snapshot_path=snapshot_path).run()
+    RhizomeTuiApp(log_path=log_path, snapshot_path=snapshot_path, bundle_path=bundle_path).run()

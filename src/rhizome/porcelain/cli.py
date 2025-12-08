@@ -875,7 +875,9 @@ def _handle_projection_source_tree(args: argparse.Namespace) -> int:
 
 
 def _handle_tui(args: argparse.Namespace) -> int:
-    run_tui(args.log, args.snapshot)
+    if args.bundle and not (args.log or args.snapshot):
+        raise SystemExit("tui --bundle requires --log or --snapshot to provide the base graph")
+    run_tui(args.log, args.snapshot, args.bundle)
     return 0
 
 
@@ -1056,6 +1058,7 @@ def _add_tui(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     tui = subparsers.add_parser("tui", help="interactive projection viewer")
     tui.add_argument("--log", type=Path, default=None, help="event log path")
     tui.add_argument("--snapshot", type=Path, help="graph snapshot path (task_graph projection)")
+    tui.add_argument("--bundle", type=Path, help="bundle to scope the view (requires log or snapshot)")
 
 
 def build_parser() -> argparse.ArgumentParser:
