@@ -202,35 +202,53 @@ class ReducerSource:
     provider: Callable[[], Iterable[EventLogEntry]]
     label_text: str = "reducer"
     mode: str = "live"
+    backoff_seconds: float = 1.0
+    time_fn: Callable[[], float] = time.time
     _last_mtime: Optional[float] = None
+    _failure_count: int = 0
+    _next_allowed: float = 0.0
+    _last_frame: Optional[GraphFrame] = None
 
     def load(self) -> GraphFrame:
+        now = self.time_fn()
+        if now < self._next_allowed and self._last_frame is not None:
+            # Respect backoff window; return last known frame/error.
+            return self._last_frame
+
         try:
             events = list(self.provider())
             graph = reduce_events(BackboneGraph(), events)
             last_event = events[-1] if events else None
             error = None
+            self._failure_count = 0
+            self._next_allowed = now
+            event_count = len(events)
         except Exception as exc:  # pragma: no cover - defensive
             graph = BackboneGraph()
             last_event = None
             error = f"reducer error: {exc}"
+            self._failure_count += 1
+            self._next_allowed = now + self.backoff_seconds * (2 ** (self._failure_count - 1))
+            event_count = 0
         self._last_mtime = time.time()
-        return GraphFrame(
+        frame = GraphFrame(
             graph=graph,
-            event_count=len(events),
+            event_count=event_count,
             last_event=last_event,
             error=error,
             mode=self.mode,
             source_label=self.label(),
             refreshed_at=self._last_mtime,
         )
+        self._last_frame = frame
+        return frame
 
     def label(self) -> str:
         return self.label_text
 
     def mtime(self) -> Optional[float]:
         # Always advance to encourage refresh in live mode.
-        return time.time()
+        return self.time_fn()
 
 
 def stable_node_sort(nodes: Iterable[Node]) -> List[Node]:

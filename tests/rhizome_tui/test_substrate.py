@@ -1,9 +1,11 @@
 import json
+from typing import Iterable
 from pathlib import Path
 
 import pytest
 
 from rhizome.event_log import replay_events
+from rhizome.event_log import EventLogEntry
 from rhizome_tui.substrate import (
     BundleSource,
     DetailDocument,
@@ -141,7 +143,7 @@ def test_bundle_source_reports_missing_bundle(tmp_path: Path) -> None:
 def test_reducer_source_builds_graph_from_provider() -> None:
     provider_calls = 0
 
-    def _provider():
+    def _provider() -> Iterable[EventLogEntry]:
         nonlocal provider_calls
         provider_calls += 1
         return replay_events(Path("tests/viewer/annotations/events.jsonl"))
@@ -156,6 +158,38 @@ def test_reducer_source_builds_graph_from_provider() -> None:
     assert "target-alpha" in frame.graph.nodes
     assert "live-bus" in frame.source_label
     assert source.mtime() is not None
+
+
+def test_reducer_source_respects_backoff_on_failure() -> None:
+    times = [0.0, 0.5, 1.5, 2.5]
+    time_iter = iter(times)
+    provider_calls = 0
+
+    def _time():
+        return next(time_iter)
+
+    def _provider() -> Iterable[EventLogEntry]:
+        nonlocal provider_calls
+        provider_calls += 1
+        if provider_calls == 1:
+            raise RuntimeError("boom")
+        return []
+
+    source = ReducerSource(_provider, label_text="live-bus", backoff_seconds=1.0, time_fn=_time)
+
+    frame1 = source.load()
+    assert frame1.error and "boom" in frame1.error
+    assert provider_calls == 1
+
+    # Next call before backoff expires should not hit provider.
+    frame2 = source.load()
+    assert provider_calls == 1
+    assert frame2.error == frame1.error
+
+    # After backoff, provider called again.
+    frame3 = source.load()
+    assert provider_calls == 2
+    assert frame3.error is None
 
 
 def test_log_source_replays_event_log() -> None:
