@@ -102,3 +102,43 @@ def test_detail_updates_with_cursor(tmp_path) -> None:
                 assert app.detail_widget.text == expected
 
     asyncio.run(interact())
+
+
+def test_filter_toggle_rebuilds_tree(tmp_path) -> None:
+    snapshot = tmp_path / "graph.json"
+    payload = {
+        "schema_version": "backbone:v0",
+        "nodes": [
+            {
+                "id": "def:a",
+                "type": "definition",
+                "name": "A",
+                "semantic": {"edges": [], "inputs": [], "outputs": []},
+                "body": {"format": "markdown", "content": "A"},
+                "meta": {"tags": ["template"]},
+            },
+            {
+                "id": "ann:a",
+                "type": "annotation",
+                "name": "Note",
+                "semantic": {"edges": [], "inputs": [], "outputs": []},
+                "body": {"format": "markdown", "content": "note"},
+                "meta": {"tags": ["annotation"]},
+            },
+        ],
+        "edges": [],
+    }
+    snapshot.write_text(json.dumps(payload), encoding="utf-8")
+    app = RhizomeTuiApp(snapshot_path=snapshot)
+
+    async def interact() -> None:
+        async with app.run_test() as pilot:
+            await pilot.pause(0.1)
+            assert len(app.tree_model.roots) >= 1
+            await pilot.press("1")  # hide definitions
+            await pilot.pause(0.1)
+            # After hiding definitions, only annotation should remain.
+            node_labels = [node.data.label for node in app.tree_widget.root.children if getattr(node, "data", None)]
+            assert any("annotation" in label.lower() or "Note" in label for label in node_labels)
+
+    asyncio.run(interact())

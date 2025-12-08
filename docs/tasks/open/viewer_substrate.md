@@ -41,6 +41,11 @@ Progress
   navigation cursor, and toggle filters with pytest coverage; TUI now consumes
   the shared frame loader.
 - Filters now expose labeled descriptors with include/exclude modes for lens
-  wiring.
-- Still to extract: focus/detail contracts, shared keyboard grammar, filter
+  wiring and are toggled in the TUI (1/2/3) with status display.
+- Focus/detail contract partially wired: structured detail docs supported by
+  substrate and consumed by the TUI, identity projection emits structured
+  sections.
+- Focus cycling (tab) hooked up; TUI rebuilds the view graph when filters
+  change.
+- Still to extract: richer keyboard grammar (filters overlay), filter
   grouping/presentation, bundle/live adapters, and lens registration hooks.

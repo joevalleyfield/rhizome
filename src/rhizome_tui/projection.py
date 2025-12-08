@@ -95,6 +95,9 @@ class Projection(Protocol):
     def render_detail(self, node_id: str, graph: BackboneGraph) -> str:
         ...
 
+    def filters(self, graph: BackboneGraph) -> Optional[FilterState]:
+        ...
+
 
 class ProjectionRegistry:
     """Maintain an ordered registry of projection providers."""
@@ -638,6 +641,33 @@ class IdentityProjection:
     def render_detail(self, node_id: str, graph: BackboneGraph) -> str:
         return _identity_render_detail(node_id, graph)
 
+    def filters(self, graph: BackboneGraph) -> Optional[FilterState]:
+        return FilterState(
+            [
+                FilterDefinition(
+                    name="hide-definitions",
+                    label="Hide definitions",
+                    predicate=lambda node: node.type == "definition",
+                    mode="exclude",
+                    default_active=False,
+                ),
+                FilterDefinition(
+                    name="hide-instances",
+                    label="Hide instances",
+                    predicate=lambda node: node.type == "instance",
+                    mode="exclude",
+                    default_active=False,
+                ),
+                FilterDefinition(
+                    name="hide-annotations",
+                    label="Hide annotations",
+                    predicate=lambda node: node.type == "annotation",
+                    mode="exclude",
+                    default_active=False,
+                ),
+            ]
+        )
+
 
 class NodeListProjection:
     """Simple projection that lists every node alphabetically."""
@@ -654,6 +684,9 @@ class NodeListProjection:
     def render_detail(self, node_id: str, graph: BackboneGraph) -> str:
         return _identity_render_detail(node_id, graph)
 
+    def filters(self, graph: BackboneGraph) -> Optional[FilterState]:
+        return IdentityProjection().filters(graph)
+
 
 class ConversationProjection:
     """Projection that surfaces conversation messages sequentially."""
@@ -667,6 +700,9 @@ class ConversationProjection:
     def render_detail(self, node_id: str, graph: BackboneGraph) -> str:
         return _conversation_render_detail(node_id, graph)
 
+    def filters(self, graph: BackboneGraph) -> Optional[FilterState]:
+        return IdentityProjection().filters(graph)
+
 
 class NotebookProjection:
     """Projection focused on notebook sessions."""
@@ -679,6 +715,9 @@ class NotebookProjection:
 
     def render_detail(self, node_id: str, graph: BackboneGraph) -> str:
         return _identity_render_detail(node_id, graph)
+
+    def filters(self, graph: BackboneGraph) -> Optional[FilterState]:
+        return IdentityProjection().filters(graph)
 
 
 def _task_template_snapshot() -> List[TaskTemplate]:

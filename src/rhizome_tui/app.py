@@ -18,6 +18,8 @@ from rhizome_tui.substrate import (
     DetailSection,
     FocusState,
     GraphFrame,
+    GraphSource,
+    FilterState,
     LogSource,
     SnapshotSource,
 )
@@ -74,6 +76,10 @@ class RhizomeTuiApp(App):
         ("c", "collapse_all", "Collapse all branches"),
         ("t", "focus_tree", "Focus tree"),
         ("d", "focus_detail", "Focus detail"),
+        ("tab", "cycle_focus", "Cycle focus"),
+        ("1", "toggle_filter_1", "Toggle filter 1"),
+        ("2", "toggle_filter_2", "Toggle filter 2"),
+        ("3", "toggle_filter_3", "Toggle filter 3"),
         ("u", "toggle_uuid_suffix", "Toggle UUID suffix"),
         ("?", "toggle_help", "Show help"),
         ("escape", "toggle_help", "Hide help"),
@@ -94,6 +100,8 @@ class RhizomeTuiApp(App):
     detail_widget: TextArea
     status_widget: Static
     focus_state: FocusState
+    filter_state: Optional[FilterState]
+    view_graph: BackboneGraph
 
     def __init__(self, log_path: Path | None = None, snapshot_path: Path | None = None, **kwargs):
         super().__init__(**kwargs)
@@ -117,6 +125,8 @@ class RhizomeTuiApp(App):
         self.help_visible = False
         self.last_focus = None
         self.focus_state = FocusState(["tree", "detail"])
+        self.filter_state = None
+        self.view_graph = BackboneGraph()
 
     def compose(self) -> ComposeResult:
         with Container(id="main"):
@@ -145,7 +155,9 @@ class RhizomeTuiApp(App):
         self.last_mtime = mtime
         self.frame = self.graph_source.load()
         self.active_projection = projection_registry.get(self.projection_name)
-        self.tree_model = self.active_projection.render_tree(self.frame.graph)
+        self.filter_state = self._build_filter_state()
+        self.view_graph = self._filtered_graph()
+        self.tree_model = self.active_projection.render_tree(self.view_graph)
         self._rebuild_tree()
         self._update_status()
         self._update_detail_from_selection()
@@ -211,6 +223,33 @@ class RhizomeTuiApp(App):
         self.detail_widget.focus()
         self.focus_state.focus("detail")
 
+    def action_cycle_focus(self) -> None:
+        self.focus_state.cycle()
+        target = self.focus_state.current
+        if target == "detail":
+            self.detail_widget.focus()
+        else:
+            self.tree_widget.focus()
+
+    def _toggle_filter_by_index(self, index: int) -> None:
+        if not self.filter_state:
+            return
+        descriptors = self.filter_state.descriptors()
+        if index >= len(descriptors):
+            return
+        name = descriptors[index]["name"]
+        self.filter_state.toggle(name)  # type: ignore[arg-type]
+        self._refresh_graph(force=True)
+
+    def action_toggle_filter_1(self) -> None:
+        self._toggle_filter_by_index(0)
+
+    def action_toggle_filter_2(self) -> None:
+        self._toggle_filter_by_index(1)
+
+    def action_toggle_filter_3(self) -> None:
+        self._toggle_filter_by_index(2)
+
     def action_toggle_uuid_suffix(self) -> None:
         self.show_uuid_suffix = not self.show_uuid_suffix
         self._rebuild_tree()
@@ -247,7 +286,7 @@ class RhizomeTuiApp(App):
         self._set_detail_text(text)
 
     def _render_detail(self, node_id: str) -> str:
-        detail = self.active_projection.render_detail(node_id, self.frame.graph)
+        detail = self.active_projection.render_detail(node_id, self.view_graph)
         if isinstance(detail, DetailDocument):
             return detail.render_text()
         if isinstance(detail, DetailSection):
@@ -255,6 +294,46 @@ class RhizomeTuiApp(App):
         if isinstance(detail, str):
             return detail
         return str(detail)
+
+    def _graph_for_filters(self) -> BackboneGraph:
+        return self.frame.graph
+
+    def _filtered_graph(self) -> BackboneGraph:
+        if not self.filter_state:
+            return self.frame.graph
+        nodes = {node.id: node for node in self.filter_state.apply(self.frame.graph)}
+        if len(nodes) == len(self.frame.graph.nodes):
+            return self.frame.graph
+        filtered = BackboneGraph()
+        filtered.nodes = dict(nodes)
+        # Copy node/edge metadata for retained nodes.
+        for node_id in nodes:
+            event_id = self.frame.graph.node_event_ids.get(node_id)
+            if event_id:
+                filtered.node_event_ids[node_id] = event_id
+                location = self.frame.graph.event_locations.get(event_id)
+                if location:
+                    filtered.event_locations[event_id] = location
+        for edge in self.frame.graph.edges.values():
+            if edge.from_id not in nodes or edge.to_id not in nodes:
+                continue
+            filtered.edges[edge.id] = edge
+            event_id = self.frame.graph.edge_event_ids.get(edge.id)
+            if event_id:
+                filtered.edge_event_ids[edge.id] = event_id
+                location = self.frame.graph.event_locations.get(event_id)
+                if location:
+                    filtered.event_locations[event_id] = location
+        return filtered
+
+    def _build_filter_state(self) -> Optional[FilterState]:
+        filters = getattr(self.active_projection, "filters", None)
+        if filters is None:
+            return None
+        try:
+            return filters(self.frame.graph)  # type: ignore[operator]
+        except TypeError:
+            return None
 
     def _set_detail_text(self, text: str) -> None:
         self.detail_widget.text = text
@@ -275,9 +354,13 @@ class RhizomeTuiApp(App):
             " e expand_all c collapse_all t tree d detail u uuid"
         )
         projection_label = self.active_projection.label if self.active_projection else self.projection_name
+        filters_label = "none"
+        if self.filter_state:
+            active = [desc["label"] for desc in self.filter_state.descriptors() if desc["active"]]
+            filters_label = ", ".join(active) if active else "none"
         return (
             f"source: {self._source_label()} | projection: {projection_label} | events: {self.frame.event_count} | last: {last}"
-            f"{error_part} | {instr}"
+            f"{error_part} | filters: {filters_label} | {instr}"
         )
 
     def _build_help_text(self) -> str:
