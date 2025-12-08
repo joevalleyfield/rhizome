@@ -69,6 +69,15 @@ Follow the short, imperative commit style already used in the repo
 motivation, the files touched, and any schema migrations or compatibility notes.
 Attach screenshots or short terminal transcripts for CLI-facing changes, and
 call out follow-up work explicitly so other agents can queue behind you.
+- For LLM-assisted changes, append commit trailers to record provenance, e.g.:
+  ```
+  LLM-Model: codex-max-low-2025-12-08
+  LLM-Provider: OpenAI
+  LLM-Session: (leave blank or paste a durable link; include start/end timestamps for log lookup)
+  LLM-Agent: Codex
+  Human-Coauthor: Tim Myers <tim@jvsw.com>
+  ```
+  Tip: use `ls -lrt ~/.codex/sessions/YYYY/MM/DD/` to locate the relevant Codex session log.
 
 ### Commit-Type Hierarchy (Conventional Commits, Rhizome Variant)
 
@@ -114,3 +123,8 @@ change.
   with “Operation not permitted” unless run with escalated permissions.
 - Request escalation proactively when running jj commands so change metadata is
   recorded.
+- When Codex authors a JJ change, use `Codex c/o Tim <tim@jvsw.com>` as the
+  author; Tim can remain the committer. Prefer `jj metaedit --author` for
+  author updates (instead of deprecated `jj describe --author`).
+- When Codex authors a JJ change, use `Codex c/o Tim <tim@jvsw.com>` as the
+  author; Tim can remain the committer.
