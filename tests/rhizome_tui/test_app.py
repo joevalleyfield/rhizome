@@ -142,3 +142,48 @@ def test_filter_toggle_rebuilds_tree(tmp_path) -> None:
             assert any("annotation" in label.lower() or "Note" in label for label in node_labels)
 
     asyncio.run(interact())
+
+
+def test_filter_overlay_toggles(tmp_path) -> None:
+    snapshot = tmp_path / "graph.json"
+    payload = {
+        "schema_version": "backbone:v0",
+        "nodes": [
+            {
+                "id": "def:a",
+                "type": "definition",
+                "name": "A",
+                "semantic": {"edges": [], "inputs": [], "outputs": []},
+                "body": {"format": "markdown", "content": "A"},
+                "meta": {"tags": ["template"]},
+            },
+            {
+                "id": "inst:a",
+                "type": "instance",
+                "name": "A inst",
+                "semantic": {"edges": [], "inputs": [], "outputs": []},
+                "body": {"format": "markdown", "content": "inst"},
+                "meta": {"tags": []},
+            },
+        ],
+        "edges": [],
+    }
+    snapshot.write_text(json.dumps(payload), encoding="utf-8")
+    app = RhizomeTuiApp(snapshot_path=snapshot)
+
+    async def interact() -> None:
+        async with app.run_test() as pilot:
+            await pilot.pause(0.1)
+            overlay = app.query_one("#filter-overlay", Static)
+            assert overlay.has_class("hidden")
+            await pilot.press("f")
+            assert not overlay.has_class("hidden")
+            assert "Filters" in str(overlay.content)
+            assert "Hide definitions" in str(overlay.content)
+            await pilot.press("1")
+            await pilot.pause(0.05)
+            assert "[x]" in str(overlay.content)
+            await pilot.press("f")
+            assert overlay.has_class("hidden")
+
+    asyncio.run(interact())

@@ -65,6 +65,34 @@ class RhizomeTuiApp(App):
     #help-overlay.hidden {
         display: none;
     }
+    #filter-overlay {
+        width: 40%;
+        max-height: 50%;
+        dock: top;
+        margin: 1;
+        padding: 1;
+        border: round $accent;
+        background: $surface;
+        align: left middle;
+        layer: overlay;
+    }
+    #filter-overlay.hidden {
+        display: none;
+    }
+    #filter-overlay {
+        width: 40%;
+        max-height: 50%;
+        dock: top;
+        margin: 1;
+        padding: 1;
+        border: round $accent;
+        background: $surface;
+        align: left middle;
+        layer: overlay;
+    }
+    #filter-overlay.hidden {
+        display: none;
+    }
     """
 
     BINDINGS = [
@@ -77,6 +105,7 @@ class RhizomeTuiApp(App):
         ("t", "focus_tree", "Focus tree"),
         ("d", "focus_detail", "Focus detail"),
         ("tab", "cycle_focus", "Cycle focus"),
+        ("f", "toggle_filters_overlay", "Show filters"),
         ("1", "toggle_filter_1", "Toggle filter 1"),
         ("2", "toggle_filter_2", "Toggle filter 2"),
         ("3", "toggle_filter_3", "Toggle filter 3"),
@@ -94,7 +123,9 @@ class RhizomeTuiApp(App):
     active_projection: Projection
     show_uuid_suffix: bool
     help_widget: Static
+    filter_overlay_widget: Static
     help_visible: bool
+    filters_visible: bool
     last_focus: Optional[Widget]
     tree_widget: Tree
     detail_widget: TextArea
@@ -123,6 +154,7 @@ class RhizomeTuiApp(App):
         self.active_projection = projection_registry.get(self.projection_name)
         self.show_uuid_suffix = False
         self.help_visible = False
+        self.filters_visible = False
         self.last_focus = None
         self.focus_state = FocusState(["tree", "detail"])
         self.filter_state = None
@@ -134,12 +166,14 @@ class RhizomeTuiApp(App):
             yield TextArea("", id="detail", read_only=True, show_cursor=False)
         yield Static("", id="status")
         yield Static("", id="help-overlay", classes="hidden")
+        yield Static("", id="filter-overlay", classes="hidden")
 
     async def on_mount(self) -> None:
         self.tree_widget = self.query_one("#tree", Tree)
         self.detail_widget = self.query_one("#detail", TextArea)
         self.status_widget = self.query_one("#status", Static)
         self.help_widget = self.query_one("#help-overlay", Static)
+        self.filter_overlay_widget = self.query_one("#filter-overlay", Static)
         self.tree_widget.show_root = False
         self.set_interval(1.0, self._periodic_refresh)
         self._refresh_graph(force=True)
@@ -161,6 +195,8 @@ class RhizomeTuiApp(App):
         self._rebuild_tree()
         self._update_status()
         self._update_detail_from_selection()
+        self._update_filters_overlay()
+        self._update_filters_overlay()
 
     def _source_path(self) -> Path | None:
         if isinstance(self.graph_source, (LogSource, SnapshotSource)):
@@ -240,6 +276,8 @@ class RhizomeTuiApp(App):
         name = descriptors[index]["name"]
         self.filter_state.toggle(name)  # type: ignore[arg-type]
         self._refresh_graph(force=True)
+        self._update_filters_overlay()
+        self._update_filters_overlay()
 
     def action_toggle_filter_1(self) -> None:
         self._toggle_filter_by_index(0)
@@ -327,13 +365,21 @@ class RhizomeTuiApp(App):
         return filtered
 
     def _build_filter_state(self) -> Optional[FilterState]:
+        previous_active = set(self.filter_state.active_filters) if self.filter_state else set()
         filters = getattr(self.active_projection, "filters", None)
         if filters is None:
             return None
         try:
-            return filters(self.frame.graph)  # type: ignore[operator]
+            state = filters(self.frame.graph)  # type: ignore[operator]
         except TypeError:
             return None
+        for name in previous_active:
+            try:
+                if name not in state.active_filters:
+                    state.toggle(name)
+            except KeyError:
+                continue
+        return state
 
     def _set_detail_text(self, text: str) -> None:
         self.detail_widget.text = text
@@ -371,6 +417,21 @@ class RhizomeTuiApp(App):
             lines.append(f"{padded_key} — {description}")
         return "\n".join(lines)
 
+    def _render_filter_lines(self) -> str:
+        if not self.filter_state:
+            return "No filters available."
+        lines = ["Filters (press 1/2/3 to toggle):"]
+        for idx, desc in enumerate(self.filter_state.descriptors(), start=1):
+            marker = "[x]" if desc["active"] else "[ ]"
+            label = desc["label"]
+            lines.append(f"{idx}. {marker} {label}")
+        return "\n".join(lines)
+
+    def _update_filters_overlay(self) -> None:
+        if not self.filters_visible:
+            return
+        self.filter_overlay_widget.update(self._render_filter_lines())
+
     async def on_tree_node_selected(self, event: Tree.NodeSelected) -> None:
         entry = getattr(event.node, "data", None)
         if isinstance(entry, TreeEntry):
@@ -401,6 +462,34 @@ class RhizomeTuiApp(App):
             self.help_widget.focus()
         else:
             self.help_widget.add_class("hidden")
+            focus_target = self.last_focus or self.tree_widget
+            focus_target.focus()
+
+    def action_toggle_filters_overlay(self) -> None:
+        if self.filter_state is None:
+            return
+        self.filters_visible = not self.filters_visible
+        if self.filters_visible:
+            self._update_filters_overlay()
+            self.filter_overlay_widget.remove_class("hidden")
+            self.last_focus = getattr(self, "focused", None)
+            self.filter_overlay_widget.focus()
+        else:
+            self.filter_overlay_widget.add_class("hidden")
+            focus_target = self.last_focus or self.tree_widget
+            focus_target.focus()
+
+    def action_toggle_filters_overlay(self) -> None:
+        if self.filter_state is None:
+            return
+        self.filters_visible = not self.filters_visible
+        if self.filters_visible:
+            self._update_filters_overlay()
+            self.filter_overlay_widget.remove_class("hidden")
+            self.last_focus = getattr(self, "focused", None)
+            self.filter_overlay_widget.focus()
+        else:
+            self.filter_overlay_widget.add_class("hidden")
             focus_target = self.last_focus or self.tree_widget
             focus_target.focus()
 
