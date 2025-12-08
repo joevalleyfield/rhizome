@@ -1054,7 +1054,7 @@ def _add_projection(subparsers: argparse._SubParsersAction[argparse.ArgumentPars
 
 def _add_tui(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     tui = subparsers.add_parser("tui", help="interactive projection viewer")
-    tui.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log path")
+    tui.add_argument("--log", type=Path, default=None, help="event log path")
     tui.add_argument("--snapshot", type=Path, help="graph snapshot path (task_graph projection)")
 
 
