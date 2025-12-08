@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from rhizome_tui.substrate import (
+    BundleSource,
     DetailDocument,
     DetailField,
     DetailSection,
@@ -17,8 +18,8 @@ from rhizome_tui.substrate import (
 )
 
 
-def _write_snapshot(path: Path, nodes: list[dict]) -> None:
-    payload = {"schema_version": "backbone:v0", "nodes": nodes, "edges": []}
+def _write_snapshot(path: Path, nodes: list[dict], edges: list[dict] | None = None) -> None:
+    payload = {"schema_version": "backbone:v0", "nodes": nodes, "edges": edges or []}
     path.write_text(json.dumps(payload), encoding="utf-8")
 
 
@@ -54,6 +55,85 @@ def test_snapshot_source_reports_missing_file(tmp_path: Path) -> None:
     frame = SnapshotSource(missing).load()
     assert frame.graph.nodes == {}
     assert frame.error and "missing" in frame.error
+
+
+def test_bundle_source_filters_graph(tmp_path: Path) -> None:
+    snapshot = tmp_path / "graph.json"
+    _write_snapshot(
+        snapshot,
+        [
+            {
+                "id": "def:a",
+                "type": "definition",
+                "name": "A",
+                "semantic": {"edges": [], "inputs": [], "outputs": []},
+                "body": {"format": "markdown", "content": "A"},
+                "meta": {"tags": ["template"]},
+            },
+            {
+                "id": "def:b",
+                "type": "definition",
+                "name": "B",
+                "semantic": {"edges": [], "inputs": [], "outputs": []},
+                "body": {"format": "markdown", "content": "B"},
+                "meta": {"tags": ["template"]},
+            },
+        ],
+        edges=[
+            {
+                "id": "edge-ab",
+                "from": "def:a",
+                "to": "def:b",
+                "label": "enables",
+                "meta": {},
+            }
+        ],
+    )
+    bundle = tmp_path / "bundle.yaml"
+    bundle.write_text(
+        "\n".join(
+            [
+                "id: test-bundle",
+                "nodes:",
+                "  - def:a",
+                "edges:",
+                "  - edge-ab",
+                "events: []",
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    source = BundleSource(bundle, SnapshotSource(snapshot))
+    frame = source.load()
+
+    assert frame.error is None
+    assert frame.mode == "static"
+    assert set(frame.graph.nodes) == {"def:a"}
+    # Edge is dropped because it references a missing node.
+    assert not frame.graph.edges
+    assert frame.source_label.startswith("bundle:")
+
+
+def test_bundle_source_reports_missing_bundle(tmp_path: Path) -> None:
+    snapshot = tmp_path / "graph.json"
+    _write_snapshot(
+        snapshot,
+        [
+            {
+                "id": "def:a",
+                "type": "definition",
+                "name": "A",
+                "semantic": {"edges": [], "inputs": [], "outputs": []},
+                "body": {"format": "markdown", "content": "A"},
+                "meta": {"tags": ["template"]},
+            }
+        ],
+    )
+    source = BundleSource(tmp_path / "missing.yaml", SnapshotSource(snapshot))
+    frame = source.load()
+    assert frame.graph.nodes == {}
+    assert frame.error and "bundle" in frame.error.lower()
 
 
 def test_log_source_replays_event_log() -> None:

@@ -187,3 +187,27 @@ def test_filter_overlay_toggles(tmp_path) -> None:
             assert overlay.has_class("hidden")
 
     asyncio.run(interact())
+
+
+def test_bundle_path_limits_graph() -> None:
+    log_path = _fixture_log_path()
+    bundle_path = Path("tests/viewer/annotations/bundle.yaml")
+    app = RhizomeTuiApp(log_path=log_path, bundle_path=bundle_path)
+
+    async def interact() -> None:
+        async with app.run_test() as pilot:
+            await pilot.pause(0.1)
+            ids = _gather_entry_ids(app.tree_model.roots)
+            assert ids == {"target-alpha", "ann-alpha-0"}
+            assert "bundle:" in app._source_label()
+
+    asyncio.run(interact())
+
+
+def _gather_entry_ids(entries: list[TreeEntry]) -> set[str]:
+    ids: set[str] = set()
+    for entry in entries:
+        if entry.node_id:
+            ids.add(entry.node_id)
+        ids.update(_gather_entry_ids(entry.children))
+    return ids

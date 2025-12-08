@@ -14,6 +14,7 @@ from rhizome.graph import BackboneGraph
 
 from rhizome_tui.projection import Projection, TreeEntry, TreeModel, projection_registry
 from rhizome_tui.substrate import (
+    BundleSource,
     DetailDocument,
     DetailSection,
     FocusState,
@@ -134,17 +135,25 @@ class RhizomeTuiApp(App):
     filter_state: Optional[FilterState]
     view_graph: BackboneGraph
 
-    def __init__(self, log_path: Path | None = None, snapshot_path: Path | None = None, **kwargs):
+    def __init__(self, log_path: Path | None = None, snapshot_path: Path | None = None, bundle_path: Path | None = None, **kwargs):
         super().__init__(**kwargs)
         if log_path is None and snapshot_path is None:
             raise ValueError("either log_path or snapshot_path is required")
+        if log_path is not None and snapshot_path is not None:
+            raise ValueError("provide only one of log_path or snapshot_path")
         self.log_path = log_path
         self.snapshot_path = snapshot_path
+        self.bundle_path = bundle_path
+        base_source: GraphSource
         if log_path is not None:
-            self.graph_source = LogSource(log_path)
+            base_source = LogSource(log_path)
         else:
             assert snapshot_path is not None
-            self.graph_source = SnapshotSource(snapshot_path)
+            base_source = SnapshotSource(snapshot_path)
+        if bundle_path is not None:
+            self.graph_source = BundleSource(bundle_path, base_source)
+        else:
+            self.graph_source = base_source
         self.frame = GraphFrame(BackboneGraph(), 0, None, None, "static", "(unset)")
         self.tree_model = TreeModel([])
         self.selected_entry_id = None

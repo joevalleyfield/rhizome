@@ -42,6 +42,8 @@ Progress
   the shared frame loader.
 - Filters now expose labeled descriptors with include/exclude modes for lens
   wiring and are toggled in the TUI (1/2/3) with status display.
+- Bundle adapter added: bundle-scoped graph source wraps log/snapshot sources
+  and the TUI accepts `--bundle` to render subsets without lens changes.
 - Focus/detail contract partially wired: structured detail docs supported by
   substrate and consumed by the TUI, identity projection emits structured
   sections.

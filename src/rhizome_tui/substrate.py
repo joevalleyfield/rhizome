@@ -6,10 +6,12 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Dict, Iterable, List, Optional, Protocol, Sequence
 
+from rhizome.bundles import load_bundle
 from rhizome.event_log import EventLogEntry, replay_events
 from rhizome.graph import BackboneGraph, reduce_events
 from rhizome.nodes import Node
 from rhizome.task_graph_snapshot import load_graph_from_snapshot_path
+from rhizome.view import subgraph_for_ids
 
 
 @dataclass
@@ -131,6 +133,57 @@ class LogSource:
             return self.path.stat().st_mtime
         except OSError:
             return None
+
+
+@dataclass
+class BundleSource:
+    """Load a bundle-scoped subgraph using an underlying graph source."""
+
+    bundle_path: Path
+    base_source: GraphSource
+    mode: str = "static"
+
+    def __post_init__(self) -> None:
+        # Mirror the base source mode (static vs live).
+        self.mode = getattr(self.base_source, "mode", self.mode)
+
+    def load(self) -> GraphFrame:
+        try:
+            bundle = load_bundle(self.bundle_path)
+        except Exception as exc:
+            return GraphFrame(
+                graph=BackboneGraph(),
+                event_count=0,
+                last_event=None,
+                error=f"bundle error: {exc}",
+                mode=self.mode,
+                source_label=self.label(),
+            )
+
+        base_frame = self.base_source.load()
+        subgraph = subgraph_for_ids(base_frame.graph, bundle.nodes, bundle.edges)
+        return GraphFrame(
+            graph=subgraph,
+            event_count=base_frame.event_count,
+            last_event=base_frame.last_event,
+            error=base_frame.error,
+            mode=self.mode,
+            source_label=self.label(),
+        )
+
+    def label(self) -> str:
+        return f"bundle:{self.bundle_path} via {self.base_source.label()}"
+
+    def mtime(self) -> Optional[float]:
+        times: List[float] = []
+        try:
+            times.append(self.bundle_path.stat().st_mtime)
+        except OSError:
+            pass
+        base_mtime = self.base_source.mtime()
+        if base_mtime is not None:
+            times.append(base_mtime)
+        return max(times) if times else None
 
 
 def stable_node_sort(nodes: Iterable[Node]) -> List[Node]:
