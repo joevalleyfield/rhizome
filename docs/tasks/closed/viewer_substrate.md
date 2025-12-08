@@ -53,12 +53,13 @@ Progress
   insertion for overlays/help.
 - Live adapter added: reducer-backed GraphSource for live mode with periodic
   refresh support alongside snapshots/logs/bundles.
-- Filter/keyboard grammar broadened: filters hotkeys now span 1-9 and work
-  with registry-provided descriptors for overlay/help surfaces; overlay now
-  groups filters by lens-defined group labels.
+- Filter/keyboard grammar broadened: filters hotkeys now span 1-9 and work with
+  registry-provided descriptors for overlay/help surfaces; overlay now groups
+  filters by lens-defined group labels.
 - Keyboard overlay polished: help overlay now groups bindings by area
   (navigation, focus, filters, projections) with overlay tips.
-- Lens help hooks added: projections can inject lens notes into the help overlay.
-- Status now reflects mode (static/live) with last refresh time for live sources.
-- Still to extract: any remaining live-mode niceties (backoff/reconnect) and
-  future lens registration hooks as lenses grow.
+- Lens help hooks added: projections can inject lens notes into the help
+  overlay.
+- Status now reflects mode (static/live) with last refresh time for live
+  sources; live reducer source applies backoff on failure.
+- Ready for future lens surface growth; core substrate complete.
