@@ -3,13 +3,7 @@ from pathlib import Path
 
 import pytest
 
-from rhizome_tui.substrate import (
-    FilterState,
-    LogSource,
-    NavigationState,
-    SnapshotSource,
-    stable_node_sort,
-)
+from rhizome_tui.substrate import FilterDefinition, FilterState, LogSource, NavigationState, SnapshotSource, stable_node_sort
 
 
 def _write_snapshot(path: Path, nodes: list[dict]) -> None:
@@ -111,22 +105,68 @@ def test_filter_state_applies_predicates(tmp_path: Path) -> None:
     graph = SnapshotSource(snapshot).load().graph
 
     filters = FilterState(
-        {
-            "definitions": lambda node: node.type == "definition",
-            "annotations": lambda node: node.type == "annotation",
-        }
+        [
+            FilterDefinition("definitions", "Definitions", lambda node: node.type == "definition", mode="exclude"),
+            FilterDefinition("annotations", "Annotations", lambda node: node.type == "annotation", mode="exclude"),
+        ]
     )
 
     # Default state keeps everything.
     assert {n.id for n in filters.apply(graph)} == {"def:a", "ann:a"}
 
-    filters.toggle("definitions")
+    filters.toggle("definitions")  # hide definitions
     assert {n.id for n in filters.apply(graph)} == {"ann:a"}
 
-    filters.toggle("annotations")
+    filters.toggle("annotations")  # hide annotations too
     assert {n.id for n in filters.apply(graph)} == set()
 
-    filters.toggle("definitions")
+    filters.toggle("definitions")  # show definitions again, annotations still hidden
+    assert {n.id for n in filters.apply(graph)} == {"def:a"}
+
+
+def test_filter_state_labels_and_modes(tmp_path: Path) -> None:
+    snapshot = tmp_path / "graph.json"
+    _write_snapshot(
+        snapshot,
+        [
+            {
+                "id": "def:a",
+                "type": "definition",
+                "name": "A",
+                "semantic": {"edges": [], "inputs": [], "outputs": []},
+                "body": {"format": "markdown", "content": "A"},
+                "meta": {"tags": ["template"]},
+            },
+            {
+                "id": "inst:a",
+                "type": "instance",
+                "name": "A inst",
+                "semantic": {"edges": [], "inputs": [], "outputs": []},
+                "body": {"format": "markdown", "content": "inst"},
+                "meta": {"tags": []},
+            },
+        ],
+    )
+    graph = SnapshotSource(snapshot).load().graph
+    filters = FilterState(
+        [
+            FilterDefinition(
+                "only-definitions",
+                "Only definitions",
+                lambda node: node.type == "definition",
+                mode="include",
+                default_active=False,
+            )
+        ]
+    )
+
+    assert filters.descriptors() == [
+        {"name": "only-definitions", "label": "Only definitions", "mode": "include", "active": False}
+    ]
+    assert {n.id for n in filters.apply(graph)} == {"def:a", "inst:a"}
+
+    filters.toggle("only-definitions")
+    assert filters.active_filters == ["only-definitions"]
     assert {n.id for n in filters.apply(graph)} == {"def:a"}
 
 

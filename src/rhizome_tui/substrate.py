@@ -165,28 +165,69 @@ class NavigationState:
             self.cursor_id = node_id
 
 
+@dataclass
+class FilterDefinition:
+    """Describe a filter toggle available to the lens."""
+
+    name: str
+    label: str
+    predicate: Callable[[Node], bool]
+    mode: str = "exclude"  # exclude hides matching nodes, include keeps only matching
+    default_active: bool = False
+
+    def __post_init__(self) -> None:
+        if self.mode not in {"exclude", "include"}:
+            raise ValueError("filter mode must be 'exclude' or 'include'")
+
+
 class FilterState:
     """Track filter predicates and whether they are active."""
 
-    def __init__(self, filters: Dict[str, Callable[[Node], bool]]) -> None:
-        self._filters = filters
-        self._excluded: set[str] = set()
+    def __init__(self, filters: Iterable[FilterDefinition]) -> None:
+        self._filters: Dict[str, FilterDefinition] = {}
+        self._order: List[str] = []
+        self._active: set[str] = set()
+        for definition in filters:
+            if definition.name in self._filters:
+                raise ValueError(f"duplicate filter name {definition.name}")
+            self._filters[definition.name] = definition
+            self._order.append(definition.name)
+            if definition.default_active:
+                self._active.add(definition.name)
 
     def toggle(self, name: str) -> None:
         if name not in self._filters:
             raise KeyError(f"unknown filter {name}")
-        if name in self._excluded:
-            self._excluded.remove(name)
+        if name in self._active:
+            self._active.remove(name)
         else:
-            self._excluded.add(name)
+            self._active.add(name)
 
     def apply(self, graph: BackboneGraph) -> List[Node]:
         nodes = list(graph.nodes.values())
-        for name in self._excluded:
-            predicate = self._filters[name]
-            nodes = [node for node in nodes if not predicate(node)]
+        for name in self._order:
+            if name not in self._active:
+                continue
+            definition = self._filters[name]
+            if definition.mode == "exclude":
+                nodes = [node for node in nodes if not definition.predicate(node)]
+            else:
+                nodes = [node for node in nodes if definition.predicate(node)]
         return nodes
 
     @property
     def active_filters(self) -> List[str]:
-        return [name for name in self._excluded]
+        return [name for name in self._order if name in self._active]
+
+    def descriptors(self) -> List[Dict[str, object]]:
+        """Expose filter metadata for UI wiring."""
+
+        return [
+            {
+                "name": name,
+                "label": self._filters[name].label,
+                "mode": self._filters[name].mode,
+                "active": name in self._active,
+            }
+            for name in self._order
+        ]

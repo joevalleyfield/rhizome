@@ -40,5 +40,7 @@ Progress
 - Substrate scaffolding added: snapshot/log sources, deterministic sort helper,
   navigation cursor, and toggle filters with pytest coverage; TUI now consumes
   the shared frame loader.
+- Filters now expose labeled descriptors with include/exclude modes for lens
+  wiring.
 - Still to extract: focus/detail contracts, shared keyboard grammar, filter
-  metadata/labels, bundle/live adapters, and lens registration hooks.
+  grouping/presentation, bundle/live adapters, and lens registration hooks.
