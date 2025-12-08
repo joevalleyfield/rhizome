@@ -21,19 +21,26 @@ def index_by_projection_uuid(nodes: Iterable[Node]) -> Dict[str, Node]:
 
 
 def resolve_node_any(
-    identifier: str, *, by_id: Dict[str, Node], by_name: Dict[str, Node], by_name_lower: Dict[str, Node], by_uuid: Dict[str, Node]
+    identifier: str,
+    *,
+    by_id: Dict[str, Node],
+    by_name: Dict[str, Node],
+    by_name_lower: Dict[str, Node],
+    by_uuid: Dict[str, Node],
+    allow_prefix: bool = True,
 ) -> Optional[Node]:
     """Resolve a node by projection uuid first, then id, name, lower(name).
 
-    Supports partial UUID matches to reduce ambiguity when users paste prefixes.
+    Supports partial UUID matches when allow_prefix is True.
     """
 
     ident_lower = identifier.lower()
     if identifier in by_uuid:
         return by_uuid[identifier]
-    partial_matches = [node for uuid_val, node in by_uuid.items() if uuid_val.lower().startswith(ident_lower)]
-    if len(partial_matches) == 1:
-        return partial_matches[0]
+    if allow_prefix:
+        partial_matches = [node for uuid_val, node in by_uuid.items() if uuid_val.lower().startswith(ident_lower)]
+        if len(partial_matches) == 1:
+            return partial_matches[0]
     if identifier in by_id:
         return by_id[identifier]
     if identifier in by_name:
