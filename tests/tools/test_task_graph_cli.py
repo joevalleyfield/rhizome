@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import json
 from textwrap import dedent
 
 from rhizome.tools.task_graph import build_task_graph
@@ -102,18 +103,15 @@ meta:
 
 
 def test_build_task_graph_includes_nodes_and_edges(tmp_path: Path) -> None:
-    templates_root = tmp_path / "docs/tasks"
+    templates_root = tmp_path / "docs/tasks/templates"
     _write_template(templates_root / "open/graph-task.md")
-    instances_root = tmp_path / "docs/tasks/instances"
-    instances_root.mkdir(parents=True, exist_ok=True)
-    (instances_root / "graph-instance.yaml").write_text(
-        dedent(_instance_yaml("docs/tasks/open/graph-task.md", "Graph Draft")).lstrip(),
-        encoding="utf-8",
-    )
+    tasks_root = tmp_path / "docs/tasks"
+    _write_template(tasks_root / "open/graph-task.md")
 
     graph = build_task_graph(
         templates_root=templates_root,
-        instances_root=instances_root,
+        tasks_root=tasks_root,
+        include_tasks_as_templates=True,
         repo_root=tmp_path,
         generated_at="2025-12-06T12:00:00Z",
         projection_origin="markdown",
@@ -125,7 +123,8 @@ def test_build_task_graph_includes_nodes_and_edges(tmp_path: Path) -> None:
     assert "docs/tasks/open/graph-task.md" in nodes
     assert nodes["docs/tasks/open/graph-task.md"]["template_summary"]["identity"]["human_title"] == "Task: Graph Task"
     assert nodes["cap:graph-navigation"]["kind"] == "capability"
-    assert nodes["instance:graph-draft"]["kind"] == "instance"
+    instance_id = "instance:docs-tasks-open-graph-task.md"
+    assert nodes[instance_id]["kind"] == "instance"
 
     edge_types = {edge["type"] for edge in graph["edges"]}
     assert {"enables", "depends_on", "instantiates"}.issubset(edge_types)
@@ -133,3 +132,79 @@ def test_build_task_graph_includes_nodes_and_edges(tmp_path: Path) -> None:
     assert graph["generated_at"] == "2025-12-06T12:00:00Z"
     assert graph["provenance"]["source"] == "cli"
     assert graph["provenance"]["commit"] == "abc123"
+
+
+def test_build_task_graph_treats_tasks_as_instances_by_default(tmp_path: Path) -> None:
+    tasks_root = tmp_path / "docs/tasks"
+    _write_template(tasks_root / "open/graph-task.md")
+
+    graph = build_task_graph(
+        templates_root=tmp_path / "docs/tasks/templates",  # empty
+        tasks_root=tasks_root,
+        repo_root=tmp_path,
+        generated_at="2025-12-06T12:00:00Z",
+        projection_origin="markdown",
+        provenance_source="cli",
+        provenance_commit="abc123",
+    )
+
+    nodes = {node["id"]: node for node in graph["nodes"]}
+    assert any(node["kind"] == "instance" for node in nodes.values())
+    assert any(edge["type"] == "instantiates" for edge in graph["edges"])
+
+
+def test_build_task_graph_accepts_template_catalog(tmp_path: Path) -> None:
+    catalog_path = tmp_path / "templates.json"
+    catalog_path.write_text(
+        json.dumps(
+            {
+                "schema_version": "task_template_catalog:v0",
+                "templates": [
+                    {
+                        "identity": {
+                            "file_id": "docs/tasks/open/catalog-task.md",
+                            "human_title": "Catalog Task",
+                            "stable_uuid": None,
+                        },
+                        "capabilities": [
+                            {
+                                "id": "cap:catalog",
+                                "name": "catalog cap",
+                                "description": None,
+                                "introduced_by": {
+                                    "identity": {
+                                        "file_id": "docs/tasks/open/catalog-task.md",
+                                        "human_title": "Catalog Task",
+                                        "stable_uuid": None,
+                                    }
+                                },
+                            }
+                        ],
+                        "dependencies": [],
+                        "lifecycle": {"state": "draft", "progress_count": 0},
+                        "anchors": [{"origin": "markdown", "path": "docs/tasks/open/catalog-task.md", "section": None}],
+                        "projection": {"origin": "markdown", "path": "docs/tasks/open/catalog-task.md"},
+                        "meta": {"schema_version": "task_template:v0", "generated_at": "2025-12-06T12:00:00Z"},
+                    }
+                ],
+            },
+            ensure_ascii=False,
+            indent=2,
+        ),
+        encoding="utf-8",
+    )
+
+    graph = build_task_graph(
+        templates_catalog=catalog_path,
+        tasks_root=tmp_path / "docs/tasks",  # empty
+        repo_root=tmp_path,
+        generated_at="2025-12-06T12:00:00Z",
+        projection_origin="markdown",
+        provenance_source="cli",
+        provenance_commit="abc123",
+    )
+
+    nodes = {node["id"]: node for node in graph["nodes"]}
+    assert "docs/tasks/open/catalog-task.md" in nodes
+    assert nodes["docs/tasks/open/catalog-task.md"]["kind"] == "template"
+    assert "cap:catalog" in nodes

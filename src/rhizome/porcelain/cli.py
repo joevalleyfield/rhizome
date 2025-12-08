@@ -150,7 +150,12 @@ def _resolve_node(
     ident_lower = identifier.lower()
     name_matches = [node for node in by_id.values() if (node.name or "").lower() == ident_lower]
     found = resolve_node_any(
-        identifier, by_id=by_id, by_name=by_name, by_name_lower=by_name_lower, by_uuid=by_projection_uuid
+        identifier,
+        by_id=by_id,
+        by_name=by_name,
+        by_name_lower=by_name_lower,
+        by_uuid=by_projection_uuid,
+        allow_prefix=allow_prefix,
     )
     is_exact_identifier = (
         identifier in by_id
