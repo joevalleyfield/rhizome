@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Dict, Iterable, List, Optional, Protocol, Sequence
 
@@ -165,6 +165,30 @@ class NavigationState:
             self.cursor_id = node_id
 
 
+class FocusState:
+    """Track focus among named targets (tree/detail/filters/etc)."""
+
+    def __init__(self, targets: Sequence[str], current: Optional[str] = None) -> None:
+        self._order: List[str] = list(dict.fromkeys(targets))  # preserve order, drop dupes
+        if not self._order:
+            raise ValueError("focus requires at least one target")
+        self.current = current if current in self._order else self._order[0]
+
+    def focus(self, target: str) -> None:
+        if target in self._order:
+            self.current = target
+
+    def cycle(self, delta: int = 1) -> None:
+        if not self._order:
+            return
+        idx = self._order.index(self.current)
+        idx = (idx + delta) % len(self._order)
+        self.current = self._order[idx]
+
+    def targets(self) -> List[str]:
+        return list(self._order)
+
+
 @dataclass
 class FilterDefinition:
     """Describe a filter toggle available to the lens."""
@@ -231,3 +255,50 @@ class FilterState:
             }
             for name in self._order
         ]
+
+
+@dataclass
+class DetailField:
+    """Single labeled detail value."""
+
+    label: str
+    value: str
+
+
+@dataclass
+class DetailSection:
+    """Collection of detail fields grouped under a title."""
+
+    title: str
+    fields: List[DetailField] = field(default_factory=list)
+    body: Optional[str] = None
+
+    def render_lines(self) -> List[str]:
+        lines: List[str] = [self.title + ":"]
+        for field in self.fields:
+            lines.append(f"- {field.label}: {field.value}")
+        if self.body:
+            if self.fields:
+                lines.append("")
+            lines.extend(self.body.splitlines())
+        if len(lines) == 1 and lines[0].endswith(":"):
+            lines.append("  (none)")
+        return lines
+
+
+@dataclass
+class DetailDocument:
+    """Structured detail content lenses can render to text."""
+
+    header: Optional[str] = None
+    sections: List[DetailSection] = field(default_factory=list)
+
+    def render_text(self) -> str:
+        lines: List[str] = []
+        if self.header:
+            lines.append(self.header)
+        for section in self.sections:
+            if lines:
+                lines.append("")
+            lines.extend(section.render_lines())
+        return "\n".join(lines)

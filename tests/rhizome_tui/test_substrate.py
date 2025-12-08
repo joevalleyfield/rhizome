@@ -3,7 +3,18 @@ from pathlib import Path
 
 import pytest
 
-from rhizome_tui.substrate import FilterDefinition, FilterState, LogSource, NavigationState, SnapshotSource, stable_node_sort
+from rhizome_tui.substrate import (
+    DetailDocument,
+    DetailField,
+    DetailSection,
+    FilterDefinition,
+    FilterState,
+    FocusState,
+    LogSource,
+    NavigationState,
+    SnapshotSource,
+    stable_node_sort,
+)
 
 
 def _write_snapshot(path: Path, nodes: list[dict]) -> None:
@@ -168,6 +179,39 @@ def test_filter_state_labels_and_modes(tmp_path: Path) -> None:
     filters.toggle("only-definitions")
     assert filters.active_filters == ["only-definitions"]
     assert {n.id for n in filters.apply(graph)} == {"def:a"}
+
+
+def test_focus_state_tracks_targets() -> None:
+    focus = FocusState(["tree", "detail", "filters"], current="detail")
+    assert focus.current == "detail"
+    assert focus.targets() == ["tree", "detail", "filters"]
+    focus.focus("filters")
+    assert focus.current == "filters"
+    focus.cycle()
+    assert focus.current == "tree"
+    focus.cycle(-1)
+    assert focus.current == "filters"
+
+
+def test_detail_document_renders_sections() -> None:
+    doc = DetailDocument(
+        header="node-a [definition]",
+        sections=[
+            DetailSection(
+                title="identity",
+                fields=[DetailField("id", "node-a"), DetailField("name", "Node A")],
+            ),
+            DetailSection(
+                title="summary",
+                body="Line one\nLine two",
+            ),
+        ],
+    )
+    text = doc.render_text()
+    assert "node-a [definition]" in text.splitlines()[0]
+    assert "- id: node-a" in text
+    assert "summary:" in text
+    assert "Line two" in text
 
 
 def test_stable_node_sort_orders_by_name_then_id(tmp_path: Path) -> None:
