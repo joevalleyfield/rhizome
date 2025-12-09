@@ -13,8 +13,8 @@ Snapshot/Epoch IDs and rewrite resolution; document the architectural rule.
 
 - Regression tests confirming node IDs are unchanged and decoupled from
   snapshot/epoch IDs.
-- Augmented coverage for identity projection warnings, task projections, and
-  TUI provenance views to ensure behavior parity (new metadata only).
+- Augmented coverage for identity projection warnings, task projections, and TUI
+  provenance views to ensure behavior parity (new metadata only).
 - Documentation capturing:
   - Node IDs: opaque, stable, JJ-like; unchanged.
   - Snapshot/Epoch IDs: content-addressed with rewrite support.

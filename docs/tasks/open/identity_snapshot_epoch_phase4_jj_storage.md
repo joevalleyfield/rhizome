@@ -2,7 +2,8 @@
 
 - Category: Identity / Provenance
 - Depends on: identity_snapshot_epoch_phase3_wiring.md
-- Enables: identity_snapshot_epoch_phase5_git_transport.md, identity_snapshot_epoch_phase6_resolver.md
+- Enables: identity_snapshot_epoch_phase5_git_transport.md,
+  identity_snapshot_epoch_phase6_resolver.md
 
 ## Goal
 

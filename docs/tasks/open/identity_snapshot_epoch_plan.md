@@ -25,51 +25,61 @@
 
 ## Phases / Tasks
 
-- **P1: Central seam (lightweight)** — [`identity_snapshot_epoch_phase1_seam.md`](identity_snapshot_epoch_phase1_seam.md)
+- **P1: Central seam (lightweight)** —
+  [`identity_snapshot_epoch_phase1_seam.md`](identity_snapshot_epoch_phase1_seam.md)
   - Confirm/introduce `rhizome.identity` as the single entry for node ID
     generation; keep UUID-backed behavior identical.
-  - Route any straggling UUID4/UUID5 calls through the seam (no behavior change).
+  - Route any straggling UUID4/UUID5 calls through the seam (no behavior
+    change).
   - Guardrail tests: parity with prior node ID usage.
 
-- **P2: Snapshot/Epoch primitives** — [`identity_snapshot_epoch_phase2_primitives.md`](identity_snapshot_epoch_phase2_primitives.md)
+- **P2: Snapshot/Epoch primitives** —
+  [`identity_snapshot_epoch_phase2_primitives.md`](identity_snapshot_epoch_phase2_primitives.md)
   - Canonical serialization helpers for semantic state and epoch headers.
-  - `snapshot_id_from_state(state_bytes)` and `epoch_id_from_header(header_bytes)`
-    using sha256 + stable prefixes (e.g., `rh:snap:`, `rh:epoch:`).
+  - `snapshot_id_from_state(state_bytes)` and
+    `epoch_id_from_header(header_bytes)` using sha256 + stable prefixes (e.g.,
+    `rh:snap:`, `rh:epoch:`).
   - Determinism tests (same bytes → same ID; different → different).
 
-- **P3: Wire into projections** — [`identity_snapshot_epoch_phase3_wiring.md`](identity_snapshot_epoch_phase3_wiring.md)
+- **P3: Wire into projections** —
+  [`identity_snapshot_epoch_phase3_wiring.md`](identity_snapshot_epoch_phase3_wiring.md)
   - Data structures for snapshot/epoch headers.
   - Reducers/projections emit SnapshotId/EpochId as additive metadata when
     producing global state; no change to node IDs.
   - Provenance tests confirming reproducible snapshot hashes.
 
-- **P4: JJ-backed snapshot storage (primary)** — [`identity_snapshot_epoch_phase4_jj_storage.md`](identity_snapshot_epoch_phase4_jj_storage.md)
+- **P4: JJ-backed snapshot storage (primary)** —
+  [`identity_snapshot_epoch_phase4_jj_storage.md`](identity_snapshot_epoch_phase4_jj_storage.md)
   - Abstractions to store/load snapshot bytes keyed by SnapshotId.
   - Implementation using JJ’s object store (no Git dependency).
   - Roundtrip tests for storage/retrieval.
 
-- **P5: Optional Git transport** — [`identity_snapshot_epoch_phase5_git_transport.md`](identity_snapshot_epoch_phase5_git_transport.md)
+- **P5: Optional Git transport** —
+  [`identity_snapshot_epoch_phase5_git_transport.md`](identity_snapshot_epoch_phase5_git_transport.md)
   - Optional helpers to write/read snapshot bytes as Git blobs for transport or
     dedupe.
   - Ensure Git object IDs do not define semantic identity.
   - Tests proving optional roundtrip without semantic coupling.
 
-- **P6: History rewrite resolver** — [`identity_snapshot_epoch_phase6_resolver.md`](identity_snapshot_epoch_phase6_resolver.md)
+- **P6: History rewrite resolver** —
+  [`identity_snapshot_epoch_phase6_resolver.md`](identity_snapshot_epoch_phase6_resolver.md)
   - Schema for rewrite manifests mapping `old_snapshot_id → new_snapshot_id`
     with optional metadata.
   - `resolve_snapshot_id` that walks manifests (multi-hop, missing-handling).
   - Integrate resolver into provenance lookups; add tests with chained
     manifests.
 
-- **P7: Guardrails & docs** — [`identity_snapshot_epoch_phase7_guardrails.md`](identity_snapshot_epoch_phase7_guardrails.md)
+- **P7: Guardrails & docs** —
+  [`identity_snapshot_epoch_phase7_guardrails.md`](identity_snapshot_epoch_phase7_guardrails.md)
   - Regression tests proving node IDs did not change and are decoupled from
     snapshot/epoch IDs.
   - Re-run/augment identity projection, task projection, and TUI provenance
     coverage to ensure behavior parity (new metadata only).
-  - Document the architectural rule: node IDs are opaque/stable; snapshots/epochs
-    are content-addressed and rewrite-aware.
+  - Document the architectural rule: node IDs are opaque/stable;
+    snapshots/epochs are content-addressed and rewrite-aware.
 
-- **P8: Optional UI/tooling** — [`identity_snapshot_epoch_phase8_ui.md`](identity_snapshot_epoch_phase8_ui.md)
+- **P8: Optional UI/tooling** —
+  [`identity_snapshot_epoch_phase8_ui.md`](identity_snapshot_epoch_phase8_ui.md)
   - Expose SnapshotId/EpochId and rewrite chains in TUI/debug commands.
   - Small CLI helpers to list snapshots/epochs and trace manifest resolution.
 

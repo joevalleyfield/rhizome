@@ -9,11 +9,11 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-import uuid
 from pathlib import Path
 from typing import Iterable, List, Tuple
 
 from rhizome.event_log import append_events
+from rhizome.identity import UUID, namespace_from_url, stable_uuid
 from rhizome.notebook.bridge import NotebookCell, NotebookSession, session_to_events
 
 
@@ -35,17 +35,17 @@ def _session_id(path: Path, explicit: str | None) -> str:
     return path.stem
 
 
-def _cell_id(raw: dict, idx: int, session_ns: uuid.UUID, source: str) -> str:
+def _cell_id(raw: dict, idx: int, session_ns: UUID, source: str) -> str:
     cell_id = raw.get("id") or raw.get("cell_id")
     metadata = raw.get("metadata")
     if cell_id is None and isinstance(metadata, dict):
         cell_id = metadata.get("id")
     if cell_id:
         return str(cell_id)
-    return str(uuid.uuid5(session_ns, f"cell-{idx}:{source}"))
+    return stable_uuid(session_ns, f"cell-{idx}:{source}")
 
 
-def _load_cells(data: dict, session_ns: uuid.UUID) -> List[NotebookCell]:
+def _load_cells(data: dict, session_ns: UUID) -> List[NotebookCell]:
     cells_raw = data.get("cells")
     if not isinstance(cells_raw, list):
         raise ValueError("notebook JSON must include a 'cells' array")
@@ -63,7 +63,7 @@ def _load_cells(data: dict, session_ns: uuid.UUID) -> List[NotebookCell]:
 def _load_session(path: Path, session_id: str | None) -> NotebookSession:
     data = _read_json(path)
     sid = _session_id(path, session_id)
-    session_ns = uuid.uuid5(uuid.NAMESPACE_URL, f"rhizome:notebook:{sid}")
+    session_ns = namespace_from_url(f"rhizome:notebook:{sid}")
     cells = _load_cells(data, session_ns)
     name = data.get("name")
     if name is not None:

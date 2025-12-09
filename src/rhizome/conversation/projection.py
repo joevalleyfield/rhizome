@@ -6,12 +6,12 @@ Parses exported conversation transcripts into deterministic Rhizome events.
 from __future__ import annotations
 
 import re
-import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Iterable, List, Literal, Sequence
 
+from rhizome.identity import UUID, namespace_from_url, stable_uuid
 from rhizome.projection.identity import anchor_uuid, tag_for_origin
 
 Role = Literal["user", "assistant", "system"]
@@ -93,8 +93,8 @@ def parse_transcript(path: Path) -> List[Message]:
     return messages
 
 
-def _conversation_namespace(path: str) -> uuid.UUID:
-    return uuid.uuid5(uuid.NAMESPACE_URL, f"rhizome:conversation:{path}")
+def _conversation_namespace(path: str) -> UUID:
+    return namespace_from_url(f"rhizome:conversation:{path}")
 
 
 def _projection_metadata(path: str, turn_index: int, projection_uuid: str) -> dict:
@@ -110,8 +110,8 @@ def _projection_metadata(path: str, turn_index: int, projection_uuid: str) -> di
 
 
 
-def _append_message_event(msg: Message, path: str, ts: str, ns: uuid.UUID) -> dict:
-    event_id = str(uuid.uuid5(ns, f"event:append_message:{msg.turn_index}:{msg.role}"))
+def _append_message_event(msg: Message, path: str, ts: str, ns: UUID) -> dict:
+    event_id = stable_uuid(ns, f"event:append_message:{msg.turn_index}:{msg.role}")
     projection = _projection_metadata(path, msg.turn_index, msg.projection_uuid)
     projection_with_source = {**projection, "projection_source": path}
     return {

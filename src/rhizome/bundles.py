@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Dict, Iterable, List, Optional
@@ -11,6 +10,7 @@ import yaml
 
 from rhizome.event_log import EventDict, EventLogEntry, compute_hash, replay_events
 from rhizome.graph import BackboneGraph
+from rhizome.identity import random_uuid
 from rhizome.nodes import Node
 
 
@@ -29,7 +29,7 @@ def load_bundle(path: Path) -> Bundle:
     if not isinstance(raw, dict):
         raise ValueError("bundle file must be a mapping")
 
-    bundle_id = raw.get("id") or str(uuid.uuid4())
+    bundle_id = raw.get("id") or random_uuid()
     name = raw.get("name")
     nodes = _expect_list_of_strings(raw.get("nodes", []), "nodes")
     edges = _expect_list_of_strings(raw.get("edges", []), "edges")
@@ -57,7 +57,7 @@ def bundle_from_graph(graph: BackboneGraph, selector: Callable[[Node], bool], bu
         edge_id for edge_id, edge in graph.edges.items() if edge.from_id in selected_set and edge.to_id in selected_set
     ]
     return Bundle(
-        id=bundle_id or str(uuid.uuid4()),
+        id=bundle_id or random_uuid(),
         name=None,
         nodes=selected_nodes,
         edges=selected_edges,

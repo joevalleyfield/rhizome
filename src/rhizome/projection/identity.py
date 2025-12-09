@@ -2,13 +2,12 @@
 
 from __future__ import annotations
 
-import uuid
 from dataclasses import dataclass
 
-from rhizome.ids import stable_uuid
+from rhizome.identity import UUID, derive_namespace, namespace_from_url, stable_uuid
 
 # Namespace derived from a fixed seed so all projections agree on anchor IDs.
-_ORIGIN_NAMESPACE = uuid.uuid5(uuid.NAMESPACE_URL, "rhizome:projection:origin")
+_ORIGIN_NAMESPACE: UUID = namespace_from_url("rhizome:projection:origin")
 
 
 @dataclass(frozen=True)
@@ -23,10 +22,10 @@ class ProjectionAnchor:
         return (self.origin, self.path, self.anchor)
 
 
-def projection_namespace(origin: str) -> uuid.UUID:
+def projection_namespace(origin: str) -> UUID:
     """Namespace for a given projection origin."""
 
-    return uuid.uuid5(_ORIGIN_NAMESPACE, origin)
+    return derive_namespace(_ORIGIN_NAMESPACE, origin)
 
 
 def anchor_uuid(origin: str, path: str, anchor: str) -> str:

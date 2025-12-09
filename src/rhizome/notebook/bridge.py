@@ -7,14 +7,13 @@ structure reliably.
 
 from __future__ import annotations
 
-import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from typing import Dict, List, Optional
 
+from rhizome.identity import UUID, namespace_from_url, stable_uuid
 from rhizome.projection.identity import anchor_uuid
 from rhizome.projection.metadata import validate_projection_hints, validate_projection_metadata
-from rhizome.provenance import ProvenanceEdgeInput, build_provenance_edge_event
 from rhizome.provenance import ProvenanceEdgeInput, build_provenance_edge_event
 
 
@@ -40,10 +39,10 @@ def _now_iso() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
-def _session_namespace(session_id: str) -> uuid.UUID:
+def _session_namespace(session_id: str) -> UUID:
     """Namespace for deterministic IDs tied to a session."""
 
-    return uuid.uuid5(uuid.NAMESPACE_URL, f"rhizome:notebook:{session_id}")
+    return namespace_from_url(f"rhizome:notebook:{session_id}")
 
 
 def _event_metadata(session: NotebookSession, anchor: str, *, uuid_hint: Optional[str] = None) -> Dict[str, object]:
@@ -164,7 +163,7 @@ def session_to_events(session: NotebookSession, previous: Optional[NotebookSessi
     if previous is None or previous.id != session.id:
         events.append(
             {
-                "id": str(uuid.uuid5(session_ns, "event:node_created:container")),
+                "id": stable_uuid(session_ns, "event:node_created:container"),
                 "ts": ts,
                 "type": "node_created",
                 "actor": "notebook_bridge",
@@ -194,7 +193,7 @@ def session_to_events(session: NotebookSession, previous: Optional[NotebookSessi
                 events.append(
                     {
                         **event_base,
-                        "id": str(uuid.uuid5(session_ns, f"event:node_updated:{cell.id}:{cell.source}")),
+                        "id": stable_uuid(session_ns, f"event:node_updated:{cell.id}:{cell.source}"),
                         "type": "node_updated",
                         "payload": {"prior_id": cell.id, "node": node_payload},
                     }
@@ -203,13 +202,13 @@ def session_to_events(session: NotebookSession, previous: Optional[NotebookSessi
             events.append(
                 {
                     **event_base,
-                    "id": str(uuid.uuid5(session_ns, f"event:node_created:{cell.id}:{cell.source}")),
+                    "id": stable_uuid(session_ns, f"event:node_created:{cell.id}:{cell.source}"),
                     "type": "node_created",
                     "payload": {"node": node_payload},
                 }
             )
             edge_input = ProvenanceEdgeInput(
-                edge_id=str(uuid.uuid5(session_ns, f"edge:cell_ref:{cell.id}")),
+                edge_id=stable_uuid(session_ns, f"edge:cell_ref:{cell.id}"),
                 from_id=cell.id,
                 to_id=container_id,
                 role="references",
@@ -222,16 +221,16 @@ def session_to_events(session: NotebookSession, previous: Optional[NotebookSessi
                     actor="notebook_bridge",
                     context=session.id,
                     ts=ts,
-                    event_id=str(uuid.uuid5(session_ns, f"event:edge_created:container_ref:{cell.id}")),
+                    event_id=stable_uuid(session_ns, f"event:edge_created:container_ref:{cell.id}"),
                 )
             )
 
         if prev_cell_id:
-            edge_id = str(uuid.uuid5(session_ns, f"edge:{prev_cell_id}:{cell.id}"))
+            edge_id = stable_uuid(session_ns, f"edge:{prev_cell_id}:{cell.id}")
             events.append(
                 {
                     **event_base,
-                    "id": str(uuid.uuid5(session_ns, f"event:edge_created:{prev_cell_id}:{cell.id}")),
+                    "id": stable_uuid(session_ns, f"event:edge_created:{prev_cell_id}:{cell.id}"),
                     "type": "edge_created",
                     "payload": {
                         "edge": {
@@ -256,7 +255,7 @@ def session_to_events(session: NotebookSession, previous: Optional[NotebookSessi
     for removed_id in sorted(set(previous_by_id.keys()) - current_ids):
         events.append(
             {
-                "id": str(uuid.uuid5(session_ns, f"event:node_deleted:{removed_id}")),
+                "id": stable_uuid(session_ns, f"event:node_deleted:{removed_id}"),
                 "ts": ts,
                 "type": "node_deleted",
                 "actor": "notebook_bridge",

@@ -10,7 +10,6 @@ This module implements a minimal "spec → instances → events → graph" loop:
 
 from __future__ import annotations
 
-import uuid
 from dataclasses import asdict
 from datetime import datetime, timezone
 from pathlib import Path
@@ -20,6 +19,7 @@ import yaml
 
 from rhizome.event_log import EventDict, EventLogEntry, append_events
 from rhizome.graph import BackboneGraph, reduce_events
+from rhizome.identity import URL_NAMESPACE, stable_uuid
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection, load_node
 from rhizome.provenance import PROVENANCE_EDGE_ROLES, ProvenanceEdgeInput, build_provenance_edge_mapping
 from rhizome.projection.identity import anchor_uuid, tag_for_origin
@@ -232,7 +232,7 @@ def _instantiate_nodes(
 
 def _make_event(*, ts: str, etype: str, payload: Dict[str, object], seed: str, metadata: Optional[Dict[str, object]] = None) -> EventDict:
     return {
-        "id": str(uuid.uuid5(uuid.NAMESPACE_URL, seed)),
+        "id": stable_uuid(URL_NAMESPACE, seed),
         "ts": ts,
         "type": etype,
         "actor": "flow_instantiation",

@@ -13,8 +13,8 @@ core semantics.
 
 - TUI/debug surfaces that display SnapshotId/EpochId alongside existing identity
   info.
-- CLI helpers to list snapshots/epochs and trace manifest resolution for a
-  given SnapshotId.
+- CLI helpers to list snapshots/epochs and trace manifest resolution for a given
+  SnapshotId.
 - Lightweight tests/demos showing the new visibility.
 
 ## Exit Criteria

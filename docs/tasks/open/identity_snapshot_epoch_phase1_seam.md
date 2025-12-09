@@ -20,3 +20,11 @@ without altering UUID-backed behavior; eliminate stray direct uuid4/uuid5 calls.
 
 - Node IDs remain stable and unchanged; existing fixtures still pass.
 - No direct UUID generation outside the identity seam.
+
+## Progress
+
+- Added `rhizome.identity` as the centralized UUID seam and re-routed flow,
+  notebook bridge/CLI, conversation projection, bundle helpers, and projection
+  identity helpers to use it (legacy `rhizome.ids` now wraps the seam).
+- Guardrail tests cover deterministic namespace derivation and stable/random
+  UUID behavior to ensure parity with prior semantics.
