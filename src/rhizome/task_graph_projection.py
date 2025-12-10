@@ -5,6 +5,13 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Dict, Iterable, List, Optional
 
+from rhizome.canonical_snapshot import (
+    CANONICAL_VERSION,
+    canonicalize_epoch_header,
+    canonicalize_snapshot,
+    epoch_id_from_header,
+    snapshot_id_from_snapshot,
+)
 from rhizome.task_instance_projection import identity_to_mapping, template_summary_to_mapping
 from rhizome.task_instances import (
     DependencyRef,
@@ -45,12 +52,24 @@ def project_task_graph(
     ordered_nodes = [nodes_by_id[node_id] for node_id in sorted(nodes_by_id)]
     edges.sort(key=lambda entry: entry["id"])
 
-    return {
+    snapshot_payload = {
         "schema_version": "task_graph:v0",
         "generated_at": generated_at,
         "provenance": {"source": provenance_source, "commit": provenance_commit},
         "nodes": ordered_nodes,
         "edges": edges,
+    }
+
+    snapshot_identity = _snapshot_identity(snapshot_payload)
+    epoch_header = _epoch_header(snapshot_identity["snapshot_id"], generated_at, provenance_source, provenance_commit)
+    epoch_identity = _epoch_identity(epoch_header)
+
+    return {
+        **snapshot_payload,
+        "identity": {
+            "snapshot": snapshot_identity,
+            "epoch": {**epoch_identity, "header": epoch_header},
+        },
     }
 
 
@@ -141,3 +160,34 @@ def _build_edge(edge_type: str, from_id: str, to_id: str, description: Optional[
 
 def _current_timestamp() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
+
+
+def _snapshot_identity(snapshot_payload: Dict[str, object]) -> Dict[str, object]:
+    canonical_bytes = canonicalize_snapshot(snapshot_payload, canonical_version=CANONICAL_VERSION)
+    snapshot_id = snapshot_id_from_snapshot(snapshot_payload, canonical_version=CANONICAL_VERSION)
+    return {
+        "canonical_version": CANONICAL_VERSION,
+        "canonical_bytes": canonical_bytes.decode("utf-8"),
+        "snapshot_id": snapshot_id,
+    }
+
+
+def _epoch_header(
+    snapshot_id: str, generated_at: str, provenance_source: str, provenance_commit: Optional[str]
+) -> Dict[str, object]:
+    return {
+        "schema_version": "task_graph_epoch:v0",
+        "snapshot_id": snapshot_id,
+        "generated_at": generated_at,
+        "provenance": {"source": provenance_source, "commit": provenance_commit},
+    }
+
+
+def _epoch_identity(epoch_header: Dict[str, object]) -> Dict[str, object]:
+    canonical_bytes = canonicalize_epoch_header(epoch_header, canonical_version=CANONICAL_VERSION)
+    epoch_id = epoch_id_from_header(epoch_header, canonical_version=CANONICAL_VERSION)
+    return {
+        "canonical_version": CANONICAL_VERSION,
+        "canonical_bytes": canonical_bytes.decode("utf-8"),
+        "epoch_id": epoch_id,
+    }

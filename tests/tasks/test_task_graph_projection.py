@@ -3,6 +3,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import List
 
+from rhizome.canonical_snapshot import canonicalize_epoch_header, canonicalize_snapshot, epoch_id_from_header, snapshot_id_from_snapshot
 from rhizome.task_graph_projection import project_task_graph
 from rhizome.task_instances import (
     Anchor,
@@ -109,3 +110,37 @@ def test_project_task_graph_emits_nodes_and_edges() -> None:
     assert graph["schema_version"] == "task_graph:v0"
     assert graph["generated_at"] == "2025-12-06T23:00:00Z"
     assert graph["provenance"]["source"] == "local:cli"
+
+
+def test_project_task_graph_emits_snapshot_and_epoch_ids() -> None:
+    summary = _make_template_summary()
+    instance = _make_instance(summary)
+    generated_at = "2025-12-06T23:00:00Z"
+    provenance_source = "local:cli"
+
+    graph = project_task_graph(
+        template_summaries=[summary],
+        instances=[instance],
+        generated_at=generated_at,
+        provenance_source=provenance_source,
+    )
+
+    snapshot_identity = graph["identity"]["snapshot"]
+    epoch_identity = graph["identity"]["epoch"]
+    snapshot_payload = {k: v for k, v in graph.items() if k != "identity"}
+    snapshot_canonical = canonicalize_snapshot(
+        snapshot_payload, canonical_version=snapshot_identity["canonical_version"]
+    )
+    expected_snapshot_id = snapshot_id_from_snapshot(
+        snapshot_payload, canonical_version=snapshot_identity["canonical_version"]
+    )
+
+    assert snapshot_identity["snapshot_id"] == expected_snapshot_id
+    assert snapshot_identity["canonical_bytes"] == snapshot_canonical.decode("utf-8")
+
+    epoch_header = epoch_identity["header"]
+    epoch_canonical = canonicalize_epoch_header(epoch_header, canonical_version=epoch_identity["canonical_version"])
+    expected_epoch_id = epoch_id_from_header(epoch_header, canonical_version=epoch_identity["canonical_version"])
+
+    assert epoch_identity["epoch_id"] == expected_epoch_id
+    assert epoch_identity["canonical_bytes"] == epoch_canonical.decode("utf-8")

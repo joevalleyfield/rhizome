@@ -99,3 +99,25 @@ def epoch_id_from_header(epoch_header: Mapping[str, Any], canonical_version: str
 
     canonical_bytes = canonicalize_epoch_header(epoch_header, canonical_version=canonical_version)
     return _prefixed_sha256(canonical_bytes, EPOCH_PREFIX)
+
+
+def snapshot_identity(snapshot: Mapping[str, Any], canonical_version: str = CANONICAL_VERSION) -> dict[str, Any]:
+    """Return canonical bytes and SnapshotId for a snapshot payload."""
+
+    canonical_bytes = canonicalize_snapshot(snapshot, canonical_version=canonical_version)
+    return {
+        "canonical_version": canonical_version,
+        "snapshot_id": _prefixed_sha256(canonical_bytes, SNAPSHOT_PREFIX),
+        "canonical_bytes": canonical_bytes.decode("utf-8"),
+    }
+
+
+def epoch_identity(epoch_header: Mapping[str, Any], canonical_version: str = CANONICAL_VERSION) -> dict[str, Any]:
+    """Return canonical bytes and EpochId for an epoch header payload."""
+
+    canonical_bytes = canonicalize_epoch_header(epoch_header, canonical_version=canonical_version)
+    return {
+        "canonical_version": canonical_version,
+        "epoch_id": _prefixed_sha256(canonical_bytes, EPOCH_PREFIX),
+        "canonical_bytes": canonical_bytes.decode("utf-8"),
+    }
