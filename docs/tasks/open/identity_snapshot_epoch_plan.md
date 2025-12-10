@@ -69,8 +69,8 @@
     producing global state; no change to node IDs.
   - Provenance tests confirming reproducible snapshot hashes.
 
-- **P4: JJ-backed snapshot storage (primary)** —
-  [`identity_snapshot_epoch_phase4_jj_storage.md`](identity_snapshot_epoch_phase4_jj_storage.md)
+- **P4: JJ-backed snapshot storage (primary)** — (completed)
+  [`identity_snapshot_epoch_phase4_jj_storage.md`](../closed/identity_snapshot_epoch_phase4_jj_storage.md)
   - Abstractions to store/load snapshot bytes keyed by SnapshotId.
   - Implementation using JJ’s object store (no Git dependency).
   - Roundtrip tests for storage/retrieval.
