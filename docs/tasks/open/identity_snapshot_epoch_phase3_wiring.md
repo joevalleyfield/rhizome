@@ -1,7 +1,7 @@
 # Identity Snapshot/Epoch Phase 3 — Wire into Projections
 
 - Category: Identity / Provenance
-- Depends on: identity_snapshot_epoch_phase2_primitives.md
+- Depends on: identity_snapshot_epoch_phase2_primitives.md, identity_snapshot_epoch_integration_gate.md
 - Enables: identity_snapshot_epoch_phase4_resolver.md
 
 ## Goal
@@ -20,4 +20,4 @@ keeping node IDs untouched.
 
 - Projection/reducer flows include SnapshotId/EpochId metadata.
 - No churn to node identity semantics or fixtures.
-- Deterministic hashing validated through tests or fixtures.
+- Deterministic hashing validated through canonical fixtures/cross-env checks.
