@@ -32,7 +32,9 @@ from rhizome.projection.resolve import resolve_node_any
 from rhizome.projection.source_tree import plan_source_tree_changes
 from rhizome_tui.app import run as run_tui
 from rhizome.provenance import PROVENANCE_EDGE_ROLES, ProvenanceEdgeInput, build_provenance_edge_mapping
-from rhizome.snapshot import load_snapshot, save_snapshot
+from rhizome.snapshot import load_snapshot, save_snapshot, snapshot_dict
+from rhizome.canonical_snapshot import snapshot_identity
+from rhizome.snapshot_resolver import apply_manifest, resolve_snapshot_id
 from rhizome.view import view_graph, view_graph_dot
 
 
@@ -840,7 +842,12 @@ def _handle_graph_view(args: argparse.Namespace) -> int:
 def _handle_snapshot_save(args: argparse.Namespace) -> int:
     graph = _graph_from_log(args.log)
     save_snapshot(graph, args.out)
+    ident = snapshot_identity(snapshot_dict(graph))
+    resolved_id = _resolve_snapshot_id_if_manifest(ident["snapshot_id"], args.rewrite_manifest)
     print(args.out)
+    print(f"SnapshotId: {ident['snapshot_id']}")
+    if resolved_id != ident["snapshot_id"]:
+        print(f"Resolved SnapshotId: {resolved_id}")
     return 0
 
 
@@ -904,6 +911,15 @@ def _cmd_log_replay(log_path: Path) -> int:
     for entry in replay_events(log_path):
         print(json.dumps(entry.to_dict(), ensure_ascii=False))
     return 0
+
+
+def _resolve_snapshot_id_if_manifest(snapshot_id: str, manifest_paths: list[Path]) -> str:
+    if not manifest_paths:
+        return snapshot_id
+    manifests = []
+    for path in manifest_paths:
+        manifests.extend(apply_manifest(json.loads(path.read_text(encoding="utf-8"))))
+    return resolve_snapshot_id(snapshot_id, manifests)
 
 
 def _handle_log(args: argparse.Namespace) -> int:
@@ -990,6 +1006,13 @@ def _add_snapshot(subparsers: argparse._SubParsersAction[argparse.ArgumentParser
     save = snapshot_sub.add_parser("save", help="persist a snapshot from a log")
     save.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log to replay")
     save.add_argument("--out", type=Path, required=True, help="where to write the snapshot JSON")
+    save.add_argument(
+        "--rewrite-manifest",
+        type=Path,
+        action="append",
+        default=[],
+        help="optional rewrite manifest(s) to resolve SnapshotId",
+    )
 
 
 def _add_log(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:

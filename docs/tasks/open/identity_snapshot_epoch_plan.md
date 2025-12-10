@@ -99,8 +99,8 @@
   - Document the architectural rule: node IDs are opaque/stable;
     snapshots/epochs are content-addressed and rewrite-aware.
 
-- **P8: Optional UI/tooling** —
-  [`identity_snapshot_epoch_phase8_ui.md`](identity_snapshot_epoch_phase8_ui.md)
+- **P8: Optional UI/tooling** — (completed)
+  [`identity_snapshot_epoch_phase8_ui.md`](../closed/identity_snapshot_epoch_phase8_ui.md)
   - Expose SnapshotId/EpochId and rewrite chains in TUI/debug commands.
   - Small CLI helpers to list snapshots/epochs and trace manifest resolution.
 
