@@ -84,12 +84,18 @@ Semantic snapshot (ordering chosen by reducer):
   "snapshot": {
     "schema_version": "1.0",
     "nodes": [
-      {"id": "node-1", "kind": "task", "attributes": {"title": "hello", "score": 1.5}},
-      {"id": "node-2", "kind": "task", "attributes": {"title": "world", "score": 2}}
+      {
+        "id": "node-1",
+        "kind": "task",
+        "attributes": { "title": "hello", "score": 1.5 }
+      },
+      {
+        "id": "node-2",
+        "kind": "task",
+        "attributes": { "title": "world", "score": 2 }
+      }
     ],
-    "edges": [
-      {"src": "node-1", "dst": "node-2", "type": "depends_on"}
-    ]
+    "edges": [{ "src": "node-1", "dst": "node-2", "type": "depends_on" }]
   }
 }
 ```
@@ -110,8 +116,8 @@ the canonical bytes and derived IDs.
 
 ## Validation and Fixtures
 
-- Golden fixtures must record input payloads, canonical bytes, and resulting
-  IDs per version under `tests/data/canonical_snapshots/`.
+- Golden fixtures must record input payloads, canonical bytes, and resulting IDs
+  per version under `tests/data/canonical_snapshots/`.
 - Cross-environment checks should re-hash fixtures on representative OS/Python
   versions to catch drift.
 - Fixture updates occur only when introducing a new canonical version; existing

@@ -1,7 +1,8 @@
 # Identity Snapshot/Epoch Phase 3 — Wire into Projections
 
 - Category: Identity / Provenance
-- Depends on: identity_snapshot_epoch_phase2_primitives.md, identity_snapshot_epoch_integration_gate.md
+- Depends on: identity_snapshot_epoch_phase2_primitives.md,
+  identity_snapshot_epoch_integration_gate.md
 - Enables: identity_snapshot_epoch_phase4_resolver.md
 
 ## Goal

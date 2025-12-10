@@ -75,15 +75,15 @@
   - Implementation using JJ’s object store (no Git dependency).
   - Roundtrip tests for storage/retrieval.
 
-- **P5: Optional Git transport** —
-  [`identity_snapshot_epoch_phase5_git_transport.md`](identity_snapshot_epoch_phase5_git_transport.md)
+- **P5: Optional Git transport** — (completed)
+  [`identity_snapshot_epoch_phase5_git_transport.md`](../closed/identity_snapshot_epoch_phase5_git_transport.md)
   - Optional helpers to write/read snapshot bytes as Git blobs for transport or
     dedupe.
   - Ensure Git object IDs do not define semantic identity.
   - Tests proving optional roundtrip without semantic coupling.
 
-- **P6: History rewrite resolver** —
-  [`identity_snapshot_epoch_phase6_resolver.md`](identity_snapshot_epoch_phase6_resolver.md)
+- **P6: History rewrite resolver** — (completed)
+  [`identity_snapshot_epoch_phase6_resolver.md`](../closed/identity_snapshot_epoch_phase6_resolver.md)
   - Schema for rewrite manifests mapping `old_snapshot_id → new_snapshot_id`
     with optional metadata.
   - `resolve_snapshot_id` that walks manifests (multi-hop, missing-handling).

@@ -11,5 +11,5 @@
 ## Outcome
 
 - Snapshot payloads can be persisted and retrieved by SnapshotId via the JJ
-  store path; behavior is covered by tests and ready for downstream resolver
-  and transport phases.
+  store path; behavior is covered by tests and ready for downstream resolver and
+  transport phases.
