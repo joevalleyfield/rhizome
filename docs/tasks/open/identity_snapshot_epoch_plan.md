@@ -90,8 +90,8 @@
   - Integrate resolver into provenance lookups; add tests with chained
     manifests.
 
-- **P7: Guardrails & docs** —
-  [`identity_snapshot_epoch_phase7_guardrails.md`](identity_snapshot_epoch_phase7_guardrails.md)
+- **P7: Guardrails & docs** — (completed)
+  [`identity_snapshot_epoch_phase7_guardrails.md`](../closed/identity_snapshot_epoch_phase7_guardrails.md)
   - Regression tests proving node IDs did not change and are decoupled from
     snapshot/epoch IDs.
   - Re-run/augment identity projection, task projection, and TUI provenance

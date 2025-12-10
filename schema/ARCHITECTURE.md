@@ -291,6 +291,20 @@ Projection metadata is preserved end-to-end across:
 - snapshot rendering
 - porcelain operations
 
+### Snapshot/Epoch Identity (Additive to Node IDs)
+
+- Node IDs remain opaque UUIDs (v4/v5) and do not encode semantics; they behave
+  like JJ change-ids (low churn, storage-independent).
+- Snapshot/Epoch IDs are content-addressed hashes derived from canonical bytes
+  (`rh.canon.v1` in `schema/canonical_snapshot_serialization.md`); they exclude
+  incidental/storage fields and enforce deterministic ordering/encoding.
+- Snapshot/Epoch metadata is additive: existing node IDs and projection fixtures
+  remain valid.
+- History thinning uses rewrite manifests mapping
+  `old_snapshot_id → new_snapshot_id` with a resolver that supports multi-hop
+  chains; provenance lookups must apply the resolver before dereferencing stored
+  snapshots.
+
 ---
 
 ## 7. Cross-Layer Diagram

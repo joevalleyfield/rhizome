@@ -16,8 +16,8 @@ def test_random_uuid_uniqueness() -> None:
     b = random_uuid()
     assert a != b
     # Basic structure check
-    uuid.UUID(a)
-    uuid.UUID(b)
+    assert uuid.UUID(a).version == 4
+    assert uuid.UUID(b).version == 4
 
 
 def test_namespace_from_url_matches_uuid5() -> None:
