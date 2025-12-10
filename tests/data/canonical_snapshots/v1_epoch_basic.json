@@ -1,0 +1,11 @@
+{
+  "canonical_version": "rh.canon.v1",
+  "epoch_header": {
+    "schema_version": "1.0",
+    "previous_epoch_id": "rh:epoch:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "snapshot_id": "rh:snap:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "started_at": "2024-01-01T00:00:00Z"
+  },
+  "canonical_bytes": "{\"canonical_version\":\"rh.canon.v1\",\"epoch_header\":{\"previous_epoch_id\":\"rh:epoch:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"schema_version\":\"1.0\",\"snapshot_id\":\"rh:snap:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"started_at\":\"2024-01-01T00:00:00Z\"}}",
+  "epoch_id": "rh:epoch:6920abc2a8a0aa52c69177a77ad4b8cca7d1b487b21472509876ad221792cb30"
+}

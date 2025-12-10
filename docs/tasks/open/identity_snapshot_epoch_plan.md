@@ -19,7 +19,7 @@
 - Node IDs remain UUID4/UUID5-based and unchanged—keep the JJ-style change-id
   stability (opaque, low-churn, workspace-independent).
 - Snapshot/Epoch IDs are content-addressed from canonical serialization; the
-  canonical spec, module, and fixtures gate integration work.
+  canonical spec, module, and fixtures gate integration work (now completed).
 - History elision must preserve the ability to resolve old snapshot references.
 - JJ-backed storage is preferred; Git is optional and non-semantic.
 - Changes are localized and should not churn projections, tests, or the TUI.
@@ -41,24 +41,24 @@
     `epoch_id_from_header(header_bytes)` using sha256 + stable prefixes (e.g.,
     `rh:snap:`, `rh:epoch:`).
   - Determinism tests (same bytes → same ID; different → different).
-- **P2a: Canonical serialization spec** —
-  [`identity_snapshot_epoch_canonical_serialization_spec.md`](identity_snapshot_epoch_canonical_serialization_spec.md)
+- **P2a: Canonical serialization spec** — (completed)
+  [`identity_snapshot_epoch_canonical_serialization_spec.md`](../closed/identity_snapshot_epoch_canonical_serialization_spec.md)
   - Stable, platform-independent canonical snapshot/epoch payload definition,
     ordering/encoding rules, float policy, and versioning/migration notes.
   - Bijection guarantees (`state ↔ canonical_bytes ↔ SnapshotId/EpochId`) and
     worked example.
-- **P2b: Canonical serialization module** —
-  [`identity_snapshot_epoch_canonical_serialization_module.md`](identity_snapshot_epoch_canonical_serialization_module.md)
+- **P2b: Canonical serialization module** — (completed)
+  [`identity_snapshot_epoch_canonical_serialization_module.md`](../closed/identity_snapshot_epoch_canonical_serialization_module.md)
   - Isolated component turning semantic state/headers into canonical bytes and
     sha256-derived SnapshotId/EpochId with explicit version selection.
   - Determinism tests for ordering, exclusion of incidental fields, and float
     handling.
-- **P2c: Canonical fixtures & determinism** —
-  [`identity_snapshot_epoch_canonical_fixtures.md`](identity_snapshot_epoch_canonical_fixtures.md)
+- **P2c: Canonical fixtures & determinism** — (completed)
+  [`identity_snapshot_epoch_canonical_fixtures.md`](../closed/identity_snapshot_epoch_canonical_fixtures.md)
   - Golden fixtures for canonical bytes and IDs; cross-environment check script
     proving stability across Python versions/OS/architectures.
-- **Gate: Serialization readiness** —
-  [`identity_snapshot_epoch_integration_gate.md`](identity_snapshot_epoch_integration_gate.md)
+- **Gate: Serialization readiness** — (completed)
+  [`identity_snapshot_epoch_integration_gate.md`](../closed/identity_snapshot_epoch_integration_gate.md)
   - Projection/storage wiring (P3+) cannot proceed until the spec, module, and
     fixtures are locked and green.
 

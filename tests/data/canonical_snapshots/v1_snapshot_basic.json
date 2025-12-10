@@ -1,0 +1,15 @@
+{
+  "canonical_version": "rh.canon.v1",
+  "snapshot": {
+    "schema_version": "1.0",
+    "nodes": [
+      {"id": "node-1", "kind": "task", "attributes": {"title": "hello", "score": 1.5}},
+      {"id": "node-2", "kind": "task", "attributes": {"title": "world", "score": 2}}
+    ],
+    "edges": [
+      {"src": "node-1", "dst": "node-2", "type": "depends_on"}
+    ]
+  },
+  "canonical_bytes": "{\"canonical_version\":\"rh.canon.v1\",\"snapshot\":{\"edges\":[{\"dst\":\"node-2\",\"src\":\"node-1\",\"type\":\"depends_on\"}],\"nodes\":[{\"attributes\":{\"score\":1.5,\"title\":\"hello\"},\"id\":\"node-1\",\"kind\":\"task\"},{\"attributes\":{\"score\":2,\"title\":\"world\"},\"id\":\"node-2\",\"kind\":\"task\"}],\"schema_version\":\"1.0\"}}",
+  "snapshot_id": "rh:snap:75fbf0e4e564e755fac77c84e5c7aa386d7591b0e57215ef4f406a19a0b97053"
+}
