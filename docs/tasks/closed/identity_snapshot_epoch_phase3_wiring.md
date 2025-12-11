@@ -25,6 +25,9 @@ keeping node IDs untouched.
 
 ## Progress
 
-- Task graph projection emits canonical SnapshotId/EpochId with headers and tests.
-- Backbone graph snapshots now embed snapshot identity (and optional epoch headers) while keeping load/fixtures unchanged.
-- Remaining: extend identity metadata to any additional projections that emit global state and align provenance tests as they land.
+- Task graph projection emits canonical SnapshotId/EpochId with headers and
+  tests.
+- Backbone graph snapshots now embed snapshot identity (and optional epoch
+  headers) while keeping load/fixtures unchanged.
+- Remaining: extend identity metadata to any additional projections that emit
+  global state and align provenance tests as they land.

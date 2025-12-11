@@ -37,6 +37,9 @@ available across surfaces.
 
 ## Progress
 
-- CLI surfaces (`snapshot`, `source_tree`, `viewer`, porcelain) print SnapshotId and resolved IDs when manifests provided.
-- TUI snapshot source now displays SnapshotId in the status line and derives it from canonical bytes on load.
-- Remaining: assess bundle/task-instance exports for snapshot identity exposure (additive provenance only).
+- CLI surfaces (`snapshot`, `source_tree`, `viewer`, porcelain) print SnapshotId
+  and resolved IDs when manifests provided.
+- TUI snapshot source now displays SnapshotId in the status line and derives it
+  from canonical bytes on load.
+- Remaining: assess bundle/task-instance exports for snapshot identity exposure
+  (additive provenance only).

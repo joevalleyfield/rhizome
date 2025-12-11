@@ -62,8 +62,8 @@
   - Projection/storage wiring (P3+) cannot proceed until the spec, module, and
     fixtures are locked and green.
 
-- **P3: Wire into projections** —
-  [`identity_snapshot_epoch_phase3_wiring.md`](identity_snapshot_epoch_phase3_wiring.md)
+- **P3: Wire into projections** — (completed)
+  [`identity_snapshot_epoch_phase3_wiring.md`](../closed/identity_snapshot_epoch_phase3_wiring.md)
   - Data structures for snapshot/epoch headers.
   - Reducers/projections emit SnapshotId/EpochId as additive metadata when
     producing global state; no change to node IDs.
