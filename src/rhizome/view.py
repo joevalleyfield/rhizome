@@ -7,6 +7,8 @@ from dataclasses import asdict, dataclass
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple, cast
 
 from .bundles import Bundle
+from .canonical_snapshot import CANONICAL_VERSION, snapshot_identity
+from .snapshot import snapshot_dict
 from .event_log import EventLogEntry, deterministic_events
 from .graph import BackboneGraph, deterministic_edges, deterministic_nodes
 from .nodes import Node
@@ -375,6 +377,17 @@ def bundle_to_dict(bundle: Bundle) -> Dict[str, object]:
     }
 
 
+def bundle_to_dict_with_snapshot_identity(bundle: Bundle, graph: Optional[BackboneGraph]) -> Dict[str, object]:
+    """Return bundle dict and, if a graph is provided, attach snapshot identity."""
+
+    payload = bundle_to_dict(bundle)
+    if graph is None:
+        return payload
+    snapshot_payload = snapshot_dict(graph)
+    payload["snapshot_identity"] = snapshot_identity(snapshot_payload, canonical_version=CANONICAL_VERSION)
+    return payload
+
+
 def graph_to_json(graph: BackboneGraph) -> str:
     return json.dumps(graph_to_dict(graph), sort_keys=True, ensure_ascii=False)
 
@@ -385,6 +398,12 @@ def events_to_json(events: Iterable[EventLogEntry]) -> str:
 
 def bundle_to_json(bundle: Bundle) -> str:
     return json.dumps(bundle_to_dict(bundle), sort_keys=True, ensure_ascii=False)
+
+
+def bundle_to_json_with_snapshot_identity(bundle: Bundle, graph: Optional[BackboneGraph]) -> str:
+    """Serialize bundle to JSON with optional snapshot identity block."""
+
+    return json.dumps(bundle_to_dict_with_snapshot_identity(bundle, graph), sort_keys=True, ensure_ascii=False)
 
 
 def subgraph_for_ids(graph: BackboneGraph, node_ids: Sequence[str], edge_ids: Sequence[str]) -> BackboneGraph:

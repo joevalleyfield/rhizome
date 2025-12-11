@@ -16,7 +16,7 @@ from rhizome.canonical_snapshot import snapshot_identity
 from rhizome.snapshot_resolver import apply_manifest, resolve_snapshot_id
 from rhizome.projection.identity_warnings import identity_projection_warnings
 from rhizome.view import (
-    bundle_to_json,
+    bundle_to_json_with_snapshot_identity,
     events_to_json,
     graph_to_json,
     subgraph_for_ids,
@@ -56,7 +56,7 @@ def _render_graph(graph: BackboneGraph, fmt: str, show_cell_outputs: bool = Fals
 def _render_bundle_with_graph(bundle: Bundle, graph: BackboneGraph, fmt: str) -> str:
     subgraph = subgraph_for_ids(graph, bundle.nodes, bundle.edges)
     if fmt == "json":
-        return bundle_to_json(bundle_to_subgraph_bundle(bundle, subgraph))
+        return bundle_to_json_with_snapshot_identity(bundle_to_subgraph_bundle(bundle, subgraph), subgraph)
     if fmt == "dot":
         return _render_graph(subgraph, fmt)
     bundle_text = view_bundle(bundle)
@@ -309,7 +309,7 @@ def main(argv: list[str] | None = None) -> int:
             parser.error(f"{output_format.upper()} output for bundles requires --log or --snapshot to build a graph.")
         if output_format == "json":
             bundle_payload = bundle_to_subgraph_bundle(bundle, graph) if graph else bundle
-            print(bundle_to_json(bundle_payload))
+            print(bundle_to_json_with_snapshot_identity(bundle_payload, graph))
         elif graph is None:
             print(view_bundle(bundle))
         else:
