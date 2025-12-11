@@ -27,7 +27,7 @@
 ## Phases / Tasks
 
 - **P1: Central seam (lightweight)** —
-  [`identity_snapshot_epoch_phase1_seam.md`](identity_snapshot_epoch_phase1_seam.md)
+  [`identity_snapshot_epoch_phase1_seam.md`](../closed/identity_snapshot_epoch_phase1_seam.md)
   - Confirm/introduce `rhizome.identity` as the single entry for node ID
     generation; keep UUID-backed behavior identical.
   - Route any straggling UUID4/UUID5 calls through the seam (no behavior
@@ -35,7 +35,7 @@
   - Guardrail tests: parity with prior node ID usage.
 
 - **P2: Snapshot/Epoch primitives** —
-  [`identity_snapshot_epoch_phase2_primitives.md`](identity_snapshot_epoch_phase2_primitives.md)
+  [`identity_snapshot_epoch_phase2_primitives.md`](../closed/identity_snapshot_epoch_phase2_primitives.md)
   - Canonical serialization helpers for semantic state and epoch headers.
   - `snapshot_id_from_state(state_bytes)` and
     `epoch_id_from_header(header_bytes)` using sha256 + stable prefixes (e.g.,

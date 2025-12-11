@@ -1,7 +1,7 @@
 # Identity Snapshot/Epoch — Projection Identity Wiring
 
 - Category: Identity / Provenance
-- Depends on: identity_snapshot_epoch_projection_survey.md
+- Depends on: ../closed/identity_snapshot_epoch_projection_survey.md
 - Enables: identity_provenance_upgrade.md
 
 ## Goal
