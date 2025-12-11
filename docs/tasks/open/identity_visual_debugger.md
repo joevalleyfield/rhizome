@@ -31,7 +31,8 @@ detection, author confidence
   projections.
 - Checks: duplicate `file_id`/UUID/title, missing UUIDs, inconsistent anchors,
   stale schema versions, projection provenance drift.
-- Outputs: TUI/CLI view plus JSON/markdown report suitable for CI.
+- Outputs: TUI/CLI view plus JSON/markdown report suitable for CI; strict mode
+  returns non-zero when issues exist.
 - Placement: CLI under `rhizome.tools.identity_debugger` (or similar) with
   deterministic sorting; optional TUI panel when ready.
 
@@ -49,4 +50,9 @@ detection, author confidence
 ## Progress
 
 - Identity triples are already embedded in template/instance summaries and
-  propagate into task graph nodes; debugging/report surfaces remain to be built.
+  propagate into task graph nodes.
+- CLI prototype (`python -m rhizome.tools.identity_debugger`) loads template
+  catalog, task graph, and instances; reports duplicate file_ids/UUIDs, missing
+  UUIDs/anchors/schema versions; supports text/JSON and `--strict`.
+- Next: add projection provenance/schema drift checks and wire `--strict` into
+  CI as a dry-run gate for task artifact publication.
