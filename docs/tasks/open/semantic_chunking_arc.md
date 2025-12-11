@@ -1,0 +1,46 @@
+# Semantic Chunking & Porcelain Roadmap
+
+- Category: Substrate / Projections / Porcelain
+- Depends on: identity_snapshot_epoch_plan.md (closed),
+  task_graph_publication_gate.md (open)
+- Enables:
+  - chunked_content_model.md
+  - semantic_chunking_pipeline.md
+  - lsp_projection.md
+  - ast_projection_ephemeral.md
+  - split_join_provenance.md
+  - llm_lsp_coherence_boundary.md
+  - interactive_editing_porcelain.md
+
+## Goal
+
+Provide an ordered architectural arc for introducing persistent chunks, LSP-led
+segmentation, reversible split/join operations, ephemeral AST editing, and
+porcelain event emission—without expanding ontology beyond definition/instance/
+annotation or persisting AST structure.
+
+## Deliverables
+
+- Sequenced plan tying the component tasks together:
+  1. [`chunked_content_model.md`](chunked_content_model.md) (persistent chunks,
+     spans, provenance),
+  2. [`semantic_chunking_pipeline.md`](semantic_chunking_pipeline.md) (LSP-first
+     segmentation with deterministic fallbacks),
+  3. [`lsp_projection.md`](lsp_projection.md) (documents as projections with
+     Rhizome URI/version control),
+  4. [`ast_projection_ephemeral.md`](ast_projection_ephemeral.md) (structural
+     edits → chunk events),
+  5. [`split_join_provenance.md`](split_join_provenance.md) (identity-stable
+     operations),
+  6. [`llm_lsp_coherence_boundary.md`](llm_lsp_coherence_boundary.md)
+     (deterministic events for both),
+  7. [`interactive_editing_porcelain.md`](interactive_editing_porcelain.md) (TUI
+     and future clients emitting events and reloads).
+- Dependency map aligning tasks to reducers, BackboneGraph, and bundle pipeline,
+  emphasizing determinism and append-only provenance.
+- Guardrails restating constraints: no new persistent node types; curated
+  definition vocabulary; chunk structure + provenance are the persistent
+  artifacts; AST remains transient.
+- Exit signal: downstream clients (TUI first) can perform interactive edits via
+  events, with deterministic projection recompute and stable
+  identity/provenance.
