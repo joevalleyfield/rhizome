@@ -50,3 +50,13 @@ def test_identity_debugger_detects_duplicates_and_missing(tmp_path):
     text_report = format_text_report(report)
     assert "Identity Debugger" in text_report
     assert "Issues:" in text_report
+
+
+def test_identity_debugger_allows_missing_switches(tmp_path):
+    catalog_path = tmp_path / "catalog.json"
+    catalog = {"templates": [{"identity": {"file_id": "a.md", "human_title": "A", "stable_uuid": None}}]}
+    catalog_path.write_text(json.dumps(catalog), encoding="utf-8")
+
+    records = collect_identity_records(template_catalog=catalog_path, task_graph=None, tasks_root=None)
+    report = evaluate_identities(records, allow_missing_uuids=True, allow_missing_anchors=True, allow_missing_schema_version=True)
+    assert report["issues"] == []

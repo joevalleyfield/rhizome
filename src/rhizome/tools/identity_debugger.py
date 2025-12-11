@@ -214,13 +214,22 @@ def _find_schema_gaps(records: Sequence[IdentityRecord]) -> List[IdentityIssue]:
     ]
 
 
-def evaluate_identities(records: Sequence[IdentityRecord]) -> Dict[str, object]:
+def evaluate_identities(
+    records: Sequence[IdentityRecord],
+    *,
+    allow_missing_uuids: bool = False,
+    allow_missing_anchors: bool = False,
+    allow_missing_schema_version: bool = False,
+) -> Dict[str, object]:
     issues: List[IdentityIssue] = []
     issues.extend(_find_duplicates(records, "file_id"))
     issues.extend(_find_duplicates(records, "stable_uuid"))
-    issues.extend(_find_missing_uuids(records))
-    issues.extend(_find_anchor_gaps(records))
-    issues.extend(_find_schema_gaps(records))
+    if not allow_missing_uuids:
+        issues.extend(_find_missing_uuids(records))
+    if not allow_missing_anchors:
+        issues.extend(_find_anchor_gaps(records))
+    if not allow_missing_schema_version:
+        issues.extend(_find_schema_gaps(records))
     issues.sort(key=lambda issue: (issue.severity, issue.kind, issue.value or ""))
     return {
         "records": [record.to_dict() for record in records],
@@ -293,6 +302,21 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="Output format.",
     )
     parser.add_argument(
+        "--allow-missing-uuids",
+        action="store_true",
+        help="Ignore missing stable_uuid issues (useful while identities are being seeded).",
+    )
+    parser.add_argument(
+        "--allow-missing-anchors",
+        action="store_true",
+        help="Ignore missing anchor issues.",
+    )
+    parser.add_argument(
+        "--allow-missing-schema-version",
+        action="store_true",
+        help="Ignore missing schema_version issues.",
+    )
+    parser.add_argument(
         "--strict",
         action="store_true",
         help="Return non-zero if any issues are detected.",
@@ -304,7 +328,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         task_graph=args.graph,
         tasks_root=args.tasks_root,
     )
-    report = evaluate_identities(records)
+    report = evaluate_identities(
+        records,
+        allow_missing_uuids=args.allow_missing_uuids,
+        allow_missing_anchors=args.allow_missing_anchors,
+        allow_missing_schema_version=args.allow_missing_schema_version,
+    )
     if args.format == "json":
         print(json.dumps(report, indent=2))
     else:

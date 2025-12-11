@@ -32,7 +32,8 @@ detection, author confidence
 - Checks: duplicate `file_id`/UUID/title, missing UUIDs, inconsistent anchors,
   stale schema versions, projection provenance drift.
 - Outputs: TUI/CLI view plus JSON/markdown report suitable for CI; strict mode
-  returns non-zero when issues exist.
+  returns non-zero when issues exist; allowlist flags available while UUIDs and
+  anchors are being seeded.
 - Placement: CLI under `rhizome.tools.identity_debugger` (or similar) with
   deterministic sorting; optional TUI panel when ready.
 
@@ -53,6 +54,8 @@ detection, author confidence
   propagate into task graph nodes.
 - CLI prototype (`python -m rhizome.tools.identity_debugger`) loads template
   catalog, task graph, and instances; reports duplicate file_ids/UUIDs, missing
-  UUIDs/anchors/schema versions; supports text/JSON and `--strict`.
-- Next: add projection provenance/schema drift checks and wire `--strict` into
-  CI as a dry-run gate for task artifact publication.
+  UUIDs/anchors/schema versions; supports text/JSON, `--strict`, and leniency
+  flags for missing UUIDs/anchors/schema versions while seeding.
+- Next: add projection provenance/schema drift checks and wire `--strict`
+  (without leniency flags) into CI when artifacts are seeded; keep lenient
+  invocation as interim signal.
