@@ -1,3 +1,4 @@
+SnapshotId: rh:snap:42e98f2f1568be2a96b3499b093b7fc06c9866d5ee4e9965f421913e21e5330d
 Nodes (6):
 - ann-alpha-0 [annotation] name=Alpha leading
 - ann-alpha-1 [annotation] name=Alpha follow-up
