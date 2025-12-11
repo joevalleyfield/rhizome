@@ -22,3 +22,9 @@ keeping node IDs untouched.
 - Projection/reducer flows include SnapshotId/EpochId metadata.
 - No churn to node identity semantics or fixtures.
 - Deterministic hashing validated through canonical fixtures/cross-env checks.
+
+## Progress
+
+- Task graph projection emits canonical SnapshotId/EpochId with headers and tests.
+- Backbone graph snapshots now embed snapshot identity (and optional epoch headers) while keeping load/fixtures unchanged.
+- Remaining: extend identity metadata to any additional projections that emit global state and align provenance tests as they land.

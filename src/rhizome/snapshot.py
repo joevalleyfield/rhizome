@@ -7,6 +7,7 @@ from dataclasses import asdict
 from pathlib import Path
 from typing import Dict, Iterable, List, Optional, Tuple
 
+from rhizome.canonical_snapshot import CANONICAL_VERSION, epoch_identity, snapshot_identity
 from .graph import BackboneGraph, GraphEdge
 from .nodes import BodySection, MetaSection, Node, Port, SemanticEdge, SemanticSection
 
@@ -172,9 +173,46 @@ def _mapping_diff(
     return diff
 
 
-def save_snapshot(graph: BackboneGraph, path: Path) -> None:
+def snapshot_with_identity(
+    graph: BackboneGraph,
+    *,
+    include_identity: bool = True,
+    epoch_header: Optional[Dict[str, object]] = None,
+    canonical_version: str = CANONICAL_VERSION,
+) -> Dict[str, object]:
+    """Return a snapshot mapping with optional identity metadata attached."""
+
+    snapshot_payload = snapshot_dict(graph)
+    if not include_identity:
+        return snapshot_payload
+
+    snapshot_meta = snapshot_identity(snapshot_payload, canonical_version=canonical_version)
+    identity: Dict[str, object] = {"snapshot": snapshot_meta}
+
+    if epoch_header is not None:
+        header = dict(epoch_header)
+        epoch_meta = epoch_identity(header, canonical_version=canonical_version)
+        identity["epoch"] = {**epoch_meta, "header": header}
+
+    return {**snapshot_payload, "identity": identity}
+
+
+def save_snapshot(
+    graph: BackboneGraph,
+    path: Path,
+    *,
+    include_identity: bool = True,
+    epoch_header: Optional[Dict[str, object]] = None,
+    canonical_version: str = CANONICAL_VERSION,
+) -> None:
     """Serialize graph state to a deterministic JSON snapshot."""
-    data = snapshot_dict(graph)
+
+    data = snapshot_with_identity(
+        graph,
+        include_identity=include_identity,
+        epoch_header=epoch_header,
+        canonical_version=canonical_version,
+    )
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(data, indent=2), encoding="utf-8")
 
@@ -411,10 +449,22 @@ def snapshot_dict(graph: BackboneGraph) -> Dict[str, object]:
     }
 
 
-def snapshot_to_json(graph: BackboneGraph) -> str:
+def snapshot_to_json(
+    graph: BackboneGraph,
+    *,
+    include_identity: bool = True,
+    epoch_header: Optional[Dict[str, object]] = None,
+    canonical_version: str = CANONICAL_VERSION,
+) -> str:
     """Return a prettified JSON representation of a snapshot."""
 
-    return json.dumps(snapshot_dict(graph), sort_keys=True, ensure_ascii=True, indent=2)
+    data = snapshot_with_identity(
+        graph,
+        include_identity=include_identity,
+        epoch_header=epoch_header,
+        canonical_version=canonical_version,
+    )
+    return json.dumps(data, sort_keys=True, ensure_ascii=True, indent=2)
 
 
 def _edge_from_mapping(mapping: Dict[str, object]) -> GraphEdge:
