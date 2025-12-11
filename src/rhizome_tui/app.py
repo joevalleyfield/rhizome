@@ -430,9 +430,12 @@ class RhizomeTuiApp(App):
         mode_part = f"mode: {self.frame.mode}"
         if self.frame.mode == "live" and self.frame.refreshed_at:
             mode_part += f" (refreshed {self.frame.refreshed_at:.0f})"
+        snapshot_part = ""
+        if getattr(self.frame, "snapshot_id", None):
+            snapshot_part = f" | snapshot: {self.frame.snapshot_id}"
         return (
             f"source: {self._source_label()} | {mode_part} | projection: {projection_label} | events: {self.frame.event_count} | last: {last}"
-            f"{error_part} | filters: {filters_label} | {instr}"
+            f"{snapshot_part}{error_part} | filters: {filters_label} | {instr}"
         )
 
     def _build_help_text(self) -> str:

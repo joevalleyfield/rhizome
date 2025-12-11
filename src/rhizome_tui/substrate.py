@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import json
 from pathlib import Path
 from typing import Callable, Dict, Iterable, List, Optional, Protocol, Sequence
 import time
@@ -11,6 +12,8 @@ from rhizome.bundles import load_bundle
 from rhizome.event_log import EventLogEntry, replay_events
 from rhizome.graph import BackboneGraph, reduce_events
 from rhizome.nodes import Node
+from rhizome.snapshot import snapshot_dict
+from rhizome.canonical_snapshot import snapshot_identity
 from rhizome.task_graph_snapshot import load_graph_from_snapshot_path
 from rhizome.view import subgraph_for_ids
 
@@ -25,6 +28,7 @@ class GraphFrame:
     error: Optional[str]
     mode: str  # static | live
     source_label: str
+    snapshot_id: Optional[str] = None
     refreshed_at: float | None = None
 
 
@@ -62,7 +66,10 @@ class SnapshotSource:
                 refreshed_at=time.time(),
             )
         try:
+            raw_payload = _snapshot_payload_from_file(self.path)
             graph = load_graph_from_snapshot_path(self.path)
+            snapshot_payload = raw_payload or snapshot_dict(graph)
+            snapshot_id = snapshot_identity(snapshot_payload)["snapshot_id"]
         except Exception as exc:  # pragma: no cover - defensive
             return GraphFrame(
                 graph=BackboneGraph(),
@@ -80,6 +87,7 @@ class SnapshotSource:
             error=None,
             mode=self.mode,
             source_label=str(self.path),
+            snapshot_id=snapshot_id,
             refreshed_at=time.time(),
         )
 
@@ -91,6 +99,19 @@ class SnapshotSource:
             return self.path.stat().st_mtime
         except OSError:
             return None
+
+
+def _snapshot_payload_from_file(path: Path) -> Dict[str, object]:
+    """Load snapshot payload from disk, ignoring embedded identity metadata."""
+
+    try:
+        loaded = json.loads(path.read_text(encoding="utf-8"))
+    except Exception:
+        return {}
+    if not isinstance(loaded, dict):
+        return {}
+    # Strip identity block if present; keep semantic payload only.
+    return {k: v for k, v in loaded.items() if k != "identity"}
 
 
 @dataclass
