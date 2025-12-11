@@ -1,9 +1,10 @@
 # Task Graph Flexible Inputs
 
-Category: tooling / CLI Depends on: task_graph_projection.md,
-task_template_catalog.md Enables: richer task graph generation modes When to
-use: adding or refining CLI/tooling to accept multiple input modes for task
-graph generation.
+- Category: tooling / CLI
+- Depends on: task_graph_projection.md, task_template_catalog.md
+- Enables: richer task graph generation modes
+- When to use: adding or refining CLI/tooling to accept multiple input modes for
+  task graph generation.
 
 ## Goal
 
@@ -44,8 +45,12 @@ edits.
 
 ## Lifecycle
 
-- state: draft
-- progress: []
+- state: closed
+- progress:
+  - CLI supports templates-root/templates-catalog, tasks-root/tasks-catalog, and
+    tasks-as-templates opt-in.
+  - Defaults set to authored templates plus project tasks-as-instances.
+  - Projection/CLI tests cover defaults, catalogs, and tasks-as-templates modes.
 
 ## Provenance
 
