@@ -1,27 +1,49 @@
 # Task Graph Publication Gate
 
-Category: Release Gate / Artifact Hygiene Depends on: task_graph_projection.md
-Enables: self-hosted navigation, CI visibility
+- Category: Release Gate / Artifact Hygiene
+- Depends on: task_graph_projection.md
+- Enables: self-hosted navigation, CI visibility
 
-Goal Keep task graph (and capability lattice) artifacts manual-only until they
-can be regenerated iteratively, stay bijective with their canonical sources, and
-avoid redundancy with upstream schema/registry data. Capture a clear trigger to
-turn them on when ready.
+## Goal
 
-Deliverables
+Keep task graph (and capability lattice) artifacts manual-only until they can be
+regenerated iteratively, stay bijective with their canonical sources, and avoid
+redundancy with upstream schema/registry data. Capture a clear trigger to turn
+them on when ready.
 
-- Document the readiness criteria for auto-generating artifacts (iterative,
+## Deliverables
+
+- Document readiness criteria for auto-generating artifacts (iterative,
   bijective, non-redundant).
 - Add hygiene guardrails so accidental commits of generated artifacts are
   avoided until we opt in.
 - Provide a switch/placeholder to enable artifact generation once criteria are
   met.
 
-Exit Criteria There is an explicit “go” checklist for turning on automatic
-artifact generation, and artifacts remain opt-in/manual until that checklist is
-green.
+## Readiness Criteria (Go Checklist)
 
-Progress
+- Projection fidelity: task graph/lattice generation proven to be bijective with
+  template + instance sources; golden fixtures cover node/edge ids and metadata.
+- Identity health: identity debugger reports no collisions/missing UUIDs for the
+  catalog and instances.
+- Deterministic pipeline: `scripts/generate-task-artifacts.sh` (or successor)
+  runs idempotently and is exercised in CI dry-run mode.
+- Publication toggle: config flag or make target clearly gates artifact writes
+  (manual-only by default).
+- Hygiene guardrails: `.gitignore` or pre-commit checks prevent accidental
+  artifact commits until the toggle is flipped.
+
+## Switch / Enablement Plan
+
+- Add an explicit `PUBLISH_TASK_ARTIFACTS` (env or config) gate around artifact
+  generation/writes.
+- Keep CI in dry-run/report mode until the go checklist is green; emit a
+  readiness summary in CI logs.
+- Document the “flip” procedure in `docs/roadmap.md` or `README.md` once ready.
+
+## Progress
 
 - Added `.gitignore` coverage for `artifacts/*.json` so local graph/lattice runs
-  don’t pollute commits by default.\*\*\*
+  don’t pollute commits by default.
+- Readiness + identity health checks remain to be codified; enablement gate not
+  yet wired.

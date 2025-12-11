@@ -25,11 +25,26 @@ detection, author confidence
 - Regression tests using fixtures with intentional collisions/missing UUIDs to
   ensure warnings trigger deterministically.
 
+## Approach
+
+- Inputs: curated template catalog, task instances, and task graph/lattice
+  projections.
+- Checks: duplicate `file_id`/UUID/title, missing UUIDs, inconsistent anchors,
+  stale schema versions, projection provenance drift.
+- Outputs: TUI/CLI view plus JSON/markdown report suitable for CI.
+- Placement: CLI under `rhizome.tools.identity_debugger` (or similar) with
+  deterministic sorting; optional TUI panel when ready.
+
 ## Exit Criteria
 
-Running a single command produces an interactive or report-style view that
-highlights identity health (collisions, missing UUIDs, anchor gaps) across
-templates/instances/graph without mutating artifacts.
+- Single command produces an interactive or report-style view highlighting
+  collisions, missing UUIDs, anchor gaps, or schema drifts across
+  templates/instances/graph.
+- CI-friendly mode returns non-zero on identity health failures and emits a
+  concise summary.
+- Fixtures cover positive/negative cases (collisions, missing UUIDs, stale
+  schema versions) to keep the signal deterministic.
+- No artifact mutations during reporting; identity health stays read-only.
 
 ## Progress
 

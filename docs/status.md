@@ -332,3 +332,13 @@ Run `ci-local.sh` before publishing (pytest → behave → markdownlint). Regene
 the curated task artifacts with `scripts/generate-task-artifacts.sh` when you
 need fresh catalog or graph exports. For quick doc lint only:
 `npx markdownlint README.md schema/**/*.md docs/**/*.md`.
+
+## Assessment / Next Priority
+
+Publication/provenance guardrails remain the gating work: close
+`docs/tasks/open/task_graph_publication_gate.md` and land the identity debugger
+(`docs/tasks/open/identity_visual_debugger.md`) so regenerated task graph /
+capability artifacts can be turned on safely. That unlocks the semantic
+chunking + porcelain arc (`docs/tasks/open/semantic_chunking_arc.md`) by keeping
+artifacts hygienic while the chunk model, segmentation pipeline, and porcelain
+contracts come online.
