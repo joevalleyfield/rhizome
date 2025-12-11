@@ -2,7 +2,9 @@
 
 This roadmap captures the milestone-level progression of Rhizome. It remains
 sparse and non-linear: individual arcs are defined in `docs/tasks/open` and may
-proceed in parallel.
+proceed in parallel. Identity snapshot/epoch work (canonical serialization,
+storage, resolver, UI/CLI/TUI/bundle surfacing) is complete; the next major arc
+in flight is semantic chunking + event-emitting porcelain.
 
 The key change in this revision is that **the projection/identity/annotation
 architecture must be established before any notebook integration work**. The
@@ -95,6 +97,16 @@ surfaces.
 - Reducer merge semantics (branch merges, lineage, node evolution)
 
 This becomes the authoritative contract for all authoring surfaces.
+
+## v0.95 — Chunked Porcelain Editing (in progress)
+
+- Persistent chunk model and deterministic LSP-first segmentation (semantic
+  chunking pipeline)
+- Split/join provenance rules and conflict policy for chunk-level edits
+- Ephemeral AST projection feeding chunk mutation events (no persistent AST)
+- Porcelain contract for event-emitting clients (TUI first) with recompute
+  orchestration and trust boundary gates
+- Performance gate for chunking + reload loops
 
 ## v1.0 — First Full‑Featured Projection (Authoritative Surface)
 

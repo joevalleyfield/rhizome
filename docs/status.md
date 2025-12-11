@@ -96,6 +96,11 @@ All code lives under `src/` and is importable as the `rhizome` package.
   - Deterministic ordering helpers
     - `deterministic_nodes`, `deterministic_edges`, `deterministic_events`
       centralize stable sorting for viewer and fixtures.
+  - Identity + canonical serialization
+    - `rhizome.canonical_snapshot` computes canonical bytes and
+      `SnapshotId`/`EpochId` via deterministic hashing with golden fixtures.
+    - `rhizome.snapshot` and `rhizome.view` expose identity-aware snapshot save
+      and bundle export helpers; identity metadata is additive and stable.
   - Module: `rhizome.ids`
     - `stable_uuid(namespace, name)` and `random_uuid()` helpers for ID policy.
   - CLI: `python -m rhizome.tools.snapshot`
@@ -300,48 +305,28 @@ future structural composition experiments.
 
 ## 6. Current Activity / Next Execution Phases
 
-The seam analysis reordered priorities. The authoritative sequence lives in
-`docs/tasks/closed/seam_execution_phases.md` with task detail in
-`docs/tasks/open/*.md`. Brief state + what’s next:
+- **Identity snapshot/epoch arc (closed)**
+  - Canonical serialization spec/module/fixtures locked; SnapshotId/EpochId
+    surfaced in CLI/TUI/bundle exports with rewrite resolver and guardrails.
+  - See `docs/tasks/closed/identity_snapshot_epoch_plan.md` and companions.
 
-- **Identity + projection foundations (Phase 1)**
-  - Universal projection UUIDs landed; projection metadata harmonized via shared
-    validator across markdown, notebook, flow, bundle acceptance, and porcelain.
-  - Tasks: `docs/tasks/closed/universal_projection_identity.md`,
-    `docs/tasks/closed/projection_metadata_harmonization.md`.
+- **Publication + provenance gates (open)**
+  - `docs/tasks/open/task_graph_publication_gate.md` remains the blocker for
+    automated task graph/capability publication.
+  - `docs/tasks/open/identity_visual_debugger.md` still needed for collision/
+    drift detection.
 
-- **Safety rails (Phase 2)**
-  - Bundle acceptance upgraded with projection validation, edge type checks,
-    semantic cycle detection, and section-tree ordering; reducer now validates
-    edge projection metadata on replay.
-  - Tasks: `docs/tasks/closed/bundle_acceptance_upgrade.md`,
-    `docs/tasks/closed/reducer_invariant_enforcement.md`.
+- **Semantic chunking + porcelain arc (new)**
+  - Roadmap in `docs/tasks/open/semantic_chunking_arc.md` with subtasks: chunk
+    model, LSP-first segmentation, LSP projection, ephemeral AST, split/join
+    provenance, LLM/LSP boundary, interactive porcelain contract, recompute
+    orchestration, conflict/perf gates, trust boundary.
+  - TUI implementation path captured in
+    `docs/tasks/open/tui_porcelain_client.md`.
 
-- **Notebook semantics + porcelain alignment (Phases 3–4)**
-  - Notebook bridge emits events with projection UUIDs validated on output;
-    richer event families remain future work.
-  - Porcelain resolution now UUID-first with projection-aware matching; CLI
-    operations unchanged.
-  - Tasks: `docs/tasks/closed/notebook_bridge_identity_semantics.md`,
-    `docs/tasks/closed/porcelain_contract_normalization.md`.
-
-- **Determinism + authoritative surfaces (Phases 5–7)**
-  - Viewer projection display aligned; snapshot outputs remain deterministic.
-  - Flow instantiation refreshed with UUID identity, projection metadata, and
-    reducer checks.
-  - Source-tree projection landed with rename/move stability.
-  - Tasks: `docs/tasks/closed/viewer_snapshot_determinism.md`,
-    `docs/tasks/closed/flow_instantiation_refresh.md`,
-    `docs/tasks/closed/source_tree_projection.md`.
-
-- **Post-1.0**
-  - Notebook projection spec closed; projection UUID parity and replay coverage
-    align with notebook bridge CLI pathways.
-  - notebook projection spec lives in `schema/notebook-projection.md`
-  - Conversation projection implemented with event/structural modes driven by
-    the cliptools fixture.
-  - Tasks: `docs/tasks/closed/notebook_projection.md`,
-    `docs/tasks/closed/conversation_projection.md`.
+- **Task graphs and bundles**
+  - Markdown⇄Bundle pipeline stabilized; identity/task template/graph
+    projections refreshed; publication gate pending before auto-regeneration.
 
 Run `ci-local.sh` before publishing (pytest → behave → markdownlint). Regenerate
 the curated task artifacts with `scripts/generate-task-artifacts.sh` when you
