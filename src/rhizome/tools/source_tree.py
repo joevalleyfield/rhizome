@@ -8,10 +8,12 @@ import sys
 from pathlib import Path
 from typing import Iterable, List
 
+from rhizome.canonical_snapshot import snapshot_identity
 from rhizome.event_log import EventLogEntry, append_events, replay_events
 from rhizome.graph import BackboneGraph, reduce_events
 from rhizome.projection.source_tree import plan_source_tree_changes
-from rhizome.snapshot import save_snapshot
+from rhizome.snapshot import save_snapshot, snapshot_dict
+from rhizome.snapshot_resolver import apply_manifest, resolve_snapshot_id
 
 
 def _load_canonical(log_path: Path) -> BackboneGraph:
@@ -31,11 +33,27 @@ def _render(events: List[dict], fmt: str) -> str:
     return f"{len(events)} event(s) planned"
 
 
+def _resolve_snapshot_id(snapshot_id: str, manifest_paths: list[Path]) -> str:
+    if not manifest_paths:
+        return snapshot_id
+    manifests = []
+    for path in manifest_paths:
+        manifests.extend(apply_manifest(json.loads(path.read_text(encoding="utf-8"))))
+    return resolve_snapshot_id(snapshot_id, manifests)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Plan/apply source-tree projection changes")
     parser.add_argument("--nodes-dir", type=Path, default=Path("nodes"), help="Path to node directory (default: nodes/)")
     parser.add_argument("--log", type=Path, default=Path("events.jsonl"), help="Event log path (default: events.jsonl)")
     parser.add_argument("--snapshot", type=Path, help="Optional snapshot output after apply")
+    parser.add_argument(
+        "--rewrite-manifest",
+        type=Path,
+        action="append",
+        default=[],
+        help="Optional rewrite manifest(s) to resolve SnapshotId when writing snapshot",
+    )
     parser.add_argument("--format", choices=["text", "json"], default="text", help="Output format for dry-run (default: text)")
     parser.add_argument("--apply", action="store_true", help="Append events to the log (dry-run by default)")
     parser.add_argument("--actor", help="Actor to stamp on emitted events")
@@ -61,7 +79,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.snapshot:
         args.snapshot.parent.mkdir(parents=True, exist_ok=True)
         save_snapshot(canonical, args.snapshot)
+        ident = snapshot_identity(snapshot_dict(canonical))
+        resolved = _resolve_snapshot_id(ident["snapshot_id"], args.rewrite_manifest)
         print(f"wrote snapshot to {args.snapshot}")
+        print(f"SnapshotId: {ident['snapshot_id']}")
+        if args.rewrite_manifest:
+            print(f"Resolved SnapshotId: {resolved}")
 
     print(f"appended {len(appended)} event(s) to {args.log}")
     return 0

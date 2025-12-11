@@ -12,6 +12,8 @@ from rhizome.bundles import Bundle, load_bundle
 from rhizome.event_log import replay_events
 from rhizome.graph import BackboneGraph, reduce_events
 from rhizome.task_graph_snapshot import load_graph_from_snapshot_path
+from rhizome.canonical_snapshot import snapshot_identity
+from rhizome.snapshot_resolver import apply_manifest, resolve_snapshot_id
 from rhizome.projection.identity_warnings import identity_projection_warnings
 from rhizome.view import (
     bundle_to_json,
@@ -174,6 +176,29 @@ def _render_projection_warnings(graph: BackboneGraph, fmt: str) -> str:
     return "\n".join(lines)
 
 
+def _snapshot_identity_text(snapshot_path: Path, manifest_paths: list[Path]) -> str:
+    graph = load_graph_from_snapshot_path(snapshot_path)
+    ident = snapshot_identity(graph_to_json_dict(graph))
+    resolved = _resolve_snapshot_id(ident["snapshot_id"], manifest_paths)
+    lines = [f"SnapshotId: {ident['snapshot_id']}"]
+    if manifest_paths:
+        lines.append(f"Resolved SnapshotId: {resolved}")
+    return "\n".join(lines)
+
+
+def graph_to_json_dict(graph: BackboneGraph) -> dict:
+    return json.loads(graph_to_json(graph))
+
+
+def _resolve_snapshot_id(snapshot_id: str, manifest_paths: list[Path]) -> str:
+    if not manifest_paths:
+        return snapshot_id
+    manifests = []
+    for path in manifest_paths:
+        manifests.extend(apply_manifest(json.loads(path.read_text(encoding="utf-8"))))
+    return resolve_snapshot_id(snapshot_id, manifests)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="View Rhizome graphs, events, and bundles")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -197,6 +222,13 @@ def main(argv: list[str] | None = None) -> int:
         "--show-cell-outputs",
         action="store_true",
         help="Include cell output types in text view (no effect for dot/json)",
+    )
+    graph_p.add_argument(
+        "--rewrite-manifest",
+        type=Path,
+        action="append",
+        default=[],
+        help="Optional rewrite manifest(s) to resolve SnapshotId when using --snapshot",
     )
     graph_p.add_argument(
         "--show-projection",
@@ -242,6 +274,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.cells_only:
             cell_ids = [nid for nid, node in graph.nodes.items() if node.body.format == "cell"]
             graph = subgraph_for_ids(graph, cell_ids, [])
+        if args.snapshot:
+            ident_text = _snapshot_identity_text(args.snapshot, args.rewrite_manifest)
+            print(ident_text)
         print(_render_graph(graph, output_format, show_cell_outputs=args.show_cell_outputs, show_projection=getattr(args, "show_projection", False)))
         return 0
 
