@@ -1,10 +1,10 @@
 {
   "schema_version": "task_template_catalog:v0",
-  "catalog_version": "2025-12-07T01:54:31Z",
-  "generated_at": "2025-12-07T01:54:31Z",
+  "catalog_version": "2025-12-11T13:24:57Z",
+  "generated_at": "2025-12-11T13:24:57Z",
   "provenance": {
     "source": "local:cli",
-    "commit": "0f6d4a63519fb21ffe21185d779667823bb7b500"
+    "commit": "ab1c1d698a75e08fb1a91a8eb9f5a211d1903807"
   },
   "templates": [
     {
@@ -32,7 +32,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T01:54:31Z"
+        "generated_at": "2025-12-11T13:24:57Z"
       }
     },
     {
@@ -96,7 +96,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T01:54:31Z"
+        "generated_at": "2025-12-11T13:24:57Z"
       }
     },
     {
@@ -160,7 +160,7 @@
       },
       "meta": {
         "schema_version": "task_template:v0",
-        "generated_at": "2025-12-07T01:54:31Z"
+        "generated_at": "2025-12-11T13:24:57Z"
       }
     }
   ]

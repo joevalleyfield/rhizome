@@ -24,7 +24,7 @@ echo "[ci-local] Running markdownlint..."
 npx markdownlint-cli2 README.md "docs/*.md" "docs/**/*.md" "schema/**/*.md"
 
 echo "[ci-local] Running identity debugger (lenient)..."
-python -m rhizome.tools.identity_debugger --allow-missing-uuids --allow-missing-anchors --allow-missing-schema-version
+python -m rhizome.tools.identity_debugger --allow-missing-uuids --allow-missing-anchors --allow-missing-schema-version --allow-missing-projection
 
 echo "[ci-local] All checks passed."
 

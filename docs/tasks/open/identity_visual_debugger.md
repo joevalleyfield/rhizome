@@ -54,8 +54,8 @@ detection, author confidence
   propagate into task graph nodes.
 - CLI prototype (`python -m rhizome.tools.identity_debugger`) loads template
   catalog, task graph, and instances; reports duplicate file_ids/UUIDs, missing
-  UUIDs/anchors/schema versions; supports text/JSON, `--strict`, and leniency
-  flags for missing UUIDs/anchors/schema versions while seeding.
-- Next: add projection provenance/schema drift checks and wire `--strict`
-  (without leniency flags) into CI when artifacts are seeded; keep lenient
-  invocation as interim signal.
+  UUIDs/anchors/schema versions, schema/projection origin drift; supports
+  text/JSON, `--strict`, and leniency flags for missing UUIDs/anchors/schema
+  versions/projection origins while seeding.
+- Next: wire `--strict` (without leniency flags) into CI when artifacts are
+  seeded; keep lenient invocation as interim signal.

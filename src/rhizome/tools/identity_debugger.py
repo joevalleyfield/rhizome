@@ -25,6 +25,7 @@ class IdentityRecord:
     stable_uuid: str | None
     anchors: List[str]
     schema_version: str | None
+    projection_origin: str | None
 
     def to_dict(self) -> Dict[str, object]:
         return {
@@ -35,6 +36,7 @@ class IdentityRecord:
             "stable_uuid": self.stable_uuid,
             "anchors": list(self.anchors),
             "schema_version": self.schema_version,
+            "projection_origin": self.projection_origin,
         }
 
 
@@ -68,6 +70,7 @@ def _records_from_template_catalog(path: Path) -> List[IdentityRecord]:
         identity = entry.get("identity") or {}
         meta = entry.get("meta") or {}
         anchors = entry.get("anchors") or []
+        projection = entry.get("projection") or {}
         anchor_paths = [
             anchor["path"] for anchor in anchors if isinstance(anchor, dict) and isinstance(anchor.get("path"), str)
         ]
@@ -80,6 +83,7 @@ def _records_from_template_catalog(path: Path) -> List[IdentityRecord]:
                 stable_uuid=_as_str(identity.get("stable_uuid")),
                 anchors=anchor_paths,
                 schema_version=_as_str(meta.get("schema_version")),
+                projection_origin=_as_str(projection.get("origin")),
             )
         )
     return records
@@ -99,6 +103,7 @@ def _records_from_instances(instances: Sequence[TaskInstance]) -> List[IdentityR
                 stable_uuid=template_identity.stable_uuid,
                 anchors=anchors,
                 schema_version=instance.meta.schema_version,
+                projection_origin=instance.meta.projection_origin,
             )
         )
     return records
@@ -124,6 +129,7 @@ def _records_from_graph(path: Path) -> List[IdentityRecord]:
                 stable_uuid=_as_str(identity.get("stable_uuid")),
                 anchors=[],
                 schema_version=_as_str(meta.get("schema_version")),
+                projection_origin=_as_str(meta.get("projection_origin")),
             )
         )
     return records
@@ -214,12 +220,86 @@ def _find_schema_gaps(records: Sequence[IdentityRecord]) -> List[IdentityIssue]:
     ]
 
 
+def _find_projection_gaps(records: Sequence[IdentityRecord]) -> List[IdentityIssue]:
+    gaps = [record for record in records if not record.projection_origin]
+    if not gaps:
+        return []
+    return [
+        IdentityIssue(
+            kind="missing_projection_origin",
+            severity="warning",
+            value=None,
+            records=gaps,
+            message=f"{len(gaps)} records missing projection_origin",
+        )
+    ]
+
+
+def _find_projection_mismatch(records: Sequence[IdentityRecord]) -> List[IdentityIssue]:
+    buckets: Dict[str, List[str]] = {}
+    source_map: Dict[str, List[IdentityRecord]] = {}
+    for record in records:
+        key = record.file_id or record.stable_uuid
+        if not key:
+            continue
+        buckets.setdefault(key, [])
+        source_map.setdefault(key, [])
+        origin = record.projection_origin or ""
+        if origin:
+            buckets[key].append(origin)
+        source_map[key].append(record)
+    issues: List[IdentityIssue] = []
+    for key, origins in buckets.items():
+        unique = sorted(set(origin for origin in origins if origin))
+        if len(unique) <= 1:
+            continue
+        issues.append(
+            IdentityIssue(
+                kind="projection_origin_mismatch",
+                severity="warning",
+                value=key,
+                records=source_map.get(key, []),
+                message=f"Projection origin drift for {key}: {', '.join(unique)}",
+            )
+        )
+    return issues
+
+
+def _find_schema_mismatch(records: Sequence[IdentityRecord]) -> List[IdentityIssue]:
+    buckets: Dict[str, List[str]] = {}
+    source_map: Dict[str, List[IdentityRecord]] = {}
+    for record in records:
+        key = record.file_id or record.stable_uuid
+        if not key or not record.schema_version:
+            continue
+        buckets.setdefault(key, [])
+        source_map.setdefault(key, [])
+        buckets[key].append(record.schema_version)
+        source_map[key].append(record)
+    issues: List[IdentityIssue] = []
+    for key, versions in buckets.items():
+        unique = sorted(set(versions))
+        if len(unique) <= 1:
+            continue
+        issues.append(
+            IdentityIssue(
+                kind="schema_version_mismatch",
+                severity="warning",
+                value=key,
+                records=source_map.get(key, []),
+                message=f"Schema version drift for {key}: {', '.join(unique)}",
+            )
+        )
+    return issues
+
+
 def evaluate_identities(
     records: Sequence[IdentityRecord],
     *,
     allow_missing_uuids: bool = False,
     allow_missing_anchors: bool = False,
     allow_missing_schema_version: bool = False,
+    allow_missing_projection_origin: bool = False,
 ) -> Dict[str, object]:
     issues: List[IdentityIssue] = []
     issues.extend(_find_duplicates(records, "file_id"))
@@ -230,6 +310,10 @@ def evaluate_identities(
         issues.extend(_find_anchor_gaps(records))
     if not allow_missing_schema_version:
         issues.extend(_find_schema_gaps(records))
+    if not allow_missing_projection_origin:
+        issues.extend(_find_projection_gaps(records))
+    issues.extend(_find_projection_mismatch(records))
+    issues.extend(_find_schema_mismatch(records))
     issues.sort(key=lambda issue: (issue.severity, issue.kind, issue.value or ""))
     return {
         "records": [record.to_dict() for record in records],
@@ -249,7 +333,22 @@ def _format_record(record: IdentityRecord) -> str:
         parts.append(f"file_id={record.file_id}")
     if record.stable_uuid:
         parts.append(f"uuid={record.stable_uuid}")
+    if record.projection_origin:
+        parts.append(f"origin={record.projection_origin}")
     return " | ".join(parts)
+
+
+def _record_from_dict(data: Dict[str, object]) -> IdentityRecord:
+    return IdentityRecord(
+        source=_as_str(data.get("source")) or "<unknown>",
+        label=_as_str(data.get("label")) or "<record>",
+        file_id=_as_str(data.get("file_id")),
+        human_title=_as_str(data.get("human_title")),
+        stable_uuid=_as_str(data.get("stable_uuid")),
+        anchors=[anchor for anchor in data.get("anchors", []) if isinstance(anchor, str)],
+        schema_version=_as_str(data.get("schema_version")),
+        projection_origin=_as_str(data.get("projection_origin")),
+    )
 
 
 def format_text_report(report: Dict[str, object]) -> str:
@@ -271,7 +370,7 @@ def format_text_report(report: Dict[str, object]) -> str:
         for record in issue.get("records", []):
             if not isinstance(record, dict):
                 continue
-            lines.append(f"  - {_format_record(IdentityRecord(**{**record, 'anchors': record.get('anchors', [])}))}")
+            lines.append(f"  - {_format_record(_record_from_dict(record))}")
     return "\n".join(lines)
 
 
@@ -317,6 +416,11 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="Ignore missing schema_version issues.",
     )
     parser.add_argument(
+        "--allow-missing-projection",
+        action="store_true",
+        help="Ignore missing projection_origin issues.",
+    )
+    parser.add_argument(
         "--strict",
         action="store_true",
         help="Return non-zero if any issues are detected.",
@@ -333,6 +437,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         allow_missing_uuids=args.allow_missing_uuids,
         allow_missing_anchors=args.allow_missing_anchors,
         allow_missing_schema_version=args.allow_missing_schema_version,
+        allow_missing_projection_origin=args.allow_missing_projection,
     )
     if args.format == "json":
         print(json.dumps(report, indent=2))
