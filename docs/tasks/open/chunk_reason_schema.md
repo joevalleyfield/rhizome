@@ -13,7 +13,7 @@ LSP symbols, AST nodes, heuristics, and human annotations.
 
 ## Deliverables
 
-- Schema definition (in `schema/` when implemented) covering:
+- Schema definition in `schema/chunk_reason.md` covering:
   - `reason_kind` (symbol|heading|ast|heuristic|annotation|manual)
   - `source` (lsp|parser|heuristic|user)
   - `rule_id` or `symbol_kind` (e.g., Section, Function)
@@ -29,18 +29,17 @@ LSP symbols, AST nodes, heuristics, and human annotations.
 
 ## Approach
 
-1) Specify the schema fields and allowed values (range semantics, kinds,
+1. Specify the schema fields and allowed values (range semantics, kinds,
    provenance requirements).
-2) Map inputs:
+2. Map inputs:
    - LSP `documentSymbol` → symbol reason (kind/name/range/provenance).
    - Heuristics → heuristic reason (`rule_id`, `message`, `confidence`).
    - Human/manual → annotation reason.
-3) Update semantic chunking docs to require reasons on all chunks; folding
+3. Update semantic chunking docs to require reasons on all chunks; folding
    ranges become optional spans, not primary reasons.
-4) Prepare fixtures demonstrating symbol + heuristic reasons for Markdown; add
+4. Prepare fixtures demonstrating symbol + heuristic reasons for Markdown; add
    event payload examples.
-5) Implementation follow-up: add schema to `schema/` and wire chunker output to
-   emit reasons.
+5. Implementation follow-up: wire chunker output to emit reasons.
 
 ## Exit Criteria
 

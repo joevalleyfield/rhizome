@@ -28,12 +28,14 @@ policies.
 - Inputs: document identity + projection origin/path; feed through segmentation
   policy that prefers LSP folding ranges/symbols when available.
 - Precedence:
+
  1. LSP document symbols / explicit structure (e.g., headings) preferred,
     sorted deterministically; tie-break by start/end, then name.
  2. Optional LSP folding spans (only when requested) to refine boundaries.
  3. Tree-sitter or indentation heuristic fallback (per file type), with
     deterministic chunk size thresholds.
  4. Last-resort line-bounded heuristic to guarantee coverage.
+
 - Output: ordered chunk list with spans, hints (fold/symbol path), and
   deterministic `chunk_id` derived from the chunked content model rules.
 - Projection-specific policies:
