@@ -162,9 +162,9 @@ All code lives under `src/` and is importable as the `rhizome` package.
     heuristic fallbacks. JSON output includes `reasons` per
     `schema/chunk_reason.md`.
   - Fixtures: `tests/data/lsp_symbols/sample_task_doc_symbols.json` → symbol
-    spans; `tests/data/chunks/sample_task_doc_symbols.json` (symbol reasons)
-    and `tests/data/chunks/sample_task_doc.json` (heuristic reasons). Chunk
-    reason task closed (see `docs/tasks/closed/chunk_reason_schema.md`).
+    spans; `tests/data/chunks/sample_task_doc_symbols.json` (symbol reasons) and
+    `tests/data/chunks/sample_task_doc.json` (heuristic reasons). Chunk reason
+    task closed (see `docs/tasks/closed/chunk_reason_schema.md`).
 - **Porcelain bundle ingestion/export**
   - `python -m rhizome.porcelain.cli bundle accept --proposal proposal.json --apply`
     to validate and materialize bundle proposals into nodes/events (markdown
@@ -328,30 +328,33 @@ future structural composition experiments.
     `docs/tasks/closed/task_identity_seeding.md`); strict runs execute in
     `ci-local.sh` against the real corpus artifacts.
 
-- **Semantic chunking + porcelain arc (new)**
-  - Roadmap in `docs/tasks/closed/semantic_chunking_arc.md` with subtasks: chunk
-    model, LSP-first segmentation, LSP projection, ephemeral AST, split/join
-    provenance, LLM/LSP boundary, interactive porcelain contract, recompute
-    orchestration, conflict/perf gates, trust boundary.
-  - Drafted chunk model and segmentation policy (`docs/tasks/closed/chunked_content_model.md`,
-    `semantic_chunking_pipeline.md`); chunker now prefers LSP document symbols
-    (marksman by default) with optional folding capture and heuristic fallback.
+- **Semantic chunking + porcelain arc (closed; follow-ups active)**
+  - Roadmap closed in `docs/tasks/closed/semantic_chunking_arc.md`; core model
+    and pipeline docs in `docs/tasks/closed/chunked_content_model.md` and
+    `docs/tasks/closed/semantic_chunking_pipeline.md`.
+  - Chunker prefers LSP document symbols (marksman by default) with optional
+    folding capture and heuristic fallback; reasons + `semantic_role` emitted
+    per `schema/chunk_reason.md`.
   - LSP/lint crosswalk documented (`docs/tasks/closed/lsp_lint_crosswalk.md`);
     sample Marksman + markdownlint diagnostic events in
     `tests/data/diagnostics/marksman_remark_events.json`.
   - Semantic role design note (`docs/chunk_semantic_roles_design.md`) and
-    overlap fixtures/tests (`tests/data/chunks/sample_overlap_semantic_roles.json`)
-    document span-as-attribute and role-based overlap; task closed in
+    overlap fixtures/tests
+    (`tests/data/chunks/sample_overlap_semantic_roles.json`) document
+    span-as-attribute and role-based overlap; task closed in
     `docs/tasks/closed/chunk_semantic_roles.md`.
-  - Split/join lineage fixtures/tests (`tests/data/chunks/sample_split_join_lineage.json`,
-    reducer coverage) captured; task closed in
-    `docs/tasks/closed/split_join_provenance.md`.
+  - Split/join lineage fixtures/tests
+    (`tests/data/chunks/sample_split_join_lineage.json`, reducer coverage)
+    captured; task closed in `docs/tasks/closed/split_join_provenance.md`.
   - LLM/LSP coherence boundary covered by fixtures/tests
     (`docs/tasks/closed/llm_lsp_coherence_boundary.md`,
     `tests/data/llm_rewrite/sample_task_doc_llm_rewrite.json`,
     `tests/reducer/test_llm_lsp_coherence.py`).
-  - TUI implementation path captured in
-    `docs/tasks/open/tui_porcelain_client.md`.
+  - Perf gate closed (`docs/tasks/closed/chunk_pipeline_perf_gate.md`); ongoing
+    optimization in `docs/tasks/open/chunk_pipeline_perf_followup.md`.
+  - Remaining porcelain-facing work (recompute orchestration gate, trust
+    boundary, interactive editing, TUI client) continues under
+    `docs/tasks/open/*.md`.
 
 - **Task graphs and bundles**
   - Markdown⇄Bundle pipeline stabilized; identity/task template/graph
