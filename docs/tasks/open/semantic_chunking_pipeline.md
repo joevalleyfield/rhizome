@@ -28,11 +28,12 @@ policies.
 - Inputs: document identity + projection origin/path; feed through segmentation
   policy that prefers LSP folding ranges/symbols when available.
 - Precedence:
-  1. LSP folding ranges/symbols (sorted deterministically; tie-break by
-     start/end, then name).
-  2. Tree-sitter or indentation heuristic fallback (per file type), with
-     deterministic chunk size thresholds.
-  3. Last-resort line-bounded heuristic to guarantee coverage.
+ 1. LSP document symbols / explicit structure (e.g., headings) preferred,
+    sorted deterministically; tie-break by start/end, then name.
+ 2. Optional LSP folding spans (only when requested) to refine boundaries.
+ 3. Tree-sitter or indentation heuristic fallback (per file type), with
+    deterministic chunk size thresholds.
+ 4. Last-resort line-bounded heuristic to guarantee coverage.
 - Output: ordered chunk list with spans, hints (fold/symbol path), and
   deterministic `chunk_id` derived from the chunked content model rules.
 - Projection-specific policies:
@@ -57,9 +58,10 @@ policies.
   outputs support fixture generation.
   - Accepts preferred spans via `--spans` JSON or `--folding-ranges` (LSP
     folding ranges) before falling back to heuristics.
-  - Attempts automatic folding-range capture via LSP when no spans are provided
-    (default server: `marksman server`; override with `--lsp-server`, language via
-    `--lsp-language-id`, or disable with `--no-lsp`).
+  - Attempts automatic LSP capture when no spans are provided (default server:
+    `marksman server`; override with `--lsp-server`, language via
+    `--lsp-language-id`, or disable with `--no-lsp`). Folding ranges are
+    optional; symbols/structure should become the primary signal.
   - Helper: `python -m rhizome.tools.lsp_capture path/to/file.py > tests/data/lsp_folding/<name>.json`
     (defaults to stdio servers; `pylsp` works without extra flags) to record
     folding ranges for fixtures; store fixtures alongside the target source to
@@ -69,7 +71,7 @@ policies.
 ## Exit Criteria
 
 - Segmentation policy documented with precedence, tie-breaks, and
-  projection-specific rules.
+  projection-specific rules (symbols/structure first, folding optional).
 - Golden fixture plan enumerated; initial fixtures committed for at least one
   task doc and one notebook/conversation.
 - CLI or module entry point sketched (e.g., `python -m rhizome.tools.chunker`)
