@@ -1,0 +1,35 @@
+[
+  {
+    "doc_identity": "sample_task_doc.md",
+    "projection_origin": "markdown",
+    "base_chunk_id": "453968d1-b7ca-5d36-bc2b-060634559411",
+    "rewrite_event": {
+      "type": "chunk_replaced",
+      "payload": {
+        "doc_identity": "sample_task_doc.md",
+        "projection_origin": "markdown",
+        "chunk": {
+          "chunk_id": "11111111-2222-5333-9444-555555555555",
+          "start": 0,
+          "end": 15,
+          "text": "# Sample Task (edited)\n\n",
+          "semantic_role": {
+            "kind": "section",
+            "scope": "markdown"
+          },
+          "reasons": [
+            {
+              "reason_kind": "rewrite",
+              "source": "llm",
+              "rule_id": "llm_rewrite",
+              "label": "LLM rewrite: clarified heading",
+              "range": { "start": 0, "end": 15 },
+              "provenance": { "tool": "llm", "model": "chatgpt-5.2" }
+            }
+          ],
+          "replaces": ["453968d1-b7ca-5d36-bc2b-060634559411"]
+        }
+      }
+    }
+  }
+]
