@@ -163,7 +163,8 @@ All code lives under `src/` and is importable as the `rhizome` package.
     `schema/chunk_reason.md`.
   - Fixtures: `tests/data/lsp_symbols/sample_task_doc_symbols.json` → symbol
     spans; `tests/data/chunks/sample_task_doc_symbols.json` (symbol reasons)
-    and `tests/data/chunks/sample_task_doc.json` (heuristic reasons).
+    and `tests/data/chunks/sample_task_doc.json` (heuristic reasons). Chunk
+    reason task closed (see `docs/tasks/closed/chunk_reason_schema.md`).
 - **Porcelain bundle ingestion/export**
   - `python -m rhizome.porcelain.cli bundle accept --proposal proposal.json --apply`
     to validate and materialize bundle proposals into nodes/events (markdown

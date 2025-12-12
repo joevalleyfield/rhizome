@@ -1,4 +1,4 @@
-# Chunk Reason Schema
+# Chunk Reason Schema (Closed)
 
 - Category: Projections / Chunking / Schema
 - Depends on: semantic_chunking_pipeline.md, lsp_projection.md
@@ -9,9 +9,9 @@
 
 Define a formal schema for chunk justifications so every chunk carries its
 reason (what identified it, why it exists, and with what provenance), unifying
-LSP symbols, AST nodes, heuristics, and human annotations. The chunker now
-emits reasons on every chunk (symbols first; heuristics when LSP yields no
-spans).
+LSP symbols, AST nodes, heuristics, and human annotations. The chunker now emits
+reasons on every chunk (symbols first; heuristics when LSP yields no spans).
+**Status: Done.**
 
 ## Deliverables
 
@@ -26,7 +26,7 @@ spans).
     come from LSP.
 - Example event payload shape (`chunk_created`) recorded in
   `schema/chunk_reason.md`.
-- Task/docs update to make chunk reasons required for semantic chunking.
+- Task/docs update to make chunk reasons required for semantic chunking. (Done)
 - Fixture plan showing chunk reasons from:
   - LSP `documentSymbol` (e.g., Marksman headings) — fixture added:
     `tests/data/lsp_symbols/sample_task_doc_symbols.json` →
@@ -34,7 +34,8 @@ spans).
   - Heuristic paragraph/list/code-fence splits — fixture:
     `tests/data/chunks/sample_task_doc.json`
   - Optional human annotations
-- Event payload sketch for reducers and bundle exports to carry reasons.
+- Event payload sketch for reducers and bundle exports to carry reasons. (Done:
+  `schema/chunk_reason.md`)
 
 ## Approach
 
@@ -49,11 +50,14 @@ spans).
    for both LSP (symbol/folding) and heuristic paths.
 4. Prepare fixtures demonstrating symbol + heuristic reasons for Markdown; add
    event payload examples.
-5. Implementation follow-up: wire chunker output to emit reasons. (Done.)
+5. Implementation follow-up: wire chunker output to emit reasons and provenance
+   where available. (Done.)
 
 ## Exit Criteria
 
-- Chunk reasons defined and documented as required for semantic chunking.
-- Crosswalk from LSP symbols/heuristics to reasons captured with fixtures.
-- Event payload shape for reasons agreed for reducers/bundles.
+- Chunk reasons defined and documented as required for semantic chunking. Done.
+- Crosswalk from LSP symbols/heuristics to reasons captured with fixtures. Done.
+- Event payload shape for reasons agreed for reducers/bundles. Done
+  (`schema/chunk_reason.md`).
 - Folding ranges documented as optional spans; symbols/structure lead chunking.
+  Done.
