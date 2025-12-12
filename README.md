@@ -188,6 +188,7 @@ with `--server`, the language with `--language-id`, or disable LSP usage in the
 chunker CLI via `--no-lsp`. When no spans are provided, `python -m
 rhizome.tools.chunker` attempts LSP capture automatically (document symbols by
 default; folding optional) before falling back to deterministic heuristics.
+Chunk JSON output includes `reasons` aligned to `schema/chunk_reason.md`.
 
 ---
 

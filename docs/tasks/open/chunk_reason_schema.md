@@ -24,8 +24,11 @@ spans).
   - `provenance` (tool + version) and optional `confidence`
 - Task/docs update to make chunk reasons required for semantic chunking.
 - Fixture plan showing chunk reasons from:
-  - LSP `documentSymbol` (e.g., Marksman headings)
-  - Heuristic paragraph/list/code-fence splits
+  - LSP `documentSymbol` (e.g., Marksman headings) — fixture added:
+    `tests/data/lsp_symbols/sample_task_doc_symbols.json` →
+    `tests/data/chunks/sample_task_doc_symbols.json`
+  - Heuristic paragraph/list/code-fence splits — fixture:
+    `tests/data/chunks/sample_task_doc.json`
   - Optional human annotations
 - Event payload sketch for reducers and bundle exports to carry reasons.
 
