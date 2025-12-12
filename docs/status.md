@@ -336,6 +336,9 @@ future structural composition experiments.
   - Drafted chunk model and segmentation policy (`docs/tasks/closed/chunked_content_model.md`,
     `semantic_chunking_pipeline.md`); chunker now prefers LSP document symbols
     (marksman by default) with optional folding capture and heuristic fallback.
+  - LSP/lint crosswalk documented (`docs/tasks/closed/lsp_lint_crosswalk.md`);
+    sample Marksman + markdownlint diagnostic events in
+    `tests/data/diagnostics/marksman_remark_events.json`.
   - Semantic role design note (`docs/chunk_semantic_roles_design.md`) and
     overlap fixtures/tests (`tests/data/chunks/sample_overlap_semantic_roles.json`)
     document span-as-attribute and role-based overlap; task closed in

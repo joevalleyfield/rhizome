@@ -11,7 +11,7 @@
 - split_join_provenance.md
 - llm_lsp_coherence_boundary.md
 - interactive_editing_porcelain.md
-- lsp_lint_crosswalk.md
+- `docs/tasks/closed/lsp_lint_crosswalk.md`
 - chunk_reason_schema.md
 - (closed) `docs/tasks/closed/chunk_semantic_roles.md` and design note
   `docs/chunk_semantic_roles_design.md`
