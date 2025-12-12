@@ -346,6 +346,10 @@ future structural composition experiments.
   - Split/join lineage fixtures/tests (`tests/data/chunks/sample_split_join_lineage.json`,
     reducer coverage) captured; task closed in
     `docs/tasks/closed/split_join_provenance.md`.
+  - LLM/LSP coherence boundary covered by fixtures/tests
+    (`docs/tasks/closed/llm_lsp_coherence_boundary.md`,
+    `tests/data/llm_rewrite/sample_task_doc_llm_rewrite.json`,
+    `tests/reducer/test_llm_lsp_coherence.py`).
   - TUI implementation path captured in
     `docs/tasks/open/tui_porcelain_client.md`.
 
