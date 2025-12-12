@@ -188,7 +188,10 @@ class RhizomeTuiApp(App):
         yield Static("", id="help-overlay", classes="hidden")
         yield Static("", id="filter-overlay", classes="hidden")
         with Static("", id="edit-overlay", classes="hidden"):
+            yield Static("Edit chunk (preview/apply with x/X)", id="edit-title")
+            yield Static("Text (empty = keep):", id="edit-text-label")
             yield Input(placeholder="New text (leave empty to keep)", id="edit-text-input")
+            yield Static("Role kind (empty = keep):", id="edit-role-label")
             yield Input(placeholder="Role kind (e.g., section, callout)", id="edit-role-input")
 
     async def on_mount(self) -> None:
@@ -207,12 +210,16 @@ class RhizomeTuiApp(App):
         self.tree_widget.focus()
 
     def _render_edit_overlay(self) -> None:
+        target = "(none)"
+        chunk = self._current_chunk()
+        if chunk:
+            target = f"{chunk.chunk_id} [{chunk.start}-{chunk.end}]"
         lines = [
-            "Edit chunk (preview/apply with x/X)",
-            "",
+            f"Target: {target}",
             f"Text: {self.edit_text_input.value or '(keep)'}",
             f"Role kind: {self.edit_role_input.value or '(keep)'}",
         ]
+        # Update only the overlay content (the inputs are real widgets).
         self.edit_overlay_widget.update("\n".join(lines))
 
     def _periodic_refresh(self) -> None:
