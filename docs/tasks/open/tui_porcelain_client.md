@@ -69,6 +69,18 @@ bundle/pipeline contracts.
     UI (chunking vs recompute) to catch perf regressions from
     `chunk_pipeline_perf_followup.md`.
 
+## Implementation breadcrumbs
+
+- Event emission + recompute:
+  - API: `rhizome.porcelain.api.emit_edit` / `emit_relabel` (preview/apply,
+    allowlists, quarantine) → wraps chunk emitters + recompute helper.
+  - CLI: `python -m rhizome.tools.porcelain_emit edit|relabel ...` for manual
+    smoke tests.
+- Reload hook: `rhizome.porcelain.reload.emit_and_recompute` returns
+  `snapshot_id` or structured error; surface in TUI status.
+- Trust boundary: pass `allowed_actors` / `allowed_tools` into emit calls;
+  use `--quarantine` for rejection audit trail.
+
 ## Exit Criteria
 
 - TUI porcelain design documented with event writer, reload hook, and preview

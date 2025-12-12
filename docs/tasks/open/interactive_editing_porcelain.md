@@ -1,8 +1,9 @@
 # Interactive Editing Porcelain (TUI + Future Clients)
 
 - Category: Porcelain / Projections
-- Depends on: llm_lsp_coherence_boundary.md, `docs/tasks/closed/split_join_provenance.md`,
-  lsp_projection.md, semantic_chunking_arc.md
+- Depends on: llm_lsp_coherence_boundary.md,
+  `docs/tasks/closed/split_join_provenance.md`, lsp_projection.md,
+  semantic_chunking_arc.md
 - Enables: tui_porcelain_client.md, notebook/editor embedding, provenance-rich
   editing flows
 
@@ -29,8 +30,8 @@ bundle pipeline.
 
 ## Contract Skeleton (draft)
 
-- Inputs: `chunk_created` / `chunk_replaced` (with `semantic_role` +
-  `reasons`), annotation events, bundle acceptance outputs.
+- Inputs: `chunk_created` / `chunk_replaced` (with `semantic_role` + `reasons`),
+  annotation events, bundle acceptance outputs.
 - Editing ops (all emit events; no direct file writes):
   - Chunk edit: update text for a chunk_id; preserves identity + reasons.
   - Split/join: emit `chunk_replaced` with lineage metadata.
@@ -52,8 +53,8 @@ bundle pipeline.
 ## Dependencies / Constraints
 
 - Stable chunk model (span-as-attribute, identity via content + origin).
-- LSP/LLM boundary: pyright no-op spans tolerated; pylsp/marksman preferred;
-  LLM rewrites go through preview + validate before apply.
+- LSP/LLM boundary: pyright no-op spans tolerated; pylsp/marksman preferred; LLM
+  rewrites go through preview + validate before apply.
 - Recompute gate provides debounced batch replay and validation.
 
 ## Exit Criteria
@@ -79,3 +80,5 @@ bundle pipeline.
   payloads; `rhizome.tools.porcelain_emit` CLI emits a single edit and triggers
   recompute (preview/apply). TUI should wrap these emitters rather than
   constructing payloads ad hoc.
+  - API convenience: `rhizome.porcelain.api.emit_edit` / `emit_relabel` expose
+    preview/apply + allowlists/quarantine for direct client use.
