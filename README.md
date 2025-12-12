@@ -171,21 +171,23 @@ setup, dry-run acceptance, apply + snapshot, and inspection).
 This gives you a durable semantic DAG, an annotation layer, a view layer, and
 replayable history.
 
-### **Capture LSP folding ranges for chunking**
+### **Capture LSP spans for chunking**
 
-Segment docs with LSP-first chunking by capturing folding ranges:
+Segment docs with LSP-first chunking by capturing document symbols (default) or
+folding ranges:
 
 ```bash
 python -m rhizome.tools.lsp_capture path/to/file.py > tests/data/lsp_folding/example.json
 python -m rhizome.tools.lsp_capture path/to/file.md --document-symbols > tests/data/lsp_symbols/example.json
 ```
 
-Default Markdown/Python LSP: `marksman server`. `pylsp` works too; `pyright-langserver --stdio` is
-protocol-compliant but typically returns no folding ranges (a no-op for chunking). Override
-the server with `--server`, the language with `--language-id`, or disable LSP
-usage in the chunker CLI via `--no-lsp`. When no spans are provided,
-`python -m rhizome.tools.chunker` will attempt LSP capture (document symbols by
-default, folding optional) before falling back to deterministic heuristics.
+Default Markdown/Python LSP: `marksman server`. `pylsp` works out of the box for
+chunking spans. `pyright-langserver --stdio` is protocol-compliant but typically
+emits no folding or symbol spans (a well-behaved no-op). Override the server
+with `--server`, the language with `--language-id`, or disable LSP usage in the
+chunker CLI via `--no-lsp`. When no spans are provided, `python -m
+rhizome.tools.chunker` attempts LSP capture automatically (document symbols by
+default; folding optional) before falling back to deterministic heuristics.
 
 ---
 
