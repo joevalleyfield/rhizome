@@ -48,6 +48,7 @@ class Chunk:
     start: int
     end: int
     text: str
+    semantic_role: Optional[Dict[str, object]]
     reasons: List[ChunkReason]
 
     def to_dict(self) -> dict:
@@ -56,6 +57,7 @@ class Chunk:
             "start": self.start,
             "end": self.end,
             "text": self.text,
+            "semantic_role": self.semantic_role,
             "reasons": [reason.to_dict() for reason in self.reasons],
         }
 
@@ -265,22 +267,23 @@ def _pick_spans(
     *,
     preferred_spans: Optional[List[Tuple[int, int]]] = None,
     preferred_reason: Optional[Dict[str, str]] = None,
+    preferred_role: Optional[Dict[str, object]] = None,
     max_lines: int = 80,
     prefer_blank_lines: bool = True,
-) -> Tuple[List[Tuple[int, int]], Dict[str, str]]:
+) -> Tuple[List[Tuple[int, int]], Dict[str, str], Optional[Dict[str, object]]]:
     """Prefer provided spans (LSP/folding) else fallback to structured heuristics."""
     if preferred_spans:
         ordered = sorted(preferred_spans, key=lambda span: (span[0], span[1]))
-        return ordered, preferred_reason or {"reason_kind": "symbol", "source": "lsp", "rule_id": "documentSymbol"}
+        return ordered, preferred_reason or {"reason_kind": "symbol", "source": "lsp", "rule_id": "documentSymbol"}, preferred_role
 
     if prefer_blank_lines:
         spans = _split_by_blank_lines(content)
         if spans:
-            return spans, {"reason_kind": "heuristic", "source": "heuristic", "rule_id": "blank_line_split"}
+            return spans, {"reason_kind": "heuristic", "source": "heuristic", "rule_id": "blank_line_split"}, preferred_role
     spans = _split_by_lines(content, max_lines=max_lines)
     if spans:
-        return spans, {"reason_kind": "heuristic", "source": "heuristic", "rule_id": "line_limit"}
-    return [(0, len(content))], {"reason_kind": "heuristic", "source": "heuristic", "rule_id": "full_document"}
+        return spans, {"reason_kind": "heuristic", "source": "heuristic", "rule_id": "line_limit"}, preferred_role
+    return [(0, len(content))], {"reason_kind": "heuristic", "source": "heuristic", "rule_id": "full_document"}, preferred_role
 
 
 def segment_text(
@@ -292,13 +295,15 @@ def segment_text(
     prefer_blank_lines: bool = True,
     preferred_spans: Optional[List[Tuple[int, int]]] = None,
     preferred_reason: Optional[Dict[str, str]] = None,
+    preferred_role: Optional[Dict[str, object]] = None,
 ) -> List[Chunk]:
     """Produce deterministic chunks from content (LSP placeholder + heuristic fallback)."""
     normalized = _normalize_text(content)
-    spans, reason_template = _pick_spans(
+    spans, reason_template, role_template = _pick_spans(
         normalized,
         preferred_spans=preferred_spans,
         preferred_reason=preferred_reason,
+        preferred_role=preferred_role,
         max_lines=max_lines,
         prefer_blank_lines=prefer_blank_lines,
     )
@@ -317,7 +322,15 @@ def segment_text(
             provenance=reason_template.get("provenance"),
             confidence=reason_template.get("confidence"),
         )
-        chunks.append(Chunk(chunk_id=chunk_id, start=start, end=end, text=text, reasons=[reason]))
+        semantic_role = None
+        if role_template:
+            semantic_role = {
+                "kind": role_template.get("kind"),
+                "level": role_template.get("level"),
+                "label": role_template.get("label"),
+                "scope": role_template.get("scope"),
+            }
+        chunks.append(Chunk(chunk_id=chunk_id, start=start, end=end, text=text, semantic_role=semantic_role, reasons=[reason]))
     return chunks
 
 
@@ -330,6 +343,7 @@ def chunk_file(
     prefer_blank_lines: bool = True,
     preferred_spans: Optional[List[Tuple[int, int]]] = None,
     preferred_reason: Optional[Dict[str, str]] = None,
+    preferred_role: Optional[Dict[str, object]] = None,
 ) -> List[Chunk]:
     content = path.read_text(encoding="utf-8")
     identity = doc_identity or str(path)
@@ -341,6 +355,7 @@ def chunk_file(
         prefer_blank_lines=prefer_blank_lines,
         preferred_spans=preferred_spans,
         preferred_reason=preferred_reason,
+        preferred_role=preferred_role,
     )
 
 
@@ -367,6 +382,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="Optional JSON file of LSP folding ranges to derive spans (line/character positions).",
     )
     parser.add_argument(
+        "--semantic-role-kind",
+        help="Optional semantic role kind to attach to chunks (e.g., section, list); defaults inferred for symbols.",
+    )
+    parser.add_argument(
         "--lsp-mode",
         choices=["symbols", "folding"],
         default="symbols",
@@ -390,6 +409,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     preferred_spans: Optional[List[Tuple[int, int]]] = None
     preferred_reason: Optional[Dict[str, str]] = None
+    preferred_role: Optional[Dict[str, object]] = None
     if args.spans:
         span_data = json.loads(args.spans.read_text(encoding="utf-8"))
         preferred_spans = [
@@ -398,6 +418,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             if isinstance(entry, dict) and isinstance(entry.get("start"), int) and isinstance(entry.get("end"), int)
         ]
         preferred_reason = {"reason_kind": "manual", "source": "user", "rule_id": "provided_spans"}
+        preferred_role = {"kind": args.semantic_role_kind} if args.semantic_role_kind else None
     elif args.folding_ranges:
         folding_data = json.loads(args.folding_ranges.read_text(encoding="utf-8"))
         if isinstance(folding_data, dict) and "foldingRanges" in folding_data:
@@ -406,15 +427,18 @@ def main(argv: Sequence[str] | None = None) -> int:
             # Will convert per file below; store raw for now.
             preferred_spans = None
             preferred_reason = {"reason_kind": "folding", "source": "lsp", "rule_id": "foldingRange"}
+            preferred_role = {"kind": args.semantic_role_kind} if args.semantic_role_kind else None
         else:
             folding_data = None
 
     all_chunks: List[dict] = []
     server_cmd = shlex.split(args.lsp_server) if args.lsp_server else []
     server_provenance = {"tool": server_cmd[0]} if server_cmd else None
+    role_for_symbols = {"kind": args.semantic_role_kind or "section", "scope": "lsp"} if args.lsp_mode == "symbols" else None
     for file_path in sorted(args.files, key=lambda p: str(p)):
         spans_for_file = preferred_spans
         reason_for_file = preferred_reason
+        role_for_file = preferred_role
         if args.folding_ranges:
             raw = json.loads(args.folding_ranges.read_text(encoding="utf-8"))
             ranges = raw.get("foldingRanges") if isinstance(raw, dict) else raw
@@ -422,6 +446,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 content = file_path.read_text(encoding="utf-8")
                 spans_for_file = spans_from_lsp_folding_ranges(_normalize_text(content), ranges)
                 reason_for_file = {"reason_kind": "folding", "source": "lsp", "rule_id": "foldingRange", "provenance": server_provenance}
+                role_for_file = {"kind": args.semantic_role_kind or "folding", "scope": "lsp"}
         if spans_for_file is None and not args.no_lsp and server_cmd:
             language_id = _infer_language_id(file_path, args.lsp_language_id)
             spans_for_file = _capture_spans_via_lsp(
@@ -439,6 +464,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "rule_id": "documentSymbol" if args.lsp_mode == "symbols" else "foldingRange",
                 "provenance": server_provenance,
             }
+            role_for_file = role_for_symbols if args.lsp_mode == "symbols" else {"kind": args.semantic_role_kind or "folding", "scope": "lsp"}
             if spans_for_file == []:
                 print(f"[chunker] LSP capture returned no spans for {file_path}; falling back to heuristics.", file=sys.stderr)
         chunks = chunk_file(
@@ -447,6 +473,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             doc_identity=args.doc_identity or str(file_path),
             preferred_spans=spans_for_file,
             preferred_reason=reason_for_file,
+            preferred_role=role_for_file,
         )
         if args.format == "text":
             print(f"# {file_path}")

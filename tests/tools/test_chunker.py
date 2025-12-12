@@ -34,6 +34,7 @@ def test_chunker_json_format(tmp_path: Path):
     assert payload[-1]["end"] == len("A\n\nB")
     assert payload[0]["reasons"][0]["range"]["start"] == 0
     assert payload[0]["reasons"][0]["reason_kind"] == "heuristic"
+    assert payload[0]["semantic_role"] is None
 
 
 def test_chunker_matches_fixture(tmp_path: Path, sample_task_doc_text: str):
@@ -61,6 +62,7 @@ def test_chunker_matches_symbol_fixture(tmp_path: Path, sample_task_doc_text: st
         projection_origin="markdown",
         preferred_spans=spans,
         preferred_reason={"reason_kind": "symbol", "source": "lsp", "rule_id": "Section"},
+        preferred_role={"kind": "section", "scope": "lsp"},
     )
 
     fixture = json.loads(Path("tests/data/chunks/sample_task_doc_symbols.json").read_text(encoding="utf-8"))
@@ -71,6 +73,7 @@ def test_chunker_matches_symbol_fixture(tmp_path: Path, sample_task_doc_text: st
         assert chunk.start == expect["start"]
         assert chunk.end == expect["end"]
         assert chunk.reasons[0].reason_kind == expect["reasons"][0]["reason_kind"]
+        assert chunk.semantic_role and chunk.semantic_role.get("kind") == expect["semantic_role"]["kind"]
 
 
 def test_chunker_prefers_provided_spans(tmp_path: Path):

@@ -7,6 +7,10 @@
         "start": 0,
         "end": 7,
         "text": "Title\n\n",
+        "semantic_role": {
+          "kind": "section",
+          "scope": "lsp"
+        },
         "reasons": [
           {
             "reason_kind": "symbol",
@@ -21,6 +25,10 @@
         "start": 7,
         "end": 43,
         "text": "Intro\nBody line one.\nBody line two.\n",
+        "semantic_role": {
+          "kind": "section",
+          "scope": "lsp"
+        },
         "reasons": [
           {
             "reason_kind": "symbol",
@@ -35,6 +43,10 @@
         "start": 44,
         "end": 50,
         "text": "Tail.\n",
+        "semantic_role": {
+          "kind": "section",
+          "scope": "lsp"
+        },
         "reasons": [
           {
             "reason_kind": "symbol",
