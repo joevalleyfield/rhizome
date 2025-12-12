@@ -128,6 +128,47 @@ def spans_from_lsp_folding_ranges(text: str, ranges: List[Dict[str, object]]) ->
     return spans
 
 
+def _extract_document_symbols(symbols: List[Dict[str, object]]) -> List[Dict[str, object]]:
+    """Flatten nested DocumentSymbol results into a list with ranges."""
+    flat: List[Dict[str, object]] = []
+    stack = list(symbols)
+    while stack:
+        sym = stack.pop()
+        if not isinstance(sym, dict):
+            continue
+        flat.append(sym)
+        children = sym.get("children")
+        if isinstance(children, list):
+            stack.extend(children)
+    return flat
+
+
+def spans_from_lsp_document_symbols(text: str, symbols: List[Dict[str, object]]) -> List[Tuple[int, int]]:
+    """Convert LSP document symbols into byte offsets."""
+    offsets = _line_offsets(text)
+    spans: List[Tuple[int, int]] = []
+    for entry in _extract_document_symbols(symbols):
+        rng = entry.get("range") or entry.get("selectionRange")
+        if not isinstance(rng, dict):
+            continue
+        start_raw = rng.get("start")
+        end_raw = rng.get("end")
+        if not isinstance(start_raw, dict) or not isinstance(end_raw, dict):
+            continue
+        start_line = start_raw.get("line")
+        end_line = end_raw.get("line")
+        start_char = start_raw.get("character")
+        end_char = end_raw.get("character")
+        if not isinstance(start_line, int) or not isinstance(end_line, int):
+            continue
+        start = _lsp_position_to_offset(start_line, start_char if isinstance(start_char, int) else None, offsets, text)
+        end = _lsp_position_to_offset(end_line, end_char if isinstance(end_char, int) else None, offsets, text)
+        if end < start:
+            start, end = end, start
+        spans.append((start, end))
+    return spans
+
+
 def _capture_spans_via_lsp(
     file_path: Path,
     *,
@@ -136,14 +177,17 @@ def _capture_spans_via_lsp(
     use_tcp: bool,
     host: Optional[str],
     port: Optional[int],
+    prefer_symbols: bool = True,
 ) -> Optional[List[Tuple[int, int]]]:
     try:
         from rhizome.tools import lsp_capture
     except Exception:
         return None
 
+    symbol_payload: Optional[Dict[str, object]]
+    folding_payload: Optional[Dict[str, object]]
     try:
-        payload = lsp_capture.capture_folding(
+        symbol_payload = lsp_capture.capture_document_symbols(
             file_path,
             language_id=language_id,
             server_cmd=server_cmd,
@@ -152,14 +196,32 @@ def _capture_spans_via_lsp(
             port_override=port,
         )
     except Exception:
-        return None
-    if not isinstance(payload, dict):
-        return None
-    ranges = payload.get("foldingRanges")
-    if not isinstance(ranges, list):
-        return None
+        symbol_payload = None
+    try:
+        folding_payload = lsp_capture.capture_folding(
+            file_path,
+            language_id=language_id,
+            server_cmd=server_cmd,
+            use_tcp=use_tcp,
+            host_override=host,
+            port_override=port,
+        )
+    except Exception:
+        folding_payload = None
     content = _normalize_text(file_path.read_text(encoding="utf-8"))
-    return spans_from_lsp_folding_ranges(content, ranges)
+    if prefer_symbols and isinstance(symbol_payload, dict):
+        symbols = symbol_payload.get("documentSymbols")
+        if isinstance(symbols, list):
+            spans = spans_from_lsp_document_symbols(content, symbols)
+            if spans:
+                return spans
+    if isinstance(folding_payload, dict):
+        ranges = folding_payload.get("foldingRanges")
+        if isinstance(ranges, list):
+            spans = spans_from_lsp_folding_ranges(content, ranges)
+            if spans:
+                return spans
+    return []
 
 
 def _pick_spans(
@@ -253,6 +315,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="Optional JSON file of LSP folding ranges to derive spans (line/character positions).",
     )
     parser.add_argument(
+        "--lsp-mode",
+        choices=["symbols", "folding"],
+        default="symbols",
+        help="Which LSP signal to prefer when capturing spans (default: document symbols).",
+    )
+    parser.add_argument(
         "--lsp-server",
         default="marksman server",
         help="Command to run for automatic folding range capture when spans are not provided (default: marksman server).",
@@ -264,7 +332,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--no-lsp",
         action="store_true",
-        help="Disable automatic LSP folding range capture; rely on provided spans or fallbacks.",
+        help="Disable automatic LSP capture; rely on provided spans or fallbacks.",
     )
     args = parser.parse_args(argv)
 
@@ -305,6 +373,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 use_tcp=args.lsp_tcp,
                 host=args.lsp_host,
                 port=args.lsp_port,
+                prefer_symbols=args.lsp_mode == "symbols",
             )
             if spans_for_file == []:
                 print(f"[chunker] LSP capture returned no spans for {file_path}; falling back to heuristics.", file=sys.stderr)

@@ -325,9 +325,9 @@ future structural composition experiments.
     provenance, LLM/LSP boundary, interactive porcelain contract, recompute
     orchestration, conflict/perf gates, trust boundary.
   - Drafted chunk model and segmentation policy (`chunked_content_model.md`,
-    `semantic_chunking_pipeline.md`); chunker now attempts LSP folding capture
-    via `python -m rhizome.tools.lsp_capture` by default (server default:
-    `marksman server`) with heuristic fallback; expanding fixtures is next.
+    `semantic_chunking_pipeline.md`); chunker now prefers LSP document symbols
+    (marksman by default) with optional folding capture and heuristic fallback;
+    expanding fixtures is next.
   - TUI implementation path captured in
     `docs/tasks/open/tui_porcelain_client.md`.
 

@@ -78,6 +78,28 @@ def test_spans_from_lsp_folding_ranges():
     ]
 
 
+def test_spans_from_lsp_document_symbols():
+    text = "# Title\n\n## Section\n\nBody\n"
+    symbols = [
+        {
+            "name": "Title",
+            "kind": 13,  # Section
+            "range": {"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 7}},
+            "children": [
+                {
+                    "name": "Section",
+                    "kind": 13,
+                    "range": {"start": {"line": 2, "character": 0}, "end": {"line": 2, "character": 10}},
+                }
+            ],
+        }
+    ]
+    spans = chunker.spans_from_lsp_document_symbols(text, symbols)
+    assert spans
+    # Should include both heading ranges and be sorted by start
+    assert spans == sorted(spans, key=lambda s: (s[0], s[1]))
+
+
 def test_chunker_with_folding_fixture(tmp_path: Path):
     sample_md = tmp_path / "sample_task_doc.md"
     sample_md.write_text("Title\n\nIntro\nBody line one.\nBody line two.\n\nTail.\n", encoding="utf-8")
