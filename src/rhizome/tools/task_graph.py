@@ -48,6 +48,7 @@ def build_task_graph(
     tasks_root: Path | None = None,
     tasks_catalog: Path | None = None,
     include_tasks_as_templates: bool = False,
+    derive_tasks_as_instances: bool = True,
     repo_root: Path | None = None,
     generated_at: Optional[str] = None,
     projection_origin: str = "markdown",
@@ -67,13 +68,14 @@ def build_task_graph(
     )
     instances: List[TaskInstance] = []
     instances.extend(discover_task_instances(tasks_root_path))
-    instances.extend(
-        _templates_to_instances(
-            discover_task_templates(root=tasks_root_path, repo_root=repo_root_path),
-            generated_at=timestamp,
-            projection_origin=projection_origin,
+    if derive_tasks_as_instances:
+        instances.extend(
+            _templates_to_instances(
+                discover_task_templates(root=tasks_root_path, repo_root=repo_root_path),
+                generated_at=timestamp,
+                projection_origin=projection_origin,
+            )
         )
-    )
     if tasks_catalog:
         instances.extend(_load_tasks_catalog(tasks_catalog))
     if include_tasks_as_templates:
@@ -227,6 +229,12 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--tasks-root", type=Path, default=Path("docs/tasks"), help="Root containing project tasks; treated as instances by default")
     parser.add_argument("--tasks-catalog", type=Path, help="Catalog of tasks-as-instances (JSON/YAML) to ingest")
     parser.add_argument("--include-tasks-as-templates", action="store_true", help="Also treat tasks as templates (opt-in)")
+    parser.add_argument(
+        "--no-derive-tasks-as-instances",
+        dest="derive_tasks_as_instances",
+        action="store_false",
+        help="Do not derive instances from Markdown tasks; use only task instance YAML/catalog inputs.",
+    )
     parser.add_argument("--repo-root", type=Path, default=Path("."), help="Repository root for computing template ids")
     parser.add_argument("--generated-at", help="ISO 8601 timestamp used for graph generation metadata")
     parser.add_argument(
@@ -252,6 +260,7 @@ def main(argv: list[str] | None = None) -> int:
         tasks_root=args.tasks_root,
         tasks_catalog=args.tasks_catalog,
         include_tasks_as_templates=args.include_tasks_as_templates,
+        derive_tasks_as_instances=args.derive_tasks_as_instances,
         repo_root=args.repo_root,
         generated_at=generated_at,
         projection_origin=args.projection_origin,

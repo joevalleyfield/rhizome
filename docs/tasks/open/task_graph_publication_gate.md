@@ -19,6 +19,10 @@ them on when ready.
   avoided until we opt in.
 - Provide a switch/placeholder to enable artifact generation once criteria are
   met.
+- Keep task templates (`docs/tasks/templates`) and authored tasks
+  (`docs/tasks/open|closed`) distinct: the task-template catalog is built from
+  templates only; the task graph derives instances from authored tasks or
+  instance YAMLs unless explicitly told to treat tasks as templates.
 
 ## Readiness Criteria (Go Checklist)
 
