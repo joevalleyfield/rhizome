@@ -12,6 +12,8 @@ def _chunk_event(chunk_id: str, start: int, end: int, role_kind: str = "section"
         "id": f"evt-{chunk_id}",
         "ts": "2025-01-01T00:00:00Z",
         "type": "chunk_created",
+        "actor": "user@example.com",
+        "metadata": {"tool": "test", "version": "0.0.1"},
         "payload": {
             "doc_identity": "sample.md",
             "projection_origin": "markdown",
@@ -78,3 +80,19 @@ def test_recompute_persists_on_success(tmp_path: Path):
     assert len(events) == 2
     assert all(evt.hash for evt in events)
 
+
+def test_recompute_requires_provenance(tmp_path: Path):
+    log_path = tmp_path / "events.jsonl"
+    missing_prov = _chunk_event("a", 0, 5)
+    missing_prov.pop("actor")
+    missing_prov.pop("metadata")
+
+    result = recompute.apply_batch(log_path, [missing_prov], preview=True, quarantine=tmp_path / "quarantine.jsonl")
+
+    assert result["status"] == "error"
+    assert "provenance" in result["error"]
+    assert not log_path.exists()
+    quarantine = tmp_path / "quarantine.jsonl"
+    assert quarantine.exists()
+    data = [json.loads(line) for line in quarantine.read_text(encoding="utf-8").splitlines()]
+    assert data and data[0]["event"]["id"] == "evt-a"

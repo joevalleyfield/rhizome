@@ -18,8 +18,14 @@ from rhizome.snapshot import snapshot_dict
 from rhizome.canonical_snapshot import snapshot_identity
 
 
-def apply_batch(log_path: Path, batch_events: List[Dict[str, object]], preview: bool = False) -> Dict[str, object]:
-    """Validate and apply a batch of events; append to log unless preview."""
+def apply_batch(
+    log_path: Path, batch_events: List[Dict[str, object]], preview: bool = False, quarantine: Optional[Path] = None
+) -> Dict[str, object]:
+    """Validate and apply a batch of events; append to log unless preview.
+
+    If validation fails, returns an error and optionally writes the batch to
+    ``quarantine`` (JSONL) for audit.
+    """
 
     base_graph = reduce_events(BackboneGraph(), replay_events(log_path))
 
@@ -31,9 +37,13 @@ def apply_batch(log_path: Path, batch_events: List[Dict[str, object]], preview: 
     last_entry: Optional[EventLogEntry] = None
     try:
         for entry in entries:
+            if not _has_provenance(entry):
+                raise ValueError("event missing provenance fields (actor or metadata.tool/version)")
             last_entry = entry
             apply_event(base_graph, entry)
     except ValueError as exc:
+        if quarantine:
+            _write_quarantine(quarantine, batch_events, reason=str(exc), event_id=last_entry.id if last_entry else None)
         return {"status": "error", "error": str(exc), "event_id": last_entry.id if last_entry else None}
 
     ident = snapshot_identity(snapshot_dict(base_graph))
@@ -75,6 +85,23 @@ def _load_batch(path: Optional[Path]) -> List[Dict[str, object]]:
     return events
 
 
+def _has_provenance(entry: EventLogEntry) -> bool:
+    if not entry.actor:
+        return False
+    meta = entry.metadata or {}
+    tool = meta.get("tool") if isinstance(meta, dict) else None
+    version = meta.get("version") if isinstance(meta, dict) else None
+    return bool(tool) and bool(version)
+
+
+def _write_quarantine(quarantine_path: Path, events: List[Dict[str, object]], *, reason: str, event_id: Optional[str]) -> None:
+    quarantine_path.parent.mkdir(parents=True, exist_ok=True)
+    with quarantine_path.open("a", encoding="utf-8") as f:
+        for raw in events:
+            record = {"reason": reason, "event_id": event_id, "event": raw}
+            f.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+
 def main(argv: Optional[List[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="Recompute/reload harness for porcelain clients.")
     parser.add_argument("--log", type=Path, required=True, help="Path to events.jsonl")
@@ -88,6 +115,11 @@ def main(argv: Optional[List[str]] = None) -> int:
         action="store_true",
         help="Validate and compute SnapshotId without appending to the log.",
     )
+    parser.add_argument(
+        "--quarantine",
+        type=Path,
+        help="Optional JSONL file to record rejected batches with reasons.",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -96,7 +128,7 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(json.dumps({"status": "error", "error": str(exc)}))
         return 1
 
-    result = apply_batch(args.log, batch, preview=args.preview)
+    result = apply_batch(args.log, batch, preview=args.preview, quarantine=args.quarantine)
     print(json.dumps(result, ensure_ascii=False))
     return 0 if result.get("status") == "ok" else 1
 
