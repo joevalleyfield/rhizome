@@ -7,7 +7,7 @@ from typing import Dict, List, Optional
 from textual.app import App, ComposeResult
 from textual.containers import Container
 from textual.widget import Widget
-from textual.widgets import Static, TextArea, Tree
+from textual.widgets import Input, Static, TextArea, Tree
 from textual.widgets._tree import TreeNode
 
 from rhizome.graph import BackboneGraph
@@ -121,8 +121,8 @@ class RhizomeTuiApp(App):
     help_widget: Static
     filter_overlay_widget: Static
     edit_overlay_widget: Static
-    edit_text_value: str
-    edit_role_value: str
+    edit_text_input: Input
+    edit_role_input: Input
     help_visible: bool
     filters_visible: bool
     edit_visible: bool
@@ -196,13 +196,25 @@ class RhizomeTuiApp(App):
         self.help_widget = self.query_one("#help-overlay", Static)
         self.filter_overlay_widget = self.query_one("#filter-overlay", Static)
         self.edit_overlay_widget = self.query_one("#edit-overlay", Static)
-        self.edit_text_value = ""
-        self.edit_role_value = ""
-        self.edit_overlay_widget.update("Edit chunk (preview/apply with x/X). Set text/role in code for now.")
+        self.edit_text_input = Input(placeholder="New text (leave empty to keep)")
+        self.edit_role_input = Input(placeholder="Role kind (e.g., section, callout)")
+        self._render_edit_overlay()
         self.tree_widget.show_root = False
         self.set_interval(1.0, self._periodic_refresh)
         self._refresh_graph(force=True)
         self.tree_widget.focus()
+
+    def _render_edit_overlay(self) -> None:
+        self.edit_overlay_widget.update(
+            "\n".join(
+                [
+                    "Edit chunk (preview/apply with x/X)",
+                    "",
+                    f"Text: {self.edit_text_input.value or '(keep)'}",
+                    f"Role kind: {self.edit_role_input.value or '(keep)'}",
+                ]
+            )
+        )
 
     def _periodic_refresh(self) -> None:
         self._refresh_graph()
@@ -614,8 +626,8 @@ class RhizomeTuiApp(App):
     def _gather_edit_inputs(self, chunk: Chunk) -> tuple[str, dict[str, object]]:
         """Return new_text and semantic_role from overlay inputs (fallback to current)."""
 
-        new_text = self.edit_text_value or chunk.text
-        new_role_kind = self.edit_role_value or (chunk.semantic_role or {}).get("kind") or "section"
+        new_text = self.edit_text_input.value or chunk.text
+        new_role_kind = self.edit_role_input.value or (chunk.semantic_role or {}).get("kind") or "section"
         semantic_role = {"kind": new_role_kind, "scope": (chunk.semantic_role or {}).get("scope", "markdown")}
         return new_text, semantic_role
 
@@ -624,9 +636,11 @@ class RhizomeTuiApp(App):
         if self.edit_visible:
             self.edit_overlay_widget.remove_class("hidden")
             self.last_focus = getattr(self, "focused", None)
+            self.edit_overlay_widget.focus()
         else:
             self.edit_overlay_widget.add_class("hidden")
             (self.last_focus or self.tree_widget).focus()
+        self._render_edit_overlay()
 
     def action_apply_edit(self) -> None:
         """Preview edit on current chunk using overlay inputs."""
