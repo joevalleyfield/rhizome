@@ -10,7 +10,8 @@
 
 Introduce a persistent chunk abstraction (chunk ids + span ranges) that becomes
 the canonical unit for document-level provenance and rewrites, without adding
-new persistent node types or expanding the definition vocabulary.
+new persistent node types or expanding the definition vocabulary. Span is an
+attribute (not identity); semantic roles justify overlap when spans coincide.
 
 ## Deliverables
 
@@ -67,7 +68,8 @@ new persistent node types or expanding the definition vocabulary.
 ## Exit Criteria
 
 - Chunk record schema drafted in `schema/` (or referenced doc) with span/lineage
-  fields and derivation rules for `chunk_id`.
+  fields and derivation rules for `chunk_id`, including semantic role/overlap
+  handling.
 - Reducer guardrails and append-only lineage rules documented; collisions and
   overlap behavior specified.
 - Test/fixture plan for chunk reassembly and lineage (split/join) captured for

@@ -47,6 +47,19 @@ and content.
 - Roles are orthogonal to reasons; they justify overlap when spans coincide but
   roles differ.
 
+## Invariants (Nesting, Overlap, Identity)
+
+- Span is an attribute, not identity: `chunk_id` is derived from content +
+  projection origin; identical spans do not imply equivalence.
+- Nesting is preferred when roles align (e.g., `section` parent/child); treat
+  containment as an edge/relationship, not by inferring from byte ranges.
+- Overlap is permitted when semantic roles differ (e.g., `section` vs `callout`
+  covering the same lines); do not dedupe solely on span equality.
+- Overlap of identical roles and spans should be rejected or reduced at the
+  projection layer; emit a single chunk per `(span, semantic_role)` tuple.
+- Projections must surface containment vs overlap explicitly (edges or metadata)
+  so reducers can reason about structure vs alternative semantic windows.
+
 ## Examples
 
 ### LSP symbol (Marksman)
@@ -110,7 +123,12 @@ and content.
     "start": 0,
     "end": 7,
     "text": "Title\n\n",
-    "semantic_role": { "kind": "section", "level": 1, "label": "Title", "scope": "markdown" },
+    "semantic_role": {
+      "kind": "section",
+      "level": 1,
+      "label": "Title",
+      "scope": "markdown"
+    },
     "reasons": [
       {
         "reason_kind": "symbol",

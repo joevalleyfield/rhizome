@@ -1,0 +1,55 @@
+[
+  {
+    "doc": "sample_overlap.md",
+    "chunks": [
+      {
+        "chunk_id": "4665f203-164f-58b7-8647-fb14901f1573",
+        "start": 0,
+        "end": 43,
+        "text": "Title\n\nCallout block\n\nBody text continues.\n",
+        "semantic_role": {
+          "kind": "section",
+          "level": null,
+          "label": null,
+          "scope": "markdown"
+        },
+        "reasons": [
+          {
+            "reason_kind": "symbol",
+            "source": "lsp",
+            "rule_id": "Section",
+            "label": null,
+            "range": {
+              "start": 0,
+              "end": 43
+            }
+          }
+        ]
+      },
+      {
+        "chunk_id": "78d3892d-fec9-5817-a71e-175af7ce36d5",
+        "start": 7,
+        "end": 20,
+        "text": "Callout block",
+        "semantic_role": {
+          "kind": "callout",
+          "level": null,
+          "label": null,
+          "scope": "user"
+        },
+        "reasons": [
+          {
+            "reason_kind": "manual",
+            "source": "user",
+            "rule_id": "callout",
+            "label": null,
+            "range": {
+              "start": 7,
+              "end": 20
+            }
+          }
+        ]
+      }
+    ]
+  }
+]

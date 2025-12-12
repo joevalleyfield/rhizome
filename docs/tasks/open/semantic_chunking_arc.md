@@ -7,6 +7,7 @@
   - chunked_content_model.md
   - semantic_chunking_pipeline.md
   - lsp_projection.md
+  - chunk_semantic_roles.md (see also `docs/chunk_semantic_roles_design.md`)
   - ast_projection_ephemeral.md
   - split_join_provenance.md
   - llm_lsp_coherence_boundary.md
@@ -39,6 +40,8 @@ annotation or persisting AST structure.
      (deterministic events for both),
   7. [`interactive_editing_porcelain.md`](interactive_editing_porcelain.md) (TUI
      and future clients emitting events and reloads).
+- Semantic role + overlap design note: see `docs/chunk_semantic_roles_design.md`
+  and overlapping chunk fixtures under `tests/data/chunks/`.
 - Dependency map aligning tasks to reducers, BackboneGraph, and bundle pipeline,
   emphasizing determinism and append-only provenance.
 - Guardrails restating constraints: no new persistent node types; curated

@@ -76,6 +76,44 @@ def test_chunker_matches_symbol_fixture(tmp_path: Path, sample_task_doc_text: st
         assert chunk.semantic_role and chunk.semantic_role.get("kind") == expect["semantic_role"]["kind"]
 
 
+def test_chunker_overlapping_semantic_roles():
+    text = Path("tests/data/sample_overlap.md").read_text(encoding="utf-8")
+
+    spans_section = [(0, len(text))]
+    spans_callout = [(7, 20)]
+
+    section_chunks = chunker.segment_text(
+        text,
+        doc_identity="sample_overlap.md",
+        projection_origin="markdown",
+        preferred_spans=spans_section,
+        preferred_reason={"reason_kind": "symbol", "source": "lsp", "rule_id": "Section"},
+        preferred_role={"kind": "section", "scope": "markdown"},
+    )
+    callout_chunks = chunker.segment_text(
+        text,
+        doc_identity="sample_overlap.md",
+        projection_origin="markdown",
+        preferred_spans=spans_callout,
+        preferred_reason={"reason_kind": "manual", "source": "user", "rule_id": "callout"},
+        preferred_role={"kind": "callout", "scope": "user"},
+    )
+
+    all_chunks = [*section_chunks, *callout_chunks]
+    fixture = json.loads(Path("tests/data/chunks/sample_overlap_semantic_roles.json").read_text(encoding="utf-8"))[0]["chunks"]
+
+    assert len(all_chunks) == len(fixture) == 2
+    assert {c.semantic_role.get("kind") for c in all_chunks} == {"section", "callout"}
+    assert all_chunks[0].start == 0 and all_chunks[0].end == len(text)
+    assert all_chunks[1].start == 7 and all_chunks[1].end == 20
+    assert all_chunks[0].start < all_chunks[1].start < all_chunks[0].end
+
+    for chunk, expect in zip(all_chunks, fixture):
+        assert chunk.chunk_id == expect["chunk_id"]
+        assert chunk.semantic_role == expect["semantic_role"]
+        assert chunk.reasons[0].reason_kind == expect["reasons"][0]["reason_kind"]
+
+
 def test_chunker_prefers_provided_spans(tmp_path: Path):
     content = "A\n\nB\nC\n"
     doc = tmp_path / "doc.md"

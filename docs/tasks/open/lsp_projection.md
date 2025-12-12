@@ -16,7 +16,10 @@ provenance-aware updates.
 - Projection contract for documents: URI/version ownership by Rhizome, mapping
   to chunk ids, and event emission rules on changes.
 - LSP interaction model for `didOpen/didChange` feeding chunk recomputation and
-  projection reloads, without introducing new persistent node types.
+  projection reloads, without introducing new persistent node types. Prefer
+  `textDocument/documentSymbol` as the primary span source; treat folding as an
+  optional refinement. Populate `semantic_role` alongside `reasons[]` in chunk
+  events.
 - Deterministic recompute path that aligns document updates with BackboneGraph
   reducers and bundle pipeline.
 - Planning notes for projection reload hooks shared with TUI and other porcelain

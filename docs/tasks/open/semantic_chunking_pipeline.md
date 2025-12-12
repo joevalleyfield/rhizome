@@ -18,12 +18,17 @@ reason per the chunk_reason schema.
 - Policy for chunk segmentation precedence: LSP document symbols → optional
   folding spans → tree-sitter/indent fallback → last-resort heuristic
   boundaries, with deterministic tie-breaking.
+- Clarify span as an attribute (identity is content + projection origin) and
+  how `semantic_role` enables intentional overlap when spans coincide; surface
+  containment vs overlap explicitly.
 - Projection-specific chunking options (task docs, notebooks, conversations)
   documented and gated via config.
 - Tests/fixtures plan for cross-environment determinism of chunk boundaries
   (golden chunk maps for sample docs).
 - Event-layer expectations for chunk generation (append-only, no ontology
   expansion).
+- Reference design notes for semantic roles/overlap:
+  `docs/chunk_semantic_roles_design.md`.
 
 ## Approach
 

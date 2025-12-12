@@ -23,16 +23,19 @@ intentional overlap for different semantic windows and future summaries.
 - Invariants:
   - Nesting rules (containment edges) vs. overlap rules (allowed when semantic
     roles differ).
-  - No deduplication solely on span equality; chunk identity stays content +
-    projection origin.
-  - Explicit overlap/containment edge types or metadata for projection outputs.
+  - Span is an attribute; identity is content + projection origin; do not
+    dedupe on span equality.
+  - Explicit overlap/containment edges or metadata for projection outputs.
 - Projection guidance:
   - Markdown/LSP projection MUST emit semantic roles (e.g., `section`, `list`,
     `callout`) separate from reasons.
   - Define how projections represent overlap vs. nesting in event payloads or
     edges.
 - Design note (short) explaining derivation vs. semantic role, nesting vs.
-  overlap, and why overlap is intentional/allowed; include future summary hook.
+  overlap, and why overlap is intentional/allowed; include future summary hook
+  (see `docs/chunk_semantic_roles_design.md`).
+- Tests/fixtures: include at least one overlapping-chunk case with distinct
+  `semantic_role`s (integration-level, can reuse chunker with provided spans).
 - Placeholder for summaries/compressions attached to chunk identity (no
   implementation yet).
 
@@ -45,7 +48,7 @@ intentional overlap for different semantic windows and future summaries.
 2) Invariants
    - Define containment/overlap semantics and validation expectations.
    - Specify when overlap is allowed (distinct `semantic_role`s) and when it is
-     not (duplicate semantic role + identical span?).
+     not (duplicate semantic role + identical span).
 3) Projection updates
    - Describe how LSP/markdown projection populates `semantic_role` while
      emitting reasons from `documentSymbol`/heuristics.
