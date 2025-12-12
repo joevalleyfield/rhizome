@@ -41,7 +41,8 @@ malformed events entering append-only logs.
 - Tie validation to recompute gate: batches that fail stay out of the
   append-only log; surface errors with event ids + reasons.
 - Optional quarantine path: log rejected events to an audit trail without
-  applying to the main log.
+  applying to the main log. Recompute helper/CLI supports `--quarantine` plus
+  allowlists for actor/tool to enforce trust at the boundary.
 
 ## Audit / Traceability (draft)
 

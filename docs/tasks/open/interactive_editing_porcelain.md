@@ -72,3 +72,6 @@ bundle pipeline.
   success; use as the TUI’s reload call.
 - CLI hook: use `python -m rhizome.tools.recompute --log events.jsonl --preview`
   (or with `--quarantine`) during manual runs.
+- Trust guardrails: pass `allowed_actors` / `allowed_tools` when invoking the
+  helper (or `--allow-actor` / `--allow-tool` on the CLI) to enforce the
+  porcelain trust boundary.
