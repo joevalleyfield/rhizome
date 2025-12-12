@@ -49,5 +49,14 @@ them on when ready.
 
 - Added `.gitignore` coverage for `artifacts/*.json` so local graph/lattice runs
   don’t pollute commits by default.
-- Readiness + identity health checks remain to be codified; enablement gate not
-  yet wired.
+- Identity debugger is in `--strict` mode over the real corpus artifacts (via
+  `scripts/generate-task-artifacts.sh` + `ci-local.sh`); task
+  templates/instances carry seeded UUIDs.
+- Publication gate flipped: artifact generation runs by default against the real
+  corpus (still ignored by Git) and is exercised in CI/local as a dry run.
+
+## Outcome
+
+- Go criteria met: deterministic generation, bijective identity health, and CI
+  coverage in strict mode. Publication gate is now open for regeneration;
+  artifacts remain `.gitignore`’d to avoid accidental commits.
