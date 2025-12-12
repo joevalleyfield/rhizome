@@ -52,6 +52,9 @@ policies.
     stable.
   - Include payloads in fixtures for readability; artifacts can omit payloads
     while preserving hashes/ids.
+- CLI: `python -m rhizome.tools.chunker` yields deterministic chunks with
+  blank-line → bounded-line fallback while LSP integration is pending; JSON/text
+  outputs support fixture generation.
 
 ## Exit Criteria
 

@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from rhizome.tools import chunker
+import json
 
 
 def test_chunker_deterministic_ids_and_reassembly(tmp_path: Path):
@@ -29,3 +30,17 @@ def test_chunker_json_format(tmp_path: Path):
     assert payload[0]["chunk_id"]
     assert payload[0]["start"] == 0
     assert payload[-1]["end"] == len("A\n\nB")
+
+
+def test_chunker_matches_fixture(tmp_path: Path):
+    sample_md = tmp_path / "sample_task_doc.md"
+    sample_md.write_text("Title\n\nIntro\nBody line one.\nBody line two.\n\nTail.\n", encoding="utf-8")
+    chunks = chunker.chunk_file(sample_md, doc_identity="sample_task_doc.md", projection_origin="markdown")
+
+    fixture = json.loads(Path("tests/data/chunks/sample_task_doc.json").read_text(encoding="utf-8"))
+    expected = fixture[0]["chunks"]
+    assert len(chunks) == len(expected)
+    for chunk, expect in zip(chunks, expected):
+        assert chunk.chunk_id == expect["chunk_id"]
+        assert chunk.start == expect["start"]
+        assert chunk.end == expect["end"]

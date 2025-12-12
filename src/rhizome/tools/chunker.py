@@ -52,15 +52,57 @@ def _split_by_blank_lines(content: str) -> List[Tuple[int, int]]:
     return spans
 
 
+def _split_by_lines(content: str, max_lines: int = 80) -> List[Tuple[int, int]]:
+    """Line-limited fallback to keep chunk sizes bounded."""
+    spans: List[Tuple[int, int]] = []
+    start = 0
+    line_count = 0
+    for idx, ch in enumerate(content):
+        if ch == "\n":
+            line_count += 1
+        if line_count >= max_lines:
+            end = idx + 1
+            spans.append((start, end))
+            start = end
+            line_count = 0
+    if start < len(content):
+        spans.append((start, len(content)))
+    if not spans:
+        spans.append((0, len(content)))
+    return spans
+
+
+def _pick_spans(
+    content: str,
+    *,
+    use_lsp: bool = False,
+    max_lines: int = 80,
+    prefer_blank_lines: bool = True,
+) -> List[Tuple[int, int]]:
+    """Future: prefer LSP folds/symbols; currently structured fallback then heuristic."""
+    # TODO: integrate LSP folding ranges/symbols here when provider wiring lands.
+    # Structured fallback: bounded line chunks to keep sizes reasonable.
+    if prefer_blank_lines:
+        spans = _split_by_blank_lines(content)
+        if spans:
+            return spans
+    spans = _split_by_lines(content, max_lines=max_lines)
+    if spans:
+        return spans
+    return [(0, len(content))]
+
+
 def segment_text(
     content: str,
     *,
     doc_identity: str,
     projection_origin: str = "markdown",
+    max_lines: int = 80,
+    prefer_blank_lines: bool = True,
 ) -> List[Chunk]:
     """Produce deterministic chunks from content (LSP placeholder + heuristic fallback)."""
     normalized = _normalize_text(content)
-    spans = _split_by_blank_lines(normalized)
+    spans = _pick_spans(normalized, max_lines=max_lines, prefer_blank_lines=prefer_blank_lines)
     chunks: List[Chunk] = []
     for start, end in spans:
         text = normalized[start:end]
@@ -74,10 +116,18 @@ def chunk_file(
     *,
     projection_origin: str = "markdown",
     doc_identity: str | None = None,
+    max_lines: int = 80,
+    prefer_blank_lines: bool = True,
 ) -> List[Chunk]:
     content = path.read_text(encoding="utf-8")
     identity = doc_identity or str(path)
-    return segment_text(content, doc_identity=identity, projection_origin=projection_origin)
+    return segment_text(
+        content,
+        doc_identity=identity,
+        projection_origin=projection_origin,
+        max_lines=max_lines,
+        prefer_blank_lines=prefer_blank_lines,
+    )
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -86,11 +136,21 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--projection-origin", default="markdown", help="Projection origin label for chunk ids.")
     parser.add_argument("--doc-identity", help="Override document identity used to derive chunk ids.")
     parser.add_argument("--format", choices=["json", "text"], default="text", help="Output format.")
+    parser.add_argument(
+        "--max-lines",
+        type=int,
+        default=80,
+        help="Maximum lines per chunk for structured fallback while LSP integration is pending.",
+    )
     args = parser.parse_args(argv)
 
     all_chunks: List[dict] = []
     for file_path in sorted(args.files, key=lambda p: str(p)):
-        chunks = chunk_file(file_path, projection_origin=args.projection_origin, doc_identity=args.doc_identity or str(file_path))
+        chunks = chunk_file(
+            file_path,
+            projection_origin=args.projection_origin,
+            doc_identity=args.doc_identity or str(file_path),
+        )
         if args.format == "text":
             print(f"# {file_path}")
             for chunk in chunks:
