@@ -66,8 +66,8 @@ bundle/pipeline contracts.
   - Offer “untrusted” mode that only previews and logs audit entries, no apply.
 - Perf/sentinel:
   - Keep existing slow LSP integration test as a sentinel; surface latency in
-    UI (chunking vs recompute) to catch perf regressions from
-    `chunk_pipeline_perf_followup.md`.
+  UI (chunking vs recompute) to catch perf regressions from
+  `chunk_pipeline_perf_followup.md`.
 
 ## Implementation breadcrumbs
 
@@ -80,6 +80,9 @@ bundle/pipeline contracts.
   `snapshot_id` or structured error; surface in TUI status.
 - Trust boundary: pass `allowed_actors` / `allowed_tools` into emit calls;
   use `--quarantine` for rejection audit trail.
+- TUI bridge: `rhizome.porcelain.tui_bridge.submit_edit/submit_relabel` provide
+  a minimal call surface the UI can invoke directly; return structured
+  `snapshot_id`/error for display.
 
 ## Exit Criteria
 
