@@ -1,0 +1,80 @@
+import json
+from pathlib import Path
+
+import pytest
+
+from rhizome.tools import recompute
+from rhizome.event_log import replay_events
+
+
+def _chunk_event(chunk_id: str, start: int, end: int, role_kind: str = "section") -> dict[str, object]:
+    return {
+        "id": f"evt-{chunk_id}",
+        "ts": "2025-01-01T00:00:00Z",
+        "type": "chunk_created",
+        "payload": {
+            "doc_identity": "sample.md",
+            "projection_origin": "markdown",
+            "chunk": {
+                "chunk_id": chunk_id,
+                "start": start,
+                "end": end,
+                "text": "text",
+                "semantic_role": {"kind": role_kind, "scope": "markdown"},
+                "reasons": [
+                    {
+                        "reason_kind": "symbol",
+                        "source": "lsp",
+                        "rule_id": "Section",
+                        "range": {"start": start, "end": end},
+                    }
+                ],
+            },
+        },
+    }
+
+
+def test_recompute_preview_valid_batch(tmp_path: Path):
+    log_path = tmp_path / "events.jsonl"
+    batch = [_chunk_event("a", 0, 5)]
+
+    result = recompute.apply_batch(log_path, batch, preview=True)
+
+    assert result["status"] == "ok"
+    assert result["preview"] is True
+    assert "snapshot_id" in result
+    # preview should not persist to disk
+    assert not log_path.exists()
+
+
+def test_recompute_rejects_invalid_overlap(tmp_path: Path):
+    log_path = tmp_path / "events.jsonl"
+    batch = [
+        _chunk_event("a", 0, 5, role_kind="section"),
+        _chunk_event("b", 3, 6, role_kind="section"),  # overlaps with same role
+    ]
+
+    result = recompute.apply_batch(log_path, batch, preview=True)
+
+    assert result["status"] == "error"
+    assert result["event_id"] == "evt-b"
+    assert "overlapping" in result["error"]
+    assert not log_path.exists()
+
+
+def test_recompute_persists_on_success(tmp_path: Path):
+    log_path = tmp_path / "events.jsonl"
+    batch = [
+        _chunk_event("a", 0, 5, role_kind="section"),
+        _chunk_event("b", 5, 10, role_kind="section"),
+    ]
+
+    result = recompute.apply_batch(log_path, batch, preview=False)
+
+    assert result["status"] == "ok"
+    assert result["preview"] is False
+    # log should now contain the applied events with hashes
+    events = list(replay_events(log_path))
+    assert len(events) == 2
+    assert all(evt.hash for evt in events)
+
