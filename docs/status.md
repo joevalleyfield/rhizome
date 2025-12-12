@@ -156,6 +156,14 @@ All code lives under `src/` and is importable as the `rhizome` package.
     outline, TOC, link edges, frontmatter passthrough).
   - Handles nested headings, duplicate heading slugs (deduped), and
     empty-heading files (document-only bundles).
+- **Chunker (LSP symbols-first; reasons emitted)**
+  - Module: `rhizome.tools.chunker` chunks files deterministically; prefers LSP
+    `documentSymbol` spans (default server: marksman), optional folding, then
+    heuristic fallbacks. JSON output includes `reasons` per
+    `schema/chunk_reason.md`.
+  - Fixtures: `tests/data/lsp_symbols/sample_task_doc_symbols.json` → symbol
+    spans; `tests/data/chunks/sample_task_doc_symbols.json` (symbol reasons)
+    and `tests/data/chunks/sample_task_doc.json` (heuristic reasons).
 - **Porcelain bundle ingestion/export**
   - `python -m rhizome.porcelain.cli bundle accept --proposal proposal.json --apply`
     to validate and materialize bundle proposals into nodes/events (markdown

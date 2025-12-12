@@ -74,7 +74,10 @@ They define:
 - **structural or event shapes** for each surface
 - **reducer-safe semantics**
 
-Projection surfaces are fully specified in `schema/*-projection.md`.
+Projection surfaces are fully specified in `schema/*-projection.md`. Chunk-
+producing projections MUST attach reasons per `schema/chunk_reason.md` (symbols
+first, folding optional, heuristics otherwise) so segmentation stays auditable;
+see fixtures under `tests/data/chunks/`.
 
 Authoritative surfaces:
 
@@ -221,6 +224,7 @@ Policies modify _behavior_, not meaning.
 | **Porcelain Layer**   | Stable CLI for user-facing operations; aligned with reducer invariants           |
 | **Heuristics Layer**  | Pandoc/AST/etc. hinting systems; advisory-only, never authoritative              |
 | **Bundle Acceptance** | Enforces structural correctness and projection metadata for bundle-based imports |
+| **Chunk Reasons**     | Chunk-producing projections must attach reasons per `schema/chunk_reason.md`     |
 
 Heuristics produce **suggestions**; projection surfaces and reducers enforce
 **truth**.

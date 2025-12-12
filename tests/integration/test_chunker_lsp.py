@@ -7,6 +7,15 @@ from pathlib import Path
 import pytest
 
 
+@pytest.fixture(scope="session")
+def marksman_server():
+    if shutil.which("marksman") is None:
+        pytest.skip("marksman LSP not installed")
+    proc = subprocess.Popen(["marksman", "server", "--stdio"], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True)
+    yield proc
+    proc.kill()
+
+
 @pytest.mark.skipif(shutil.which("marksman") is None, reason="marksman LSP not installed")
 def test_marksman_default_path_warns_and_falls_back(tmp_path: Path):
     doc = tmp_path / "sample.md"
@@ -28,7 +37,7 @@ def test_marksman_default_path_warns_and_falls_back(tmp_path: Path):
 
 
 @pytest.mark.skipif(shutil.which("marksman") is None, reason="marksman LSP not installed")
-def test_marksman_document_symbols_provide_reasons(tmp_path: Path):
+def test_marksman_document_symbols_provide_reasons(tmp_path: Path, marksman_server):
     doc = tmp_path / "sample.md"
     doc.write_text("# Title\n\n## Section\n\nBody line\n\nTail\n", encoding="utf-8")
 
