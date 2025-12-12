@@ -26,3 +26,40 @@ bundle pipeline.
   clients implement.
 - Exit criteria for readiness to wire TUI (see tui_porcelain_client.md) and
   companion clients without adding new persistent node types.
+
+## Contract Skeleton (draft)
+
+- Inputs: `chunk_created` / `chunk_replaced` (with `semantic_role` +
+  `reasons`), annotation events, bundle acceptance outputs.
+- Editing ops (all emit events; no direct file writes):
+  - Chunk edit: update text for a chunk_id; preserves identity + reasons.
+  - Split/join: emit `chunk_replaced` with lineage metadata.
+  - Relabel: adjust `semantic_role` (e.g., section ↔ callout) with provenance.
+  - Accept external spans: ingest LSP/documentSymbol spans via preferred role +
+    reason; reject on validation failure (same-role overlap, chunk_id reuse).
+- Reload: porcelain requests recompute via recompute gate hooks; blocks until
+  validated batch replay succeeds or returns failure with event ids.
+- Preview: optional “dry-run” mode to run validation/chunking without log
+  mutation (for LLM rewrites).
+
+## Editor Affordances (draft)
+
+- Inline chunk editing with immediate event emission + queued recompute.
+- Task/node creation from templates bound to chunk positions.
+- Annotation attach/detach (comments, TODOs) that respect identity model.
+- Projection refresh command to reconcile local view with latest SnapshotId.
+
+## Dependencies / Constraints
+
+- Stable chunk model (span-as-attribute, identity via content + origin).
+- LSP/LLM boundary: pyright no-op spans tolerated; pylsp/marksman preferred;
+  LLM rewrites go through preview + validate before apply.
+- Recompute gate provides debounced batch replay and validation.
+
+## Exit Criteria
+
+- Porcelain contract documented with event types, validation rules, and reload
+  expectations.
+- Reference flow for TUI wiring: edit → event → recompute request → snapshot
+  refresh.
+- Trust boundary task can reference this contract for authn/authz and audit.
