@@ -1,7 +1,8 @@
 # LSP-Backed Document Projection
 
 - Category: Projections / Porcelain
-- Depends on: semantic_chunking_pipeline.md, chunked_content_model.md
+- Depends on: semantic_chunking_pipeline.md,
+  `docs/tasks/closed/chunked_content_model.md`
 - Enables: ast_projection_ephemeral.md, split_join_provenance.md,
   llm_lsp_coherence_boundary.md
 

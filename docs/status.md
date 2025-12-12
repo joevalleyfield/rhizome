@@ -333,7 +333,7 @@ future structural composition experiments.
     model, LSP-first segmentation, LSP projection, ephemeral AST, split/join
     provenance, LLM/LSP boundary, interactive porcelain contract, recompute
     orchestration, conflict/perf gates, trust boundary.
-  - Drafted chunk model and segmentation policy (`chunked_content_model.md`,
+  - Drafted chunk model and segmentation policy (`docs/tasks/closed/chunked_content_model.md`,
     `semantic_chunking_pipeline.md`); chunker now prefers LSP document symbols
     (marksman by default) with optional folding capture and heuristic fallback.
   - Semantic role design note (`docs/chunk_semantic_roles_design.md`) and

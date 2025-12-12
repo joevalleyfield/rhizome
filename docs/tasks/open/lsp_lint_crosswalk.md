@@ -16,7 +16,9 @@ Diagnostics become events with provenance, not editor-only state.
 - Shared document model where LSP provides structure (symbols, folding,
   references) and linters supply policy (style, link/prose checks, rewrites).
 - Finding schema (type, rule_id, range, severity, provenance) that accepts both
-  LSP diagnostics and remark/markdownlint outputs as event payloads.
+  LSP diagnostics and remark/markdownlint outputs as event payloads. (Example
+  event payload in `schema/event.md` and fixture
+  `tests/data/diagnostics/marksman_remark_events.json`.)
 - Recommended provider pairings and defaults (Marksman + remark CLI; optional
   remark-language-server; myst-lsp only when directives are first-class).
 - Integration order and config guidance for projection-aware clients and CI.
@@ -40,7 +42,8 @@ Diagnostics become events with provenance, not editor-only state.
 3. Diagnostics as events
    - Reduce LSP diagnostics (transient) and lint findings (durable) into a
      common event payload: `type`, `rule_id`, `range`, `severity`, `message`,
-     `provenance` (tool+version).
+     `provenance` (tool+version). Sample reduction in
+     `tests/data/diagnostics/marksman_remark_events.json`.
    - Attach findings to `DocumentNode` alongside structural symbols/links; keep
      editors as sinks, not sources of truth.
 
@@ -57,8 +60,11 @@ Diagnostics become events with provenance, not editor-only state.
 - Documented crosswalk and defaults published in `docs/tasks/open` and linked
   from the semantic chunking arc.
 - Finding schema agreed and aligned with event payloads; sample fixtures showing
-  Marksman symbols + remark findings reduced into events.
+  Marksman symbols + remark findings reduced into events (see
+  `tests/data/diagnostics/marksman_remark_events.json`).
 - Chunker/projection docs call out Marksman as the structural source; pyright
-  documented as a no-op for folding unless configured otherwise.
+  documented as a no-op for folding unless configured otherwise. (Docs updated
+  in chunker/lsp projection README paths.)
 - CI notes include remark CLI invocation and how to export findings into event
-  logs or artifacts.
+  logs or artifacts (e.g., `npx remark . --report json` or
+  `npx markdownlint-cli2 README.md \"docs/**/*.md\"`).

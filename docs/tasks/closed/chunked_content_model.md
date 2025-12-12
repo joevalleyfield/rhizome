@@ -69,8 +69,12 @@ attribute (not identity); semantic roles justify overlap when spans coincide.
 
 - Chunk record schema drafted in `schema/` (or referenced doc) with span/lineage
   fields and derivation rules for `chunk_id`, including semantic role/overlap
-  handling.
+  handling. (Drafted in `schema/event.md` chunk events +
+  `schema/chunk_reason.md` with `semantic_role` and `reasons[]`; span is an
+  attribute; overlap allowed when roles differ.)
 - Reducer guardrails and append-only lineage rules documented; collisions and
-  overlap behavior specified.
+  overlap behavior specified. (See chunk event section in `schema/event.md` and
+  overlap invariants in `docs/chunk_semantic_roles_design.md`.)
 - Test/fixture plan for chunk reassembly and lineage (split/join) captured for
-  the semantic chunking pipeline task.
+  the semantic chunking pipeline task. (Initial chunk fixtures under
+  `tests/data/chunks/` now include overlap + folding + symbol-backed cases.)

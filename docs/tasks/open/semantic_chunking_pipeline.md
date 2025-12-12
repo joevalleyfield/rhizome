@@ -1,7 +1,8 @@
 # Semantic Chunking Pipeline (LSP-First)
 
 - Category: Substrate / Projections
-- Depends on: chunked_content_model.md, existing LSP integration scaffolding
+- Depends on: `docs/tasks/closed/chunked_content_model.md`,
+  existing LSP integration scaffolding
 - Enables: lsp_projection.md, split_join_provenance.md,
   llm_lsp_coherence_boundary.md
 

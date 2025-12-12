@@ -1,0 +1,51 @@
+[
+  {
+    "doc_identity": "sample_task_doc.md",
+    "projection_origin": "markdown",
+    "events": [
+      {
+        "type": "chunk_created",
+        "payload": {
+          "doc_identity": "sample_task_doc.md",
+          "projection_origin": "markdown",
+          "chunk": {
+            "chunk_id": "1b9bb7f1-9b61-5d20-91e8-6d07f7f242c2",
+            "start": 0,
+            "end": 42,
+            "text": "# Sample Task\n\nBody text here.\n",
+            "semantic_role": {
+              "kind": "section",
+              "level": 1,
+              "label": "Sample Task",
+              "scope": "markdown"
+            },
+            "reasons": [
+              {
+                "reason_kind": "symbol",
+                "source": "lsp",
+                "rule_id": "Section",
+                "label": "Sample Task",
+                "range": { "start": 0, "end": 42 },
+                "provenance": { "tool": "marksman", "version": "2024-12-01" }
+              }
+            ]
+          }
+        }
+      },
+      {
+        "type": "diagnostic_created",
+        "payload": {
+          "doc_identity": "sample_task_doc.md",
+          "projection_origin": "markdown",
+          "finding": {
+            "rule_id": "MD026",
+            "message": "Trailing punctuation in heading",
+            "severity": "warning",
+            "range": { "start": 0, "end": 12 },
+            "provenance": { "tool": "markdownlint", "version": "0.39.0" }
+          }
+        }
+      }
+    ]
+  }
+]

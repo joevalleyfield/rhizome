@@ -1,7 +1,8 @@
 # Chunk Conflict Policy
 
 - Category: Substrate / Provenance
-- Depends on: chunked_content_model.md, split_join_provenance.md,
+- Depends on: `docs/tasks/closed/chunked_content_model.md`,
+  split_join_provenance.md,
   semantic_chunking_pipeline.md
 - Enables: llm_lsp_coherence_boundary.md, interactive_editing_porcelain.md,
   recompute_orchestration_gate.md

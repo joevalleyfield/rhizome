@@ -1,15 +1,15 @@
 # Chunk Semantic Roles & Overlap
 
 - Category: Projections / Chunking / Schema
-- Depends on: chunked_content_model.md, semantic_chunking_pipeline.md,
-  chunk_reason_schema.md
+- Depends on: `docs/tasks/closed/chunked_content_model.md`,
+  semantic_chunking_pipeline.md, chunk_reason_schema.md
 - Enables: split_join_provenance.md, llm_lsp_coherence_boundary.md,
   interactive_editing_porcelain.md
 
 ## Goal
 
-Separate *derivation evidence* (how a chunk was produced) from its *semantic
-role* (what interpretive job it performs) so overlapping chunks are first-class,
+Separate _derivation evidence_ (how a chunk was produced) from its _semantic
+role_ (what interpretive job it performs) so overlapping chunks are first-class,
 identity-based, and auditable. Preserve nesting/containment while allowing
 intentional overlap for different semantic windows and future summaries.
 
@@ -23,8 +23,8 @@ intentional overlap for different semantic windows and future summaries.
 - Invariants:
   - Nesting rules (containment edges) vs. overlap rules (allowed when semantic
     roles differ).
-  - Span is an attribute; identity is content + projection origin; do not
-    dedupe on span equality.
+  - Span is an attribute; identity is content + projection origin; do not dedupe
+    on span equality.
   - Explicit overlap/containment edges or metadata for projection outputs.
 - Projection guidance:
   - Markdown/LSP projection MUST emit semantic roles (e.g., `section`, `list`,
@@ -41,22 +41,21 @@ intentional overlap for different semantic windows and future summaries.
 
 ## Approach
 
-1) Schema sketch
+1. Schema sketch
    - Add `semantic_role` to chunk event payloads (name/kind, optional level,
      optional scope).
    - Keep `reasons[]` unchanged; ensure both can co-exist.
-2) Invariants
+2. Invariants
    - Define containment/overlap semantics and validation expectations.
    - Specify when overlap is allowed (distinct `semantic_role`s) and when it is
      not (duplicate semantic role + identical span).
-3) Projection updates
+3. Projection updates
    - Describe how LSP/markdown projection populates `semantic_role` while
      emitting reasons from `documentSymbol`/heuristics.
    - Outline edge/event shape for overlap vs. nesting.
-4) Documentation
-   - Write a concise design note for contributors/Codex tying the above
-     together and naming follow-on work for summaries attached to chunk
-     identity.
+4. Documentation
+   - Write a concise design note for contributors/Codex tying the above together
+     and naming follow-on work for summaries attached to chunk identity.
 
 ## Exit Criteria
 

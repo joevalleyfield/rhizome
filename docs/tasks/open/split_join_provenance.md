@@ -1,7 +1,8 @@
 # Split/Join Provenance Operations
 
 - Category: Substrate / Provenance
-- Depends on: chunked_content_model.md, semantic_chunking_pipeline.md,
+- Depends on: `docs/tasks/closed/chunked_content_model.md`,
+  semantic_chunking_pipeline.md,
   lsp_projection.md
 - Enables: llm_lsp_coherence_boundary.md, downstream editing porcelain
 
