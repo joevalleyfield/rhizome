@@ -76,11 +76,40 @@ and content.
 
 ## Integration Notes
 
-- Chunker outputs should include reasons alongside `chunk_id`, `start`, `end`,
-  and `text`.
+- Chunker outputs include reasons alongside `chunk_id`, `start`, `end`, and
+  `text`. Symbols are primary; folding is optional; heuristics fill gaps.
 - Event payloads that materialize chunks should carry reasons to keep replay
-  deterministic and auditable.
+  deterministic and auditable (see example payload below).
 - Projection tools (Markdown, notebook, conversation) should attach structured
   reasons whenever they segment content; heuristics must name the rule used.
 - LSP usage should shift to `documentSymbol` for reasons; folding spans remain
   optional hints and do not satisfy the reason requirement.
+
+### Example event payload (draft)
+
+```json
+{
+  "type": "chunk_created",
+  "doc_identity": "sample_task_doc.md",
+  "projection_origin": "markdown",
+  "chunk": {
+    "chunk_id": "f769d5f1-c251-57a1-ad4d-28e50d122f0c",
+    "start": 0,
+    "end": 7,
+    "text": "Title\n\n",
+    "reasons": [
+      {
+        "reason_kind": "symbol",
+        "source": "lsp",
+        "rule_id": "Section",
+        "range": { "start": 0, "end": 7 },
+        "provenance": { "tool": "marksman", "version": "2024-12-01" }
+      }
+    ]
+  }
+}
+```
+
+Fixtures: see `tests/data/lsp_symbols/sample_task_doc_symbols.json` and
+`tests/data/chunks/sample_task_doc_symbols.json` for a symbol-backed example;
+`tests/data/chunks/sample_task_doc.json` for a heuristic split.
