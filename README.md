@@ -312,11 +312,20 @@ without hiding them.
 Use `python -m rhizome.tools.identity_debugger` to sanity-check task template
 catalogs, task graphs, and task instances for duplicate `file_id`/UUIDs and
 missing anchors/UUIDs/schema versions. UUIDs are derived deterministically from
-`file_id` via `rhizome.task_identity`. Run with `--strict` to fail on issues
-(default in `ci-local.sh`); lenient flags
-(`--allow-missing-uuids`, `--allow-missing-anchors`,
-`--allow-missing-schema-version`, `--allow-missing-projection`) remain for
-transitional debugging.
+`file_id` via `rhizome.task_identity`.
+
+- Generate the real corpus artifacts with `scripts/generate-task-artifacts.sh`
+  (defaults to the repo’s `docs/tasks`), which writes
+  `artifacts/task-template-catalog.json` and `artifacts/task-graph.json` plus
+  matching instances under `tmp/task-instances/`.
+- Run `python -m rhizome.tools.identity_debugger artifacts/task-template-catalog.json artifacts/task-graph.json tmp/task-instances`
+  (or omit paths to read stdin) to check collision/missing UUIDs/anchors/schema
+  versions and projection drift. `ci-local.sh` invokes this in `--strict` mode
+  by default.
+- Lenient flags remain available during seeding
+  (`--allow-missing-uuids`, `--allow-missing-anchors`,
+  `--allow-missing-schema-version`, `--allow-missing-projection`), but the
+  strict path is the baseline once identities are seeded.
 
 ---
 
