@@ -120,6 +120,43 @@ def chunk_relabel_event(
     return _chunk_event_payload(doc_identity, projection_origin, relabeled, actor, tool, version)
 
 
+def chunk_join_event(
+    *,
+    doc_identity: str,
+    projection_origin: str,
+    chunks: Sequence[Chunk],
+    new_text: str,
+    new_role: Optional[Dict[str, object]],
+    actor: str,
+    tool: str,
+    version: str,
+) -> Dict[str, object]:
+    """Join multiple chunks into a single replacement chunk with lineage."""
+
+    if not chunks:
+        raise ValueError("chunks must be non-empty for join")
+    start = min(c.start for c in chunks)
+    end = max(c.end for c in chunks)
+    joined = Chunk(
+        chunk_id=str(uuid4()),
+        start=start,
+        end=end,
+        text=new_text,
+        semantic_role=new_role or (chunks[0].semantic_role if chunks else None),
+        reasons=[
+            _make_reason(
+                "join",
+                "porcelain",
+                None,
+                start,
+                end,
+                label=",".join(str(c.chunk_id) for c in chunks),
+            )
+        ],
+    )
+    return _chunk_event_payload(doc_identity, projection_origin, joined, actor, tool, version)
+
+
 def _chunk_event_payload(
     doc_identity: str, projection_origin: str, chunk: Chunk, actor: str, tool: str, version: str
 ) -> Dict[str, object]:

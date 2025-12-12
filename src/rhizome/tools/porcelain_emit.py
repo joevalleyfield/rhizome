@@ -28,6 +28,16 @@ def main(argv: List[str] | None = None) -> int:
     edit.add_argument("--allow-actor", action="append", dest="allowed_actors", help="Restrict to these actors")
     edit.add_argument("--allow-tool", action="append", dest="allowed_tools", help="Restrict to these tools")
 
+    relabel = sub.add_parser("relabel", help="Relabel an existing chunk_id")
+    relabel.add_argument("--chunk-id", required=True, help="Chunk id to relabel")
+    relabel.add_argument("--start", type=int, required=True, help="Chunk start")
+    relabel.add_argument("--end", type=int, required=True, help="Chunk end")
+    relabel.add_argument("--text", required=True, help="Chunk text")
+    relabel.add_argument("--role-kind", required=True, help="New semantic role kind")
+    relabel.add_argument("--role-scope", default="markdown", help="New semantic role scope")
+    relabel.add_argument("--allow-actor", action="append", dest="allowed_actors", help="Restrict to these actors")
+    relabel.add_argument("--allow-tool", action="append", dest="allowed_tools", help="Restrict to these tools")
+
     parser.add_argument("--actor", required=True, help="Actor emitting the event")
     parser.add_argument("--tool", required=True, help="Tool name for provenance")
     parser.add_argument("--version", required=True, help="Tool version for provenance")
@@ -55,6 +65,29 @@ def main(argv: List[str] | None = None) -> int:
                         "end": args.end,
                     }
                 ],
+                actor=args.actor,
+                tool=args.tool,
+                version=args.version,
+            )
+        )
+    elif args.cmd == "relabel":
+        from rhizome.tools.chunker import Chunk
+        from rhizome.porcelain.events import chunk_relabel_event
+
+        chunk = Chunk(
+            chunk_id=args.chunk_id,
+            start=args.start,
+            end=args.end,
+            text=args.text,
+            semantic_role={"kind": args.role_kind, "scope": args.role_scope},
+            reasons=[],
+        )
+        events.append(
+            chunk_relabel_event(
+                doc_identity=args.doc,
+                projection_origin=args.origin,
+                chunk=chunk,
+                new_role={"kind": args.role_kind, "scope": args.role_scope},
                 actor=args.actor,
                 tool=args.tool,
                 version=args.version,

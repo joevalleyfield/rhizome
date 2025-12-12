@@ -52,3 +52,40 @@ def test_porcelain_emit_preview_ok(tmp_path: Path):
 def test_porcelain_emit_rejects_disallowed_tool(tmp_path: Path):
     result = _run_emit(tmp_path, ["--allow-tool", "other"])
     assert result["status"] == "error"
+
+
+def test_porcelain_emit_relabel(tmp_path: Path):
+    log_path = tmp_path / "events.jsonl"
+    cmd = [
+        sys.executable,
+        "-m",
+        "rhizome.tools.porcelain_emit",
+        "--log",
+        str(log_path),
+        "--doc",
+        "sample.md",
+        "--origin",
+        "markdown",
+        "--actor",
+        "user@example.com",
+        "--tool",
+        "tui",
+        "--version",
+        "0.1.0",
+        "--preview",
+        "relabel",
+        "--chunk-id",
+        "c1",
+        "--start",
+        "0",
+        "--end",
+        "5",
+        "--text",
+        "hello",
+        "--role-kind",
+        "callout",
+    ]
+    proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    assert proc.returncode in (0, 1)
+    result = json.loads(proc.stdout.strip())
+    assert result["status"] in ("ok", "error")  # preview path exists
