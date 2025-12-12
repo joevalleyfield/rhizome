@@ -6,6 +6,7 @@ import argparse
 import hashlib
 import json
 import shlex
+import sys
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
@@ -253,8 +254,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     )
     parser.add_argument(
         "--lsp-server",
-        default="node_modules/.bin/pyright-langserver --stdio",
-        help="Command to run for automatic folding range capture when spans are not provided.",
+        default="marksman server",
+        help="Command to run for automatic folding range capture when spans are not provided (default: marksman server).",
     )
     parser.add_argument("--lsp-language-id", help="LanguageId to send during LSP capture (default inferred from file extension).")
     parser.add_argument("--lsp-host", help="Override TCP host if the server requires --tcp.")
@@ -305,6 +306,8 @@ def main(argv: Sequence[str] | None = None) -> int:
                 host=args.lsp_host,
                 port=args.lsp_port,
             )
+            if spans_for_file == []:
+                print(f"[chunker] LSP capture returned no spans for {file_path}; falling back to heuristics.", file=sys.stderr)
         chunks = chunk_file(
             file_path,
             projection_origin=args.projection_origin,

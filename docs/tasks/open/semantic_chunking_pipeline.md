@@ -58,8 +58,8 @@ policies.
   - Accepts preferred spans via `--spans` JSON or `--folding-ranges` (LSP
     folding ranges) before falling back to heuristics.
   - Attempts automatic folding-range capture via LSP when no spans are provided
-    (override with `--no-lsp`, server via `--lsp-server`, language via
-    `--lsp-language-id`).
+    (default server: `marksman server`; override with `--lsp-server`, language via
+    `--lsp-language-id`, or disable with `--no-lsp`).
   - Helper: `python -m rhizome.tools.lsp_capture path/to/file.py > tests/data/lsp_folding/<name>.json`
     (defaults to stdio servers; `pylsp` works without extra flags) to record
     folding ranges for fixtures; store fixtures alongside the target source to

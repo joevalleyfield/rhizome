@@ -326,8 +326,8 @@ future structural composition experiments.
     orchestration, conflict/perf gates, trust boundary.
   - Drafted chunk model and segmentation policy (`chunked_content_model.md`,
     `semantic_chunking_pipeline.md`); chunker now attempts LSP folding capture
-    via `python -m rhizome.tools.lsp_capture` by default with heuristic
-    fallback; expanding fixtures is next.
+    via `python -m rhizome.tools.lsp_capture` by default (server default:
+    `marksman server`) with heuristic fallback; expanding fixtures is next.
   - TUI implementation path captured in
     `docs/tasks/open/tui_porcelain_client.md`.
 

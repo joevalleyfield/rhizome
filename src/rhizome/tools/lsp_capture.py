@@ -17,8 +17,8 @@ from queue import Empty, Queue
 from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
 READ_POLL_SECONDS = 0.01
-INIT_TIMEOUT_SECONDS = 0.2
-REQUEST_TIMEOUT_SECONDS = 0.2
+INIT_TIMEOUT_SECONDS = 1.0
+REQUEST_TIMEOUT_SECONDS = 1.0
 
 
 def build_request(method: str, params: Dict[str, Any], *, id: int | None = None) -> bytes:

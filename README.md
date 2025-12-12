@@ -179,8 +179,8 @@ Segment docs with LSP-first chunking by capturing folding ranges:
 python -m rhizome.tools.lsp_capture path/to/file.py > tests/data/lsp_folding/example.json
 ```
 
-`pylsp` works out of the box; `pyright-langserver --stdio` is LSP-compliant but
-typically returns no folding ranges (effectively a no-op for chunking). Override
+Default Markdown/Python LSP: `marksman server`. `pylsp` works too; `pyright-langserver --stdio` is
+protocol-compliant but typically returns no folding ranges (a no-op for chunking). Override
 the server with `--server`, the language with `--language-id`, or disable LSP
 usage in the chunker CLI via `--no-lsp`. When no spans are provided,
 `python -m rhizome.tools.chunker` will attempt LSP capture automatically before
