@@ -57,3 +57,21 @@ def test_emit_and_recompute_failure(tmp_path: Path):
     assert result["status"] == "error"
     assert not log_path.exists()
     assert quarantine.exists()
+
+
+def test_emit_and_recompute_rejects_disallowed_tool(tmp_path: Path):
+    log_path = tmp_path / "events.jsonl"
+    quarantine = tmp_path / "quarantine.jsonl"
+    batch = [_chunk_event("a", 0, 5)]
+
+    result = reload.emit_and_recompute(
+        log_path,
+        batch,
+        preview=False,
+        quarantine=quarantine,
+        allowed_tools=["other-tool"],
+    )
+
+    assert result["status"] == "error"
+    assert not log_path.exists()
+    assert quarantine.exists()

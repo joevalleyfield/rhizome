@@ -19,7 +19,12 @@ from rhizome.canonical_snapshot import snapshot_identity
 
 
 def apply_batch(
-    log_path: Path, batch_events: List[Dict[str, object]], preview: bool = False, quarantine: Optional[Path] = None
+    log_path: Path,
+    batch_events: List[Dict[str, object]],
+    preview: bool = False,
+    quarantine: Optional[Path] = None,
+    allowed_actors: Optional[List[str]] = None,
+    allowed_tools: Optional[List[str]] = None,
 ) -> Dict[str, object]:
     """Validate and apply a batch of events; append to log unless preview.
 
@@ -36,9 +41,18 @@ def apply_batch(
 
     last_entry: Optional[EventLogEntry] = None
     try:
+        allowed_actor_set = set(allowed_actors) if allowed_actors else None
+        allowed_tool_set = set(allowed_tools) if allowed_tools else None
+
         for entry in entries:
             if not _has_provenance(entry):
                 raise ValueError("event missing provenance fields (actor or metadata.tool/version)")
+            if allowed_actor_set is not None and entry.actor not in allowed_actor_set:
+                raise ValueError(f"actor not permitted: {entry.actor}")
+            if allowed_tool_set is not None:
+                tool = (entry.metadata or {}).get("tool") if isinstance(entry.metadata, dict) else None
+                if tool not in allowed_tool_set:
+                    raise ValueError(f"tool not permitted: {tool}")
             last_entry = entry
             apply_event(base_graph, entry)
     except ValueError as exc:
@@ -120,6 +134,18 @@ def main(argv: Optional[List[str]] = None) -> int:
         type=Path,
         help="Optional JSONL file to record rejected batches with reasons.",
     )
+    parser.add_argument(
+        "--allow-actor",
+        action="append",
+        dest="allowed_actors",
+        help="Restrict to these actors (may be specified multiple times).",
+    )
+    parser.add_argument(
+        "--allow-tool",
+        action="append",
+        dest="allowed_tools",
+        help="Restrict to these tools (may be specified multiple times).",
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -128,7 +154,14 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(json.dumps({"status": "error", "error": str(exc)}))
         return 1
 
-    result = apply_batch(args.log, batch, preview=args.preview, quarantine=args.quarantine)
+    result = apply_batch(
+        args.log,
+        batch,
+        preview=args.preview,
+        quarantine=args.quarantine,
+        allowed_actors=args.allowed_actors,
+        allowed_tools=args.allowed_tools,
+    )
     print(json.dumps(result, ensure_ascii=False))
     return 0 if result.get("status") == "ok" else 1
 
