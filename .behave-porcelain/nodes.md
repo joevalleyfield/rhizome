@@ -1,0 +1,5 @@
+# alpha
+
+uses: beta
+
+# beta

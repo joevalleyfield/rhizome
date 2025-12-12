@@ -60,6 +60,9 @@ apply(events) -> graph
   same structured source (formatting differences allowed).
 - Re-running projection against unchanged source MUST be a no-op (identical
   events).
+- Chunk-producing projections MUST attach reasons per `schema/chunk_reason.md`
+  so segmentation remains auditable. See symbol/heuristic fixtures in
+  `tests/data/chunks/` for reference payloads.
 
 ## Compatibility
 

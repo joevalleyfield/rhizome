@@ -36,9 +36,9 @@ def test_chunker_json_format(tmp_path: Path):
     assert payload[0]["reasons"][0]["reason_kind"] == "heuristic"
 
 
-def test_chunker_matches_fixture(tmp_path: Path):
+def test_chunker_matches_fixture(tmp_path: Path, sample_task_doc_text: str):
     sample_md = tmp_path / "sample_task_doc.md"
-    sample_md.write_text("Title\n\nIntro\nBody line one.\nBody line two.\n\nTail.\n", encoding="utf-8")
+    sample_md.write_text(sample_task_doc_text, encoding="utf-8")
     chunks = chunker.chunk_file(sample_md, doc_identity="sample_task_doc.md", projection_origin="markdown")
 
     fixture = json.loads(Path("tests/data/chunks/sample_task_doc.json").read_text(encoding="utf-8"))
@@ -50,12 +50,11 @@ def test_chunker_matches_fixture(tmp_path: Path):
         assert chunk.end == expect["end"]
 
 
-def test_chunker_matches_symbol_fixture(tmp_path: Path):
+def test_chunker_matches_symbol_fixture(tmp_path: Path, sample_task_doc_text: str, sample_task_doc_symbols: dict):
     sample_md = tmp_path / "sample_task_doc.md"
-    sample_md.write_text("Title\n\nIntro\nBody line one.\nBody line two.\n\nTail.\n", encoding="utf-8")
+    sample_md.write_text(sample_task_doc_text, encoding="utf-8")
 
-    symbols = json.loads(Path("tests/data/lsp_symbols/sample_task_doc_symbols.json").read_text(encoding="utf-8"))
-    spans = chunker.spans_from_lsp_document_symbols(sample_md.read_text(encoding="utf-8"), symbols["documentSymbols"])
+    spans = chunker.spans_from_lsp_document_symbols(sample_md.read_text(encoding="utf-8"), sample_task_doc_symbols["documentSymbols"])
     chunks = chunker.chunk_file(
         sample_md,
         doc_identity="sample_task_doc.md",
