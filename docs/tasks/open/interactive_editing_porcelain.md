@@ -63,3 +63,12 @@ bundle pipeline.
 - Reference flow for TUI wiring: edit → event → recompute request → snapshot
   refresh.
 - Trust boundary task can reference this contract for authn/authz and audit.
+
+## Implementation breadcrumbs
+
+- API helper:
+  `rhizome.porcelain.reload.emit_and_recompute(log_path, events, preview=False, quarantine=Path)`
+  wraps the recompute harness with provenance checks and returns snapshot_id on
+  success; use as the TUI’s reload call.
+- CLI hook: use `python -m rhizome.tools.recompute --log events.jsonl --preview`
+  (or with `--quarantine`) during manual runs.

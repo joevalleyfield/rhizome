@@ -1,0 +1,59 @@
+from pathlib import Path
+
+from rhizome.porcelain import reload
+
+
+def _chunk_event(chunk_id: str, start: int, end: int) -> dict[str, object]:
+    return {
+        "id": f"evt-{chunk_id}",
+        "ts": "2025-01-01T00:00:00Z",
+        "type": "chunk_created",
+        "actor": "user@example.com",
+        "metadata": {"tool": "tui", "version": "0.1.0"},
+        "payload": {
+            "doc_identity": "sample.md",
+            "projection_origin": "markdown",
+            "chunk": {
+                "chunk_id": chunk_id,
+                "start": start,
+                "end": end,
+                "text": "text",
+                "semantic_role": {"kind": "section", "scope": "markdown"},
+                "reasons": [
+                    {
+                        "reason_kind": "symbol",
+                        "source": "lsp",
+                        "rule_id": "Section",
+                        "range": {"start": start, "end": end},
+                    }
+                ],
+            },
+        },
+    }
+
+
+def test_emit_and_recompute_success(tmp_path: Path):
+    log_path = tmp_path / "events.jsonl"
+    batch = [_chunk_event("a", 0, 5)]
+
+    result = reload.emit_and_recompute(log_path, batch, preview=True)
+    assert result["status"] == "ok"
+    assert result["preview"] is True
+
+    result_apply = reload.emit_and_recompute(log_path, batch, preview=False)
+    assert result_apply["status"] == "ok"
+    assert log_path.exists()
+
+
+def test_emit_and_recompute_failure(tmp_path: Path):
+    log_path = tmp_path / "events.jsonl"
+    quarantine = tmp_path / "quarantine.jsonl"
+    batch = [
+        _chunk_event("a", 0, 5),
+        _chunk_event("b", 3, 6),  # overlap same role
+    ]
+
+    result = reload.emit_and_recompute(log_path, batch, preview=False, quarantine=quarantine)
+    assert result["status"] == "error"
+    assert not log_path.exists()
+    assert quarantine.exists()
