@@ -16,9 +16,9 @@ intentional overlap for different semantic windows and future summaries.
 ## Deliverables
 
 - Schema update for chunk events (e.g., `chunk_created`) to:
-  - keep `reasons[]` for derivation evidence (already present),
+  - keep `reasons[]` for derivation evidence (already present, with provenance),
   - add a `semantic_role` block (name/kind, optional level) orthogonal to
-    derivation,
+    derivation (chunker now emits a basic role for symbol paths),
   - clarify span as an attribute, not identity.
 - Invariants:
   - Nesting rules (containment edges) vs. overlap rules (allowed when semantic
