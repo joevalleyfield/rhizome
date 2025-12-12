@@ -358,6 +358,83 @@ payload:
 `chunk_replaced` supersedes prior chunk_ids append-only (e.g., split/join);
 reducers MUST NOT reuse chunk_ids for divergent spans.
 
+`chunk_replaced` lineage example (split → join):
+
+```yaml
+- type: chunk_replaced
+  payload:
+    doc_identity: sample_task_doc.md
+    projection_origin: markdown
+    chunk:
+      chunk_id: bbb22222-2222-5222-9222-bbbbbbbbbbbb
+      start: 0
+      end: 12
+      text: "# Sample Task\n"
+      semantic_role:
+        kind: section
+        level: 1
+        label: Sample Task
+        scope: markdown
+      reasons:
+        - reason_kind: split
+          source: projection
+          rule_id: heading
+          range: { start: 0, end: 12 }
+          provenance: { tool: rhizome, version: draft }
+      replaces:
+        - aaa11111-1111-5111-9111-aaaaaaaaaaaa
+- type: chunk_replaced
+  payload:
+    doc_identity: sample_task_doc.md
+    projection_origin: markdown
+    chunk:
+      chunk_id: ccc33333-3333-5333-9333-cccccccccccc
+      start: 12
+      end: 42
+      text: "Body text here.\n"
+      semantic_role:
+        kind: body
+        scope: markdown
+      reasons:
+        - reason_kind: split
+          source: projection
+          rule_id: body
+          range: { start: 12, end: 42 }
+          provenance: { tool: rhizome, version: draft }
+      replaces:
+        - aaa11111-1111-5111-9111-aaaaaaaaaaaa
+- type: chunk_replaced
+  payload:
+    doc_identity: sample_task_doc.md
+    projection_origin: markdown
+    chunk:
+      chunk_id: ddd44444-4444-5444-9444-dddddddddddd
+      start: 0
+      end: 42
+      text: "# Sample Task\n\nBody text here.\n"
+      semantic_role:
+        kind: section
+        level: 1
+        label: Sample Task (edited)
+        scope: markdown
+      reasons:
+        - reason_kind: join
+          source: projection
+          rule_id: section
+          range: { start: 0, end: 42 }
+          provenance: { tool: rhizome, version: draft }
+      replaces:
+        - bbb22222-2222-5222-9222-bbbbbbbbbbbb
+        - ccc33333-3333-5333-9333-cccccccccccc
+```
+
+Reducers MUST enforce:
+
+- No `chunk_id` reuse for divergent spans or roles.
+- Overlap allowed only when `semantic_role` differs; identical span + role must
+  be joined or rejected. ?- `replaces` lineage preserved append-only;
+  replacement rewrites supersede but do not delete history.
+
 ## 3. Log Semantics
 
 ### 3.1 Ordering
