@@ -22,8 +22,8 @@ spans).
   - `range` (start/end offsets)
   - `message`/`label`
   - `provenance` (tool + version) and optional `confidence`
-  - Note: chunker reasons currently omit provenance; add when LSP reports tool
-    info.
+  - Chunker now fills provenance.tool from the LSP server command when spans
+    come from LSP.
 - Example event payload shape (`chunk_created`) recorded in
   `schema/chunk_reason.md`.
 - Task/docs update to make chunk reasons required for semantic chunking.

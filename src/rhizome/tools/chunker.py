@@ -314,8 +314,8 @@ def segment_text(
             start=start,
             end=end,
             message=reason_template.get("message"),
-            provenance=None,
-            confidence=None,
+            provenance=reason_template.get("provenance"),
+            confidence=reason_template.get("confidence"),
         )
         chunks.append(Chunk(chunk_id=chunk_id, start=start, end=end, text=text, reasons=[reason]))
     return chunks
@@ -411,6 +411,7 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     all_chunks: List[dict] = []
     server_cmd = shlex.split(args.lsp_server) if args.lsp_server else []
+    server_provenance = {"tool": server_cmd[0]} if server_cmd else None
     for file_path in sorted(args.files, key=lambda p: str(p)):
         spans_for_file = preferred_spans
         reason_for_file = preferred_reason
@@ -420,7 +421,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             if isinstance(ranges, list):
                 content = file_path.read_text(encoding="utf-8")
                 spans_for_file = spans_from_lsp_folding_ranges(_normalize_text(content), ranges)
-                reason_for_file = {"reason_kind": "folding", "source": "lsp", "rule_id": "foldingRange"}
+                reason_for_file = {"reason_kind": "folding", "source": "lsp", "rule_id": "foldingRange", "provenance": server_provenance}
         if spans_for_file is None and not args.no_lsp and server_cmd:
             language_id = _infer_language_id(file_path, args.lsp_language_id)
             spans_for_file = _capture_spans_via_lsp(
@@ -432,7 +433,12 @@ def main(argv: Sequence[str] | None = None) -> int:
                 port=args.lsp_port,
                 prefer_symbols=args.lsp_mode == "symbols",
             )
-            reason_for_file = {"reason_kind": "symbol" if args.lsp_mode == "symbols" else "folding", "source": "lsp", "rule_id": "documentSymbol" if args.lsp_mode == "symbols" else "foldingRange"}
+            reason_for_file = {
+                "reason_kind": "symbol" if args.lsp_mode == "symbols" else "folding",
+                "source": "lsp",
+                "rule_id": "documentSymbol" if args.lsp_mode == "symbols" else "foldingRange",
+                "provenance": server_provenance,
+            }
             if spans_for_file == []:
                 print(f"[chunker] LSP capture returned no spans for {file_path}; falling back to heuristics.", file=sys.stderr)
         chunks = chunk_file(
