@@ -2,7 +2,9 @@
 
 Chunk reasons explain why a chunk exists and where its boundaries came from.
 They travel with chunk payloads so reducers, porcelain, and replay can audit
-provenance and re-derive spans deterministically.
+provenance and re-derive spans deterministically. **Semantic roles** (what the
+chunk represents) are tracked separately so overlapping chunks can coexist when
+they serve different interpretive purposes.
 
 This draft describes the schema; the chunker now emits reasons alongside spans
 and content.
@@ -33,6 +35,17 @@ and content.
 - Folding ranges are NOT reasons; they are optional hints for span derivation.
   The chunker emits folding reasons only when spans come from LSP folding
   capture; otherwise symbols/heuristics provide the reason.
+
+## Semantic Role (Interpretation)
+
+- `semantic_role` (object, optional): interpretive role of the chunk.
+  - `kind` (string): e.g., `section`, `list`, `callout`, `summary`.
+  - `level` (number, optional): abstraction level or heading depth.
+  - `label` (string, optional): human-readable role label.
+  - `scope` (string, optional): namespace for role kinds (e.g., `markdown`,
+    `projection`, `user`).
+- Roles are orthogonal to reasons; they justify overlap when spans coincide but
+  roles differ.
 
 ## Examples
 
@@ -97,6 +110,7 @@ and content.
     "start": 0,
     "end": 7,
     "text": "Title\n\n",
+    "semantic_role": { "kind": "section", "level": 1, "label": "Title", "scope": "markdown" },
     "reasons": [
       {
         "reason_kind": "symbol",
