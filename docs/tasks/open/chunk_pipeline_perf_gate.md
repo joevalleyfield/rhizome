@@ -16,12 +16,11 @@ loops to ensure interactive porcelain use stays responsive and deterministic.
 - Target budgets for chunking/reload latency and memory use; thresholds for
   interactive acceptance. Initial measurements (local, marksman-free):
   - small (~120B): ~0.1ms chunk, ~0ms replay
-  - medium (~19KB): ~2-4ms chunk, ~200ms replay
-  - synthetic 100KB (no file persisted): ~15ms chunk, replay dominated by
-    O(N^2) overlap validation (~73s for ~2.8k chunks); needs optimization.
-  Working budgets: <500ms P95 chunking for small, <2s P95 medium, <5s large
-  once overlap validation is optimized; memory <100MB incremental; adjust per
-  platform as needed.
+  - medium (~19KB): ~2-4ms chunk, ~110-200ms replay
+  - synthetic 100KB: ~15ms chunk, ~5.5s replay (validation still needs tuning)
+  Working budgets: <500ms P95 chunking for small, <2s P95 medium, <5s large;
+  memory <100MB incremental; adjust per platform as needed; optimize overlap
+  validation further for large docs.
 - Fixture set for representative documents (small/medium/large) to profile
   segmentation, recompute, and projection reloads (see `tests/data/perf/` and
   existing chunk fixtures).

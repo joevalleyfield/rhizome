@@ -411,7 +411,7 @@ def _apply_chunk_event(graph: BackboneGraph, event: EventLogEntry) -> None:
     chunk = _parse_chunk(chunk_obj)
     doc_key = (doc_identity, projection_origin)
     prior_chunks = graph.chunks_by_doc.get(doc_key, [])
-    # Enforce overlap/id invariants within the projection
+    # Enforce overlap/id invariants within the projection (assumes input sorted by start)
     validate_chunks(prior_chunks + [chunk])
     # Lineage: prevent reuse of chunk_id with divergent spans/roles
     if chunk.chunk_id in graph.chunk_event_ids:

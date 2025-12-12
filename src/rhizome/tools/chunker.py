@@ -371,14 +371,20 @@ def validate_chunks(chunks: List[Chunk]) -> None:
             by_id[chunk.chunk_id] = chunk
 
     # Overlap rules: identical role (including None) cannot overlap.
-    for i, left in enumerate(chunks):
-        for right in chunks[i + 1 :]:
-            if left.end <= right.start or right.end <= left.start:
-                continue
-            if (left.semantic_role or {}) == (right.semantic_role or {}):
+    by_role: Dict[str, Tuple[int, int]] = {}
+    for chunk in chunks:
+        role_key = json.dumps(chunk.semantic_role or {}, sort_keys=True)
+        # track max end per role as we sweep
+        if role_key in by_role:
+            prev_start, prev_end = by_role[role_key]
+            if not (chunk.start >= prev_end or prev_start >= chunk.end):
                 raise ValueError(
-                    f"overlapping chunks share semantic_role {left.semantic_role}: {left.start}-{left.end} vs {right.start}-{right.end}"
+                    f"overlapping chunks share semantic_role {chunk.semantic_role}: {chunk.start}-{chunk.end} vs {prev_start}-{prev_end}"
                 )
+            # keep earliest start, latest end for coarse overlap tracking
+            by_role[role_key] = (min(prev_start, chunk.start), max(prev_end, chunk.end))
+        else:
+            by_role[role_key] = (chunk.start, chunk.end)
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Deterministic chunker (LSP-first placeholder with heuristic fallback).")
