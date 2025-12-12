@@ -2,11 +2,13 @@ import asyncio
 import json
 from pathlib import Path
 
+import pytest
 from textual.widgets import Static
 
 from rhizome_tui.app import RhizomeTuiApp
 from rhizome_tui.projection import ProjectionRegistry, projection_registry, TreeEntry, TreeModel
 from rhizome_tui.substrate import FilterDefinition, FilterState, SnapshotSource
+from rhizome.tools.chunker import Chunk, ChunkReason
 
 
 def _fixture_log_path() -> Path:
@@ -266,6 +268,112 @@ def test_bundle_path_limits_graph() -> None:
             ids = _gather_entry_ids(app.tree_model.roots)
             assert ids == {"target-alpha", "ann-alpha-0"}
             assert "bundle:" in app._source_label()
+
+    asyncio.run(interact())
+
+
+def test_edit_overlay_calls_submit(monkeypatch, tmp_path) -> None:
+    """Edit overlay should surface inputs to submit_edit and capture snapshot/errors."""
+
+    log_path = tmp_path / "events.jsonl"
+    log_path.write_text("", encoding="utf-8")
+    app = RhizomeTuiApp(log_path=log_path)
+    calls: dict[str, dict] = {}
+
+    def fake_submit_edit(**kwargs):
+        calls["kwargs"] = kwargs
+        return {"status": "ok", "snapshot_id": "snap-123"}
+
+    monkeypatch.setattr("rhizome_tui.app.submit_edit", fake_submit_edit)
+
+    async def interact() -> None:
+        async with app.run_test() as pilot:
+            await pilot.pause(0.05)
+            app.frame.graph.chunks_by_doc = {
+                ("sample.md", "markdown"): [
+                    Chunk(
+                        chunk_id="chunk-1",
+                        start=0,
+                        end=5,
+                        text="hello",
+                        semantic_role={"kind": "section", "scope": "markdown"},
+                        reasons=[
+                            ChunkReason(
+                                reason_kind="symbol",
+                                source="lsp",
+                                rule_id="Section",
+                                label=None,
+                                start=0,
+                                end=5,
+                            )
+                        ],
+                    )
+                ]
+            }
+            await pilot.press("e")
+            overlay = app.query_one("#edit-overlay", Static)
+            assert not overlay.has_class("hidden")
+            app.edit_text_input.value = "updated text"
+            app.edit_role_input.value = "callout"
+            app.action_apply_edit()
+
+            assert calls["kwargs"]["text"] == "updated text"
+            assert calls["kwargs"]["semantic_role"]["kind"] == "callout"
+            assert app.frame.snapshot_id == "snap-123"
+            assert app.frame.error is None
+
+    asyncio.run(interact())
+
+
+def test_edit_overlay_honors_global_keys(monkeypatch, tmp_path) -> None:
+    """x/X/escape should work even while inputs are focused."""
+
+    log_path = tmp_path / "events.jsonl"
+    log_path.write_text("", encoding="utf-8")
+    app = RhizomeTuiApp(log_path=log_path)
+    calls: list[dict] = []
+
+    def fake_submit_edit(**kwargs):
+        calls.append(kwargs)
+        return {"status": "ok", "snapshot_id": "snap-abc"}
+
+    monkeypatch.setattr("rhizome_tui.app.submit_edit", fake_submit_edit)
+
+    async def interact() -> None:
+        async with app.run_test() as pilot:
+            await pilot.pause(0.05)
+            app.frame.graph.chunks_by_doc = {
+                ("sample.md", "markdown"): [
+                    Chunk(
+                        chunk_id="chunk-1",
+                        start=0,
+                        end=5,
+                        text="hello",
+                        semantic_role={"kind": "section", "scope": "markdown"},
+                        reasons=[
+                            ChunkReason(
+                                reason_kind="symbol",
+                                source="lsp",
+                                rule_id="Section",
+                                label=None,
+                                start=0,
+                                end=5,
+                            )
+                        ],
+                    )
+                ]
+            }
+            await pilot.press("e")
+            overlay = app.query_one("#edit-overlay", Static)
+            assert not overlay.has_class("hidden")
+            # Inputs are focused; x should still trigger submit.
+            await pilot.press("x")
+            await pilot.pause(0.05)
+            assert calls, "submit_edit not invoked"
+            assert app.frame.snapshot_id == "snap-abc"
+            # Escape should close overlay.
+            await pilot.press("escape")
+            assert overlay.has_class("hidden")
 
     asyncio.run(interact())
 

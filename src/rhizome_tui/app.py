@@ -6,13 +6,14 @@ from pathlib import Path
 from typing import Dict, List, Optional
 from textual.app import App, ComposeResult
 from textual.containers import Container
+from textual.binding import Binding
 from textual.widget import Widget
 from textual.widgets import Input, Static, TextArea, Tree
 from textual.widgets._tree import TreeNode
 
 from rhizome.graph import BackboneGraph
 from rhizome.tools.chunker import Chunk
-from rhizome.porcelain.tui_bridge import submit_edit, submit_relabel
+from rhizome.porcelain.tui_bridge import submit_edit
 
 from rhizome_tui.projection import Projection, TreeEntry, TreeModel, projection_registry
 from rhizome_tui.substrate import (
@@ -27,6 +28,26 @@ from rhizome_tui.substrate import (
     ReducerSource,
     SnapshotSource,
 )
+
+
+class EditInput(Input):
+    """Input that forwards overlay keys to the app even while focused."""
+
+    async def on_key(self, event) -> None:  # type: ignore[override]
+        app = getattr(self, "app", None)
+        if app and hasattr(app, "action_apply_edit") and event.key in ("x", "X"):
+            if event.key == "x":
+                app.action_apply_edit()
+            else:
+                app.action_apply_edit_force()
+            event.stop()
+            return
+        if app and hasattr(app, "action_close_overlays") and event.key == "escape":
+            app.action_close_overlays()
+            event.stop()
+            return
+        # Defer to default Input handling for all other keys.
+        await Input._on_key(self, event)
 
 
 class RhizomeTuiApp(App):
@@ -83,31 +104,31 @@ class RhizomeTuiApp(App):
     """
 
     BINDINGS = [
-        ("q", "quit", "Quit"),
-        ("r", "refresh", "Reload source"),
-        ("x", "apply_edit", "Apply edit preview"),
-        ("X", "apply_edit_force", "Apply edit"),
-        ("e", "toggle_edit_overlay", "Edit chunk"),
-        ("p", "cycle_projection", "Switch projection"),
-        ("space", "toggle_node", "Toggle branch"),
-        ("e", "expand_all", "Expand all branches"),
-        ("c", "collapse_all", "Collapse all branches"),
-        ("t", "focus_tree", "Focus tree"),
-        ("d", "focus_detail", "Focus detail"),
-        ("tab", "cycle_focus", "Cycle focus"),
-        ("f", "toggle_filters_overlay", "Show filters"),
-        ("1", "toggle_filter_1", "Toggle filter 1"),
-        ("2", "toggle_filter_2", "Toggle filter 2"),
-        ("3", "toggle_filter_3", "Toggle filter 3"),
-        ("4", "toggle_filter_4", "Toggle filter 4"),
-        ("5", "toggle_filter_5", "Toggle filter 5"),
-        ("6", "toggle_filter_6", "Toggle filter 6"),
-        ("7", "toggle_filter_7", "Toggle filter 7"),
-        ("8", "toggle_filter_8", "Toggle filter 8"),
-        ("9", "toggle_filter_9", "Toggle filter 9"),
-        ("u", "toggle_uuid_suffix", "Toggle UUID suffix"),
-        ("?", "toggle_help", "Show help"),
-        ("escape", "toggle_help", "Hide help"),
+        Binding("q", "quit", "Quit"),
+        Binding("r", "refresh", "Reload source"),
+        Binding("x", "apply_edit", "Apply edit preview", priority=True),
+        Binding("X", "apply_edit_force", "Apply edit", priority=True),
+        Binding("e", "toggle_edit_overlay", "Edit chunk", priority=True),
+        Binding("p", "cycle_projection", "Switch projection"),
+        Binding("space", "toggle_node", "Toggle branch"),
+        Binding("E", "expand_all", "Expand all branches"),
+        Binding("c", "collapse_all", "Collapse all branches"),
+        Binding("t", "focus_tree", "Focus tree"),
+        Binding("d", "focus_detail", "Focus detail"),
+        Binding("tab", "cycle_focus", "Cycle focus"),
+        Binding("f", "toggle_filters_overlay", "Show filters"),
+        Binding("1", "toggle_filter_1", "Toggle filter 1"),
+        Binding("2", "toggle_filter_2", "Toggle filter 2"),
+        Binding("3", "toggle_filter_3", "Toggle filter 3"),
+        Binding("4", "toggle_filter_4", "Toggle filter 4"),
+        Binding("5", "toggle_filter_5", "Toggle filter 5"),
+        Binding("6", "toggle_filter_6", "Toggle filter 6"),
+        Binding("7", "toggle_filter_7", "Toggle filter 7"),
+        Binding("8", "toggle_filter_8", "Toggle filter 8"),
+        Binding("9", "toggle_filter_9", "Toggle filter 9"),
+        Binding("u", "toggle_uuid_suffix", "Toggle UUID suffix"),
+        Binding("?", "toggle_help", "Show help"),
+        Binding("escape", "close_overlays", "Close overlay", priority=True, show=False),
     ]
 
     frame: GraphFrame
@@ -175,6 +196,7 @@ class RhizomeTuiApp(App):
         self.show_uuid_suffix = False
         self.help_visible = False
         self.filters_visible = False
+        self.edit_visible = False
         self.last_focus = None
         self.focus_state = FocusState(["tree", "detail"])
         self.filter_state = None
@@ -190,9 +212,9 @@ class RhizomeTuiApp(App):
         with Static("", id="edit-overlay", classes="hidden"):
             yield Static("Edit chunk (preview/apply with x/X)", id="edit-title")
             yield Static("Text (empty = keep):", id="edit-text-label")
-            yield Input(placeholder="New text (leave empty to keep)", id="edit-text-input")
+            yield EditInput(placeholder="New text (leave empty to keep)", id="edit-text-input")
             yield Static("Role kind (empty = keep):", id="edit-role-label")
-            yield Input(placeholder="Role kind (e.g., section, callout)", id="edit-role-input")
+            yield EditInput(placeholder="Role kind (e.g., section, callout)", id="edit-role-input")
 
     async def on_mount(self) -> None:
         self.tree_widget = self.query_one("#tree", Tree)
@@ -214,11 +236,18 @@ class RhizomeTuiApp(App):
         chunk = self._current_chunk()
         if chunk:
             target = f"{chunk.chunk_id} [{chunk.start}-{chunk.end}]"
+        status_line = ""
+        if self.frame.error:
+            status_line = f"Error: {self.frame.error}"
+        elif getattr(self.frame, "snapshot_id", None):
+            status_line = f"Snapshot: {self.frame.snapshot_id}"
         lines = [
             f"Target: {target}",
             f"Text: {self.edit_text_input.value or '(keep)'}",
             f"Role kind: {self.edit_role_input.value or '(keep)'}",
         ]
+        if status_line:
+            lines.append(status_line)
         # Update only the overlay content (the inputs are real widgets).
         self.edit_overlay_widget.update("\n".join(lines))
 
@@ -483,7 +512,7 @@ class RhizomeTuiApp(App):
                 [
                     ("↑/↓/←/→", "Move cursor"),
                     ("space", "Toggle branch"),
-                    ("e / c", "Expand all / collapse all"),
+                    ("E / c", "Expand all / collapse all"),
                 ],
             ),
             (
@@ -651,6 +680,18 @@ class RhizomeTuiApp(App):
             (self.last_focus or self.tree_widget).focus()
         self._render_edit_overlay()
 
+    def action_close_overlays(self) -> None:
+        """Close any visible overlay (edit > help > filters)."""
+
+        if getattr(self, "edit_visible", False):
+            self.action_toggle_edit_overlay()
+            return
+        if self.help_visible:
+            self.action_toggle_help()
+            return
+        if self.filters_visible:
+            self.action_toggle_filters_overlay()
+
     def _apply_edit(self, *, preview: bool) -> None:
         """Shared edit/apply helper to surface status/errors."""
 
@@ -696,67 +737,6 @@ class RhizomeTuiApp(App):
         """Apply edit on current chunk using overlay inputs."""
 
         self._apply_edit(preview=False)
-
-    def action_apply_edit(self) -> None:
-        """Placeholder edit action: preview a relabel of the selected chunk."""
-
-        if not self.selected_entry_id or not self.log_path:
-            return
-        # Minimal demo: relabel selected node/chunk to callout in preview mode.
-        try:
-            chunk = self.frame.graph.chunks_by_doc[("sample.md", "markdown")][0]
-        except Exception:  # pragma: no cover - placeholder path
-            self.frame.error = "no chunk available for edit preview"
-            self._update_status()
-            return
-        result = submit_relabel(
-            log_path=self.log_path,
-            doc_identity="sample.md",
-            projection_origin="markdown",
-            chunk=chunk,
-            new_role={"kind": "callout", "scope": "markdown"},
-            actor="tui",
-            tool="tui",
-            version="0.1.0",
-            preview=True,
-        )
-        if result.get("status") == "ok":
-            self.frame.error = None
-            self.frame.snapshot_id = result.get("snapshot_id")
-        else:
-            self.frame.error = result.get("error") or "edit failed"
-        self._update_status()
-
-    def action_apply_edit_force(self) -> None:
-        """Placeholder edit action: apply relabel (non-preview)."""
-
-        if not self.selected_entry_id or not self.log_path:
-            return
-        try:
-            chunk = self.frame.graph.chunks_by_doc[("sample.md", "markdown")][0]
-        except Exception:  # pragma: no cover - placeholder path
-            self.frame.error = "no chunk available for edit apply"
-            self._update_status()
-            return
-        result = submit_relabel(
-            log_path=self.log_path,
-            doc_identity="sample.md",
-            projection_origin="markdown",
-            chunk=chunk,
-            new_role={"kind": "callout", "scope": "markdown"},
-            actor="tui",
-            tool="tui",
-            version="0.1.0",
-            preview=False,
-        )
-        if result.get("status") == "ok":
-            self.frame.error = None
-            self.frame.snapshot_id = result.get("snapshot_id")
-            # force reload to pick up applied events
-            self._refresh_graph(force=True)
-        else:
-            self.frame.error = result.get("error") or "edit failed"
-        self._update_status()
 
 
 def run(log_path: Path | None = None, snapshot_path: Path | None = None, bundle_path: Path | None = None) -> None:
