@@ -4,7 +4,7 @@
 - Depends on: identity_snapshot_epoch_plan.md (closed),
   task_graph_publication_gate.md (open)
 - Enables:
-- chunked_content_model.md
+- `docs/tasks/closed/chunked_content_model.md`
 - semantic_chunking_pipeline.md
 - lsp_projection.md
 - ast_projection_ephemeral.md
@@ -41,7 +41,8 @@ annotation or persisting AST structure.
   7. [`interactive_editing_porcelain.md`](interactive_editing_porcelain.md)
      (TUI and future clients emitting events and reloads).
 - Semantic role + overlap design note: see `docs/chunk_semantic_roles_design.md`
-  and overlapping chunk fixtures under `tests/data/chunks/`.
+  and overlapping chunk fixtures under `tests/data/chunks/`
+  (`sample_overlap_semantic_roles.json`, `sample_python_folding_roles.json`).
 - Dependency map aligning tasks to reducers, BackboneGraph, and bundle pipeline,
   emphasizing determinism and append-only provenance.
 - Guardrails restating constraints: no new persistent node types; curated

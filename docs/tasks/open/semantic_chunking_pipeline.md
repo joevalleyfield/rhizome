@@ -12,7 +12,8 @@ Establish a deterministic chunking pipeline that produces persistent chunk ids
 from documents using LSP-first segmentation (document symbols as primary signal;
 folding optional) with heuristic fallbacks (tree-sitter or indentation),
 aligned to projection-specific policies. Every chunk carries at least one
-reason per the chunk_reason schema.
+reason per the chunk_reason schema and a `semantic_role` for intentional overlap
+where spans coincide.
 
 ## Deliverables
 
