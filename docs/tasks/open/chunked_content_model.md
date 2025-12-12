@@ -26,13 +26,15 @@ new persistent node types or expanding the definition vocabulary.
 ## Approach
 
 - Chunk record shape:
-  - `chunk_id`: deterministic UUID derived from `(document identity,
-    projection_origin, span digest)`.
+  - `chunk_id`: deterministic UUID derived from
+    `(document identity, projection_origin, span digest)`.
   - `source`: document identity (file_id + stable_uuid) and projection path;
     anchors unchanged.
   - `span`: byte/char offsets `[start, end)` plus optional syntax hint (fold
     range id, symbol path).
   - `content_hash`: optional, to validate reassembly while staying append-only.
+  - `payload`: chunk text payload for downstream consumers (optional in
+    persisted artifacts; present in fixtures/tests).
 - Persistence rules:
   - Chunks are not new persistent node types; they live as projection artifacts
     and event payloads.
@@ -50,14 +52,15 @@ new persistent node types or expanding the definition vocabulary.
 - Reducer expectations:
   - Validate span ordering, non-overlap (unless explicitly allowed for
     annotations), and full-cover policy per projection.
-  - Track lineage: `replaces: [chunk_id...]` to preserve provenance for split/join.
+  - Track lineage: `replaces: [chunk_id...]` to preserve provenance for
+    split/join.
   - Emit summary view for downstream projections (porcelain/TUI) with chunk
     ordering and provenance links.
 
 ## Exit Criteria
 
-- Chunk record schema drafted in `schema/` (or referenced doc) with
-  span/lineage fields and derivation rules for `chunk_id`.
+- Chunk record schema drafted in `schema/` (or referenced doc) with span/lineage
+  fields and derivation rules for `chunk_id`.
 - Reducer guardrails and append-only lineage rules documented; collisions and
   overlap behavior specified.
 - Test/fixture plan for chunk reassembly and lineage (split/join) captured for

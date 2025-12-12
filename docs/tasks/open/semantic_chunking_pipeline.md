@@ -50,6 +50,8 @@ policies.
   - Property check: reassembly from chunks equals source; IDs stable across reruns.
   - Regression case: compare LSP vs fallback outputs to ensure tie-breaks are
     stable.
+  - Include payloads in fixtures for readability; artifacts can omit payloads
+    while preserving hashes/ids.
 
 ## Exit Criteria
 
