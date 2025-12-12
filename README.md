@@ -171,6 +171,21 @@ setup, dry-run acceptance, apply + snapshot, and inspection).
 This gives you a durable semantic DAG, an annotation layer, a view layer, and
 replayable history.
 
+### **Capture LSP folding ranges for chunking**
+
+Segment docs with LSP-first chunking by capturing folding ranges:
+
+```bash
+python -m rhizome.tools.lsp_capture path/to/file.py > tests/data/lsp_folding/example.json
+```
+
+`pylsp` works out of the box; `pyright-langserver --stdio` is LSP-compliant but
+typically returns no folding ranges (effectively a no-op for chunking). Override
+the server with `--server`, the language with `--language-id`, or disable LSP
+usage in the chunker CLI via `--no-lsp`. When no spans are provided,
+`python -m rhizome.tools.chunker` will attempt LSP capture automatically before
+falling back to deterministic heuristics.
+
 ---
 
 ## 2. Porcelain Quickstart (happy path)

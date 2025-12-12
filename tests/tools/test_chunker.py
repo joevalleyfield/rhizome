@@ -98,18 +98,17 @@ def test_chunker_with_folding_fixture(tmp_path: Path):
 
 
 def test_capture_folding_fixture_drives_spans(tmp_path: Path):
-    # Use the repo-captured folding ranges (from capture_folding.py) against a simple markdown file.
-    sample_md = tmp_path / "capture_folding.md"
-    sample_md.write_text("# Title\n\nBody\n\nTail\n", encoding="utf-8")
+    # Use the repo-captured folding ranges (from lsp_capture CLI) against a matching Python file.
+    sample_py = Path("tests/data/lsp_folding/capture_folding_sample.py")
 
-    folding = json.loads(Path("tests/data/lsp_folding/capture_folding_py.json").read_text(encoding="utf-8"))
+    folding = json.loads(Path("tests/data/lsp_folding/capture_folding_sample.json").read_text(encoding="utf-8"))
     ranges = folding.get("foldingRanges", [])
-    spans = chunker.spans_from_lsp_folding_ranges(sample_md.read_text(encoding="utf-8"), ranges)
+    spans = chunker.spans_from_lsp_folding_ranges(sample_py.read_text(encoding="utf-8"), ranges)
 
     chunks = chunker.chunk_file(
-        sample_md,
-        doc_identity="capture_folding.md",
-        projection_origin="markdown",
+        sample_py,
+        doc_identity="capture_folding_sample.py",
+        projection_origin="python",
         preferred_spans=spans,
     )
 

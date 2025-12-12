@@ -11,6 +11,7 @@
   - split_join_provenance.md
   - llm_lsp_coherence_boundary.md
   - interactive_editing_porcelain.md
+  - lsp_lint_crosswalk.md
 
 ## Goal
 

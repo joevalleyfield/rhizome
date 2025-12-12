@@ -1,0 +1,28 @@
+{
+  "foldingRanges": [
+    {
+      "startLine": 0,
+      "endLine": 8
+    },
+    {
+      "startLine": 3,
+      "endLine": 4
+    },
+    {
+      "startLine": 6,
+      "endLine": 7
+    },
+    {
+      "startLine": 11,
+      "endLine": 15
+    },
+    {
+      "startLine": 12,
+      "endLine": 15
+    },
+    {
+      "startLine": 13,
+      "endLine": 14
+    }
+  ]
+}

@@ -13,7 +13,7 @@ import sys
 import threading
 import time
 from pathlib import Path
-from queue import Queue, Empty
+from queue import Empty, Queue
 from typing import Any, Callable, Dict, List, Optional, Tuple, Union
 
 READ_POLL_SECONDS = 0.01
@@ -100,7 +100,12 @@ class MessagePump:
         self.stop_event.set()
         self.thread.join(timeout=1)
 
-    def wait_for(self, predicate: Callable[[Dict[str, Any]], bool], *, timeout: float = REQUEST_TIMEOUT_SECONDS) -> Optional[Dict[str, Any]]:
+    def wait_for(
+        self,
+        predicate: Callable[[Dict[str, Any]], bool],
+        *,
+        timeout: float = REQUEST_TIMEOUT_SECONDS,
+    ) -> Optional[Dict[str, Any]]:
         deadline = time.time() + timeout
         while time.time() < deadline:
             remaining = max(0, deadline - time.time())

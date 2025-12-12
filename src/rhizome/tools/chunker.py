@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import shlex
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
@@ -33,6 +34,21 @@ def _derive_chunk_id(doc_identity: str, projection_origin: str, start: int, end:
     digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
     payload = f"{doc_identity}|{projection_origin}|{start}:{end}|{digest}"
     return str(uuid.uuid5(uuid.NAMESPACE_URL, payload))
+
+
+def _infer_language_id(path: Path, override: Optional[str]) -> str:
+    if override:
+        return override
+    mapping = {
+        ".py": "python",
+        ".md": "markdown",
+        ".markdown": "markdown",
+        ".json": "json",
+        ".yml": "yaml",
+        ".yaml": "yaml",
+        ".txt": "plaintext",
+    }
+    return mapping.get(path.suffix.lower(), "plaintext")
 
 
 def _split_by_blank_lines(content: str) -> List[Tuple[int, int]]:
@@ -109,6 +125,40 @@ def spans_from_lsp_folding_ranges(text: str, ranges: List[Dict[str, object]]) ->
             start, end = end, start
         spans.append((start, end))
     return spans
+
+
+def _capture_spans_via_lsp(
+    file_path: Path,
+    *,
+    language_id: str,
+    server_cmd: List[str],
+    use_tcp: bool,
+    host: Optional[str],
+    port: Optional[int],
+) -> Optional[List[Tuple[int, int]]]:
+    try:
+        from rhizome.tools import lsp_capture
+    except Exception:
+        return None
+
+    try:
+        payload = lsp_capture.capture_folding(
+            file_path,
+            language_id=language_id,
+            server_cmd=server_cmd,
+            use_tcp=use_tcp,
+            host_override=host,
+            port_override=port,
+        )
+    except Exception:
+        return None
+    if not isinstance(payload, dict):
+        return None
+    ranges = payload.get("foldingRanges")
+    if not isinstance(ranges, list):
+        return None
+    content = _normalize_text(file_path.read_text(encoding="utf-8"))
+    return spans_from_lsp_folding_ranges(content, ranges)
 
 
 def _pick_spans(
@@ -201,6 +251,20 @@ def main(argv: Sequence[str] | None = None) -> int:
         type=Path,
         help="Optional JSON file of LSP folding ranges to derive spans (line/character positions).",
     )
+    parser.add_argument(
+        "--lsp-server",
+        default="node_modules/.bin/pyright-langserver --stdio",
+        help="Command to run for automatic folding range capture when spans are not provided.",
+    )
+    parser.add_argument("--lsp-language-id", help="LanguageId to send during LSP capture (default inferred from file extension).")
+    parser.add_argument("--lsp-host", help="Override TCP host if the server requires --tcp.")
+    parser.add_argument("--lsp-port", type=int, help="Override TCP port if the server requires --tcp.")
+    parser.add_argument("--lsp-tcp", action="store_true", help="Use TCP transport for the LSP capture server.")
+    parser.add_argument(
+        "--no-lsp",
+        action="store_true",
+        help="Disable automatic LSP folding range capture; rely on provided spans or fallbacks.",
+    )
     args = parser.parse_args(argv)
 
     preferred_spans: Optional[List[Tuple[int, int]]] = None
@@ -222,6 +286,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             folding_data = None
 
     all_chunks: List[dict] = []
+    server_cmd = shlex.split(args.lsp_server) if args.lsp_server else []
     for file_path in sorted(args.files, key=lambda p: str(p)):
         spans_for_file = preferred_spans
         if args.folding_ranges:
@@ -230,6 +295,16 @@ def main(argv: Sequence[str] | None = None) -> int:
             if isinstance(ranges, list):
                 content = file_path.read_text(encoding="utf-8")
                 spans_for_file = spans_from_lsp_folding_ranges(_normalize_text(content), ranges)
+        if spans_for_file is None and not args.no_lsp and server_cmd:
+            language_id = _infer_language_id(file_path, args.lsp_language_id)
+            spans_for_file = _capture_spans_via_lsp(
+                file_path,
+                language_id=language_id,
+                server_cmd=server_cmd,
+                use_tcp=args.lsp_tcp,
+                host=args.lsp_host,
+                port=args.lsp_port,
+            )
         chunks = chunk_file(
             file_path,
             projection_origin=args.projection_origin,
