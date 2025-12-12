@@ -166,3 +166,30 @@ def test_chunk_replaced_enforces_lineage_and_overlap():
     chunk_ids = [c.chunk_id for c in graph.chunks_by_doc[doc_key]]
     expected = [c["chunk_id"] for c in fixture["split"] + fixture["join"]]
     assert chunk_ids == expected
+
+
+def test_chunk_replaced_rejects_chunk_id_reuse():
+    graph = BackboneGraph()
+    doc = "sample_task_doc.md"
+    origin = "markdown"
+    chunk = {
+        "chunk_id": "dup",
+        "start": 0,
+        "end": 10,
+        "text": "abcdef",
+        "semantic_role": {"kind": "section"},
+        "reasons": [
+            {
+                "reason_kind": "heuristic",
+                "source": "heuristic",
+                "rule_id": "blank_line_split",
+                "range": {"start": 0, "end": 10},
+            }
+        ],
+    }
+    evt1 = _event_from_chunk(doc, origin, chunk, 0)
+    evt2 = _event_from_chunk(doc, origin, {**chunk, "end": 12}, 1)
+
+    apply_event(graph, evt1)
+    with pytest.raises(ValueError):
+        apply_event(graph, evt2)
