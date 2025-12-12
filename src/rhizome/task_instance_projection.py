@@ -20,6 +20,7 @@ from rhizome.task_instances import (
     TaskInstanceStatus,
     discover_task_instances,
 )
+from rhizome.task_identity import validate_template_uuid
 
 
 def project_task_instances(root: Path | None = None) -> List[Dict[str, object]]:
@@ -28,6 +29,7 @@ def project_task_instances(root: Path | None = None) -> List[Dict[str, object]]:
 
 
 def instance_to_mapping(instance: TaskInstance) -> Dict[str, object]:
+    _validate_instance_identity(instance)
     return {
         "id": instance.id,
         "template_identity": identity_to_mapping(instance.template_identity),
@@ -41,6 +43,11 @@ def instance_to_mapping(instance: TaskInstance) -> Dict[str, object]:
 
 
 def identity_to_mapping(identity: TemplateIdentity) -> Dict[str, Optional[str]]:
+    if not identity.file_id:
+        raise ValueError("template identity missing file_id; cannot serialize instance")
+    expected = validate_template_uuid(identity.file_id, identity.stable_uuid)
+    if not identity.stable_uuid:
+        raise ValueError(f"template identity {identity.file_id} missing stable_uuid (expected {expected})")
     return {
         "file_id": identity.file_id,
         "human_title": identity.human_title,
@@ -139,3 +146,20 @@ def _meta_to_mapping(meta: TaskInstanceMeta) -> Dict[str, Optional[str]]:
         "projection_origin": meta.projection_origin,
         "schema_version": meta.schema_version,
     }
+
+
+def _validate_instance_identity(instance: TaskInstance) -> None:
+    if not instance.template_identity.file_id:
+        raise ValueError(f"task instance {instance.id} missing template file_id")
+    expected = validate_template_uuid(instance.template_identity.file_id, instance.template_identity.stable_uuid)
+    if not instance.template_identity.stable_uuid:
+        raise ValueError(
+            f"task instance {instance.id} missing template stable_uuid (expected {expected} for {instance.template_identity.file_id})"
+        )
+    summary_identity = instance.template_summary.identity
+    validate_template_uuid(summary_identity.file_id or instance.template_identity.file_id, summary_identity.stable_uuid)
+    if summary_identity.stable_uuid != instance.template_identity.stable_uuid:
+        raise ValueError(
+            f"task instance {instance.id} template_identity stable_uuid mismatch: "
+            f"{instance.template_identity.stable_uuid} vs {summary_identity.stable_uuid}"
+        )

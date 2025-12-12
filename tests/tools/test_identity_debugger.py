@@ -1,5 +1,6 @@
 import json
 
+from rhizome.task_identity import stable_template_uuid
 from rhizome.tools.identity_debugger import collect_identity_records, evaluate_identities, format_text_report
 
 
@@ -45,6 +46,7 @@ def test_identity_debugger_detects_duplicates_and_missing(tmp_path):
     kinds = [issue["kind"] for issue in report["issues"]]
     assert "duplicate_file_id" in kinds
     assert "duplicate_stable_uuid" in kinds
+    assert "stable_uuid_mismatch" in kinds
     assert "missing_stable_uuid" in kinds
     assert "missing_anchors" in kinds
     assert "projection_origin_mismatch" in kinds
@@ -73,10 +75,11 @@ def test_identity_debugger_allows_missing_switches(tmp_path):
 
 def test_identity_debugger_schema_and_projection_drift(tmp_path):
     catalog_path = tmp_path / "catalog.json"
+    uuid_c = stable_template_uuid("c.md")
     catalog = {
         "templates": [
             {
-                "identity": {"file_id": "c.md", "human_title": "C", "stable_uuid": "uuid-c"},
+                "identity": {"file_id": "c.md", "human_title": "C", "stable_uuid": uuid_c},
                 "anchors": [{"path": "c.md"}],
                 "meta": {"schema_version": "task_template:v0"},
                 "projection": {"origin": "markdown"},
@@ -90,7 +93,7 @@ def test_identity_debugger_schema_and_projection_drift(tmp_path):
         "nodes": [
             {
                 "id": "node-c",
-                "identity": {"file_id": "c.md", "human_title": "C", "stable_uuid": "uuid-c"},
+                "identity": {"file_id": "c.md", "human_title": "C", "stable_uuid": uuid_c},
                 "meta": {"schema_version": "task:v1", "projection_origin": "notebook"},
             }
         ]

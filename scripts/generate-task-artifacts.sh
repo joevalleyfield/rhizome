@@ -31,7 +31,7 @@ python -m rhizome.task_instance_generator \
   --assigned-to "ci"
 python -m rhizome.tools.task_graph \
   --templates-root "${TASK_TEMPLATES_ROOT}" \
-  --instances-root "${TASK_INSTANCES_ROOT}" \
+  --tasks-root "${TASK_INSTANCES_ROOT}" \
   --provenance-source "ci" \
   --out artifacts/task-graph.json
 

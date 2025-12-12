@@ -19,14 +19,17 @@ from rhizome.task_instances import (
     TaskInstanceMeta,
     TaskInstanceStatus,
 )
+from rhizome.task_identity import stable_template_uuid
 from rhizome.task_templates import TemplateSection
 
 
 def _make_template_summary() -> TemplateSummary:
+    template_id = "docs/tasks/open/task_shape_projection.md"
+    template_uuid = stable_template_uuid(template_id)
     identity = TemplateIdentity(
-        file_id="docs/tasks/open/task_shape_projection.md",
+        file_id=template_id,
         human_title="Task Shape Projection",
-        stable_uuid=None,
+        stable_uuid=template_uuid,
     )
     capability = TemplateCapability(
         id="cap:task-grammar",
@@ -40,9 +43,9 @@ def _make_template_summary() -> TemplateSummary:
         description="Depends on the root template.",
     )
     lifecycle = TemplateLifecycle(state="draft", progress_count=0)
-    projection = TemplateProjection(origin="markdown", path="docs/tasks/open/task_shape_projection.md")
+    projection = TemplateProjection(origin="markdown", path=template_id)
     summary_meta = TemplateSummaryMeta(schema_version="task_template:v0", generated_at="2025-12-06T00:00:00Z")
-    anchors = [Anchor(origin="markdown", path="docs/tasks/open/task_shape_projection.md", section="Goal")]
+    anchors = [Anchor(origin="markdown", path=template_id, section="Goal")]
     return TemplateSummary(
         identity=identity,
         capabilities=[capability],

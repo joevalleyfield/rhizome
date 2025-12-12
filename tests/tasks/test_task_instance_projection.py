@@ -5,6 +5,7 @@ from textwrap import dedent
 
 from rhizome.task_instances import discover_task_instances, load_task_instance
 from rhizome.task_instance_projection import project_task_instances
+from rhizome.task_identity import stable_template_uuid
 
 
 def _write_instance(path: Path, content: str) -> None:
@@ -13,43 +14,45 @@ def _write_instance(path: Path, content: str) -> None:
 
 
 def _instance_yaml(instance_id: str, title: str) -> str:
+    template_id = "docs/tasks/open/task_shape_projection.md"
+    template_uuid = stable_template_uuid(template_id)
     return f"""
 id: "{instance_id}"
 template_identity:
-  file_id: "docs/tasks/open/task_shape_projection.md"
+  file_id: "{template_id}"
   human_title: "Task Shape Projection"
-  stable_uuid: null
+  stable_uuid: "{template_uuid}"
 template_summary:
   identity:
-    file_id: "docs/tasks/open/task_shape_projection.md"
+    file_id: "{template_id}"
     human_title: "Task Shape Projection"
-    stable_uuid: null
+    stable_uuid: "{template_uuid}"
   capabilities:
     - id: "cap:task-grammar"
       name: "Task Shape Grammar"
       description: "Defines required sections for templates."
       introduced_by:
         identity:
-          file_id: "docs/tasks/open/task_shape_projection.md"
+          file_id: "{template_id}"
           human_title: "Task Shape Projection"
-          stable_uuid: null
+          stable_uuid: "{template_uuid}"
   dependencies:
     - type: depends_on
       target:
         identity:
-          file_id: "docs/tasks/open/task_shape_projection.md"
+          file_id: "{template_id}"
           human_title: "Task Shape Projection"
-          stable_uuid: null
+          stable_uuid: "{template_uuid}"
   lifecycle:
     state: "draft"
     progress_count: 0
   anchors:
     - origin: "markdown"
-      path: "docs/tasks/open/task_shape_projection.md"
+      path: "{template_id}"
       section: "Goal"
   projection:
     origin: "markdown"
-    path: "docs/tasks/open/task_shape_projection.md"
+    path: "{template_id}"
   meta:
     schema_version: "task_template:v0"
     generated_at: "2025-11-18T00:00:00Z"

@@ -21,6 +21,7 @@ from rhizome.task_instances import (
     template_summary_from_mapping,
 )
 from rhizome.task_templates import TaskTemplate, discover_task_templates
+from rhizome.task_identity import stable_template_uuid
 
 
 def _current_timestamp() -> str:
@@ -65,6 +66,7 @@ def build_task_graph(
         templates_catalog,
     )
     instances: List[TaskInstance] = []
+    instances.extend(discover_task_instances(tasks_root_path))
     instances.extend(
         _templates_to_instances(
             discover_task_templates(root=tasks_root_path, repo_root=repo_root_path),
@@ -188,7 +190,7 @@ def _templates_to_instances(
         identity = TemplateIdentity(
             file_id=template.id,
             human_title=template.title,
-            stable_uuid=None,
+            stable_uuid=stable_template_uuid(template.id),
         )
         summary = template_summary_from_mapping(
             template.to_summary(generated_at=generated_at, projection_origin=projection_origin)

@@ -39,13 +39,20 @@ mode.
 - Documentation updated to describe the seeding/validation contract and how to
   regenerate artifacts.
 
+## Progress
+
+- Added deterministic `stable_uuid(file_id)` derivation for templates, instances
+  (template links), and task graph/capability lattice projections with
+  validation that raises on mismatch or missing UUIDs.
+- Regenerated task template catalog and task graph artifacts with seeded UUIDs;
+  `ci-local.sh` now runs the identity debugger in `--strict` mode by default.
+
 ## Notes / Next Steps
 
-- Add UUID derivation to template and instance loaders/generators; prefer
-  deriving from canonical `file_id`.
-- Backfill missing UUIDs in the source Markdown/YAML where required by the
-  schema; add validation that derivation matches embedded values.
-- Update task graph generator to enforce UUID presence/match and
-  projection_origin/anchor propagation.
-- Flip `ci-local.sh` (and CI) to strict identity debugger once seeding is green;
-  keep lenient path as temporary fallback only.
+- Backfill explicit UUID hints in authored Markdown/YAML where helpful for
+  reviewers, ensuring they match derived values.
+- Keep UUID derivation documented alongside the publication gate so regenerated
+  artifacts remain bijective with their sources.
+- Enforce seeded UUIDs when the publication gate flips on real task docs (not
+  just the test catalog) and remove any remaining leniency flags in downstream
+  pipelines.

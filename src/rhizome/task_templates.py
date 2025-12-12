@@ -9,6 +9,7 @@ from typing import Any, Dict, Iterable, Iterator, List, Sequence, Tuple, Union
 
 import yaml
 
+from rhizome.task_identity import stable_template_uuid, validate_template_uuid
 logger = logging.getLogger(__name__)
 
 
@@ -24,6 +25,19 @@ def _ensure_list(value: Union[str, List[str], None]) -> List[str]:
         return [item for item in value if item]
     stripped = value.strip()
     return [stripped] if stripped else []
+
+
+def _extract_declared_uuid(metadata: Dict[str, Union[str, List[str]]]) -> str | None:
+    """Optional UUID declaration in template metadata (case-insensitive)."""
+
+    for key, raw_value in metadata.items():
+        if key.lower().replace("_", "-") not in {"uuid", "stable-uuid", "stable uuid"}:
+            continue
+        if isinstance(raw_value, str):
+            candidate = raw_value.strip()
+            if candidate:
+                return candidate
+    return None
 
 
 @dataclass
@@ -68,10 +82,12 @@ class TaskTemplate:
         }
 
     def to_summary(self, *, generated_at: str, projection_origin: str) -> Dict[str, Any]:
+        declared_uuid = _extract_declared_uuid(self.metadata)
+        stable_id = validate_template_uuid(self.id, declared_uuid)
         identity = {
             "file_id": self.id,
             "human_title": self.title,
-            "stable_uuid": None,
+            "stable_uuid": stable_id,
         }
         capabilities: List[Dict[str, Any]] = []
         seen: set[str] = set()
@@ -100,7 +116,11 @@ class TaskTemplate:
                 {
                     "type": "depends_on",
                     "target": {
-                        "identity": {"file_id": target, "human_title": None, "stable_uuid": None}
+                        "identity": {
+                            "file_id": target,
+                            "human_title": None,
+                            "stable_uuid": stable_template_uuid(target),
+                        }
                     },
                     "description": None,
                 }
@@ -113,7 +133,7 @@ class TaskTemplate:
                         "identity": {
                             "file_id": capability["id"],
                             "human_title": capability["name"],
-                            "stable_uuid": None,
+                            "stable_uuid": stable_template_uuid(capability["id"]),
                         }
                     },
                     "description": None,

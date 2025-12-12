@@ -7,6 +7,7 @@ from typing import Dict, Iterable, List, Optional
 
 from rhizome.task_instances import DependencyRef, TemplateCapability, TemplateIdentity, TemplateSummary
 from rhizome.task_instance_projection import identity_to_mapping
+from rhizome.task_identity import stable_template_uuid
 
 
 def build_capability_lattice(
@@ -70,10 +71,15 @@ def _add_capability_nodes(
 
 
 def _build_capability_node(capability: TemplateCapability) -> Dict[str, object]:
+    identity = TemplateIdentity(
+        file_id=capability.id,
+        human_title=capability.name,
+        stable_uuid=stable_template_uuid(capability.id),
+    )
     return {
         "id": capability.id,
         "kind": "capability",
-        "identity": identity_to_mapping(capability.introduced_by),
+        "identity": identity_to_mapping(identity),
         "meta": {
             "schema_version": "capability:v0",
             "type": "capability",

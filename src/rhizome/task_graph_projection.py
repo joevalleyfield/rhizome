@@ -20,6 +20,16 @@ from rhizome.task_instances import (
     TemplateSummary,
     TaskInstance,
 )
+from rhizome.task_identity import stable_template_uuid, validate_template_uuid
+
+
+def _require_template_uuid(identity: TemplateIdentity) -> str:
+    if not identity.file_id:
+        raise ValueError("template identity missing file_id; cannot derive stable_uuid")
+    expected = validate_template_uuid(identity.file_id, identity.stable_uuid)
+    if not identity.stable_uuid:
+        raise ValueError(f"template identity {identity.file_id} missing stable_uuid (expected {expected})")
+    return identity.stable_uuid
 
 
 def project_task_graph(
@@ -35,6 +45,7 @@ def project_task_graph(
     edges: List[Dict[str, object]] = []
 
     for summary in template_summaries:
+        _require_template_uuid(summary.identity)
         template_id = _node_id_from_identity(summary.identity)
         if not template_id:
             continue
@@ -43,6 +54,19 @@ def project_task_graph(
         _add_dependency_edges(summary.dependencies, edges, template_id)
 
     for instance in instances:
+        _require_template_uuid(instance.template_identity)
+        summary_identity = instance.template_summary.identity
+        _require_template_uuid(summary_identity)
+        if summary_identity.file_id and summary_identity.file_id != instance.template_identity.file_id:
+            raise ValueError(
+                f"template_summary.identity.file_id mismatch for {instance.id}: "
+                f"{summary_identity.file_id} != {instance.template_identity.file_id}"
+            )
+        if summary_identity.stable_uuid != instance.template_identity.stable_uuid:
+            raise ValueError(
+                f"template_summary.identity.stable_uuid mismatch for {instance.id}: "
+                f"{summary_identity.stable_uuid} != {instance.template_identity.stable_uuid}"
+            )
         template_id = _node_id_from_identity(instance.template_identity)
         if not template_id:
             continue
@@ -119,10 +143,15 @@ def _add_capability_nodes(
 
 
 def _build_capability_node(capability: TemplateCapability, projection_origin: Optional[str]) -> Dict[str, object]:
+    identity = TemplateIdentity(
+        file_id=capability.id,
+        human_title=capability.name,
+        stable_uuid=stable_template_uuid(capability.id),
+    )
     return {
         "id": capability.id,
         "kind": "capability",
-        "identity": identity_to_mapping(capability.introduced_by),
+        "identity": identity_to_mapping(identity),
         "meta": {
             "schema_version": "capability:v0",
             "type": "capability",

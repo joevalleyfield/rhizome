@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any, Dict, Iterable, List, Sequence
 
 from rhizome.task_instances import TaskInstance, discover_task_instances
+from rhizome.task_identity import validate_template_uuid
 
 
 def _as_str(value: object) -> str | None:
@@ -162,16 +163,65 @@ def _find_duplicates(records: Iterable[IdentityRecord], attr: str) -> List[Ident
     for value, grouped in sorted(buckets.items(), key=lambda item: item[0]):
         if len(grouped) < 2:
             continue
+        if attr == "file_id":
+            uuids = sorted({rec.stable_uuid for rec in grouped if rec.stable_uuid})
+            titles = sorted({rec.human_title for rec in grouped if rec.human_title})
+            if len(uuids) <= 1 and len(titles) <= 1:
+                continue
+            message = f"Conflicting identities for file_id '{value}' (uuids={', '.join(uuids) or '[]'}, titles={', '.join(titles) or '[]'})"
+        else:
+            file_ids = sorted({rec.file_id for rec in grouped if rec.file_id})
+            titles = sorted({rec.human_title for rec in grouped if rec.human_title})
+            if len(file_ids) <= 1 and len(titles) <= 1:
+                continue
+            message = f"Conflicting identities for stable_uuid '{value}' (file_ids={', '.join(file_ids) or '[]'}, titles={', '.join(titles) or '[]'})"
         issues.append(
             IdentityIssue(
                 kind=f"duplicate_{attr}",
                 severity="error",
                 value=value,
                 records=grouped,
-                message=f"Duplicate {attr.replace('_', ' ')} '{value}' across {len(grouped)} sources",
+                message=message,
             )
         )
     return issues
+
+
+def _find_uuid_mismatch(records: Sequence[IdentityRecord]) -> List[IdentityIssue]:
+    mismatches: List[IdentityIssue] = []
+    conflicts: List[IdentityIssue] = []
+    by_file: Dict[str, List[IdentityRecord]] = {}
+    values_by_file: Dict[str, List[str]] = {}
+    for record in records:
+        if record.file_id:
+            by_file.setdefault(record.file_id, []).append(record)
+        if record.file_id and record.stable_uuid:
+            values_by_file.setdefault(record.file_id, []).append(record.stable_uuid)
+            try:
+                validate_template_uuid(record.file_id, record.stable_uuid)
+            except ValueError as exc:
+                mismatches.append(
+                    IdentityIssue(
+                        kind="stable_uuid_mismatch",
+                        severity="error",
+                        value=record.file_id,
+                        records=[record],
+                        message=str(exc),
+                    )
+                )
+    for file_id, values in values_by_file.items():
+        unique = sorted(set(values))
+        if len(unique) > 1:
+            conflicts.append(
+                IdentityIssue(
+                    kind="stable_uuid_conflict",
+                    severity="error",
+                    value=file_id,
+                    records=by_file.get(file_id, []),
+                    message=f"{file_id} has {len(unique)} stable_uuid values: {', '.join(unique)}",
+                )
+            )
+    return mismatches + conflicts
 
 
 def _find_missing_uuids(records: Sequence[IdentityRecord]) -> List[IdentityIssue]:
@@ -304,6 +354,7 @@ def evaluate_identities(
     issues: List[IdentityIssue] = []
     issues.extend(_find_duplicates(records, "file_id"))
     issues.extend(_find_duplicates(records, "stable_uuid"))
+    issues.extend(_find_uuid_mismatch(records))
     if not allow_missing_uuids:
         issues.extend(_find_missing_uuids(records))
     if not allow_missing_anchors:

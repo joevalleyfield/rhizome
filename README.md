@@ -311,10 +311,12 @@ without hiding them.
 
 Use `python -m rhizome.tools.identity_debugger` to sanity-check task template
 catalogs, task graphs, and task instances for duplicate `file_id`/UUIDs and
-missing anchors/UUIDs/schema versions. Run with `--strict` to fail on issues, or
-lenient flags (`--allow-missing-uuids`, `--allow-missing-anchors`,
-`--allow-missing-schema-version`, `--allow-missing-projection`) while identities
-are being seeded.
+missing anchors/UUIDs/schema versions. UUIDs are derived deterministically from
+`file_id` via `rhizome.task_identity`. Run with `--strict` to fail on issues
+(default in `ci-local.sh`); lenient flags
+(`--allow-missing-uuids`, `--allow-missing-anchors`,
+`--allow-missing-schema-version`, `--allow-missing-projection`) remain for
+transitional debugging.
 
 ---
 

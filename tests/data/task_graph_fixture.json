@@ -1,18 +1,18 @@
 {
   "schema_version": "task_graph:v0",
-  "generated_at": "2025-12-07T01:54:32Z",
+  "generated_at": "2025-12-12T01:24:36Z",
   "provenance": {
     "source": "ci",
-    "commit": "0f6d4a63519fb21ffe21185d779667823bb7b500"
+    "commit": "1e0310c270690651fa145ca3708e17119cdeaf81"
   },
   "nodes": [
     {
       "id": "cap:deterministic-task-graph-samples",
       "kind": "capability",
       "identity": {
-        "file_id": "tests/data/task_examples/open/ci-example-task-template.md",
-        "human_title": "Task: CI Example Template",
-        "stable_uuid": null
+        "file_id": "cap:deterministic-task-graph-samples",
+        "human_title": "deterministic task graph samples",
+        "stable_uuid": "bb979d63-959f-5cef-beaf-ec285c46f484"
       },
       "meta": {
         "schema_version": "capability:v0",
@@ -26,9 +26,9 @@
       "id": "cap:task-graph-navigation",
       "kind": "capability",
       "identity": {
-        "file_id": "tests/data/task_examples/open/ci-example-task-followup.md",
-        "human_title": "Task: CI Navigation Follow-up",
-        "stable_uuid": null
+        "file_id": "cap:task-graph-navigation",
+        "human_title": "task graph navigation",
+        "stable_uuid": "145a1b87-1444-586f-902f-3f68ebbd8b36"
       },
       "meta": {
         "schema_version": "capability:v0",
@@ -44,7 +44,7 @@
       "identity": {
         "file_id": "tests/data/task_examples/open/ci-example-task-followup.md",
         "human_title": "Task: CI Navigation Follow-up",
-        "stable_uuid": null
+        "stable_uuid": "da4dafc8-5bd8-56ab-b6c9-9012c20636db"
       },
       "meta": {
         "schema_version": "task_instance:v0",
@@ -57,7 +57,7 @@
         "identity": {
           "file_id": "tests/data/task_examples/open/ci-example-task-followup.md",
           "human_title": "Task: CI Navigation Follow-up",
-          "stable_uuid": null
+          "stable_uuid": "da4dafc8-5bd8-56ab-b6c9-9012c20636db"
         },
         "capabilities": [
           {
@@ -68,7 +68,7 @@
               "identity": {
                 "file_id": "tests/data/task_examples/open/ci-example-task-followup.md",
                 "human_title": "Task: CI Navigation Follow-up",
-                "stable_uuid": null
+                "stable_uuid": "da4dafc8-5bd8-56ab-b6c9-9012c20636db"
               }
             }
           }
@@ -80,7 +80,7 @@
               "identity": {
                 "file_id": "tests/data/task_examples/open/ci-example-task-template.md",
                 "human_title": null,
-                "stable_uuid": null
+                "stable_uuid": "1f54a08d-94eb-5cf5-867e-7a1ab1785f68"
               }
             },
             "description": null
@@ -91,7 +91,7 @@
               "identity": {
                 "file_id": "cap:task-graph-navigation",
                 "human_title": "task graph navigation",
-                "stable_uuid": null
+                "stable_uuid": "145a1b87-1444-586f-902f-3f68ebbd8b36"
               }
             },
             "description": null
@@ -114,7 +114,7 @@
         },
         "meta": {
           "schema_version": "task_template:v0",
-          "generated_at": "2025-12-07T01:54:31Z"
+          "generated_at": "2025-12-12T01:24:36Z"
         }
       }
     },
@@ -124,7 +124,7 @@
       "identity": {
         "file_id": "tests/data/task_examples/open/ci-example-task-template.md",
         "human_title": "Task: CI Example Template",
-        "stable_uuid": null
+        "stable_uuid": "1f54a08d-94eb-5cf5-867e-7a1ab1785f68"
       },
       "meta": {
         "schema_version": "task_instance:v0",
@@ -137,7 +137,7 @@
         "identity": {
           "file_id": "tests/data/task_examples/open/ci-example-task-template.md",
           "human_title": "Task: CI Example Template",
-          "stable_uuid": null
+          "stable_uuid": "1f54a08d-94eb-5cf5-867e-7a1ab1785f68"
         },
         "capabilities": [
           {
@@ -148,7 +148,7 @@
               "identity": {
                 "file_id": "tests/data/task_examples/open/ci-example-task-template.md",
                 "human_title": "Task: CI Example Template",
-                "stable_uuid": null
+                "stable_uuid": "1f54a08d-94eb-5cf5-867e-7a1ab1785f68"
               }
             }
           }
@@ -160,7 +160,7 @@
               "identity": {
                 "file_id": "docs/tasks/open/task_graph_projection.md",
                 "human_title": null,
-                "stable_uuid": null
+                "stable_uuid": "b6dc29f5-c836-5df5-80a4-2d59ebe0c293"
               }
             },
             "description": null
@@ -171,7 +171,7 @@
               "identity": {
                 "file_id": "cap:deterministic-task-graph-samples",
                 "human_title": "deterministic task graph samples",
-                "stable_uuid": null
+                "stable_uuid": "bb979d63-959f-5cef-beaf-ec285c46f484"
               }
             },
             "description": null
@@ -194,7 +194,7 @@
         },
         "meta": {
           "schema_version": "task_template:v0",
-          "generated_at": "2025-12-07T01:54:31Z"
+          "generated_at": "2025-12-12T01:24:36Z"
         }
       }
     },
@@ -204,7 +204,7 @@
       "identity": {
         "file_id": "tests/data/task_examples/README.md",
         "human_title": "Task Example Fixtures",
-        "stable_uuid": null
+        "stable_uuid": "e5035127-e91d-5479-b00f-dad70bf2ad17"
       },
       "meta": {
         "schema_version": "task_instance:v0",
@@ -217,7 +217,7 @@
         "identity": {
           "file_id": "tests/data/task_examples/README.md",
           "human_title": "Task Example Fixtures",
-          "stable_uuid": null
+          "stable_uuid": "e5035127-e91d-5479-b00f-dad70bf2ad17"
         },
         "capabilities": [],
         "dependencies": [],
@@ -238,7 +238,7 @@
         },
         "meta": {
           "schema_version": "task_template:v0",
-          "generated_at": "2025-12-07T01:54:31Z"
+          "generated_at": "2025-12-12T01:24:36Z"
         }
       }
     },
@@ -248,7 +248,7 @@
       "identity": {
         "file_id": "tests/data/task_examples/README.md",
         "human_title": "Task Example Fixtures",
-        "stable_uuid": null
+        "stable_uuid": "e5035127-e91d-5479-b00f-dad70bf2ad17"
       },
       "meta": {
         "schema_version": "task_template:v0",
@@ -261,7 +261,7 @@
         "identity": {
           "file_id": "tests/data/task_examples/README.md",
           "human_title": "Task Example Fixtures",
-          "stable_uuid": null
+          "stable_uuid": "e5035127-e91d-5479-b00f-dad70bf2ad17"
         },
         "capabilities": [],
         "dependencies": [],
@@ -282,7 +282,7 @@
         },
         "meta": {
           "schema_version": "task_template:v0",
-          "generated_at": "2025-12-07T01:54:32Z"
+          "generated_at": "2025-12-12T01:24:36Z"
         }
       }
     },
@@ -292,7 +292,7 @@
       "identity": {
         "file_id": "tests/data/task_examples/open/ci-example-task-followup.md",
         "human_title": "Task: CI Navigation Follow-up",
-        "stable_uuid": null
+        "stable_uuid": "da4dafc8-5bd8-56ab-b6c9-9012c20636db"
       },
       "meta": {
         "schema_version": "task_template:v0",
@@ -305,7 +305,7 @@
         "identity": {
           "file_id": "tests/data/task_examples/open/ci-example-task-followup.md",
           "human_title": "Task: CI Navigation Follow-up",
-          "stable_uuid": null
+          "stable_uuid": "da4dafc8-5bd8-56ab-b6c9-9012c20636db"
         },
         "capabilities": [
           {
@@ -316,7 +316,7 @@
               "identity": {
                 "file_id": "tests/data/task_examples/open/ci-example-task-followup.md",
                 "human_title": "Task: CI Navigation Follow-up",
-                "stable_uuid": null
+                "stable_uuid": "da4dafc8-5bd8-56ab-b6c9-9012c20636db"
               }
             }
           }
@@ -328,7 +328,7 @@
               "identity": {
                 "file_id": "tests/data/task_examples/open/ci-example-task-template.md",
                 "human_title": null,
-                "stable_uuid": null
+                "stable_uuid": "1f54a08d-94eb-5cf5-867e-7a1ab1785f68"
               }
             },
             "description": null
@@ -339,7 +339,7 @@
               "identity": {
                 "file_id": "cap:task-graph-navigation",
                 "human_title": "task graph navigation",
-                "stable_uuid": null
+                "stable_uuid": "145a1b87-1444-586f-902f-3f68ebbd8b36"
               }
             },
             "description": null
@@ -362,7 +362,7 @@
         },
         "meta": {
           "schema_version": "task_template:v0",
-          "generated_at": "2025-12-07T01:54:32Z"
+          "generated_at": "2025-12-12T01:24:36Z"
         }
       }
     },
@@ -372,7 +372,7 @@
       "identity": {
         "file_id": "tests/data/task_examples/open/ci-example-task-template.md",
         "human_title": "Task: CI Example Template",
-        "stable_uuid": null
+        "stable_uuid": "1f54a08d-94eb-5cf5-867e-7a1ab1785f68"
       },
       "meta": {
         "schema_version": "task_template:v0",
@@ -385,7 +385,7 @@
         "identity": {
           "file_id": "tests/data/task_examples/open/ci-example-task-template.md",
           "human_title": "Task: CI Example Template",
-          "stable_uuid": null
+          "stable_uuid": "1f54a08d-94eb-5cf5-867e-7a1ab1785f68"
         },
         "capabilities": [
           {
@@ -396,7 +396,7 @@
               "identity": {
                 "file_id": "tests/data/task_examples/open/ci-example-task-template.md",
                 "human_title": "Task: CI Example Template",
-                "stable_uuid": null
+                "stable_uuid": "1f54a08d-94eb-5cf5-867e-7a1ab1785f68"
               }
             }
           }
@@ -408,7 +408,7 @@
               "identity": {
                 "file_id": "docs/tasks/open/task_graph_projection.md",
                 "human_title": null,
-                "stable_uuid": null
+                "stable_uuid": "b6dc29f5-c836-5df5-80a4-2d59ebe0c293"
               }
             },
             "description": null
@@ -419,7 +419,7 @@
               "identity": {
                 "file_id": "cap:deterministic-task-graph-samples",
                 "human_title": "deterministic task graph samples",
-                "stable_uuid": null
+                "stable_uuid": "bb979d63-959f-5cef-beaf-ec285c46f484"
               }
             },
             "description": null
@@ -442,7 +442,7 @@
         },
         "meta": {
           "schema_version": "task_template:v0",
-          "generated_at": "2025-12-07T01:54:32Z"
+          "generated_at": "2025-12-12T01:24:36Z"
         }
       }
     }
@@ -532,5 +532,26 @@
       },
       "description": "Task: CI Example Template"
     }
-  ]
+  ],
+  "identity": {
+    "snapshot": {
+      "canonical_version": "rh.canon.v1",
+      "canonical_bytes": "{\"canonical_version\":\"rh.canon.v1\",\"snapshot\":{\"edges\":[{\"from\":\"tests/data/task_examples/open/ci-example-task-followup.md\",\"id\":\"edge:depends_on:tests/data/task_examples/open/ci-example-task-followup.md->tests/data/task_examples/open/ci-example-task-template.md\",\"meta\":{\"projection_origin\":\"task_graph\"},\"to\":\"tests/data/task_examples/open/ci-example-task-template.md\",\"type\":\"depends_on\"},{\"from\":\"tests/data/task_examples/open/ci-example-task-template.md\",\"id\":\"edge:depends_on:tests/data/task_examples/open/ci-example-task-template.md->docs/tasks/open/task_graph_projection.md\",\"meta\":{\"projection_origin\":\"task_graph\"},\"to\":\"docs/tasks/open/task_graph_projection.md\",\"type\":\"depends_on\"},{\"from\":\"tests/data/task_examples/open/ci-example-task-followup.md\",\"id\":\"edge:enables:tests/data/task_examples/open/ci-example-task-followup.md->cap:task-graph-navigation\",\"meta\":{\"projection_origin\":\"task_graph\"},\"to\":\"cap:task-graph-navigation\",\"type\":\"enables\"},{\"from\":\"tests/data/task_examples/open/ci-example-task-followup.md\",\"id\":\"edge:enables:tests/data/task_examples/open/ci-example-task-followup.md->cap:task-graph-navigation\",\"meta\":{\"projection_origin\":\"task_graph\"},\"to\":\"cap:task-graph-navigation\",\"type\":\"enables\"},{\"from\":\"tests/data/task_examples/open/ci-example-task-template.md\",\"id\":\"edge:enables:tests/data/task_examples/open/ci-example-task-template.md->cap:deterministic-task-graph-samples\",\"meta\":{\"projection_origin\":\"task_graph\"},\"to\":\"cap:deterministic-task-graph-samples\",\"type\":\"enables\"},{\"from\":\"tests/data/task_examples/open/ci-example-task-template.md\",\"id\":\"edge:enables:tests/data/task_examples/open/ci-example-task-template.md->cap:deterministic-task-graph-samples\",\"meta\":{\"projection_origin\":\"task_graph\"},\"to\":\"cap:deterministic-task-graph-samples\",\"type\":\"enables\"},{\"description\":\"Task Example Fixtures\",\"from\":\"tests/data/task_examples/README.md\",\"id\":\"edge:instantiates:tests/data/task_examples/README.md->instance:tests-data-task-examples-readme-md\",\"meta\":{\"projection_origin\":\"task_graph\"},\"to\":\"instance:tests-data-task-examples-readme-md\",\"type\":\"instantiates\"},{\"description\":\"Task: CI Navigation Follow-up\",\"from\":\"tests/data/task_examples/open/ci-example-task-followup.md\",\"id\":\"edge:instantiates:tests/data/task_examples/open/ci-example-task-followup.md->instance:tests-data-task-examples-open-ci-example-task-followup-md\",\"meta\":{\"projection_origin\":\"task_graph\"},\"to\":\"instance:tests-data-task-examples-open-ci-example-task-followup-md\",\"type\":\"instantiates\"},{\"description\":\"Task: CI Example Template\",\"from\":\"tests/data/task_examples/open/ci-example-task-template.md\",\"id\":\"edge:instantiates:tests/data/task_examples/open/ci-example-task-template.md->instance:tests-data-task-examples-open-ci-example-task-template-md\",\"meta\":{\"projection_origin\":\"task_graph\"},\"to\":\"instance:tests-data-task-examples-open-ci-example-task-template-md\",\"type\":\"instantiates\"}],\"generated_at\":\"2025-12-12T01:24:36Z\",\"nodes\":[{\"id\":\"cap:deterministic-task-graph-samples\",\"identity\":{\"file_id\":\"cap:deterministic-task-graph-samples\",\"human_title\":\"deterministic task graph samples\",\"stable_uuid\":\"bb979d63-959f-5cef-beaf-ec285c46f484\"},\"kind\":\"capability\",\"meta\":{\"projection_origin\":\"markdown\",\"schema_version\":\"capability:v0\",\"type\":\"capability\"},\"summary\":\"deterministic task graph samples\",\"tags\":[]},{\"id\":\"cap:task-graph-navigation\",\"identity\":{\"file_id\":\"cap:task-graph-navigation\",\"human_title\":\"task graph navigation\",\"stable_uuid\":\"145a1b87-1444-586f-902f-3f68ebbd8b36\"},\"kind\":\"capability\",\"meta\":{\"projection_origin\":\"markdown\",\"schema_version\":\"capability:v0\",\"type\":\"capability\"},\"summary\":\"task graph navigation\",\"tags\":[]},{\"id\":\"instance:tests-data-task-examples-open-ci-example-task-followup-md\",\"identity\":{\"file_id\":\"tests/data/task_examples/open/ci-example-task-followup.md\",\"human_title\":\"Task: CI Navigation Follow-up\",\"stable_uuid\":\"da4dafc8-5bd8-56ab-b6c9-9012c20636db\"},\"kind\":\"instance\",\"meta\":{\"projection_origin\":\"markdown\",\"schema_version\":\"task_instance:v0\",\"type\":\"task_instance\"},\"summary\":\"Task: CI Navigation Follow-up\",\"tags\":[],\"template_summary\":{\"anchors\":[{\"origin\":\"markdown\",\"path\":\"tests/data/task_examples/open/ci-example-task-followup.md\",\"section\":null}],\"capabilities\":[{\"description\":null,\"id\":\"cap:task-graph-navigation\",\"introduced_by\":{\"identity\":{\"file_id\":\"tests/data/task_examples/open/ci-example-task-followup.md\",\"human_title\":\"Task: CI Navigation Follow-up\",\"stable_uuid\":\"da4dafc8-5bd8-56ab-b6c9-9012c20636db\"}},\"name\":\"task graph navigation\"}],\"dependencies\":[{\"description\":null,\"target\":{\"identity\":{\"file_id\":\"tests/data/task_examples/open/ci-example-task-template.md\",\"human_title\":null,\"stable_uuid\":\"1f54a08d-94eb-5cf5-867e-7a1ab1785f68\"}},\"type\":\"depends_on\"},{\"description\":null,\"target\":{\"identity\":{\"file_id\":\"cap:task-graph-navigation\",\"human_title\":\"task graph navigation\",\"stable_uuid\":\"145a1b87-1444-586f-902f-3f68ebbd8b36\"}},\"type\":\"enables\"}],\"identity\":{\"file_id\":\"tests/data/task_examples/open/ci-example-task-followup.md\",\"human_title\":\"Task: CI Navigation Follow-up\",\"stable_uuid\":\"da4dafc8-5bd8-56ab-b6c9-9012c20636db\"},\"lifecycle\":{\"progress_count\":0,\"state\":null},\"meta\":{\"generated_at\":\"2025-12-12T01:24:36Z\",\"schema_version\":\"task_template:v0\"},\"projection\":{\"origin\":\"markdown\",\"path\":\"tests/data/task_examples/open/ci-example-task-followup.md\"}}},{\"id\":\"instance:tests-data-task-examples-open-ci-example-task-template-md\",\"identity\":{\"file_id\":\"tests/data/task_examples/open/ci-example-task-template.md\",\"human_title\":\"Task: CI Example Template\",\"stable_uuid\":\"1f54a08d-94eb-5cf5-867e-7a1ab1785f68\"},\"kind\":\"instance\",\"meta\":{\"projection_origin\":\"markdown\",\"schema_version\":\"task_instance:v0\",\"type\":\"task_instance\"},\"summary\":\"Task: CI Example Template\",\"tags\":[],\"template_summary\":{\"anchors\":[{\"origin\":\"markdown\",\"path\":\"tests/data/task_examples/open/ci-example-task-template.md\",\"section\":null}],\"capabilities\":[{\"description\":null,\"id\":\"cap:deterministic-task-graph-samples\",\"introduced_by\":{\"identity\":{\"file_id\":\"tests/data/task_examples/open/ci-example-task-template.md\",\"human_title\":\"Task: CI Example Template\",\"stable_uuid\":\"1f54a08d-94eb-5cf5-867e-7a1ab1785f68\"}},\"name\":\"deterministic task graph samples\"}],\"dependencies\":[{\"description\":null,\"target\":{\"identity\":{\"file_id\":\"docs/tasks/open/task_graph_projection.md\",\"human_title\":null,\"stable_uuid\":\"b6dc29f5-c836-5df5-80a4-2d59ebe0c293\"}},\"type\":\"depends_on\"},{\"description\":null,\"target\":{\"identity\":{\"file_id\":\"cap:deterministic-task-graph-samples\",\"human_title\":\"deterministic task graph samples\",\"stable_uuid\":\"bb979d63-959f-5cef-beaf-ec285c46f484\"}},\"type\":\"enables\"}],\"identity\":{\"file_id\":\"tests/data/task_examples/open/ci-example-task-template.md\",\"human_title\":\"Task: CI Example Template\",\"stable_uuid\":\"1f54a08d-94eb-5cf5-867e-7a1ab1785f68\"},\"lifecycle\":{\"progress_count\":0,\"state\":null},\"meta\":{\"generated_at\":\"2025-12-12T01:24:36Z\",\"schema_version\":\"task_template:v0\"},\"projection\":{\"origin\":\"markdown\",\"path\":\"tests/data/task_examples/open/ci-example-task-template.md\"}}},{\"id\":\"instance:tests-data-task-examples-readme-md\",\"identity\":{\"file_id\":\"tests/data/task_examples/README.md\",\"human_title\":\"Task Example Fixtures\",\"stable_uuid\":\"e5035127-e91d-5479-b00f-dad70bf2ad17\"},\"kind\":\"instance\",\"meta\":{\"projection_origin\":\"markdown\",\"schema_version\":\"task_instance:v0\",\"type\":\"task_instance\"},\"summary\":\"Task Example Fixtures\",\"tags\":[],\"template_summary\":{\"anchors\":[{\"origin\":\"markdown\",\"path\":\"tests/data/task_examples/README.md\",\"section\":null}],\"capabilities\":[],\"dependencies\":[],\"identity\":{\"file_id\":\"tests/data/task_examples/README.md\",\"human_title\":\"Task Example Fixtures\",\"stable_uuid\":\"e5035127-e91d-5479-b00f-dad70bf2ad17\"},\"lifecycle\":{\"progress_count\":0,\"state\":null},\"meta\":{\"generated_at\":\"2025-12-12T01:24:36Z\",\"schema_version\":\"task_template:v0\"},\"projection\":{\"origin\":\"markdown\",\"path\":\"tests/data/task_examples/README.md\"}}},{\"id\":\"tests/data/task_examples/README.md\",\"identity\":{\"file_id\":\"tests/data/task_examples/README.md\",\"human_title\":\"Task Example Fixtures\",\"stable_uuid\":\"e5035127-e91d-5479-b00f-dad70bf2ad17\"},\"kind\":\"template\",\"meta\":{\"projection_origin\":\"markdown\",\"schema_version\":\"task_template:v0\",\"type\":\"task_template\"},\"summary\":\"Task Example Fixtures\",\"tags\":[],\"template_summary\":{\"anchors\":[{\"origin\":\"markdown\",\"path\":\"tests/data/task_examples/README.md\",\"section\":null}],\"capabilities\":[],\"dependencies\":[],\"identity\":{\"file_id\":\"tests/data/task_examples/README.md\",\"human_title\":\"Task Example Fixtures\",\"stable_uuid\":\"e5035127-e91d-5479-b00f-dad70bf2ad17\"},\"lifecycle\":{\"progress_count\":0,\"state\":null},\"meta\":{\"generated_at\":\"2025-12-12T01:24:36Z\",\"schema_version\":\"task_template:v0\"},\"projection\":{\"origin\":\"markdown\",\"path\":\"tests/data/task_examples/README.md\"}}},{\"id\":\"tests/data/task_examples/open/ci-example-task-followup.md\",\"identity\":{\"file_id\":\"tests/data/task_examples/open/ci-example-task-followup.md\",\"human_title\":\"Task: CI Navigation Follow-up\",\"stable_uuid\":\"da4dafc8-5bd8-56ab-b6c9-9012c20636db\"},\"kind\":\"template\",\"meta\":{\"projection_origin\":\"markdown\",\"schema_version\":\"task_template:v0\",\"type\":\"task_template\"},\"summary\":\"Task: CI Navigation Follow-up\",\"tags\":[],\"template_summary\":{\"anchors\":[{\"origin\":\"markdown\",\"path\":\"tests/data/task_examples/open/ci-example-task-followup.md\",\"section\":null}],\"capabilities\":[{\"description\":null,\"id\":\"cap:task-graph-navigation\",\"introduced_by\":{\"identity\":{\"file_id\":\"tests/data/task_examples/open/ci-example-task-followup.md\",\"human_title\":\"Task: CI Navigation Follow-up\",\"stable_uuid\":\"da4dafc8-5bd8-56ab-b6c9-9012c20636db\"}},\"name\":\"task graph navigation\"}],\"dependencies\":[{\"description\":null,\"target\":{\"identity\":{\"file_id\":\"tests/data/task_examples/open/ci-example-task-template.md\",\"human_title\":null,\"stable_uuid\":\"1f54a08d-94eb-5cf5-867e-7a1ab1785f68\"}},\"type\":\"depends_on\"},{\"description\":null,\"target\":{\"identity\":{\"file_id\":\"cap:task-graph-navigation\",\"human_title\":\"task graph navigation\",\"stable_uuid\":\"145a1b87-1444-586f-902f-3f68ebbd8b36\"}},\"type\":\"enables\"}],\"identity\":{\"file_id\":\"tests/data/task_examples/open/ci-example-task-followup.md\",\"human_title\":\"Task: CI Navigation Follow-up\",\"stable_uuid\":\"da4dafc8-5bd8-56ab-b6c9-9012c20636db\"},\"lifecycle\":{\"progress_count\":0,\"state\":null},\"meta\":{\"generated_at\":\"2025-12-12T01:24:36Z\",\"schema_version\":\"task_template:v0\"},\"projection\":{\"origin\":\"markdown\",\"path\":\"tests/data/task_examples/open/ci-example-task-followup.md\"}}},{\"id\":\"tests/data/task_examples/open/ci-example-task-template.md\",\"identity\":{\"file_id\":\"tests/data/task_examples/open/ci-example-task-template.md\",\"human_title\":\"Task: CI Example Template\",\"stable_uuid\":\"1f54a08d-94eb-5cf5-867e-7a1ab1785f68\"},\"kind\":\"template\",\"meta\":{\"projection_origin\":\"markdown\",\"schema_version\":\"task_template:v0\",\"type\":\"task_template\"},\"summary\":\"Task: CI Example Template\",\"tags\":[],\"template_summary\":{\"anchors\":[{\"origin\":\"markdown\",\"path\":\"tests/data/task_examples/open/ci-example-task-template.md\",\"section\":null}],\"capabilities\":[{\"description\":null,\"id\":\"cap:deterministic-task-graph-samples\",\"introduced_by\":{\"identity\":{\"file_id\":\"tests/data/task_examples/open/ci-example-task-template.md\",\"human_title\":\"Task: CI Example Template\",\"stable_uuid\":\"1f54a08d-94eb-5cf5-867e-7a1ab1785f68\"}},\"name\":\"deterministic task graph samples\"}],\"dependencies\":[{\"description\":null,\"target\":{\"identity\":{\"file_id\":\"docs/tasks/open/task_graph_projection.md\",\"human_title\":null,\"stable_uuid\":\"b6dc29f5-c836-5df5-80a4-2d59ebe0c293\"}},\"type\":\"depends_on\"},{\"description\":null,\"target\":{\"identity\":{\"file_id\":\"cap:deterministic-task-graph-samples\",\"human_title\":\"deterministic task graph samples\",\"stable_uuid\":\"bb979d63-959f-5cef-beaf-ec285c46f484\"}},\"type\":\"enables\"}],\"identity\":{\"file_id\":\"tests/data/task_examples/open/ci-example-task-template.md\",\"human_title\":\"Task: CI Example Template\",\"stable_uuid\":\"1f54a08d-94eb-5cf5-867e-7a1ab1785f68\"},\"lifecycle\":{\"progress_count\":0,\"state\":null},\"meta\":{\"generated_at\":\"2025-12-12T01:24:36Z\",\"schema_version\":\"task_template:v0\"},\"projection\":{\"origin\":\"markdown\",\"path\":\"tests/data/task_examples/open/ci-example-task-template.md\"}}}],\"provenance\":{\"commit\":\"1e0310c270690651fa145ca3708e17119cdeaf81\",\"source\":\"ci\"},\"schema_version\":\"task_graph:v0\"}}",
+      "snapshot_id": "rh:snap:f122c36e84f40a0856d497010e20275ce6e0ff5c4ccde8b3acef68c98ffef9cd"
+    },
+    "epoch": {
+      "canonical_version": "rh.canon.v1",
+      "canonical_bytes": "{\"canonical_version\":\"rh.canon.v1\",\"epoch_header\":{\"generated_at\":\"2025-12-12T01:24:36Z\",\"provenance\":{\"commit\":\"1e0310c270690651fa145ca3708e17119cdeaf81\",\"source\":\"ci\"},\"schema_version\":\"task_graph_epoch:v0\",\"snapshot_id\":\"rh:snap:f122c36e84f40a0856d497010e20275ce6e0ff5c4ccde8b3acef68c98ffef9cd\"}}",
+      "epoch_id": "rh:epoch:469994390d46ff73f33ff982824695f3f40c54a1ef40cc7d13de161ff6824e66",
+      "header": {
+        "schema_version": "task_graph_epoch:v0",
+        "snapshot_id": "rh:snap:f122c36e84f40a0856d497010e20275ce6e0ff5c4ccde8b3acef68c98ffef9cd",
+        "generated_at": "2025-12-12T01:24:36Z",
+        "provenance": {
+          "source": "ci",
+          "commit": "1e0310c270690651fa145ca3708e17119cdeaf81"
+        }
+      }
+    }
+  }
 }

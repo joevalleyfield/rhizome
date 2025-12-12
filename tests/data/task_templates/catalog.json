@@ -11,7 +11,7 @@
       "identity": {
         "file_id": "docs/tasks/closed/fixture-closed.md",
         "human_title": "Task: Fixture Closed Task",
-        "stable_uuid": null
+        "stable_uuid": "170291b4-6a94-52f3-8eb9-73669fbeaeed"
       },
       "capabilities": [
         {
@@ -22,7 +22,7 @@
             "identity": {
               "file_id": "docs/tasks/closed/fixture-closed.md",
               "human_title": "Task: Fixture Closed Task",
-              "stable_uuid": null
+              "stable_uuid": "170291b4-6a94-52f3-8eb9-73669fbeaeed"
             }
           }
         }
@@ -34,7 +34,7 @@
             "identity": {
               "file_id": "upstream-task.md",
               "human_title": null,
-              "stable_uuid": null
+              "stable_uuid": "204b9524-b7f8-57ca-b961-d1783da222db"
             }
           },
           "description": null
@@ -45,7 +45,7 @@
             "identity": {
               "file_id": "cap:regression-checks",
               "human_title": "regression checks",
-              "stable_uuid": null
+              "stable_uuid": "2f475b40-facf-538e-a5e9-bd7f7d44f815"
             }
           },
           "description": null
@@ -75,7 +75,7 @@
       "identity": {
         "file_id": "docs/tasks/open/fixture-open.md",
         "human_title": "Task: Fixture Open Task",
-        "stable_uuid": null
+        "stable_uuid": "bbd59271-743b-5b1e-be37-959ef558cf15"
       },
       "capabilities": [
         {
@@ -86,7 +86,7 @@
             "identity": {
               "file_id": "docs/tasks/open/fixture-open.md",
               "human_title": "Task: Fixture Open Task",
-              "stable_uuid": null
+              "stable_uuid": "bbd59271-743b-5b1e-be37-959ef558cf15"
             }
           }
         }
@@ -98,7 +98,7 @@
             "identity": {
               "file_id": "base-task.md",
               "human_title": null,
-              "stable_uuid": null
+              "stable_uuid": "4e941454-cac5-554c-8135-c2766182a8be"
             }
           },
           "description": null
@@ -109,7 +109,7 @@
             "identity": {
               "file_id": "cap:catalog-generation",
               "human_title": "catalog generation",
-              "stable_uuid": null
+              "stable_uuid": "e90fe07c-b445-53a8-a0b6-27227895cb54"
             }
           },
           "description": null

@@ -11,10 +11,12 @@ from rhizome.task_instances import (
     TemplateSummary,
     TemplateSummaryMeta,
 )
+from rhizome.task_identity import stable_template_uuid
 
 
 def _make_summary(template_id: str, capability_ids: list[str], *, depends_on: list[str] | None = None) -> TemplateSummary:
-    identity = TemplateIdentity(file_id=template_id, human_title=template_id.title(), stable_uuid=None)
+    template_uuid = stable_template_uuid(template_id)
+    identity = TemplateIdentity(file_id=template_id, human_title=template_id.title(), stable_uuid=template_uuid)
     capabilities = [
         TemplateCapability(
             id=cap_id,
@@ -27,7 +29,7 @@ def _make_summary(template_id: str, capability_ids: list[str], *, depends_on: li
     dependencies = [
         DependencyRef(
             type="depends_on",
-            target=TemplateIdentity(file_id=target, human_title=None, stable_uuid=None),
+            target=TemplateIdentity(file_id=target, human_title=None, stable_uuid=stable_template_uuid(target)),
             description=None,
         )
         for target in depends_on or []

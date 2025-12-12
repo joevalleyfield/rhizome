@@ -57,5 +57,5 @@ detection, author confidence
   UUIDs/anchors/schema versions, schema/projection origin drift; supports
   text/JSON, `--strict`, and leniency flags for missing UUIDs/anchors/schema
   versions/projection origins while seeding.
-- Next: wire `--strict` (without leniency flags) into CI when artifacts are
-  seeded; keep lenient invocation as interim signal.
+- Wired `--strict` (no leniency flags) into `ci-local.sh` now that the test
+  catalog/graph are seeded; keep lenient invocation as an opt-in debugging aid.

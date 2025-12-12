@@ -5,6 +5,7 @@ import json
 from textwrap import dedent
 
 from rhizome.tools.task_graph import build_task_graph
+from rhizome.task_identity import stable_template_uuid
 
 
 def _write_template(path: Path) -> None:
@@ -35,17 +36,18 @@ def _write_template(path: Path) -> None:
 
 
 def _instance_yaml(template_id: str, title: str) -> str:
+    template_uuid = stable_template_uuid(template_id)
     return f"""
 id: "instance:graph-draft"
 template_identity:
   file_id: "{template_id}"
   human_title: "Graph Task"
-  stable_uuid: null
+  stable_uuid: "{template_uuid}"
 template_summary:
   identity:
     file_id: "{template_id}"
     human_title: "Graph Task"
-    stable_uuid: null
+    stable_uuid: "{template_uuid}"
   capabilities:
     - id: "cap:graph-navigation"
       name: "graph navigation"
@@ -54,14 +56,14 @@ template_summary:
         identity:
           file_id: "{template_id}"
           human_title: "Graph Task"
-          stable_uuid: null
+          stable_uuid: "{template_uuid}"
   dependencies:
     - type: depends_on
       target:
         identity:
           file_id: "{template_id}"
           human_title: "Graph Task"
-          stable_uuid: null
+          stable_uuid: "{template_uuid}"
       description: "Depends on the same template."
   lifecycle:
     state: "draft"
@@ -155,6 +157,7 @@ def test_build_task_graph_treats_tasks_as_instances_by_default(tmp_path: Path) -
 
 def test_build_task_graph_accepts_template_catalog(tmp_path: Path) -> None:
     catalog_path = tmp_path / "templates.json"
+    catalog_uuid = stable_template_uuid("docs/tasks/open/catalog-task.md")
     catalog_path.write_text(
         json.dumps(
             {
@@ -164,7 +167,7 @@ def test_build_task_graph_accepts_template_catalog(tmp_path: Path) -> None:
                         "identity": {
                             "file_id": "docs/tasks/open/catalog-task.md",
                             "human_title": "Catalog Task",
-                            "stable_uuid": None,
+                            "stable_uuid": catalog_uuid,
                         },
                         "capabilities": [
                             {
@@ -175,7 +178,7 @@ def test_build_task_graph_accepts_template_catalog(tmp_path: Path) -> None:
                                     "identity": {
                                         "file_id": "docs/tasks/open/catalog-task.md",
                                         "human_title": "Catalog Task",
-                                        "stable_uuid": None,
+                                        "stable_uuid": catalog_uuid,
                                     }
                                 },
                             }

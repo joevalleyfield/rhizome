@@ -313,8 +313,9 @@ future structural composition experiments.
 - **Publication + provenance gates (open)**
   - `docs/tasks/open/task_graph_publication_gate.md` remains the blocker for
     automated task graph/capability publication.
-  - `docs/tasks/open/identity_visual_debugger.md` still needed for collision/
-    drift detection.
+  - `docs/tasks/open/identity_visual_debugger.md` now runs in strict mode in
+    `ci-local.sh` after seeding (`docs/tasks/open/task_identity_seeding.md`);
+    publication gate still open for the full flip.
 
 - **Semantic chunking + porcelain arc (new)**
   - Roadmap in `docs/tasks/open/semantic_chunking_arc.md` with subtasks: chunk
