@@ -316,30 +316,32 @@ def _find_projection_mismatch(records: Sequence[IdentityRecord]) -> List[Identit
 
 
 def _find_schema_mismatch(records: Sequence[IdentityRecord]) -> List[IdentityIssue]:
-    buckets: Dict[str, List[str]] = {}
+    buckets: Dict[str, Dict[str, List[str]]] = {}
     source_map: Dict[str, List[IdentityRecord]] = {}
     for record in records:
         key = record.file_id or record.stable_uuid
         if not key or not record.schema_version:
             continue
-        buckets.setdefault(key, [])
+        family = record.schema_version.split(":", 1)[0]
+        buckets.setdefault(key, {}).setdefault(family, [])
         source_map.setdefault(key, [])
-        buckets[key].append(record.schema_version)
+        buckets[key][family].append(record.schema_version)
         source_map[key].append(record)
     issues: List[IdentityIssue] = []
-    for key, versions in buckets.items():
-        unique = sorted(set(versions))
-        if len(unique) <= 1:
-            continue
-        issues.append(
-            IdentityIssue(
-                kind="schema_version_mismatch",
-                severity="warning",
-                value=key,
-                records=source_map.get(key, []),
-                message=f"Schema version drift for {key}: {', '.join(unique)}",
+    for key, families in buckets.items():
+        for family, versions in families.items():
+            unique = sorted(set(versions))
+            if len(unique) <= 1:
+                continue
+            issues.append(
+                IdentityIssue(
+                    kind="schema_version_mismatch",
+                    severity="warning",
+                    value=key,
+                    records=source_map.get(key, []),
+                    message=f"Schema version drift for {key} ({family}): {', '.join(unique)}",
+                )
             )
-        )
     return issues
 
 

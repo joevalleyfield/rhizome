@@ -94,7 +94,7 @@ def test_identity_debugger_schema_and_projection_drift(tmp_path):
             {
                 "id": "node-c",
                 "identity": {"file_id": "c.md", "human_title": "C", "stable_uuid": uuid_c},
-                "meta": {"schema_version": "task:v1", "projection_origin": "notebook"},
+                "meta": {"schema_version": "task_template:v1", "projection_origin": "notebook"},
             }
         ]
     }

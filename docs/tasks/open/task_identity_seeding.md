@@ -46,6 +46,9 @@ mode.
   validation that raises on mismatch or missing UUIDs.
 - Regenerated task template catalog and task graph artifacts with seeded UUIDs;
   `ci-local.sh` now runs the identity debugger in `--strict` mode by default.
+- Ran strict identity debugger against the full `docs/tasks` corpus (catalog +
+  graph + generated instances); no issues reported, ready for publication gate
+  flip once wired into CI for real artifacts.
 
 ## Notes / Next Steps
 
