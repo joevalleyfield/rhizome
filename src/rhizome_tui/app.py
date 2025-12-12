@@ -7,7 +7,7 @@ from typing import Dict, List, Optional
 from textual.app import App, ComposeResult
 from textual.containers import Container
 from textual.widget import Widget
-from textual.widgets import Static, TextArea, Tree
+from textual.widgets import Input, Static, TextArea, Tree
 from textual.widgets._tree import TreeNode
 
 from rhizome.graph import BackboneGraph
@@ -55,7 +55,7 @@ class RhizomeTuiApp(App):
         background: $surface;
         color: $text;
     }
-    #help-overlay, #filter-overlay {
+    #help-overlay, #filter-overlay, #edit-overlay {
         width: 60%;
         max-height: 70%;
         dock: top;
@@ -74,6 +74,12 @@ class RhizomeTuiApp(App):
     #help-overlay.hidden, #filter-overlay.hidden {
         display: none;
     }
+    #edit-overlay {
+        align: left top;
+    }
+    #edit-overlay.hidden {
+        display: none;
+    }
     """
 
     BINDINGS = [
@@ -81,6 +87,7 @@ class RhizomeTuiApp(App):
         ("r", "refresh", "Reload source"),
         ("x", "apply_edit", "Apply edit preview"),
         ("X", "apply_edit_force", "Apply edit"),
+        ("e", "toggle_edit_overlay", "Edit chunk"),
         ("p", "cycle_projection", "Switch projection"),
         ("space", "toggle_node", "Toggle branch"),
         ("e", "expand_all", "Expand all branches"),
@@ -113,8 +120,12 @@ class RhizomeTuiApp(App):
     show_uuid_suffix: bool
     help_widget: Static
     filter_overlay_widget: Static
+    edit_overlay_widget: Static
+    edit_text_input: Input
+    edit_role_input: Input
     help_visible: bool
     filters_visible: bool
+    edit_visible: bool
     last_focus: Optional[Widget]
     tree_widget: Tree
     detail_widget: TextArea
@@ -176,6 +187,7 @@ class RhizomeTuiApp(App):
         yield Static("", id="status")
         yield Static("", id="help-overlay", classes="hidden")
         yield Static("", id="filter-overlay", classes="hidden")
+        yield Static("", id="edit-overlay", classes="hidden")
 
     async def on_mount(self) -> None:
         self.tree_widget = self.query_one("#tree", Tree)
@@ -183,6 +195,25 @@ class RhizomeTuiApp(App):
         self.status_widget = self.query_one("#status", Static)
         self.help_widget = self.query_one("#help-overlay", Static)
         self.filter_overlay_widget = self.query_one("#filter-overlay", Static)
+        self.edit_overlay_widget = self.query_one("#edit-overlay", Static)
+        # Basic edit inputs inside the edit overlay.
+        self.edit_text_input = Input(placeholder="New text")
+        self.edit_role_input = Input(placeholder="Role kind (e.g., section, callout)")
+        self.edit_overlay_widget.update(
+            "\n".join(
+                [
+                    "Edit chunk (preview/apply with x/X)",
+                    "",
+                    "Text:",
+                    "",
+                    self.edit_text_input.render().plain,
+                    "",
+                    "Role kind:",
+                    "",
+                    self.edit_role_input.render().plain,
+                ]
+            )
+        )
         self.tree_widget.show_root = False
         self.set_interval(1.0, self._periodic_refresh)
         self._refresh_graph(force=True)
@@ -580,8 +611,26 @@ class RhizomeTuiApp(App):
             return None
         return chunks[0]
 
+    def _gather_edit_inputs(self, chunk: Chunk) -> tuple[str, dict[str, object]]:
+        """Return new_text and semantic_role from overlay inputs (fallback to current)."""
+
+        new_text = self.edit_text_input.value or chunk.text
+        new_role_kind = self.edit_role_input.value or (chunk.semantic_role or {}).get("kind") or "section"
+        semantic_role = {"kind": new_role_kind, "scope": (chunk.semantic_role or {}).get("scope", "markdown")}
+        return new_text, semantic_role
+
+    def action_toggle_edit_overlay(self) -> None:
+        self.edit_visible = not getattr(self, "edit_visible", False)
+        if self.edit_visible:
+            self.edit_overlay_widget.remove_class("hidden")
+            self.last_focus = getattr(self, "focused", None)
+            self.edit_text_input.focus()
+        else:
+            self.edit_overlay_widget.add_class("hidden")
+            (self.last_focus or self.tree_widget).focus()
+
     def action_apply_edit(self) -> None:
-        """Apply a preview edit to the current chunk (placeholder)."""
+        """Preview edit on current chunk using overlay inputs."""
 
         if not self.log_path:
             return
@@ -590,6 +639,7 @@ class RhizomeTuiApp(App):
             self.frame.error = "no chunk available for edit preview"
             self._update_status()
             return
+        text, role = self._gather_edit_inputs(chunk)
         result = submit_edit(
             log_path=self.log_path,
             doc_identity="sample.md",
@@ -597,8 +647,8 @@ class RhizomeTuiApp(App):
             chunk_id=chunk.chunk_id,
             start=chunk.start,
             end=chunk.end,
-            text=chunk.text,
-            semantic_role=chunk.semantic_role or {"kind": "section", "scope": "markdown"},
+            text=text,
+            semantic_role=role,
             actor="tui",
             tool="tui",
             version="0.1.0",
@@ -612,7 +662,7 @@ class RhizomeTuiApp(App):
         self._update_status()
 
     def action_apply_edit_force(self) -> None:
-        """Apply an edit to the current chunk (non-preview)."""
+        """Apply edit on current chunk using overlay inputs."""
 
         if not self.log_path:
             return
@@ -621,6 +671,7 @@ class RhizomeTuiApp(App):
             self.frame.error = "no chunk available for edit apply"
             self._update_status()
             return
+        text, role = self._gather_edit_inputs(chunk)
         result = submit_edit(
             log_path=self.log_path,
             doc_identity="sample.md",
@@ -628,8 +679,8 @@ class RhizomeTuiApp(App):
             chunk_id=chunk.chunk_id,
             start=chunk.start,
             end=chunk.end,
-            text=chunk.text,
-            semantic_role=chunk.semantic_role or {"kind": "section", "scope": "markdown"},
+            text=text,
+            semantic_role=role,
             actor="tui",
             tool="tui",
             version="0.1.0",

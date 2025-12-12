@@ -65,9 +65,9 @@ bundle/pipeline contracts.
   - Require provenance (actor/tool/version/session) on emitted events.
   - Offer “untrusted” mode that only previews and logs audit entries, no apply.
 - Perf/sentinel:
-  - Keep existing slow LSP integration test as a sentinel; surface latency in
-  UI (chunking vs recompute) to catch perf regressions from
-  `chunk_pipeline_perf_followup.md`.
+  - Keep existing slow LSP integration test as a sentinel; surface latency in UI
+    (chunking vs recompute) to catch perf regressions from
+    `chunk_pipeline_perf_followup.md`.
 
 ## Implementation breadcrumbs
 
@@ -78,14 +78,15 @@ bundle/pipeline contracts.
     smoke tests.
 - Reload hook: `rhizome.porcelain.reload.emit_and_recompute` returns
   `snapshot_id` or structured error; surface in TUI status.
-- Trust boundary: pass `allowed_actors` / `allowed_tools` into emit calls;
-  use `--quarantine` for rejection audit trail.
+- Trust boundary: pass `allowed_actors` / `allowed_tools` into emit calls; use
+  `--quarantine` for rejection audit trail.
 - TUI bridge: `rhizome.porcelain.tui_bridge.submit_edit/submit_relabel` provide
   a minimal call surface the UI can invoke directly; return structured
   `snapshot_id`/error for display.
 - Status wiring: surface `snapshot_id` on success; on failure, show the error
   from recompute/validation and leave the log untouched (preview). Placeholder
-  keybindings `x` (preview edit) / `X` (apply) added in TUI.
+  keybindings `x` (preview edit) / `X` (apply) added in TUI; `e` toggles a
+  minimal edit overlay for text/role input.
 
 ## Exit Criteria
 
