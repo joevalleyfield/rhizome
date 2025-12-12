@@ -13,6 +13,7 @@
   - interactive_editing_porcelain.md
   - lsp_lint_crosswalk.md
   - chunk_reason_schema.md
+  - chunk_semantic_roles.md
 
 ## Goal
 
