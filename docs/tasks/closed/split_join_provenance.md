@@ -2,8 +2,7 @@
 
 - Category: Substrate / Provenance
 - Depends on: `docs/tasks/closed/chunked_content_model.md`,
-  semantic_chunking_pipeline.md,
-  lsp_projection.md
+  semantic_chunking_pipeline.md, lsp_projection.md
 - Enables: llm_lsp_coherence_boundary.md, downstream editing porcelain
 
 ## Goal
@@ -28,10 +27,12 @@ deterministic reducer invariants for chunk reassembly.
 
 ## Exit Criteria
 
-- Split/join event rules captured (likely in `schema/event.md` next to
-  chunk events), using `replaces` lineage to connect superseded chunk_ids.
+- Split/join event rules captured (in `schema/event.md` chunk events with split
+  → join lineage example using `replaces`).
 - Reducer invariants documented for reassembly, collision handling, and
   overlap/nesting (aligned with `docs/chunk_semantic_roles_design.md`).
-- At least one fixture plan enumerated for split/join (e.g., start from
-  `sample_task_doc` chunks, split a section into paragraphs, join callout back
-  into parent) with placement under `tests/data/chunks/`.
+- Fixtures/tests exist:
+  - `tests/data/chunks/sample_split_join_lineage.json` with integration test
+    `tests/integration/test_chunker_split_join.py`.
+  - Reducer replay tests in `tests/reducer/test_chunk_events.py` covering
+    split/join lineage and chunk_id reuse rejection.

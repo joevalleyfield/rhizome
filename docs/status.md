@@ -343,6 +343,9 @@ future structural composition experiments.
     overlap fixtures/tests (`tests/data/chunks/sample_overlap_semantic_roles.json`)
     document span-as-attribute and role-based overlap; task closed in
     `docs/tasks/closed/chunk_semantic_roles.md`.
+  - Split/join lineage fixtures/tests (`tests/data/chunks/sample_split_join_lineage.json`,
+    reducer coverage) captured; task closed in
+    `docs/tasks/closed/split_join_provenance.md`.
   - TUI implementation path captured in
     `docs/tasks/open/tui_porcelain_client.md`.
 

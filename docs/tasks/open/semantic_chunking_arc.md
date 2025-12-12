@@ -8,7 +8,7 @@
 - semantic_chunking_pipeline.md
 - lsp_projection.md
 - ast_projection_ephemeral.md
-- split_join_provenance.md
+- `docs/tasks/closed/split_join_provenance.md`
 - llm_lsp_coherence_boundary.md
 - interactive_editing_porcelain.md
 - `docs/tasks/closed/lsp_lint_crosswalk.md`
