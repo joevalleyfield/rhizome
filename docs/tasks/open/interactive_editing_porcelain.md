@@ -75,3 +75,7 @@ bundle pipeline.
 - Trust guardrails: pass `allowed_actors` / `allowed_tools` when invoking the
   helper (or `--allow-actor` / `--allow-tool` on the CLI) to enforce the
   porcelain trust boundary.
+- Event emitters: `rhizome.porcelain.events` builds chunk edit/split/relabel
+  payloads; `rhizome.tools.porcelain_emit` CLI emits a single edit and triggers
+  recompute (preview/apply). TUI should wrap these emitters rather than
+  constructing payloads ad hoc.
