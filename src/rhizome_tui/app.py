@@ -187,7 +187,9 @@ class RhizomeTuiApp(App):
         yield Static("", id="status")
         yield Static("", id="help-overlay", classes="hidden")
         yield Static("", id="filter-overlay", classes="hidden")
-        yield Static("", id="edit-overlay", classes="hidden")
+        with Static("", id="edit-overlay", classes="hidden"):
+            yield Input(placeholder="New text (leave empty to keep)", id="edit-text-input")
+            yield Input(placeholder="Role kind (e.g., section, callout)", id="edit-role-input")
 
     async def on_mount(self) -> None:
         self.tree_widget = self.query_one("#tree", Tree)
@@ -196,8 +198,8 @@ class RhizomeTuiApp(App):
         self.help_widget = self.query_one("#help-overlay", Static)
         self.filter_overlay_widget = self.query_one("#filter-overlay", Static)
         self.edit_overlay_widget = self.query_one("#edit-overlay", Static)
-        self.edit_text_input = Input(placeholder="New text (leave empty to keep)")
-        self.edit_role_input = Input(placeholder="Role kind (e.g., section, callout)")
+        self.edit_text_input = self.query_one("#edit-text-input", Input)
+        self.edit_role_input = self.query_one("#edit-role-input", Input)
         self._render_edit_overlay()
         self.tree_widget.show_root = False
         self.set_interval(1.0, self._periodic_refresh)
@@ -205,16 +207,13 @@ class RhizomeTuiApp(App):
         self.tree_widget.focus()
 
     def _render_edit_overlay(self) -> None:
-        self.edit_overlay_widget.update(
-            "\n".join(
-                [
-                    "Edit chunk (preview/apply with x/X)",
-                    "",
-                    f"Text: {self.edit_text_input.value or '(keep)'}",
-                    f"Role kind: {self.edit_role_input.value or '(keep)'}",
-                ]
-            )
-        )
+        lines = [
+            "Edit chunk (preview/apply with x/X)",
+            "",
+            f"Text: {self.edit_text_input.value or '(keep)'}",
+            f"Role kind: {self.edit_role_input.value or '(keep)'}",
+        ]
+        self.edit_overlay_widget.update("\n".join(lines))
 
     def _periodic_refresh(self) -> None:
         self._refresh_graph()
@@ -636,7 +635,10 @@ class RhizomeTuiApp(App):
         if self.edit_visible:
             self.edit_overlay_widget.remove_class("hidden")
             self.last_focus = getattr(self, "focused", None)
-            self.edit_overlay_widget.focus()
+            try:
+                self.edit_text_input.focus()
+            except Exception:
+                self.edit_overlay_widget.focus()
         else:
             self.edit_overlay_widget.add_class("hidden")
             (self.last_focus or self.tree_widget).focus()
