@@ -76,3 +76,22 @@ def test_spans_from_lsp_folding_ranges():
         (0, len("line0\nline1")),
         (len("line0\n"), len("line0\n") + len("line1 here\n") + 4),
     ]
+
+
+def test_chunker_with_folding_fixture(tmp_path: Path):
+    sample_md = tmp_path / "sample_task_doc.md"
+    sample_md.write_text("Title\n\nIntro\nBody line one.\nBody line two.\n\nTail.\n", encoding="utf-8")
+
+    folding = json.loads(Path("tests/data/lsp_folding/sample_task_doc_folding.json").read_text(encoding="utf-8"))
+    ranges = folding.get("foldingRanges", [])
+    spans = chunker.spans_from_lsp_folding_ranges(sample_md.read_text(encoding="utf-8"), ranges)
+
+    chunks = chunker.chunk_file(
+        sample_md,
+        doc_identity="sample_task_doc.md",
+        projection_origin="markdown",
+        preferred_spans=spans,
+    )
+
+    expected_chunks = json.loads(Path("tests/data/chunks/sample_task_doc.json").read_text(encoding="utf-8"))[0]["chunks"]
+    assert [c.chunk_id for c in chunks] == [c["chunk_id"] for c in expected_chunks]
