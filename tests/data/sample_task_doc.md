@@ -1,7 +1,3 @@
-Title
+# Sample Task
 
-Intro
-Body line one.
-Body line two.
-
-Tail.
+Body text here.

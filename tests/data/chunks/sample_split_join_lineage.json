@@ -1,0 +1,116 @@
+[
+  {
+    "doc": "sample_task_doc.md",
+    "projection_origin": "markdown",
+    "original": [
+      {
+        "chunk_id": "c17ec3a0-998e-5934-afd8-beeaab7ac9b3",
+        "start": 0,
+        "end": 42,
+        "text": "# Sample Task\n\nBody text here.\n",
+        "semantic_role": {
+          "kind": "section",
+          "level": 1,
+          "label": "Sample Task",
+          "scope": "markdown"
+        },
+        "reasons": [
+          {
+            "reason_kind": "symbol",
+            "source": "lsp",
+            "rule_id": "Section",
+            "label": null,
+            "range": {
+              "start": 0,
+              "end": 42
+            },
+            "provenance": null
+          }
+        ]
+      }
+    ],
+    "split": [
+      {
+        "chunk_id": "e31d26e3-2abb-5919-9608-71891124a845",
+        "start": 0,
+        "end": 12,
+        "text": "# Sample Tas",
+        "semantic_role": {
+          "kind": "section",
+          "level": 1,
+          "label": "Sample Task",
+          "scope": "markdown"
+        },
+        "reasons": [
+          {
+            "reason_kind": "split",
+            "source": "projection",
+            "rule_id": "heading",
+            "label": null,
+            "range": {
+              "start": 0,
+              "end": 12
+            },
+            "provenance": null
+          }
+        ]
+      },
+      {
+        "chunk_id": "c6497bb0-7b65-5591-981c-2ab4817a6f26",
+        "start": 12,
+        "end": 42,
+        "text": "k\n\nBody text here.\n",
+        "semantic_role": {
+          "kind": "body",
+          "level": null,
+          "label": null,
+          "scope": "markdown"
+        },
+        "reasons": [
+          {
+            "reason_kind": "split",
+            "source": "projection",
+            "rule_id": "body",
+            "label": null,
+            "range": {
+              "start": 12,
+              "end": 42
+            },
+            "provenance": null
+          }
+        ]
+      }
+    ],
+    "join": [
+      {
+        "chunk_id": "c17ec3a0-998e-5934-afd8-beeaab7ac9b3",
+        "start": 0,
+        "end": 42,
+        "text": "# Sample Task\n\nBody text here.\n",
+        "semantic_role": {
+          "kind": "section",
+          "level": 1,
+          "label": "Sample Task (edited)",
+          "scope": "markdown"
+        },
+        "reasons": [
+          {
+            "reason_kind": "join",
+            "source": "projection",
+            "rule_id": "section",
+            "label": null,
+            "range": {
+              "start": 0,
+              "end": 42
+            },
+            "provenance": null
+          }
+        ],
+        "replaces": [
+          "e31d26e3-2abb-5919-9608-71891124a845",
+          "c6497bb0-7b65-5591-981c-2ab4817a6f26"
+        ]
+      }
+    ]
+  }
+]
