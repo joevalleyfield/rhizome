@@ -4,17 +4,17 @@
 - Depends on: identity_snapshot_epoch_plan.md (closed),
   task_graph_publication_gate.md (open)
 - Enables:
-  - chunked_content_model.md
-  - semantic_chunking_pipeline.md
-  - lsp_projection.md
-  - chunk_semantic_roles.md (see also `docs/chunk_semantic_roles_design.md`)
-  - ast_projection_ephemeral.md
-  - split_join_provenance.md
-  - llm_lsp_coherence_boundary.md
-  - interactive_editing_porcelain.md
-  - lsp_lint_crosswalk.md
-  - chunk_reason_schema.md
-  - chunk_semantic_roles.md
+- chunked_content_model.md
+- semantic_chunking_pipeline.md
+- lsp_projection.md
+- ast_projection_ephemeral.md
+- split_join_provenance.md
+- llm_lsp_coherence_boundary.md
+- interactive_editing_porcelain.md
+- lsp_lint_crosswalk.md
+- chunk_reason_schema.md
+- (closed) `docs/tasks/closed/chunk_semantic_roles.md` and design note
+  `docs/chunk_semantic_roles_design.md`
 
 ## Goal
 
