@@ -44,3 +44,22 @@ def test_chunker_matches_fixture(tmp_path: Path):
         assert chunk.chunk_id == expect["chunk_id"]
         assert chunk.start == expect["start"]
         assert chunk.end == expect["end"]
+
+
+def test_chunker_prefers_provided_spans(tmp_path: Path):
+    content = "A\n\nB\nC\n"
+    doc = tmp_path / "doc.md"
+    doc.write_text(content, encoding="utf-8")
+
+    spans_path = tmp_path / "spans.json"
+    spans_path.write_text(json.dumps([{"start": 0, "end": 2}, {"start": 2, "end": len(content)}]), encoding="utf-8")
+
+    chunks_with_spans = chunker.chunk_file(
+        doc,
+        doc_identity="doc-id",
+        projection_origin="markdown",
+        preferred_spans=[(0, 2), (2, len(content))],
+    )
+    assert len(chunks_with_spans) == 2
+    assert chunks_with_spans[0].start == 0 and chunks_with_spans[0].end == 2
+    assert chunks_with_spans[1].start == 2

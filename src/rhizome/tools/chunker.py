@@ -8,7 +8,7 @@ import json
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, List, Sequence, Tuple
+from typing import Iterable, List, Sequence, Tuple, Optional
 
 
 @dataclass(frozen=True)
@@ -75,13 +75,15 @@ def _split_by_lines(content: str, max_lines: int = 80) -> List[Tuple[int, int]]:
 def _pick_spans(
     content: str,
     *,
-    use_lsp: bool = False,
+    preferred_spans: Optional[List[Tuple[int, int]]] = None,
     max_lines: int = 80,
     prefer_blank_lines: bool = True,
 ) -> List[Tuple[int, int]]:
-    """Future: prefer LSP folds/symbols; currently structured fallback then heuristic."""
-    # TODO: integrate LSP folding ranges/symbols here when provider wiring lands.
-    # Structured fallback: bounded line chunks to keep sizes reasonable.
+    """Prefer provided spans (LSP/folding) else fallback to structured heuristics."""
+    if preferred_spans:
+        ordered = sorted(preferred_spans, key=lambda span: (span[0], span[1]))
+        return ordered
+
     if prefer_blank_lines:
         spans = _split_by_blank_lines(content)
         if spans:
@@ -99,10 +101,16 @@ def segment_text(
     projection_origin: str = "markdown",
     max_lines: int = 80,
     prefer_blank_lines: bool = True,
+    preferred_spans: Optional[List[Tuple[int, int]]] = None,
 ) -> List[Chunk]:
     """Produce deterministic chunks from content (LSP placeholder + heuristic fallback)."""
     normalized = _normalize_text(content)
-    spans = _pick_spans(normalized, max_lines=max_lines, prefer_blank_lines=prefer_blank_lines)
+    spans = _pick_spans(
+        normalized,
+        preferred_spans=preferred_spans,
+        max_lines=max_lines,
+        prefer_blank_lines=prefer_blank_lines,
+    )
     chunks: List[Chunk] = []
     for start, end in spans:
         text = normalized[start:end]
@@ -118,6 +126,7 @@ def chunk_file(
     doc_identity: str | None = None,
     max_lines: int = 80,
     prefer_blank_lines: bool = True,
+    preferred_spans: Optional[List[Tuple[int, int]]] = None,
 ) -> List[Chunk]:
     content = path.read_text(encoding="utf-8")
     identity = doc_identity or str(path)
@@ -127,6 +136,7 @@ def chunk_file(
         projection_origin=projection_origin,
         max_lines=max_lines,
         prefer_blank_lines=prefer_blank_lines,
+        preferred_spans=preferred_spans,
     )
 
 
@@ -142,7 +152,24 @@ def main(argv: Sequence[str] | None = None) -> int:
         default=80,
         help="Maximum lines per chunk for structured fallback while LSP integration is pending.",
     )
+    parser.add_argument(
+        "--spans",
+        type=Path,
+        help="Optional JSON file of preferred spans [{'start': int, 'end': int}] from LSP/folding.",
+    )
     args = parser.parse_args(argv)
+
+    preferred_spans: Optional[List[Tuple[int, int]]] = None
+    if args.spans:
+        span_data = json.loads(args.spans.read_text(encoding="utf-8"))
+        preferred_spans = []
+        for entry in span_data:
+            if not isinstance(entry, dict):
+                continue
+            start = entry.get("start")
+            end = entry.get("end")
+            if isinstance(start, int) and isinstance(end, int):
+                preferred_spans.append((start, end))
 
     all_chunks: List[dict] = []
     for file_path in sorted(args.files, key=lambda p: str(p)):
@@ -150,6 +177,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             file_path,
             projection_origin=args.projection_origin,
             doc_identity=args.doc_identity or str(file_path),
+            preferred_spans=preferred_spans,
         )
         if args.format == "text":
             print(f"# {file_path}")
