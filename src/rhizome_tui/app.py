@@ -11,6 +11,7 @@ from textual.widgets import Static, TextArea, Tree
 from textual.widgets._tree import TreeNode
 
 from rhizome.graph import BackboneGraph
+from rhizome.tools.chunker import Chunk
 from rhizome.porcelain.tui_bridge import submit_edit, submit_relabel
 
 from rhizome_tui.projection import Projection, TreeEntry, TreeModel, projection_registry
@@ -569,6 +570,78 @@ class RhizomeTuiApp(App):
             self.filter_overlay_widget.add_class("hidden")
             focus_target = self.last_focus or self.tree_widget
             focus_target.focus()
+
+    def _current_chunk(self) -> Optional[Chunk]:
+        doc_identity = getattr(self.active_projection, "doc_identity", None) or "sample.md"
+        projection_origin = getattr(self.active_projection, "projection_origin", None) or "markdown"
+        doc_key = (doc_identity, projection_origin)
+        chunks = self.frame.graph.chunks_by_doc.get(doc_key, [])
+        if not chunks:
+            return None
+        return chunks[0]
+
+    def action_apply_edit(self) -> None:
+        """Apply a preview edit to the current chunk (placeholder)."""
+
+        if not self.log_path:
+            return
+        chunk = self._current_chunk()
+        if chunk is None:
+            self.frame.error = "no chunk available for edit preview"
+            self._update_status()
+            return
+        result = submit_edit(
+            log_path=self.log_path,
+            doc_identity="sample.md",
+            projection_origin="markdown",
+            chunk_id=chunk.chunk_id,
+            start=chunk.start,
+            end=chunk.end,
+            text=chunk.text,
+            semantic_role=chunk.semantic_role or {"kind": "section", "scope": "markdown"},
+            actor="tui",
+            tool="tui",
+            version="0.1.0",
+            preview=True,
+        )
+        if result.get("status") == "ok":
+            self.frame.error = None
+            self.frame.snapshot_id = result.get("snapshot_id")
+        else:
+            self.frame.error = result.get("error") or "edit failed"
+        self._update_status()
+
+    def action_apply_edit_force(self) -> None:
+        """Apply an edit to the current chunk (non-preview)."""
+
+        if not self.log_path:
+            return
+        chunk = self._current_chunk()
+        if chunk is None:
+            self.frame.error = "no chunk available for edit apply"
+            self._update_status()
+            return
+        result = submit_edit(
+            log_path=self.log_path,
+            doc_identity="sample.md",
+            projection_origin="markdown",
+            chunk_id=chunk.chunk_id,
+            start=chunk.start,
+            end=chunk.end,
+            text=chunk.text,
+            semantic_role=chunk.semantic_role or {"kind": "section", "scope": "markdown"},
+            actor="tui",
+            tool="tui",
+            version="0.1.0",
+            preview=False,
+        )
+        if result.get("status") == "ok":
+            self.frame.error = None
+            self.frame.snapshot_id = result.get("snapshot_id")
+            self._refresh_graph(force=True)
+        else:
+            self.frame.error = result.get("error") or "edit failed"
+        self._update_status()
 
     def action_apply_edit(self) -> None:
         """Placeholder edit action: preview a relabel of the selected chunk."""
