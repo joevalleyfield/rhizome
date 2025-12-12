@@ -19,7 +19,7 @@ provenance-aware updates.
   projection reloads, without introducing new persistent node types. Prefer
   `textDocument/documentSymbol` as the primary span source; treat folding as an
   optional refinement. Populate `semantic_role` alongside `reasons[]` in chunk
-  events.
+  events (see `schema/event.md` chunk events draft).
 - Deterministic recompute path that aligns document updates with BackboneGraph
   reducers and bundle pipeline.
 - Planning notes for projection reload hooks shared with TUI and other porcelain

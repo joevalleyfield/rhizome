@@ -139,6 +139,10 @@ cell_created
 cell_updated
 cell_deleted
 cell_executed
+
+# Projection/chunk events (schema drafts in chunk_reason.md)
+chunk_created
+chunk_replaced
 ```
 
 Additional policy or bundle-level event types MAY be added in later schema
@@ -318,6 +322,41 @@ payload:
 ```
 
 - Reducers SHOULD update only ordering metadata and leave content untouched.
+
+### 2.13 `chunk_created` / `chunk_replaced` (draft)
+
+Projection chunk events (see `schema/chunk_reason.md`) capture spans plus
+derivation evidence and semantic roles. Span is an attribute; identity is
+content + projection origin. Overlap is permitted when `semantic_role` differs;
+containment/overlap relationships should be explicit in projection metadata.
+
+```yaml
+type: chunk_created
+payload:
+  doc_identity: sample_task_doc.md
+  projection_origin: markdown
+  chunk:
+    chunk_id: <uuid>
+    start: 0
+    end: 42
+    text: "Title\n\nBody..."
+    semantic_role:
+      kind: section
+      level: 1
+      label: Title
+      scope: markdown
+    reasons:
+      - reason_kind: symbol
+        source: lsp
+        rule_id: Section
+        range: { start: 0, end: 42 }
+        provenance:
+          tool: marksman
+          version: 2024-12-01
+```
+
+`chunk_replaced` supersedes prior chunk_ids append-only (e.g., split/join);
+reducers MUST NOT reuse chunk_ids for divergent spans.
 
 ## 3. Log Semantics
 

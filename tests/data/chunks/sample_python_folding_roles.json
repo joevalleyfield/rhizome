@@ -1,0 +1,151 @@
+[
+  {
+    "doc": "capture_folding_sample.py",
+    "chunks": [
+      {
+        "chunk_id": "52d356cc-7031-5e6e-ba2d-ce337657c8fb",
+        "start": 0,
+        "end": 108,
+        "text": "def outer():\n    value = 1\n\n    def inner():\n        return value + 1\n\n    if value:\n        return inner()\n",
+        "semantic_role": {
+          "kind": "block",
+          "level": null,
+          "label": null,
+          "scope": "python"
+        },
+        "reasons": [
+          {
+            "reason_kind": "folding",
+            "source": "lsp",
+            "rule_id": "foldingRange",
+            "label": null,
+            "range": {
+              "start": 0,
+              "end": 108
+            }
+          }
+        ]
+      },
+      {
+        "chunk_id": "8aa07107-b1cb-55d9-9814-fa4c8bc53148",
+        "start": 28,
+        "end": 45,
+        "text": "    def inner():\n",
+        "semantic_role": {
+          "kind": "block",
+          "level": null,
+          "label": null,
+          "scope": "python"
+        },
+        "reasons": [
+          {
+            "reason_kind": "folding",
+            "source": "lsp",
+            "rule_id": "foldingRange",
+            "label": null,
+            "range": {
+              "start": 28,
+              "end": 45
+            }
+          }
+        ]
+      },
+      {
+        "chunk_id": "569a36ae-f7ec-5dc6-8064-04c22aa02a72",
+        "start": 71,
+        "end": 85,
+        "text": "    if value:\n",
+        "semantic_role": {
+          "kind": "block",
+          "level": null,
+          "label": null,
+          "scope": "python"
+        },
+        "reasons": [
+          {
+            "reason_kind": "folding",
+            "source": "lsp",
+            "rule_id": "foldingRange",
+            "label": null,
+            "range": {
+              "start": 71,
+              "end": 85
+            }
+          }
+        ]
+      },
+      {
+        "chunk_id": "71951419-09d7-5b1a-abc3-a6ef305d271e",
+        "start": 126,
+        "end": 225,
+        "text": "class Greeter:\n    def greet(self, name: str) -> str:\n        if not name:\n            return \"hi\"\n",
+        "semantic_role": {
+          "kind": "block",
+          "level": null,
+          "label": null,
+          "scope": "python"
+        },
+        "reasons": [
+          {
+            "reason_kind": "folding",
+            "source": "lsp",
+            "rule_id": "foldingRange",
+            "label": null,
+            "range": {
+              "start": 126,
+              "end": 225
+            }
+          }
+        ]
+      },
+      {
+        "chunk_id": "5cce85eb-f662-5de0-83d4-7ebe4c768bbe",
+        "start": 141,
+        "end": 225,
+        "text": "    def greet(self, name: str) -> str:\n        if not name:\n            return \"hi\"\n",
+        "semantic_role": {
+          "kind": "block",
+          "level": null,
+          "label": null,
+          "scope": "python"
+        },
+        "reasons": [
+          {
+            "reason_kind": "folding",
+            "source": "lsp",
+            "rule_id": "foldingRange",
+            "label": null,
+            "range": {
+              "start": 141,
+              "end": 225
+            }
+          }
+        ]
+      },
+      {
+        "chunk_id": "c99fed47-281f-50b4-8d2e-4b3d98856c5c",
+        "start": 180,
+        "end": 201,
+        "text": "        if not name:\n",
+        "semantic_role": {
+          "kind": "block",
+          "level": null,
+          "label": null,
+          "scope": "python"
+        },
+        "reasons": [
+          {
+            "reason_kind": "folding",
+            "source": "lsp",
+            "rule_id": "foldingRange",
+            "label": null,
+            "range": {
+              "start": 180,
+              "end": 201
+            }
+          }
+        ]
+      }
+    ]
+  }
+]

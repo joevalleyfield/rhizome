@@ -335,8 +335,10 @@ future structural composition experiments.
     orchestration, conflict/perf gates, trust boundary.
   - Drafted chunk model and segmentation policy (`chunked_content_model.md`,
     `semantic_chunking_pipeline.md`); chunker now prefers LSP document symbols
-    (marksman by default) with optional folding capture and heuristic fallback;
-    expanding fixtures is next.
+    (marksman by default) with optional folding capture and heuristic fallback.
+  - Semantic role design note (`docs/chunk_semantic_roles_design.md`) and
+    overlap fixtures/tests (`tests/data/chunks/sample_overlap_semantic_roles.json`)
+    document span-as-attribute and role-based overlap.
   - TUI implementation path captured in
     `docs/tasks/open/tui_porcelain_client.md`.
 
