@@ -55,8 +55,8 @@ policies.
 - CLI: `python -m rhizome.tools.chunker` yields deterministic chunks with
   blank-line → bounded-line fallback while LSP integration is pending; JSON/text
   outputs support fixture generation.
-  - Accepts preferred spans via `--spans` JSON (placeholder for LSP folding
-    ranges/symbols) before falling back to heuristics.
+  - Accepts preferred spans via `--spans` JSON or `--folding-ranges` (LSP
+    folding ranges) before falling back to heuristics.
 
 ## Exit Criteria
 

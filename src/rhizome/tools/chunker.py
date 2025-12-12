@@ -8,7 +8,7 @@ import json
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, List, Sequence, Tuple, Optional
+from typing import Iterable, List, Sequence, Tuple, Optional, Dict
 
 
 @dataclass(frozen=True)
@@ -69,6 +69,45 @@ def _split_by_lines(content: str, max_lines: int = 80) -> List[Tuple[int, int]]:
         spans.append((start, len(content)))
     if not spans:
         spans.append((0, len(content)))
+    return spans
+
+
+def _line_offsets(text: str) -> List[int]:
+    """Return starting offset for each line."""
+    offsets = [0]
+    for idx, ch in enumerate(text):
+        if ch == "\n":
+            offsets.append(idx + 1)
+    return offsets
+
+
+def _lsp_position_to_offset(line: int, character: Optional[int], offsets: List[int], text: str) -> int:
+    if line >= len(offsets):
+        return len(text)
+    base = offsets[line]
+    if character is None:
+        return base
+    return min(base + character, len(text))
+
+
+def spans_from_lsp_folding_ranges(text: str, ranges: List[Dict[str, object]]) -> List[Tuple[int, int]]:
+    """Convert LSP folding ranges (line/character) into byte offsets."""
+    offsets = _line_offsets(text)
+    spans: List[Tuple[int, int]] = []
+    for entry in ranges:
+        if not isinstance(entry, dict):
+            continue
+        start_line = entry.get("startLine")
+        end_line = entry.get("endLine")
+        if not isinstance(start_line, int) or not isinstance(end_line, int):
+            continue
+        start_char = entry.get("startCharacter")
+        end_char = entry.get("endCharacter")
+        start = _lsp_position_to_offset(start_line, start_char if isinstance(start_char, int) else None, offsets, text)
+        end = _lsp_position_to_offset(end_line, end_char if isinstance(end_char, int) else None, offsets, text)
+        if end < start:
+            start, end = end, start
+        spans.append((start, end))
     return spans
 
 
@@ -157,27 +196,45 @@ def main(argv: Sequence[str] | None = None) -> int:
         type=Path,
         help="Optional JSON file of preferred spans [{'start': int, 'end': int}] from LSP/folding.",
     )
+    parser.add_argument(
+        "--folding-ranges",
+        type=Path,
+        help="Optional JSON file of LSP folding ranges to derive spans (line/character positions).",
+    )
     args = parser.parse_args(argv)
 
     preferred_spans: Optional[List[Tuple[int, int]]] = None
     if args.spans:
         span_data = json.loads(args.spans.read_text(encoding="utf-8"))
-        preferred_spans = []
-        for entry in span_data:
-            if not isinstance(entry, dict):
-                continue
-            start = entry.get("start")
-            end = entry.get("end")
-            if isinstance(start, int) and isinstance(end, int):
-                preferred_spans.append((start, end))
+        preferred_spans = [
+            (entry["start"], entry["end"])
+            for entry in span_data
+            if isinstance(entry, dict) and isinstance(entry.get("start"), int) and isinstance(entry.get("end"), int)
+        ]
+    elif args.folding_ranges:
+        folding_data = json.loads(args.folding_ranges.read_text(encoding="utf-8"))
+        if isinstance(folding_data, dict) and "foldingRanges" in folding_data:
+            folding_data = folding_data["foldingRanges"]
+        if isinstance(folding_data, list):
+            # Will convert per file below; store raw for now.
+            preferred_spans = None
+        else:
+            folding_data = None
 
     all_chunks: List[dict] = []
     for file_path in sorted(args.files, key=lambda p: str(p)):
+        spans_for_file = preferred_spans
+        if args.folding_ranges:
+            raw = json.loads(args.folding_ranges.read_text(encoding="utf-8"))
+            ranges = raw.get("foldingRanges") if isinstance(raw, dict) else raw
+            if isinstance(ranges, list):
+                content = file_path.read_text(encoding="utf-8")
+                spans_for_file = spans_from_lsp_folding_ranges(_normalize_text(content), ranges)
         chunks = chunk_file(
             file_path,
             projection_origin=args.projection_origin,
             doc_identity=args.doc_identity or str(file_path),
-            preferred_spans=preferred_spans,
+            preferred_spans=spans_for_file,
         )
         if args.format == "text":
             print(f"# {file_path}")

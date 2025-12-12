@@ -63,3 +63,16 @@ def test_chunker_prefers_provided_spans(tmp_path: Path):
     assert len(chunks_with_spans) == 2
     assert chunks_with_spans[0].start == 0 and chunks_with_spans[0].end == 2
     assert chunks_with_spans[1].start == 2
+
+
+def test_spans_from_lsp_folding_ranges():
+    text = "line0\nline1 here\nline2\n"
+    ranges = [
+        {"startLine": 0, "startCharacter": 0, "endLine": 1, "endCharacter": 5},
+        {"startLine": 1, "startCharacter": 0, "endLine": 2, "endCharacter": 4},
+    ]
+    spans = chunker.spans_from_lsp_folding_ranges(text, ranges)
+    assert spans == [
+        (0, len("line0\nline1")),
+        (len("line0\n"), len("line0\n") + len("line1 here\n") + 4),
+    ]
