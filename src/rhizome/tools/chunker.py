@@ -14,14 +14,50 @@ from typing import Iterable, List, Sequence, Tuple, Optional, Dict
 
 
 @dataclass(frozen=True)
+class ChunkReason:
+    reason_kind: str
+    source: str
+    rule_id: Optional[str]
+    label: Optional[str]
+    start: int
+    end: int
+    message: Optional[str] = None
+    provenance: Optional[Dict[str, object]] = None
+    confidence: Optional[float] = None
+
+    def to_dict(self) -> dict:
+        data = {
+            "reason_kind": self.reason_kind,
+            "source": self.source,
+            "rule_id": self.rule_id,
+            "label": self.label,
+            "range": {"start": self.start, "end": self.end},
+        }
+        if self.message is not None:
+            data["message"] = self.message
+        if self.provenance is not None:
+            data["provenance"] = self.provenance
+        if self.confidence is not None:
+            data["confidence"] = self.confidence
+        return data
+
+
+@dataclass(frozen=True)
 class Chunk:
     chunk_id: str
     start: int
     end: int
     text: str
+    reasons: List[ChunkReason]
 
     def to_dict(self) -> dict:
-        return {"chunk_id": self.chunk_id, "start": self.start, "end": self.end, "text": self.text}
+        return {
+            "chunk_id": self.chunk_id,
+            "start": self.start,
+            "end": self.end,
+            "text": self.text,
+            "reasons": [reason.to_dict() for reason in self.reasons],
+        }
 
 
 def _normalize_text(text: str) -> str:
@@ -228,22 +264,23 @@ def _pick_spans(
     content: str,
     *,
     preferred_spans: Optional[List[Tuple[int, int]]] = None,
+    preferred_reason: Optional[Dict[str, str]] = None,
     max_lines: int = 80,
     prefer_blank_lines: bool = True,
-) -> List[Tuple[int, int]]:
+) -> Tuple[List[Tuple[int, int]], Dict[str, str]]:
     """Prefer provided spans (LSP/folding) else fallback to structured heuristics."""
     if preferred_spans:
         ordered = sorted(preferred_spans, key=lambda span: (span[0], span[1]))
-        return ordered
+        return ordered, preferred_reason or {"reason_kind": "symbol", "source": "lsp", "rule_id": "documentSymbol"}
 
     if prefer_blank_lines:
         spans = _split_by_blank_lines(content)
         if spans:
-            return spans
+            return spans, {"reason_kind": "heuristic", "source": "heuristic", "rule_id": "blank_line_split"}
     spans = _split_by_lines(content, max_lines=max_lines)
     if spans:
-        return spans
-    return [(0, len(content))]
+        return spans, {"reason_kind": "heuristic", "source": "heuristic", "rule_id": "line_limit"}
+    return [(0, len(content))], {"reason_kind": "heuristic", "source": "heuristic", "rule_id": "full_document"}
 
 
 def segment_text(
@@ -254,12 +291,14 @@ def segment_text(
     max_lines: int = 80,
     prefer_blank_lines: bool = True,
     preferred_spans: Optional[List[Tuple[int, int]]] = None,
+    preferred_reason: Optional[Dict[str, str]] = None,
 ) -> List[Chunk]:
     """Produce deterministic chunks from content (LSP placeholder + heuristic fallback)."""
     normalized = _normalize_text(content)
-    spans = _pick_spans(
+    spans, reason_template = _pick_spans(
         normalized,
         preferred_spans=preferred_spans,
+        preferred_reason=preferred_reason,
         max_lines=max_lines,
         prefer_blank_lines=prefer_blank_lines,
     )
@@ -267,7 +306,18 @@ def segment_text(
     for start, end in spans:
         text = normalized[start:end]
         chunk_id = _derive_chunk_id(doc_identity, projection_origin, start, end, text)
-        chunks.append(Chunk(chunk_id=chunk_id, start=start, end=end, text=text))
+        reason = ChunkReason(
+            reason_kind=reason_template.get("reason_kind", "heuristic"),
+            source=reason_template.get("source", "heuristic"),
+            rule_id=reason_template.get("rule_id"),
+            label=reason_template.get("label"),
+            start=start,
+            end=end,
+            message=reason_template.get("message"),
+            provenance=None,
+            confidence=None,
+        )
+        chunks.append(Chunk(chunk_id=chunk_id, start=start, end=end, text=text, reasons=[reason]))
     return chunks
 
 
@@ -279,6 +329,7 @@ def chunk_file(
     max_lines: int = 80,
     prefer_blank_lines: bool = True,
     preferred_spans: Optional[List[Tuple[int, int]]] = None,
+    preferred_reason: Optional[Dict[str, str]] = None,
 ) -> List[Chunk]:
     content = path.read_text(encoding="utf-8")
     identity = doc_identity or str(path)
@@ -289,6 +340,7 @@ def chunk_file(
         max_lines=max_lines,
         prefer_blank_lines=prefer_blank_lines,
         preferred_spans=preferred_spans,
+        preferred_reason=preferred_reason,
     )
 
 
@@ -337,6 +389,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     preferred_spans: Optional[List[Tuple[int, int]]] = None
+    preferred_reason: Optional[Dict[str, str]] = None
     if args.spans:
         span_data = json.loads(args.spans.read_text(encoding="utf-8"))
         preferred_spans = [
@@ -344,6 +397,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             for entry in span_data
             if isinstance(entry, dict) and isinstance(entry.get("start"), int) and isinstance(entry.get("end"), int)
         ]
+        preferred_reason = {"reason_kind": "manual", "source": "user", "rule_id": "provided_spans"}
     elif args.folding_ranges:
         folding_data = json.loads(args.folding_ranges.read_text(encoding="utf-8"))
         if isinstance(folding_data, dict) and "foldingRanges" in folding_data:
@@ -351,6 +405,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         if isinstance(folding_data, list):
             # Will convert per file below; store raw for now.
             preferred_spans = None
+            preferred_reason = {"reason_kind": "folding", "source": "lsp", "rule_id": "foldingRange"}
         else:
             folding_data = None
 
@@ -358,12 +413,14 @@ def main(argv: Sequence[str] | None = None) -> int:
     server_cmd = shlex.split(args.lsp_server) if args.lsp_server else []
     for file_path in sorted(args.files, key=lambda p: str(p)):
         spans_for_file = preferred_spans
+        reason_for_file = preferred_reason
         if args.folding_ranges:
             raw = json.loads(args.folding_ranges.read_text(encoding="utf-8"))
             ranges = raw.get("foldingRanges") if isinstance(raw, dict) else raw
             if isinstance(ranges, list):
                 content = file_path.read_text(encoding="utf-8")
                 spans_for_file = spans_from_lsp_folding_ranges(_normalize_text(content), ranges)
+                reason_for_file = {"reason_kind": "folding", "source": "lsp", "rule_id": "foldingRange"}
         if spans_for_file is None and not args.no_lsp and server_cmd:
             language_id = _infer_language_id(file_path, args.lsp_language_id)
             spans_for_file = _capture_spans_via_lsp(
@@ -375,6 +432,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 port=args.lsp_port,
                 prefer_symbols=args.lsp_mode == "symbols",
             )
+            reason_for_file = {"reason_kind": "symbol" if args.lsp_mode == "symbols" else "folding", "source": "lsp", "rule_id": "documentSymbol" if args.lsp_mode == "symbols" else "foldingRange"}
             if spans_for_file == []:
                 print(f"[chunker] LSP capture returned no spans for {file_path}; falling back to heuristics.", file=sys.stderr)
         chunks = chunk_file(
@@ -382,6 +440,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             projection_origin=args.projection_origin,
             doc_identity=args.doc_identity or str(file_path),
             preferred_spans=spans_for_file,
+            preferred_reason=reason_for_file,
         )
         if args.format == "text":
             print(f"# {file_path}")

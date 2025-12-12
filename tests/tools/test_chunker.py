@@ -20,6 +20,8 @@ def test_chunker_deterministic_ids_and_reassembly(tmp_path: Path):
 
     spans = [(c.start, c.end) for c in chunks_first]
     assert spans == sorted(spans)
+    assert all(chunk.reasons for chunk in chunks_first)
+    assert all(reason.start == chunk.start and reason.end == chunk.end for chunk in chunks_first for reason in chunk.reasons)
 
 
 def test_chunker_json_format(tmp_path: Path):
@@ -30,6 +32,7 @@ def test_chunker_json_format(tmp_path: Path):
     assert payload[0]["chunk_id"]
     assert payload[0]["start"] == 0
     assert payload[-1]["end"] == len("A\n\nB")
+    assert payload[0]["reasons"][0]["range"]["start"] == 0
 
 
 def test_chunker_matches_fixture(tmp_path: Path):
@@ -59,10 +62,12 @@ def test_chunker_prefers_provided_spans(tmp_path: Path):
         doc_identity="doc-id",
         projection_origin="markdown",
         preferred_spans=[(0, 2), (2, len(content))],
+        preferred_reason={"reason_kind": "symbol", "source": "lsp", "rule_id": "documentSymbol"},
     )
     assert len(chunks_with_spans) == 2
     assert chunks_with_spans[0].start == 0 and chunks_with_spans[0].end == 2
     assert chunks_with_spans[1].start == 2
+    assert chunks_with_spans[0].reasons[0].reason_kind == "symbol"
 
 
 def test_spans_from_lsp_folding_ranges():
