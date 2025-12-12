@@ -42,7 +42,17 @@ def chunk_edit_event(
         end=end,
         text=text,
         semantic_role=semantic_role,
-        reasons=[_make_reason(r["reason_kind"], r["source"], r.get("rule_id"), r.get("start", start), r.get("end", end), r.get("label")) for r in reasons],
+        reasons=[
+            _make_reason(
+                r["reason_kind"],
+                r["source"],
+                r.get("rule_id"),
+                r.get("start", start),
+                r.get("end", end),
+                r.get("label"),
+            )
+            for r in reasons
+        ],
     )
     return _chunk_event_payload(doc_identity, projection_origin, chunk, actor, tool, version)
 
@@ -55,6 +65,7 @@ def chunk_split_event(
     new_spans: Sequence[Tuple[int, int]],
     semantic_role: Optional[Dict[str, object]] = None,
     reason_kind: str = "split",
+    lineage_parent: Optional[str] = None,
     actor: str,
     tool: str,
     version: str,
@@ -76,7 +87,7 @@ def chunk_split_event(
                     None,
                     start,
                     end,
-                    label=str(parent_chunk.chunk_id),
+                    label=lineage_parent or str(parent_chunk.chunk_id),
                 )
             ],
         )
