@@ -5,8 +5,8 @@
   task_graph_publication_gate.md (open)
 - Enables:
 - `docs/tasks/closed/chunked_content_model.md`
-- semantic_chunking_pipeline.md
-- lsp_projection.md
+- `docs/tasks/closed/semantic_chunking_pipeline.md`
+- `docs/tasks/closed/lsp_projection.md`
 - ast_projection_ephemeral.md
 - `docs/tasks/closed/split_join_provenance.md`
 - llm_lsp_coherence_boundary.md
@@ -28,8 +28,8 @@ annotation or persisting AST structure.
 - Sequenced plan tying the component tasks together:
   1. [`chunked_content_model.md`](../closed/chunked_content_model.md)
      (persistent chunks, spans, provenance),
-  2. [`semantic_chunking_pipeline.md`](semantic_chunking_pipeline.md)
-     (LSP-first segmentation with deterministic fallbacks),
+  2. [`semantic_chunking_pipeline.md`](semantic_chunking_pipeline.md) (LSP-first
+     segmentation with deterministic fallbacks),
   3. [`lsp_projection.md`](lsp_projection.md) (documents as projections with
      Rhizome URI/version control),
   4. [`ast_projection_ephemeral.md`](ast_projection_ephemeral.md) (structural
@@ -38,8 +38,8 @@ annotation or persisting AST structure.
      operations),
   6. [`llm_lsp_coherence_boundary.md`](llm_lsp_coherence_boundary.md)
      (deterministic events for both),
-  7. [`interactive_editing_porcelain.md`](interactive_editing_porcelain.md)
-     (TUI and future clients emitting events and reloads).
+  7. [`interactive_editing_porcelain.md`](interactive_editing_porcelain.md) (TUI
+     and future clients emitting events and reloads).
 - Semantic role + overlap design note: see `docs/chunk_semantic_roles_design.md`
   and overlapping chunk fixtures under `tests/data/chunks/`
   (`sample_overlap_semantic_roles.json`, `sample_python_folding_roles.json`).

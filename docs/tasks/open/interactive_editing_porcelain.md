@@ -1,7 +1,7 @@
 # Interactive Editing Porcelain (TUI + Future Clients)
 
 - Category: Porcelain / Projections
-- Depends on: llm_lsp_coherence_boundary.md, split_join_provenance.md,
+- Depends on: llm_lsp_coherence_boundary.md, `docs/tasks/closed/split_join_provenance.md`,
   lsp_projection.md, semantic_chunking_arc.md
 - Enables: tui_porcelain_client.md, notebook/editor embedding, provenance-rich
   editing flows

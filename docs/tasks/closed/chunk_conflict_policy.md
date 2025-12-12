@@ -2,8 +2,7 @@
 
 - Category: Substrate / Provenance
 - Depends on: `docs/tasks/closed/chunked_content_model.md`,
-  `docs/tasks/closed/split_join_provenance.md`,
-  semantic_chunking_pipeline.md
+  `docs/tasks/closed/split_join_provenance.md`, semantic_chunking_pipeline.md
 - Enables: llm_lsp_coherence_boundary.md, interactive_editing_porcelain.md,
   recompute_orchestration_gate.md
 
@@ -38,4 +37,5 @@ without expanding ontology or compromising provenance.
 - Fixtures/tests:
   - Reducer validation covers distinct-role overlap acceptance and same-role
     overlap rejection (`tests/reducer/test_chunk_events.py`).
-  - Log replay guard for same-role overlap in `tests/data/events/chunk_overlap_invalid.jsonl`.
+  - Log replay guard for same-role overlap in
+    `tests/data/events/chunk_overlap_invalid.jsonl`.

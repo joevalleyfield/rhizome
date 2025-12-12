@@ -2,7 +2,7 @@
 
 - Category: Projections / Editing
 - Depends on: lsp_projection.md, ast_projection_ephemeral.md,
-  split_join_provenance.md
+  `docs/tasks/closed/split_join_provenance.md`
 - Enables: interactive_editing_porcelain.md, notebook/editor integrations
 
 ## Goal

@@ -329,7 +329,7 @@ future structural composition experiments.
     `ci-local.sh` against the real corpus artifacts.
 
 - **Semantic chunking + porcelain arc (new)**
-  - Roadmap in `docs/tasks/open/semantic_chunking_arc.md` with subtasks: chunk
+  - Roadmap in `docs/tasks/closed/semantic_chunking_arc.md` with subtasks: chunk
     model, LSP-first segmentation, LSP projection, ephemeral AST, split/join
     provenance, LLM/LSP boundary, interactive porcelain contract, recompute
     orchestration, conflict/perf gates, trust boundary.

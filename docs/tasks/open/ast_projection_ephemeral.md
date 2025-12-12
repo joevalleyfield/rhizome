@@ -2,7 +2,7 @@
 
 - Category: Projections / Editing
 - Depends on: lsp_projection.md, semantic_chunking_pipeline.md
-- Enables: split_join_provenance.md, llm_lsp_coherence_boundary.md
+- Enables: `docs/tasks/closed/split_join_provenance.md`, llm_lsp_coherence_boundary.md
 
 ## Goal
 

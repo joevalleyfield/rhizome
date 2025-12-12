@@ -24,5 +24,5 @@ provenance-aware updates.
   overlap explicitly when roles differ.
 - Deterministic recompute path that aligns document updates with BackboneGraph
   reducers and bundle pipeline.
-- Planning notes for projection reload hooks shared with TUI and other porcelain
-  clients.
+  - Planning notes for projection reload hooks shared with TUI and other
+    porcelain clients.

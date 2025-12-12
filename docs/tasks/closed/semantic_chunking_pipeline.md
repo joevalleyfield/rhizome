@@ -1,8 +1,8 @@
 # Semantic Chunking Pipeline (LSP-First)
 
 - Category: Substrate / Projections
-- Depends on: `docs/tasks/closed/chunked_content_model.md`,
-  existing LSP integration scaffolding
+- Depends on: `docs/tasks/closed/chunked_content_model.md`, existing LSP
+  integration scaffolding
 - Enables: lsp_projection.md, split_join_provenance.md,
   llm_lsp_coherence_boundary.md
 
@@ -10,18 +10,18 @@
 
 Establish a deterministic chunking pipeline that produces persistent chunk ids
 from documents using LSP-first segmentation (document symbols as primary signal;
-folding optional) with heuristic fallbacks (tree-sitter or indentation),
-aligned to projection-specific policies. Every chunk carries at least one
-reason per the chunk_reason schema and a `semantic_role` for intentional overlap
-where spans coincide.
+folding optional) with heuristic fallbacks (tree-sitter or indentation), aligned
+to projection-specific policies. Every chunk carries at least one reason per the
+chunk_reason schema and a `semantic_role` for intentional overlap where spans
+coincide.
 
 ## Deliverables
 
 - Policy for chunk segmentation precedence: LSP document symbols → optional
   folding spans → tree-sitter/indent fallback → last-resort heuristic
   boundaries, with deterministic tie-breaking.
-- Clarify span as an attribute (identity is content + projection origin) and
-  how `semantic_role` enables intentional overlap when spans coincide; surface
+- Clarify span as an attribute (identity is content + projection origin) and how
+  `semantic_role` enables intentional overlap when spans coincide; surface
   containment vs overlap explicitly.
 - Projection-specific chunking options (task docs, notebooks, conversations)
   documented and gated via config.
@@ -38,9 +38,9 @@ where spans coincide.
   policy that prefers LSP folding ranges/symbols when available.
 - Precedence:
 
-1. LSP document symbols / explicit structure (e.g., headings) preferred,
-   sorted deterministically; tie-break by start/end, then name. Emit symbol
-   reasons (source=lsp).
+1. LSP document symbols / explicit structure (e.g., headings) preferred, sorted
+   deterministically; tie-break by start/end, then name. Emit symbol reasons
+   (source=lsp).
 2. Optional LSP folding spans (only when requested) to refine boundaries. Emit
    folding reasons (source=lsp).
 3. Tree-sitter or indentation heuristic fallback (per file type), with
@@ -91,7 +91,7 @@ where spans coincide.
 
 - Segmentation policy documented with precedence, tie-breaks, and
   projection-specific rules (symbols/structure first, folding optional).
-- Golden fixture plan enumerated; initial fixtures committed for at least one
-  task doc and one notebook/conversation.
-- CLI or module entry point sketched (e.g., `python -m rhizome.tools.chunker`)
-  for generating chunk maps using the policy.
+- Golden fixtures/tests committed (symbol, folding, overlap, split/join, and
+  heuristic cases under `tests/data/chunks/` with integration coverage).
+- CLI entry point available (`python -m rhizome.tools.chunker`) for generating
+  chunk maps using the policy.
