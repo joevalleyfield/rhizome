@@ -21,3 +21,42 @@ malformed events entering append-only logs.
   SnapshotId/EpochId, retention expectations.
 - Guidance for integrating with publication gates to prevent untrusted porcelain
   edits from polluting projections.
+
+## Threat Model (draft)
+
+- Local-only logs: assume single-user trust; focus on input validation +
+  provenance stamps (tool/version/actor).
+- Shared logs: require authn (identity) and authz (allowed event types by role);
+  untrusted clients sandboxed via dry-run/preview only.
+- Attack surfaces: malformed events (invalid chunk overlaps, chunk_id reuse),
+  spoofed provenance, replay/duplication, LLM-sourced edits without review.
+
+## Validation / Rejection (draft)
+
+- All porcelain submissions MUST pass schema validation (event schema +
+  chunk/reason validation). Reject same-role overlaps, chunk_id reuse, missing
+  semantic_role, missing provenance.
+- Enforce provenance fields: `actor`, `tool`, `version`, `source`, and optional
+  `session` for audit; reject or quarantine events without them.
+- Tie validation to recompute gate: batches that fail stay out of the
+  append-only log; surface errors with event ids + reasons.
+- Optional quarantine path: log rejected events to an audit trail without
+  applying to the main log.
+
+## Audit / Traceability (draft)
+
+- Every applied event records `SnapshotId`/`EpochId` context, actor identity,
+  and porcelain client info (tool/version/session).
+- Keep replayable audit of validation failures and operator “force apply”
+  actions.
+- Publication gates MUST refuse artifacts derived from untrusted or invalid
+  porcelain batches; record decision metadata.
+
+## Exit Criteria
+
+- Documented trust boundary that references interactive porcelain contract and
+  recompute gate.
+- Validation/audit expectations captured for both local and shared log
+  scenarios.
+- Publication gate guidance updated to filter or quarantine untrusted porcelain
+  edits before projection reload.

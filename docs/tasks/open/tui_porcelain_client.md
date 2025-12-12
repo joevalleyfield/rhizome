@@ -45,3 +45,34 @@ bundle/pipeline contracts.
   serialization/bundle pipeline, event schema for task/annotation edits.
 - Downstream enables noted: interactive editing flows, provenance-rich
   operations, eventual notebook integration.
+
+## Wiring Plan (draft)
+
+- Implement the interactive porcelain contract:
+  - Event writer: emit chunk edit/split/join/relabel and annotation events with
+    `semantic_role`, `reasons`, and provenance fields.
+  - Reload hook: call recompute gate (debounced batch replay + validation) and
+    block until SnapshotId/EpochId is returned or failure is surfaced.
+  - Preview mode: dry-run validation/chunking without log mutation for LLM
+    rewrites or risky edits.
+- UI affordances:
+  - Chunk list/outline from `chunk_created` events (symbols-first spans).
+  - Inline edit/save triggers event emission; status pane shows recompute
+    progress/failures.
+  - Template-based task creation bound to chunk positions.
+  - Annotation sidebar tied to node/chunk identities.
+- Trust boundary integration:
+  - Require provenance (actor/tool/version/session) on emitted events.
+  - Offer “untrusted” mode that only previews and logs audit entries, no apply.
+- Perf/sentinel:
+  - Keep existing slow LSP integration test as a sentinel; surface latency in
+    UI (chunking vs recompute) to catch perf regressions from
+    `chunk_pipeline_perf_followup.md`.
+
+## Exit Criteria
+
+- TUI porcelain design documented with event writer, reload hook, and preview
+  flow aligned to recompute gate + trust boundary.
+- Clear list of UI affordances and dependencies to guide implementation.
+- Perf sentinel called out so future changes keep interactive latency
+  acceptable.
