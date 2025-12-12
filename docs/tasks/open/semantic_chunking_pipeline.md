@@ -57,6 +57,10 @@ policies.
   outputs support fixture generation.
   - Accepts preferred spans via `--spans` JSON or `--folding-ranges` (LSP
     folding ranges) before falling back to heuristics.
+  - Helper: `scripts/capture_folding.py path/to/file.py > tests/data/lsp_folding/<name>.json`
+    (defaults to stdio servers; `pylsp` works without extra flags) to record folding
+    ranges for fixtures.
+  - Provenance: capture helper authored via Codex; LLM collaborator ChatGPT5.2 assisted.
 
 ## Exit Criteria
 
