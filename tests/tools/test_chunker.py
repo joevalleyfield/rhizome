@@ -185,7 +185,9 @@ def test_chunker_with_folding_fixture(tmp_path: Path):
         preferred_spans=spans,
     )
 
-    expected_chunks = json.loads(Path("tests/data/chunks/sample_task_doc.json").read_text(encoding="utf-8"))[0]["chunks"]
+    expected_chunks = json.loads(
+        Path("tests/data/chunks/sample_task_doc_folding.json").read_text(encoding="utf-8")
+    )[0]["chunks"]
     assert [c.chunk_id for c in chunks] == [c["chunk_id"] for c in expected_chunks]
 
 

@@ -1,7 +1,7 @@
 {
   "documentSymbols": [
     {
-      "name": "Title",
+      "name": "Sample Task",
       "kind": 13,
       "range": {
         "start": { "line": 0, "character": 0 },
@@ -10,33 +10,19 @@
       "selectionRange": {
         "start": { "line": 0, "character": 0 },
         "end": { "line": 2, "character": 0 }
-      },
-      "children": [
-        {
-          "name": "Intro",
-          "kind": 13,
-          "range": {
-            "start": { "line": 2, "character": 0 },
-            "end": { "line": 5, "character": 0 }
-          },
-      "selectionRange": {
-        "start": { "line": 2, "character": 0 },
-        "end": { "line": 5, "character": 0 }
       }
     },
     {
-      "name": "Tail",
+      "name": "Body",
       "kind": 13,
       "range": {
-        "start": { "line": 6, "character": 0 },
-        "end": { "line": 7, "character": 0 }
+        "start": { "line": 2, "character": 0 },
+        "end": { "line": 3, "character": 0 }
       },
       "selectionRange": {
-        "start": { "line": 6, "character": 0 },
-        "end": { "line": 7, "character": 0 }
+        "start": { "line": 2, "character": 0 },
+        "end": { "line": 3, "character": 0 }
       }
     }
-  ]
-}
   ]
 }
