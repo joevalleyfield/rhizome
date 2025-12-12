@@ -57,7 +57,17 @@ detection, author confidence
   UUIDs/anchors/schema versions, schema/projection origin drift; supports
   text/JSON, `--strict`, and leniency flags for missing UUIDs/anchors/schema
   versions/projection origins while seeding.
-- `scripts/generate-task-artifacts.sh` produces the real corpus inputs
-  (template catalog + graph + instances) consumed by the debugger.
+- `scripts/generate-task-artifacts.sh` produces the real corpus inputs (template
+  catalog + graph + instances) consumed by the debugger.
 - Wired `--strict` (no leniency flags) into `ci-local.sh` now that the test
   catalog/graph are seeded; keep lenient invocation as an opt-in debugging aid.
+- Projection provenance: debugger reports drift across projection origins/paths
+  and flags origins that are not reflected in anchor metadata.
+
+## Outcome
+
+- Identity debugger runs in `--strict` mode in `ci-local.sh` against the real
+  corpus artifacts produced by `scripts/generate-task-artifacts.sh`; no issues
+  reported on the current catalog/graph/instances.
+- Projection provenance checks cover origin/path drift and anchors; duplicate
+  file_id/UUID and missing anchors/UUIDs/schema versions are blocked.

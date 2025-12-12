@@ -313,9 +313,12 @@ future structural composition experiments.
 - **Publication + provenance gates (open)**
   - `docs/tasks/open/task_graph_publication_gate.md` remains the blocker for
     automated task graph/capability publication.
-  - `docs/tasks/open/identity_visual_debugger.md` now runs in strict mode in
-    `ci-local.sh` after seeding (`docs/tasks/open/task_identity_seeding.md`);
-    publication gate still open for the full flip.
+  - Identity debugger and identity seeding are closed
+    (`docs/tasks/closed/identity_visual_debugger.md`,
+    `docs/tasks/closed/task_identity_seeding.md`); strict runs execute in
+    `ci-local.sh` against the real corpus artifacts via
+    `scripts/generate-task-artifacts.sh`. Publication gate still open for the
+    full flip.
 
 - **Semantic chunking + porcelain arc (new)**
   - Roadmap in `docs/tasks/open/semantic_chunking_arc.md` with subtasks: chunk
@@ -337,9 +340,8 @@ need fresh catalog or graph exports. For quick doc lint only:
 ## Assessment / Next Priority
 
 Publication/provenance guardrails remain the gating work: close
-`docs/tasks/open/task_graph_publication_gate.md` and land the identity debugger
-(`docs/tasks/open/identity_visual_debugger.md`) so regenerated task graph /
-capability artifacts can be turned on safely. That unlocks the semantic
-chunking + porcelain arc (`docs/tasks/open/semantic_chunking_arc.md`) by keeping
-artifacts hygienic while the chunk model, segmentation pipeline, and porcelain
-contracts come online.
+`docs/tasks/open/task_graph_publication_gate.md` now that identity seeding and
+the identity debugger are closed and strict checks pass on the real corpus. That
+unlocks the semantic chunking + porcelain arc
+(`docs/tasks/open/semantic_chunking_arc.md`) by keeping artifacts hygienic while
+the chunk model, segmentation pipeline, and porcelain contracts come online.

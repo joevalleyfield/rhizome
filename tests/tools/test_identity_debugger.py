@@ -1,7 +1,12 @@
 import json
 
 from rhizome.task_identity import stable_template_uuid
-from rhizome.tools.identity_debugger import collect_identity_records, evaluate_identities, format_text_report
+from rhizome.tools.identity_debugger import (
+    IdentityRecord,
+    collect_identity_records,
+    evaluate_identities,
+    format_text_report,
+)
 
 
 def test_identity_debugger_detects_duplicates_and_missing(tmp_path):
@@ -106,3 +111,38 @@ def test_identity_debugger_schema_and_projection_drift(tmp_path):
     kinds = [issue["kind"] for issue in report["issues"]]
     assert "schema_version_mismatch" in kinds
     assert "projection_origin_mismatch" in kinds
+
+
+def test_identity_debugger_projection_provenance_checks():
+    records = [
+        IdentityRecord(
+            source="template_catalog",
+            label="t1",
+            file_id="t1.md",
+            human_title="T1",
+            stable_uuid=stable_template_uuid("t1.md"),
+            anchors=["docs/tasks/open/t1.md"],
+            anchor_origins=["markdown"],
+            schema_version="task_template:v0",
+            projection_origin="markdown",
+            projection_path="docs/tasks/open/t1.md",
+        ),
+        IdentityRecord(
+            source="task_instance",
+            label="t1-instance",
+            file_id="t1.md",
+            human_title="T1",
+            stable_uuid=stable_template_uuid("t1.md"),
+            anchors=["docs/tasks/open/t1-instance.md"],
+            anchor_origins=["markdown"],
+            schema_version="task_instance:v0",
+            projection_origin="generated",
+            projection_path="docs/tasks/instances/t1-instance.yaml",
+        ),
+    ]
+
+    report = evaluate_identities(records)
+    kinds = [issue["kind"] for issue in report["issues"]]
+    assert "projection_path_mismatch" in kinds
+    assert "projection_origin_mismatch" in kinds
+    assert "projection_anchor_mismatch" in kinds

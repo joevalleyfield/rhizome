@@ -25,8 +25,10 @@ class IdentityRecord:
     human_title: str | None
     stable_uuid: str | None
     anchors: List[str]
+    anchor_origins: List[str]
     schema_version: str | None
     projection_origin: str | None
+    projection_path: str | None
 
     def to_dict(self) -> Dict[str, object]:
         return {
@@ -36,8 +38,10 @@ class IdentityRecord:
             "human_title": self.human_title,
             "stable_uuid": self.stable_uuid,
             "anchors": list(self.anchors),
+            "anchor_origins": list(self.anchor_origins),
             "schema_version": self.schema_version,
             "projection_origin": self.projection_origin,
+            "projection_path": self.projection_path,
         }
 
 
@@ -75,6 +79,9 @@ def _records_from_template_catalog(path: Path) -> List[IdentityRecord]:
         anchor_paths = [
             anchor["path"] for anchor in anchors if isinstance(anchor, dict) and isinstance(anchor.get("path"), str)
         ]
+        anchor_origins = [
+            anchor["origin"] for anchor in anchors if isinstance(anchor, dict) and isinstance(anchor.get("origin"), str)
+        ]
         records.append(
             IdentityRecord(
                 source="template_catalog",
@@ -83,8 +90,10 @@ def _records_from_template_catalog(path: Path) -> List[IdentityRecord]:
                 human_title=_as_str(identity.get("human_title")),
                 stable_uuid=_as_str(identity.get("stable_uuid")),
                 anchors=anchor_paths,
+                anchor_origins=anchor_origins,
                 schema_version=_as_str(meta.get("schema_version")),
                 projection_origin=_as_str(projection.get("origin")),
+                projection_path=_as_str(projection.get("path")),
             )
         )
     return records
@@ -95,6 +104,7 @@ def _records_from_instances(instances: Sequence[TaskInstance]) -> List[IdentityR
     for instance in instances:
         template_identity = instance.template_identity
         anchors = [anchor.path for anchor in instance.anchors]
+        anchor_origins = [anchor.origin for anchor in instance.anchors if anchor.origin]
         records.append(
             IdentityRecord(
                 source="task_instance",
@@ -103,8 +113,10 @@ def _records_from_instances(instances: Sequence[TaskInstance]) -> List[IdentityR
                 human_title=template_identity.human_title,
                 stable_uuid=template_identity.stable_uuid,
                 anchors=anchors,
+                anchor_origins=anchor_origins,
                 schema_version=instance.meta.schema_version,
                 projection_origin=instance.meta.projection_origin,
+                projection_path=instance.template_summary.projection.path,
             )
         )
     return records
@@ -129,8 +141,10 @@ def _records_from_graph(path: Path) -> List[IdentityRecord]:
                 human_title=_as_str(identity.get("human_title")),
                 stable_uuid=_as_str(identity.get("stable_uuid")),
                 anchors=[],
+                anchor_origins=[],
                 schema_version=_as_str(meta.get("schema_version")),
                 projection_origin=_as_str(meta.get("projection_origin")),
+                projection_path=None,
             )
         )
     return records
@@ -315,6 +329,53 @@ def _find_projection_mismatch(records: Sequence[IdentityRecord]) -> List[Identit
     return issues
 
 
+def _find_projection_path_mismatch(records: Sequence[IdentityRecord]) -> List[IdentityIssue]:
+    buckets: Dict[str, List[str]] = {}
+    source_map: Dict[str, List[IdentityRecord]] = {}
+    for record in records:
+        key = record.file_id or record.stable_uuid
+        if not key or not record.projection_path:
+            continue
+        buckets.setdefault(key, [])
+        source_map.setdefault(key, [])
+        buckets[key].append(record.projection_path)
+        source_map[key].append(record)
+    issues: List[IdentityIssue] = []
+    for key, paths in buckets.items():
+        unique = sorted(set(path for path in paths if path))
+        if len(unique) <= 1:
+            continue
+        issues.append(
+            IdentityIssue(
+                kind="projection_path_mismatch",
+                severity="warning",
+                value=key,
+                records=source_map.get(key, []),
+                message=f"Projection path drift for {key}: {', '.join(unique)}",
+            )
+        )
+    return issues
+
+
+def _find_projection_anchor_mismatch(records: Sequence[IdentityRecord]) -> List[IdentityIssue]:
+    issues: List[IdentityIssue] = []
+    for record in records:
+        if not record.projection_origin or not record.anchor_origins:
+            continue
+        if record.projection_origin in record.anchor_origins:
+            continue
+        issues.append(
+            IdentityIssue(
+                kind="projection_anchor_mismatch",
+                severity="warning",
+                value=record.file_id or record.stable_uuid,
+                records=[record],
+                message=f"Projection origin {record.projection_origin} not present in anchors for {record.label}",
+            )
+        )
+    return issues
+
+
 def _find_schema_mismatch(records: Sequence[IdentityRecord]) -> List[IdentityIssue]:
     buckets: Dict[str, Dict[str, List[str]]] = {}
     source_map: Dict[str, List[IdentityRecord]] = {}
@@ -366,6 +427,8 @@ def evaluate_identities(
     if not allow_missing_projection_origin:
         issues.extend(_find_projection_gaps(records))
     issues.extend(_find_projection_mismatch(records))
+    issues.extend(_find_projection_path_mismatch(records))
+    issues.extend(_find_projection_anchor_mismatch(records))
     issues.extend(_find_schema_mismatch(records))
     issues.sort(key=lambda issue: (issue.severity, issue.kind, issue.value or ""))
     return {
@@ -388,6 +451,8 @@ def _format_record(record: IdentityRecord) -> str:
         parts.append(f"uuid={record.stable_uuid}")
     if record.projection_origin:
         parts.append(f"origin={record.projection_origin}")
+    if record.projection_path:
+        parts.append(f"path={record.projection_path}")
     return " | ".join(parts)
 
 
@@ -399,8 +464,10 @@ def _record_from_dict(data: Dict[str, object]) -> IdentityRecord:
         human_title=_as_str(data.get("human_title")),
         stable_uuid=_as_str(data.get("stable_uuid")),
         anchors=[anchor for anchor in data.get("anchors", []) if isinstance(anchor, str)],
+        anchor_origins=[origin for origin in data.get("anchor_origins", []) if isinstance(origin, str)],
         schema_version=_as_str(data.get("schema_version")),
         projection_origin=_as_str(data.get("projection_origin")),
+        projection_path=_as_str(data.get("projection_path")),
     )
 
 

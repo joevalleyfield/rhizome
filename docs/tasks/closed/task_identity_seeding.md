@@ -59,3 +59,10 @@ mode.
 - Enforce seeded UUIDs when the publication gate flips on real task docs (not
   just the test catalog) and remove any remaining leniency flags in downstream
   pipelines.
+
+## Outcome
+
+- Deterministic UUID seeding and validation landed across templates, instances,
+  task graph, and capability lattice projections with strict checks.
+- Real corpus artifacts regenerated and validated by the identity debugger
+  (strict) via `ci-local.sh`; no identity gaps detected.
