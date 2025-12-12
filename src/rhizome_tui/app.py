@@ -651,14 +651,16 @@ class RhizomeTuiApp(App):
             (self.last_focus or self.tree_widget).focus()
         self._render_edit_overlay()
 
-    def action_apply_edit(self) -> None:
-        """Preview edit on current chunk using overlay inputs."""
+    def _apply_edit(self, *, preview: bool) -> None:
+        """Shared edit/apply helper to surface status/errors."""
 
         if not self.log_path:
+            self.frame.error = "no log path configured"
+            self._update_status()
             return
         chunk = self._current_chunk()
         if chunk is None:
-            self.frame.error = "no chunk available for edit preview"
+            self.frame.error = "no chunk available for edit"
             self._update_status()
             return
         text, role = self._gather_edit_inputs(chunk)
@@ -674,47 +676,26 @@ class RhizomeTuiApp(App):
             actor="tui",
             tool="tui",
             version="0.1.0",
-            preview=True,
+            preview=preview,
         )
         if result.get("status") == "ok":
             self.frame.error = None
             self.frame.snapshot_id = result.get("snapshot_id")
+            if not preview:
+                self._refresh_graph(force=True)
         else:
             self.frame.error = result.get("error") or "edit failed"
         self._update_status()
+
+    def action_apply_edit(self) -> None:
+        """Preview edit on current chunk using overlay inputs."""
+
+        self._apply_edit(preview=True)
 
     def action_apply_edit_force(self) -> None:
         """Apply edit on current chunk using overlay inputs."""
 
-        if not self.log_path:
-            return
-        chunk = self._current_chunk()
-        if chunk is None:
-            self.frame.error = "no chunk available for edit apply"
-            self._update_status()
-            return
-        text, role = self._gather_edit_inputs(chunk)
-        result = submit_edit(
-            log_path=self.log_path,
-            doc_identity="sample.md",
-            projection_origin="markdown",
-            chunk_id=chunk.chunk_id,
-            start=chunk.start,
-            end=chunk.end,
-            text=text,
-            semantic_role=role,
-            actor="tui",
-            tool="tui",
-            version="0.1.0",
-            preview=False,
-        )
-        if result.get("status") == "ok":
-            self.frame.error = None
-            self.frame.snapshot_id = result.get("snapshot_id")
-            self._refresh_graph(force=True)
-        else:
-            self.frame.error = result.get("error") or "edit failed"
-        self._update_status()
+        self._apply_edit(preview=False)
 
     def action_apply_edit(self) -> None:
         """Placeholder edit action: preview a relabel of the selected chunk."""
