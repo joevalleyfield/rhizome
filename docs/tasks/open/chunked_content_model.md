@@ -22,3 +22,43 @@ new persistent node types or expanding the definition vocabulary.
 - Identity policy that keeps definition/instance/annotation ontology unchanged
   while making chunks addressable in projections.
 - Reducer guardrails for chunk persistence and reassembly invariants.
+
+## Approach
+
+- Chunk record shape:
+  - `chunk_id`: deterministic UUID derived from `(document identity,
+    projection_origin, span digest)`.
+  - `source`: document identity (file_id + stable_uuid) and projection path;
+    anchors unchanged.
+  - `span`: byte/char offsets `[start, end)` plus optional syntax hint (fold
+    range id, symbol path).
+  - `content_hash`: optional, to validate reassembly while staying append-only.
+- Persistence rules:
+  - Chunks are not new persistent node types; they live as projection artifacts
+    and event payloads.
+  - Reducers append chunk events; replacement means emitting new chunks and
+    marking predecessors as superseded (append-only).
+  - Reassembly proof: ordering + spans must reconstruct the source text exactly
+    (or fail fast).
+- Identity guardrails:
+  - Chunk ids stable across deterministic segmentations; only change when
+    span/content changes.
+  - No reused chunk_id for divergent spans; detection in reducer with error on
+    collision.
+  - Chunks reference existing definition/instance/annotation ids; they do not
+    carry independent ontology.
+- Reducer expectations:
+  - Validate span ordering, non-overlap (unless explicitly allowed for
+    annotations), and full-cover policy per projection.
+  - Track lineage: `replaces: [chunk_id...]` to preserve provenance for split/join.
+  - Emit summary view for downstream projections (porcelain/TUI) with chunk
+    ordering and provenance links.
+
+## Exit Criteria
+
+- Chunk record schema drafted in `schema/` (or referenced doc) with
+  span/lineage fields and derivation rules for `chunk_id`.
+- Reducer guardrails and append-only lineage rules documented; collisions and
+  overlap behavior specified.
+- Test/fixture plan for chunk reassembly and lineage (split/join) captured for
+  the semantic chunking pipeline task.
