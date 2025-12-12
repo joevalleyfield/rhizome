@@ -50,6 +50,30 @@ def test_chunker_matches_fixture(tmp_path: Path):
         assert chunk.end == expect["end"]
 
 
+def test_chunker_matches_symbol_fixture(tmp_path: Path):
+    sample_md = tmp_path / "sample_task_doc.md"
+    sample_md.write_text("Title\n\nIntro\nBody line one.\nBody line two.\n\nTail.\n", encoding="utf-8")
+
+    symbols = json.loads(Path("tests/data/lsp_symbols/sample_task_doc_symbols.json").read_text(encoding="utf-8"))
+    spans = chunker.spans_from_lsp_document_symbols(sample_md.read_text(encoding="utf-8"), symbols["documentSymbols"])
+    chunks = chunker.chunk_file(
+        sample_md,
+        doc_identity="sample_task_doc.md",
+        projection_origin="markdown",
+        preferred_spans=spans,
+        preferred_reason={"reason_kind": "symbol", "source": "lsp", "rule_id": "Section"},
+    )
+
+    fixture = json.loads(Path("tests/data/chunks/sample_task_doc_symbols.json").read_text(encoding="utf-8"))
+    expected = fixture[0]["chunks"]
+    assert len(chunks) == len(expected)
+    for chunk, expect in zip(chunks, expected):
+        assert chunk.chunk_id == expect["chunk_id"]
+        assert chunk.start == expect["start"]
+        assert chunk.end == expect["end"]
+        assert chunk.reasons[0].reason_kind == expect["reasons"][0]["reason_kind"]
+
+
 def test_chunker_prefers_provided_spans(tmp_path: Path):
     content = "A\n\nB\nC\n"
     doc = tmp_path / "doc.md"
