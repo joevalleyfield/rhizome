@@ -8,14 +8,16 @@
 ## Goal
 
 Establish a deterministic chunking pipeline that produces persistent chunk ids
-from documents using LSP-first segmentation (folding ranges, symbols) with
-heuristic fallbacks (tree-sitter or indentation), aligned to projection-specific
-policies.
+from documents using LSP-first segmentation (document symbols as primary signal;
+folding optional) with heuristic fallbacks (tree-sitter or indentation),
+aligned to projection-specific policies. Every chunk carries at least one
+reason per the chunk_reason schema.
 
 ## Deliverables
 
-- Policy for chunk segmentation precedence: LSP signals → tree-sitter/indent
-  fallback → last-resort heuristic boundaries, with deterministic tie-breaking.
+- Policy for chunk segmentation precedence: LSP document symbols → optional
+  folding spans → tree-sitter/indent fallback → last-resort heuristic
+  boundaries, with deterministic tie-breaking.
 - Projection-specific chunking options (task docs, notebooks, conversations)
   documented and gated via config.
 - Tests/fixtures plan for cross-environment determinism of chunk boundaries
@@ -29,15 +31,19 @@ policies.
   policy that prefers LSP folding ranges/symbols when available.
 - Precedence:
 
-1. LSP document symbols / explicit structure (e.g., headings) preferred, sorted
-    deterministically; tie-break by start/end, then name.
-2. Optional LSP folding spans (only when requested) to refine boundaries.
+1. LSP document symbols / explicit structure (e.g., headings) preferred,
+   sorted deterministically; tie-break by start/end, then name. Emit symbol
+   reasons (source=lsp).
+2. Optional LSP folding spans (only when requested) to refine boundaries. Emit
+   folding reasons (source=lsp).
 3. Tree-sitter or indentation heuristic fallback (per file type), with
-    deterministic chunk size thresholds.
-4. Last-resort line-bounded heuristic to guarantee coverage.
+   deterministic chunk size thresholds; emit heuristic reasons.
+4. Last-resort line-bounded heuristic to guarantee coverage; emit heuristic
+   reasons.
 
-- Output: ordered chunk list with spans, hints (fold/symbol path), and
-  deterministic `chunk_id` derived from the chunked content model rules.
+- Output: ordered chunk list with spans, reasons (chunk_reason schema), hints
+  (fold/symbol path), and deterministic `chunk_id` derived from the chunked
+  content model rules.
 - Projection-specific policies:
   - Task docs: prefer headings/sections; no overlap; full cover.
   - Notebooks: cell boundaries primary; inner folding secondary.
@@ -54,7 +60,7 @@ policies.
   - Property check: reassembly from chunks equals source; IDs stable across
     reruns.
   - Regression case: compare LSP vs fallback outputs to ensure tie-breaks are
-    stable.
+    stable and reasons emitted (symbol vs heuristic) match the path taken.
   - Include payloads in fixtures for readability; artifacts can omit payloads
     while preserving hashes/ids.
 - CLI: `python -m rhizome.tools.chunker` yields deterministic chunks with
@@ -64,7 +70,8 @@ policies.
   - Attempts automatic LSP capture when no spans are provided (default server:
     `marksman server`; override with `--lsp-server`, language via
     `--lsp-language-id`, or disable with `--no-lsp`). Folding ranges are
-    optional; symbols/structure are the primary signal.
+    optional; symbols/structure are the primary signal. Chunker now emits
+    reasons on every chunk (LSP symbol/folding or heuristic fallback).
   - Helper:
     `python -m rhizome.tools.lsp_capture path/to/file.py > tests/data/lsp_folding/<name>.json`
     (defaults to stdio servers; `pylsp` works without extra flags) to record

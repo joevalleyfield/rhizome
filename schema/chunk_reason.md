@@ -4,8 +4,8 @@ Chunk reasons explain why a chunk exists and where its boundaries came from.
 They travel with chunk payloads so reducers, porcelain, and replay can audit
 provenance and re-derive spans deterministically.
 
-This draft describes the schema; once stabilized, chunk-producing tools should
-emit reasons alongside spans and content.
+This draft describes the schema; the chunker now emits reasons alongside spans
+and content.
 
 ## Fields
 
@@ -31,6 +31,8 @@ emit reasons alongside spans and content.
 - `reason_kind` describes the type of signal; `source` captures where it came
   from (e.g., LSP `documentSymbol` vs. local parser).
 - Folding ranges are NOT reasons; they are optional hints for span derivation.
+  The chunker emits folding reasons only when spans come from LSP folding
+  capture; otherwise symbols/heuristics provide the reason.
 
 ## Examples
 

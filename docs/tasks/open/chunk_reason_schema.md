@@ -9,7 +9,9 @@
 
 Define a formal schema for chunk justifications so every chunk carries its
 reason (what identified it, why it exists, and with what provenance), unifying
-LSP symbols, AST nodes, heuristics, and human annotations.
+LSP symbols, AST nodes, heuristics, and human annotations. The chunker now
+emits reasons on every chunk (symbols first; heuristics when LSP yields no
+spans).
 
 ## Deliverables
 
@@ -36,10 +38,11 @@ LSP symbols, AST nodes, heuristics, and human annotations.
    - Heuristics → heuristic reason (`rule_id`, `message`, `confidence`).
    - Human/manual → annotation reason.
 3. Update semantic chunking docs to require reasons on all chunks; folding
-   ranges become optional spans, not primary reasons.
+   ranges become optional spans, not primary reasons. Chunker now emits reasons
+   for both LSP (symbol/folding) and heuristic paths.
 4. Prepare fixtures demonstrating symbol + heuristic reasons for Markdown; add
    event payload examples.
-5. Implementation follow-up: wire chunker output to emit reasons.
+5. Implementation follow-up: wire chunker output to emit reasons. (Done.)
 
 ## Exit Criteria
 

@@ -33,6 +33,7 @@ def test_chunker_json_format(tmp_path: Path):
     assert payload[0]["start"] == 0
     assert payload[-1]["end"] == len("A\n\nB")
     assert payload[0]["reasons"][0]["range"]["start"] == 0
+    assert payload[0]["reasons"][0]["reason_kind"] == "heuristic"
 
 
 def test_chunker_matches_fixture(tmp_path: Path):
@@ -142,3 +143,4 @@ def test_capture_folding_fixture_drives_spans(tmp_path: Path):
     # Ensure preferred spans are honored and deterministically ordered.
     assert chunks
     assert [c.start for c in chunks] == sorted([c.start for c in chunks])
+    assert all(reason.reason_kind == "symbol" for c in chunks for reason in c.reasons)
