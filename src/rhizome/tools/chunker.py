@@ -359,6 +359,27 @@ def chunk_file(
     )
 
 
+def validate_chunks(chunks: List[Chunk]) -> None:
+    """Validate chunk invariants: no chunk_id reuse for divergent spans/roles; overlap only when roles differ."""
+    by_id: Dict[str, Chunk] = {}
+    for chunk in chunks:
+        prior = by_id.get(chunk.chunk_id)
+        if prior:
+            if prior.start != chunk.start or prior.end != chunk.end or prior.semantic_role != chunk.semantic_role:
+                raise ValueError(f"chunk_id reused with different span/role: {chunk.chunk_id}")
+        else:
+            by_id[chunk.chunk_id] = chunk
+
+    # Overlap rules: identical role (including None) cannot overlap.
+    for i, left in enumerate(chunks):
+        for right in chunks[i + 1 :]:
+            if left.end <= right.start or right.end <= left.start:
+                continue
+            if (left.semantic_role or {}) == (right.semantic_role or {}):
+                raise ValueError(
+                    f"overlapping chunks share semantic_role {left.semantic_role}: {left.start}-{left.end} vs {right.start}-{right.end}"
+                )
+
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Deterministic chunker (LSP-first placeholder with heuristic fallback).")
     parser.add_argument("files", nargs="+", type=Path, help="Files to chunk.")

@@ -18,6 +18,7 @@ from .event_log import EventLogEntry
 from .nodes import BodySection, MetaSection, Node, NodeValidationError, SemanticSection, load_node
 from rhizome.projection.identity import anchor_uuid, tag_for_origin
 from rhizome.projection.metadata import validate_projection_metadata
+from rhizome.tools.chunker import Chunk, ChunkReason, validate_chunks
 
 
 @dataclass
@@ -53,6 +54,8 @@ class BackboneGraph:
     node_event_ids: Dict[str, str] = field(default_factory=dict)
     edge_event_ids: Dict[str, str] = field(default_factory=dict)
     event_locations: Dict[str, Tuple[Optional[str], Optional[int]]] = field(default_factory=dict)
+    chunks_by_doc: Dict[Tuple[str, str], List[Chunk]] = field(default_factory=dict)
+    chunk_event_ids: Dict[str, str] = field(default_factory=dict)
 
     def add_node(self, node: Node) -> None:
         if node.id in self.nodes:
@@ -311,6 +314,8 @@ def apply_event(graph: BackboneGraph, event: EventLogEntry) -> None:
     elif etype in {"meta_attached", "meta_detached"}:
         from rhizome.reducer.annotations import apply_meta_event
         apply_meta_event(graph, event)
+    elif etype in {"chunk_created", "chunk_replaced"}:
+        _apply_chunk_event(graph, event)
     else:
         raise ValueError(f"unsupported event type for reducer: {etype}")
 
@@ -354,6 +359,70 @@ def _apply_cell_event(graph: BackboneGraph, event: EventLogEntry) -> None:
         )
     else:
         raise ValueError(f"unsupported cell event type: {etype}")
+
+
+def _parse_chunk(chunk_obj: Dict[str, object]) -> Chunk:
+    chunk_id = chunk_obj.get("chunk_id")
+    start = chunk_obj.get("start")
+    end = chunk_obj.get("end")
+    text = chunk_obj.get("text")
+    role = chunk_obj.get("semantic_role")
+    reasons_raw = chunk_obj.get("reasons")
+    if not isinstance(chunk_id, str):
+        raise ValueError("chunk.chunk_id must be a string")
+    if not isinstance(start, int) or not isinstance(end, int):
+        raise ValueError("chunk start/end must be ints")
+    if not isinstance(text, str):
+        raise ValueError("chunk text must be a string")
+    role_dict = role if isinstance(role, dict) else None
+    reasons: List[ChunkReason] = []
+    if isinstance(reasons_raw, list):
+        for entry in reasons_raw:
+            if not isinstance(entry, dict):
+                continue
+            rng = entry.get("range") if isinstance(entry.get("range"), dict) else {}
+            start_val = rng.get("start") if isinstance(rng.get("start"), int) else start
+            end_val = rng.get("end") if isinstance(rng.get("end"), int) else end
+            reasons.append(
+                ChunkReason(
+                    reason_kind=str(entry.get("reason_kind")),
+                    source=str(entry.get("source")),
+                    rule_id=entry.get("rule_id"),
+                    label=entry.get("label"),
+                    start=start_val,
+                    end=end_val,
+                    message=entry.get("message"),
+                    provenance=entry.get("provenance") if isinstance(entry.get("provenance"), dict) else None,
+                    confidence=entry.get("confidence"),
+                )
+            )
+    return Chunk(chunk_id=chunk_id, start=start, end=end, text=text, semantic_role=role_dict, reasons=reasons)
+
+
+def _apply_chunk_event(graph: BackboneGraph, event: EventLogEntry) -> None:
+    payload: Dict[str, object] = event.payload  # type: ignore[assignment]
+    doc_identity = payload.get("doc_identity")
+    projection_origin = payload.get("projection_origin")
+    if not isinstance(doc_identity, str) or not isinstance(projection_origin, str):
+        raise ValueError("chunk event payload must include doc_identity and projection_origin strings")
+    chunk_obj = payload.get("chunk")
+    if not isinstance(chunk_obj, dict):
+        raise ValueError("chunk event payload must include chunk mapping")
+    chunk = _parse_chunk(chunk_obj)
+    doc_key = (doc_identity, projection_origin)
+    prior_chunks = graph.chunks_by_doc.get(doc_key, [])
+    # Enforce overlap/id invariants within the projection
+    validate_chunks(prior_chunks + [chunk])
+    # Lineage: prevent reuse of chunk_id with divergent spans/roles
+    if chunk.chunk_id in graph.chunk_event_ids:
+        existing_event = graph.chunk_event_ids[chunk.chunk_id]
+        raise ValueError(f"chunk_id already seen in log (event {existing_event}): {chunk.chunk_id}")
+    graph.chunks_by_doc.setdefault(doc_key, []).append(chunk)
+    graph.chunk_event_ids[chunk.chunk_id] = event.id
+    graph.event_locations[event.id] = (
+        str(event.source_path) if event.source_path else None,
+        event.line_number,
+    )
 
 
 def _cell_payload_to_node(payload: Dict[str, object], ts: str, event_type: str, prior: Optional[Node]) -> Node:
