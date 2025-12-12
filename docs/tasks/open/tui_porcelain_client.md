@@ -83,6 +83,9 @@ bundle/pipeline contracts.
 - TUI bridge: `rhizome.porcelain.tui_bridge.submit_edit/submit_relabel` provide
   a minimal call surface the UI can invoke directly; return structured
   `snapshot_id`/error for display.
+- Status wiring: surface `snapshot_id` on success; on failure, show the error
+  from recompute/validation and leave the log untouched (preview). Placeholder
+  keybindings `x` (preview edit) / `X` (apply) added in TUI.
 
 ## Exit Criteria
 

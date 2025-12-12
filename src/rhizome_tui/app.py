@@ -11,6 +11,7 @@ from textual.widgets import Static, TextArea, Tree
 from textual.widgets._tree import TreeNode
 
 from rhizome.graph import BackboneGraph
+from rhizome.porcelain.tui_bridge import submit_edit, submit_relabel
 
 from rhizome_tui.projection import Projection, TreeEntry, TreeModel, projection_registry
 from rhizome_tui.substrate import (
@@ -77,6 +78,8 @@ class RhizomeTuiApp(App):
     BINDINGS = [
         ("q", "quit", "Quit"),
         ("r", "refresh", "Reload source"),
+        ("x", "apply_edit", "Apply edit preview"),
+        ("X", "apply_edit_force", "Apply edit"),
         ("p", "cycle_projection", "Switch projection"),
         ("space", "toggle_node", "Toggle branch"),
         ("e", "expand_all", "Expand all branches"),
@@ -566,6 +569,67 @@ class RhizomeTuiApp(App):
             self.filter_overlay_widget.add_class("hidden")
             focus_target = self.last_focus or self.tree_widget
             focus_target.focus()
+
+    def action_apply_edit(self) -> None:
+        """Placeholder edit action: preview a relabel of the selected chunk."""
+
+        if not self.selected_entry_id or not self.log_path:
+            return
+        # Minimal demo: relabel selected node/chunk to callout in preview mode.
+        try:
+            chunk = self.frame.graph.chunks_by_doc[("sample.md", "markdown")][0]
+        except Exception:  # pragma: no cover - placeholder path
+            self.frame.error = "no chunk available for edit preview"
+            self._update_status()
+            return
+        result = submit_relabel(
+            log_path=self.log_path,
+            doc_identity="sample.md",
+            projection_origin="markdown",
+            chunk=chunk,
+            new_role={"kind": "callout", "scope": "markdown"},
+            actor="tui",
+            tool="tui",
+            version="0.1.0",
+            preview=True,
+        )
+        if result.get("status") == "ok":
+            self.frame.error = None
+            self.frame.snapshot_id = result.get("snapshot_id")
+        else:
+            self.frame.error = result.get("error") or "edit failed"
+        self._update_status()
+
+    def action_apply_edit_force(self) -> None:
+        """Placeholder edit action: apply relabel (non-preview)."""
+
+        if not self.selected_entry_id or not self.log_path:
+            return
+        try:
+            chunk = self.frame.graph.chunks_by_doc[("sample.md", "markdown")][0]
+        except Exception:  # pragma: no cover - placeholder path
+            self.frame.error = "no chunk available for edit apply"
+            self._update_status()
+            return
+        result = submit_relabel(
+            log_path=self.log_path,
+            doc_identity="sample.md",
+            projection_origin="markdown",
+            chunk=chunk,
+            new_role={"kind": "callout", "scope": "markdown"},
+            actor="tui",
+            tool="tui",
+            version="0.1.0",
+            preview=False,
+        )
+        if result.get("status") == "ok":
+            self.frame.error = None
+            self.frame.snapshot_id = result.get("snapshot_id")
+            # force reload to pick up applied events
+            self._refresh_graph(force=True)
+        else:
+            self.frame.error = result.get("error") or "edit failed"
+        self._update_status()
 
 
 def run(log_path: Path | None = None, snapshot_path: Path | None = None, bundle_path: Path | None = None) -> None:
