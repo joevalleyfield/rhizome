@@ -2,21 +2,29 @@
 
 Category: viewer / interaction  
 Depends on: docs/design/interaction_invariants.md  
-Enables: docs/tasks/open/tui_task2_lobby_entry.md, docs/tasks/open/tui_task3_reading_folding.md, docs/tasks/open/tui_task4_palette_edits.md, docs/tasks/open/tui_task5_persistence_exit.md, docs/tasks/open/tui_task6_tutorial_trace.md
+Enables: docs/tasks/open/tui_task2_lobby_entry.md,
+docs/tasks/open/tui_task3_reading_folding.md,
+docs/tasks/open/tui_task4_palette_edits.md,
+docs/tasks/open/tui_task5_persistence_exit.md,
+docs/tasks/open/tui_task6_tutorial_trace.md
 
 ## Identity
 
 - file_id: tui_task1_invariant_guardrails
 - human_title: TUI Invariant Guardrails
-- anchors: `docs/design/interaction_invariants.md`, `docs/tutorials/tui_logging_walkthrough.md`
+- anchors: `docs/design/interaction_invariants.md`,
+  `docs/tutorials/tui_logging_walkthrough.md`
 
 ## Goal
 
-Audit and align the existing TUI so no behavior violates the interaction invariants before further changes land.
+Audit and align the existing TUI so no behavior violates the interaction
+invariants before further changes land.
 
 ## In-Scope
 
-- Identify and gate behaviors that conflict with: single cursor, explicit structure changes, command-palette discovery, ENTER/SPACE/ESC semantics, and persistence timing.
+- Identify and gate behaviors that conflict with: single cursor, explicit
+  structure changes, command-palette discovery, ENTER/SPACE/ESC semantics, and
+  persistence timing.
 - Remove or neutralize latent mode-like states.
 
 ## Non-Goals
@@ -26,8 +34,10 @@ Audit and align the existing TUI so no behavior violates the interaction invaria
 
 ## Acceptance
 
-- Mentally replaying `docs/tutorials/tui_logging_walkthrough.md` finds no invariant conflicts.
-- ESC only dismisses transient UI; SPACE never commits structure; navigation never alters structure.
+- Mentally replaying `docs/tutorials/tui_logging_walkthrough.md` finds no
+  invariant conflicts.
+- ESC only dismisses transient UI; SPACE never commits structure; navigation
+  never alters structure.
 - No persistent modes remain; structure changes are explicit commands.
 
 ## Decomposition
@@ -39,13 +49,22 @@ Audit and align the existing TUI so no behavior violates the interaction invaria
 
 ## Progress
 
-- Added overlay priority/focus guard (ESC closes overlays in order and restores stable focus).
-- Added folding toggle test to ensure SPACE only affects visibility and preserves selection/structure.
-- Added expand/collapse-all test to ensure bulk visibility changes do not affect selection or tree identity.
-- Testing note: `App.run_test()` is the canonical Textual entrypoint; `Pilot` encodes sync. Tests should use `press()`/`pause(None)` and avoid reaching into app internals; missing waits belong in pilot, not tests.
-- Refactored TUI tests to remove app-internal refresh calls and time sleeps; rely on Pilot-driven synchronization.
+- Added overlay priority/focus guard (ESC closes overlays in order and restores
+  stable focus).
+- Added folding toggle test to ensure SPACE only affects visibility and
+  preserves selection/structure.
+- Added expand/collapse-all test to ensure bulk visibility changes do not affect
+  selection or tree identity.
+- Testing note: `App.run_test()` is the canonical Textual entrypoint; `Pilot`
+  encodes sync. Tests should use `press()`/`pause(None)` and avoid reaching into
+  app internals; missing waits belong in pilot, not tests.
+- Refactored TUI tests to remove app-internal refresh calls and time sleeps;
+  rely on Pilot-driven synchronization.
+- Drove edit/apply and expand/collapse flows via bound keys in tests to exercise
+  user-visible interactions rather than calling actions directly.
 
 ## Dependencies / Enables
 
-- depends_on: invariants doc.  
-- enables: Task 2 (lobby), Task 3 (reading/folding), Task 4 (palette edits), Task 5 (persistence), Task 6 (tutorial trace).
+- depends_on: invariants doc.
+- enables: Task 2 (lobby), Task 3 (reading/folding), Task 4 (palette edits),
+  Task 5 (persistence), Task 6 (tutorial trace).
