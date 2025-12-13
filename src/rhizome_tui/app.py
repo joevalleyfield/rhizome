@@ -59,8 +59,25 @@ class DocumentTree(Tree):
             app.action_toggle_node()
             event.stop()
             return
+        if event.key in ("enter", "return") and app and hasattr(app, "action_open_selection"):
+            app.action_open_selection()
+            event.stop()
+            return
         # Fall back to Tree's internal key handling.
         await Tree._on_key(self, event)  # type: ignore[attr-defined]
+
+
+class _LobbySource(GraphSource):
+    """Minimal graph source placeholder for the lobby state."""
+
+    def mtime(self) -> float:
+        return 0.0
+
+    def label(self) -> str:
+        return "workspace lobby"
+
+    def load(self) -> GraphFrame:
+        return GraphFrame(BackboneGraph(), 0, None, None, "static", "lobby")
 
 
 class RhizomeTuiApp(App):
@@ -119,6 +136,8 @@ class RhizomeTuiApp(App):
     BINDINGS = [
         Binding("q", "quit", "Quit"),
         Binding("r", "refresh", "Reload source"),
+        Binding("enter", "open_selection", "Open selection"),
+        Binding("return", "open_selection", "Open selection"),
         Binding("x", "apply_edit", "Apply edit preview", priority=True),
         Binding("X", "apply_edit_force", "Apply edit", priority=True),
         Binding("e", "toggle_edit_overlay", "Edit chunk", priority=True),
@@ -167,6 +186,8 @@ class RhizomeTuiApp(App):
     focus_state: FocusState
     filter_state: Optional[FilterState]
     view_graph: BackboneGraph
+    in_lobby: bool
+    lobby_items: list[TreeEntry]
 
     def __init__(
         self,
@@ -178,23 +199,22 @@ class RhizomeTuiApp(App):
         **kwargs,
     ):
         super().__init__(**kwargs)
-        if graph_source is None:
-            if log_path is None and snapshot_path is None:
-                raise ValueError("either graph_source or log_path/snapshot_path is required")
-            if log_path is not None and snapshot_path is not None:
-                raise ValueError("provide only one of log_path or snapshot_path")
+        self.in_lobby = log_path is None and snapshot_path is None and graph_source is None
+        if graph_source is None and not self.in_lobby and log_path is not None and snapshot_path is not None:
+            raise ValueError("provide only one of log_path or snapshot_path")
         self.log_path = log_path
         self.snapshot_path = snapshot_path
         self.bundle_path = bundle_path
-        base_source: GraphSource
+        base_source: GraphSource | None = None
         if graph_source is not None:
             base_source = graph_source
         elif log_path is not None:
             base_source = LogSource(log_path)
-        else:
-            assert snapshot_path is not None
+        elif snapshot_path is not None:
             base_source = SnapshotSource(snapshot_path)
-        if bundle_path is not None:
+        if base_source is None:
+            self.graph_source = _LobbySource()
+        elif bundle_path is not None:
             self.graph_source = BundleSource(bundle_path, base_source)
         else:
             self.graph_source = base_source
@@ -214,6 +234,9 @@ class RhizomeTuiApp(App):
         self.focus_state = FocusState(["tree", "detail"])
         self.filter_state = None
         self.view_graph = BackboneGraph()
+        self.lobby_items = [
+            TreeEntry(entry_id="doc:logging-overview", label="Logging Overview", node_id="logging-overview")
+        ]
 
     def _stable_focus_target(self) -> Widget:
         """Return a safe focus target that is not an overlay."""
@@ -275,6 +298,11 @@ class RhizomeTuiApp(App):
         self._refresh_graph()
 
     def _refresh_graph(self, *, force: bool = False) -> None:
+        if self.in_lobby:
+            self.tree_model = TreeModel(roots=self.lobby_items)
+            self._rebuild_tree()
+            self.status_widget.update("Workspace lobby")
+            return
         mtime = self._source_mtime()
         if not force and self.last_mtime == mtime:
             return
@@ -304,7 +332,7 @@ class RhizomeTuiApp(App):
     def _rebuild_tree(self) -> None:
         root = self.tree_widget.root
         root.remove_children()
-        root.label = "Nodes"
+        root.label = "Workspace lobby" if self.in_lobby else "Nodes"
         self.entry_nodes.clear()
         for entry in self.tree_model.roots:
             self._add_tree_entry(root, entry)
@@ -654,6 +682,18 @@ class RhizomeTuiApp(App):
             focus_target = self.last_focus or self.tree_widget
             focus_target.focus()
 
+    def action_open_selection(self) -> None:
+        """Open the selected lobby item."""
+
+        if not getattr(self, "in_lobby", False):
+            return
+        node = self.tree_widget.cursor_node
+        entry = getattr(node, "data", None)
+        if not isinstance(entry, TreeEntry):
+            return
+        if entry.entry_id == "doc:logging-overview":
+            self._open_logging_overview()
+
     def _current_chunk(self) -> Optional[Chunk]:
         """Pick a chunk based on the selected tree entry (best-effort)."""
 
@@ -711,6 +751,22 @@ class RhizomeTuiApp(App):
             return
         if self.filters_visible:
             self.action_toggle_filters_overlay()
+
+    def _open_logging_overview(self) -> None:
+        """Load the logging overview example into the viewer."""
+
+        self.in_lobby = False
+        path = Path("docs/examples/logging_overview.md")
+        text = "(missing logging_overview.md)"
+        try:
+            text = path.read_text(encoding="utf-8")
+        except Exception:
+            pass
+        self.detail_widget.text = text
+        self.status_widget.update(f"source: {path} (lobby)")
+        self.tree_model = TreeModel([])
+        self._rebuild_tree()
+        self.detail_widget.text = text
 
     def _apply_edit(self, *, preview: bool) -> None:
         """Shared edit/apply helper to surface status/errors."""
