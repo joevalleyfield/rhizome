@@ -549,3 +549,44 @@ def test_enter_opens_logging_overview_from_lobby() -> None:
             assert any(label.startswith("Current Architecture") for label in labels)
 
     asyncio.run(interact())
+
+
+def test_document_headings_fold_without_affecting_text() -> None:
+    """Space should fold/unfold document headings without changing the detail text."""
+
+    async def interact() -> None:
+        app = RhizomeTuiApp()  # type: ignore[call-arg]
+        async with app.run_test() as pilot:
+            await pilot.pause(None)
+            await pilot.press("enter")
+            detail = app.query_one("#detail", TextArea)
+            original = detail.text
+            tree = app.tree_widget
+            heading_node = tree.root.children[0]
+            tree.move_cursor(heading_node)
+            await pilot.press("space")
+            assert detail.text == original
+            await pilot.press("space")
+            assert detail.text == original
+
+    asyncio.run(interact())
+
+
+def test_document_expand_collapse_all_preserves_headings() -> None:
+    """Expand/collapse all in document view should preserve heading labels."""
+
+    async def interact() -> None:
+        app = RhizomeTuiApp()  # type: ignore[call-arg]
+        async with app.run_test() as pilot:
+            await pilot.pause(None)
+            await pilot.press("enter")
+            tree = app.tree_widget
+            labels_before = [str(child.data.label) for child in tree.root.children if getattr(child, "data", None)]
+            await pilot.press("c")
+            labels_after_collapse = [str(child.data.label) for child in tree.root.children if getattr(child, "data", None)]
+            await pilot.press("E")
+            labels_after_expand = [str(child.data.label) for child in tree.root.children if getattr(child, "data", None)]
+            assert labels_after_collapse == labels_before
+            assert labels_after_expand == labels_before
+
+    asyncio.run(interact())
