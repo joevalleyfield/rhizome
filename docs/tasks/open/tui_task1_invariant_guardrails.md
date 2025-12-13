@@ -37,6 +37,11 @@ Audit and align the existing TUI so no behavior violates the interaction invaria
 - Verify ENTER/SPACE/ESC semantics in practice (or via focused tests).
 - Re-run the tutorial mentally to confirm invariants hold end-to-end.
 
+## Progress
+
+- Added overlay priority/focus guard (ESC closes overlays in order and restores stable focus).
+- Added folding toggle test to ensure SPACE only affects visibility and preserves selection/structure.
+
 ## Dependencies / Enables
 
 - depends_on: invariants doc.  

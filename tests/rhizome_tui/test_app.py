@@ -378,6 +378,84 @@ def test_edit_overlay_honors_global_keys(monkeypatch, tmp_path) -> None:
     asyncio.run(interact())
 
 
+def test_close_overlays_respects_priority_and_focus(tmp_path) -> None:
+    """ESC should close overlays in priority order and restore a stable focus."""
+
+    log_path = tmp_path / "events.jsonl"
+    log_path.write_text("", encoding="utf-8")
+    app = RhizomeTuiApp(log_path=log_path)
+    app.filter_state = FilterState(
+        [
+            FilterDefinition(
+                name="dummy",
+                label="Dummy",
+                predicate=lambda node: False,
+            )
+        ]
+    )
+
+    async def interact() -> None:
+        async with app.run_test() as pilot:
+            await pilot.pause(0.05)
+            await pilot.press("?")
+            assert app.help_visible
+            await pilot.press("f")
+            assert app.filters_visible
+            # First escape closes help (higher priority than filters).
+            await pilot.press("escape")
+            assert not app.help_visible
+            assert app.filters_visible
+            # Second escape closes filters and returns focus to the tree.
+            await pilot.press("escape")
+            assert not app.filters_visible
+            assert app.focused == app.tree_widget
+
+    asyncio.run(interact())
+
+
+def test_space_only_toggles_visibility_and_preserves_selection(tmp_path) -> None:
+    """SPACE should toggle visibility of the active node without changing selection or structure."""
+
+    log_path = tmp_path / "events.jsonl"
+    log_path.write_text("", encoding="utf-8")
+
+    class ToggleProjection:
+        name = "toggle-projection"
+        label = "Toggle Projection"
+        group = "Tests"
+
+        def render_tree(self, graph):
+            child = TreeEntry(entry_id="child", label="Child", node_id="child")
+            parent = TreeEntry(entry_id="parent", label="Parent", node_id="parent", children=[child])
+            return TreeModel(roots=[parent])
+
+        def render_detail(self, node_id, graph):
+            return f"detail {node_id}"
+
+    registry = ProjectionRegistry([ToggleProjection])
+    app = RhizomeTuiApp(log_path=log_path, projection_registry_override=registry)
+
+    async def interact() -> None:
+        async with app.run_test() as pilot:
+            await pilot.pause(0.05)
+            tree = app.tree_widget
+            parent_node = tree.root.children[0]
+            tree.move_cursor(parent_node)
+            tree.focus()
+            assert tree.cursor_node is parent_node
+            assert parent_node.allow_expand
+            initial_state = parent_node.is_expanded
+            before_ids = set(app.entry_nodes.keys())
+            await pilot.press("space")
+            assert parent_node.is_expanded is not initial_state
+            assert tree.cursor_node is parent_node
+            await pilot.press("space")
+            assert parent_node.is_expanded is initial_state
+            assert set(app.entry_nodes.keys()) == before_ids
+
+    asyncio.run(interact())
+
+
 def _gather_entry_ids(entries: list[TreeEntry]) -> set[str]:
     ids: set[str] = set()
     for entry in entries:

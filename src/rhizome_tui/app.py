@@ -110,7 +110,7 @@ class RhizomeTuiApp(App):
         Binding("X", "apply_edit_force", "Apply edit", priority=True),
         Binding("e", "toggle_edit_overlay", "Edit chunk", priority=True),
         Binding("p", "cycle_projection", "Switch projection"),
-        Binding("space", "toggle_node", "Toggle branch"),
+        Binding("space", "toggle_node", "Toggle branch", priority=True),
         Binding("E", "expand_all", "Expand all branches"),
         Binding("c", "collapse_all", "Collapse all branches"),
         Binding("t", "focus_tree", "Focus tree"),
@@ -201,6 +201,13 @@ class RhizomeTuiApp(App):
         self.focus_state = FocusState(["tree", "detail"])
         self.filter_state = None
         self.view_graph = BackboneGraph()
+
+    def _stable_focus_target(self) -> Widget:
+        """Return a safe focus target that is not an overlay."""
+
+        if getattr(self, "focused", None) in {getattr(self, "help_widget", None), getattr(self, "filter_overlay_widget", None), getattr(self, "edit_overlay_widget", None)}:
+            return self.tree_widget
+        return getattr(self, "focused", None) or self.tree_widget
 
     def compose(self) -> ComposeResult:
         with Container(id="main"):
@@ -613,7 +620,7 @@ class RhizomeTuiApp(App):
         if self.help_visible:
             self.help_widget.update(self._build_help_text())
             self.help_widget.remove_class("hidden")
-            self.last_focus = getattr(self, "focused", None)
+            self.last_focus = self._stable_focus_target()
             self.help_widget.focus()
         else:
             self.help_widget.add_class("hidden")
@@ -627,7 +634,7 @@ class RhizomeTuiApp(App):
         if self.filters_visible:
             self._update_filters_overlay()
             self.filter_overlay_widget.remove_class("hidden")
-            self.last_focus = getattr(self, "focused", None)
+            self.last_focus = self._stable_focus_target()
             self.filter_overlay_widget.focus()
         else:
             self.filter_overlay_widget.add_class("hidden")
@@ -670,7 +677,7 @@ class RhizomeTuiApp(App):
         self.edit_visible = not getattr(self, "edit_visible", False)
         if self.edit_visible:
             self.edit_overlay_widget.remove_class("hidden")
-            self.last_focus = getattr(self, "focused", None)
+            self.last_focus = self._stable_focus_target()
             try:
                 self.edit_text_input.focus()
             except Exception:

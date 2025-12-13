@@ -36,6 +36,10 @@ Make reading and folding match the “Read Naturally” portion of the tutorial 
 - Check any structure cues (if present) follow the cursor without extra selection.
 - Dry-run tutorial reading section; note any friction or invariant gaps.
 
+## Progress
+
+- Added SPACE folding test to ensure visibility-only toggling preserves selection/structure.
+
 ## Dependencies / Enables
 
 - depends_on: Task 2.  
