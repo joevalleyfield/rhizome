@@ -626,6 +626,54 @@ def test_document_headings_fold_without_affecting_text() -> None:
     asyncio.run(interact())
 
 
+def test_document_headings_use_render_detail_when_available(monkeypatch, tmp_path) -> None:
+    """Document headings should call active projection render_detail for node-backed entries."""
+
+    called: dict[str, object] = {}
+
+    class DummyProjection:
+        name = "dummy"
+        label = "Dummy"
+        group = None
+        doc_identity = "docs/examples/logging_overview.md"
+        projection_origin = "markdown"
+
+        def render_tree(self, graph):
+            return TreeModel(
+                roots=[
+                    TreeEntry(entry_id="heading:Foo", label="Foo", node_id="node-foo", children=[]),
+                ]
+            )
+
+        def render_detail(self, node_id, graph):
+            called["node_id"] = node_id
+            called["graph_id"] = id(graph)
+            return f"DETAIL {node_id}"
+
+        def filters(self, graph):
+            return None
+
+        def help(self):
+            return None
+
+    registry = ProjectionRegistry([DummyProjection])
+
+    async def interact() -> None:
+        app = RhizomeTuiApp(document_sources=[Path("docs/examples/logging_overview.md")], projection_registry_override=registry)  # type: ignore[call-arg]
+        async with app.run_test() as pilot:
+            await pilot.pause(None)
+            await pilot.press("enter")
+            tree = app.tree_widget
+            node = tree.root.children[0]
+            tree.move_cursor(node)
+            detail = app.query_one("#detail", TextArea)
+            assert detail.text.startswith("DETAIL heading:")
+            assert called["node_id"].startswith("heading:")
+            assert called["graph_id"] == id(app.view_graph)
+
+    asyncio.run(interact())
+
+
 def test_document_expand_collapse_all_preserves_headings() -> None:
     """Expand/collapse all in document view should preserve heading labels."""
 

@@ -518,11 +518,19 @@ class RhizomeTuiApp(App):
         self._update_detail_from_node(self.tree_widget.cursor_node)
 
     def _update_detail_from_node(self, node: TreeNode | None) -> None:
-        if self.document_text is not None:
-            self._set_detail_text(self.document_text)
-            return
         entry = getattr(node, "data", None) if node is not None else None
         text = "(no nodes)"
+        if self.document_text is not None:
+            if isinstance(entry, TreeEntry) and entry.node_id:
+                rendered = self._render_detail(entry.node_id)
+                if "not found" in str(rendered):
+                    text = self.document_text
+                else:
+                    text = rendered
+            else:
+                text = self.document_text
+            self._set_detail_text(text)
+            return
         if isinstance(entry, TreeEntry):
             if entry.node_id:
                 text = self._render_detail(entry.node_id)
