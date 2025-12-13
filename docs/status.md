@@ -359,6 +359,17 @@ future structural composition experiments.
 - **Task graphs and bundles**
   - Markdown⇄Bundle pipeline stabilized; identity/task template/graph
     projections refreshed; publication gate pending before auto-regeneration.
+- **Document-native TUI revamp (active)**
+  - Anchored to `docs/design/interaction_invariants.md` and
+    `docs/tutorials/tui_logging_walkthrough.md` with controlling tasks under
+    `docs/tasks/open/tui_task*.md`.
+  - Current surface: lobby-first launch listing Logging Overview, heading-based
+    document view with inline folding, direct text edits that persist on focus
+    changes, palette structural commands (promote/move) that preserve
+    subsections, and return-to-lobby caching of edits.
+  - Pilot-driven tests in `tests/rhizome_tui/test_app.py` cover lobby open,
+    reading/folding semantics, palette actions, and persistence across a lobby
+    round-trip; escape leaves overlays settled and pending flags cleared.
 
 Run `ci-local.sh` before publishing (pytest → behave → markdownlint). Regenerate
 the curated task artifacts with `scripts/generate-task-artifacts.sh` when you
@@ -367,8 +378,8 @@ need fresh catalog or graph exports. For quick doc lint only:
 
 ## Assessment / Next Priority
 
-Publication gate is now flipped (strict identity checks on real artifacts).
-Next: drive the semantic chunking + porcelain arc
-(`docs/tasks/open/semantic_chunking_arc.md`) while keeping regenerated artifacts
-hygienic via the now-default `scripts/generate-task-artifacts.sh` + identity
-debugger path.
+Document-native TUI revamp is the current execution focus; drive Tasks 4–6 to
+make the logging walkthrough executable end-to-end while guarding invariants.
+Chunking/perf follow-ups and porcelain trust boundary remain open but secondary;
+keep artifacts hygienic via `ci-local.sh` and the identity-checked generation
+scripts when touching schema/projection surfaces.
