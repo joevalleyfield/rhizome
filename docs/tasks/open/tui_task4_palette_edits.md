@@ -53,6 +53,7 @@ transforms explicitly through the palette, preserving subtrees.
 - Document view allows direct text edits; focusing back to the tree persists the text, rebuilds heading cues, and keeps detail content intact. Pilot coverage exercises heading rename and palette structural actions.
 - Palette commands now persist any in-progress detail edits before executing; added Pilot coverage for palette escape focus and move/preserve content.
 - Palette move command keeps subsections intact when reordering; Pilot coverage checks subsection presence after move.
+- Palette ESC verified to leave state settled (pending flag false) while closing the overlay.
 
 ## Dependencies / Enables
 

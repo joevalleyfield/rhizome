@@ -739,3 +739,21 @@ def test_return_to_lobby_via_palette_preserves_edits() -> None:
             assert any(label.startswith("Reducers (expectations)") for label in child_labels)
 
     asyncio.run(interact())
+
+
+def test_escape_closes_palette_and_keeps_pending_false() -> None:
+    """ESC from palette should close it without toggling pending_structure."""
+
+    async def interact() -> None:
+        app = RhizomeTuiApp()  # type: ignore[call-arg]
+        async with app.run_test() as pilot:
+            await pilot.pause(None)
+            await pilot.press("enter")
+            await pilot.press("ctrl+p")
+            overlay = app.query_one("#palette-overlay", Static)
+            assert not overlay.has_class("hidden")
+            await pilot.press("escape")
+            assert overlay.has_class("hidden")
+            assert app.pending_structure is False
+
+    asyncio.run(interact())
