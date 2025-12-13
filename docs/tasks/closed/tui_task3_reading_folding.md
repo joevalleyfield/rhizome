@@ -63,8 +63,8 @@ while honoring the folding and navigation invariants.
 
 ## Status
 
-Closed: reading/folding behavior matches the tutorial and invariants, with
-Pilot coverage in place.
+Closed: reading/folding behavior matches the tutorial and invariants, with Pilot
+coverage in place.
 
 ## Dependencies / Enables
 

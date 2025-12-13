@@ -30,6 +30,8 @@ balance.
 - Update task status when intent shifts, work completes, or follow-ups are discovered.
 - Keep project status and roadmap aligned with reality, even if only minimally.
 - Treat stale or misleading task/state artifacts as technical debt.
+- Close tasks promptly when acceptance is met (move from `docs/tasks/open` to
+  `docs/tasks/closed`); prune non-actionable exit criteria so tasks can finish.
 
 Progress is measured by increased semantic clarity, not just green tests.
 

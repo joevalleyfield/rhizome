@@ -4,8 +4,8 @@ This document defines the **preflight readiness schema** for agents operating in
 this repository.
 
 The checklist enumerates concerns that must be **satisfiable before substantive
-work begins**. The answers to these questions are **situational** and live only in
-the agent’s working context unless deliberately promoted to an artifact (for
+work begins**. The answers to these questions are **situational** and live only
+in the agent’s working context unless deliberately promoted to an artifact (for
 example, a task file, status update, or schema note).
 
 This checklist may be satisfied **implicitly or explicitly**, but any unresolved
@@ -94,6 +94,9 @@ If any answer is uncertain, resolve it before proceeding.
   - Task status
   - `docs/status.md`
   - `docs/roadmap.md`
+- Are any tasks ready to close (move from `docs/tasks/open` to
+  `docs/tasks/closed`)?
+- Are any exit criteria non-actionable and in need of pruning?
 - If intent shifts during work, how will that change be recorded?
 - Are follow-up tasks likely to emerge that should be captured explicitly?
 
@@ -110,7 +113,8 @@ Before beginning substantive work, confirm that:
 - Validation strategy is clear.
 - Task, status, and roadmap artifacts will be kept coherent.
 
-If any of these conditions cannot be satisfied, **pause and resolve them first**.
+If any of these conditions cannot be satisfied, **pause and resolve them
+first**.
 
 ---
 
