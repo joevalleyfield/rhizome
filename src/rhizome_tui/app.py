@@ -4,8 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 import re
-from typing import Dict, List, Optional
-from typing import Protocol
+from typing import Dict, List, Optional, Protocol, NamedTuple
 from textual import events
 from textual.app import App, ComposeResult
 from textual.containers import Container
@@ -83,11 +82,29 @@ class _LobbySource(GraphSource):
         return GraphFrame(BackboneGraph(), 0, None, None, "static", "lobby")
 
 
+class LobbyDocument(NamedTuple):
+    """Document surfaced in the lobby."""
+
+    path: Path
+    label: str
+    text: Optional[str] = None
+
+
 class LobbyProvider(Protocol):
     """Provide discoverable documents for the lobby."""
 
-    def list_documents(self) -> list[tuple[Path, str]]:
+    def list_documents(self) -> List[LobbyDocument]:
         ...
+
+
+class _DefaultLobbyProvider:
+    """File-based lobby provider that scans docs/examples for markdown docs."""
+
+    def list_documents(self) -> List[LobbyDocument]:
+        docs = sorted(Path("docs/examples").glob("*.md"))
+        return [
+            LobbyDocument(path=path, label=path.stem.replace("_", " ").title(), text=None) for path in docs
+        ]
 
 
 class RhizomeTuiApp(App):
@@ -197,12 +214,12 @@ class RhizomeTuiApp(App):
     status_widget: Static
     focus_state: FocusState
     filter_state: Optional[FilterState]
-    document_sources: list[Path]
+    document_sources: List[LobbyDocument]
     lobby_provider: LobbyProvider
     view_graph: BackboneGraph
     in_lobby: bool
     lobby_items: list[TreeEntry]
-    lobby_documents: Dict[str, tuple[Path, str]]
+    lobby_documents: Dict[str, LobbyDocument]
     document_text: Optional[str]
     doc_title: Optional[str]
     current_doc_path: Optional[Path]
@@ -259,7 +276,7 @@ class RhizomeTuiApp(App):
         self.filter_state = None
         self.lobby_provider = lobby_provider or _DefaultLobbyProvider()
         self.view_graph = BackboneGraph()
-        self.document_sources = document_sources or self._default_document_sources()
+        self.document_sources = self._normalize_document_sources(document_sources)
         self.lobby_documents = {}
         self.lobby_items = self._build_lobby_entries()
         self.document_text = None
@@ -751,8 +768,7 @@ class RhizomeTuiApp(App):
             return
         lobby_entry = self.lobby_documents.get(entry.entry_id)
         if lobby_entry:
-            path, label = lobby_entry
-            self._open_document(path, label)
+            self._open_document(lobby_entry)
 
     def _current_chunk(self) -> Optional[Chunk]:
         """Pick a chunk based on the selected tree entry (best-effort)."""
@@ -844,20 +860,24 @@ class RhizomeTuiApp(App):
         if self.filters_visible:
             self.action_toggle_filters_overlay()
 
-    def _open_document(self, path: Path, label: str | None = None) -> None:
+    def _open_document(self, doc: LobbyDocument) -> None:
         """Load a markdown document into the viewer."""
 
         self.in_lobby = False
+        path = doc.path
         self.current_doc_path = path
-        if path.as_posix() in self.doc_cache:
-            text = self.doc_cache[path.as_posix()]
+        cache_key = path.as_posix()
+        if cache_key in self.doc_cache:
+            text = self.doc_cache[cache_key]
         else:
-            text = "(missing document)"
-            try:
-                text = path.read_text(encoding="utf-8")
-            except Exception:
-                pass
-        self.doc_title = label or self._extract_title(text, path)
+            text = doc.text
+            if text is None:
+                text = "(missing document)"
+                try:
+                    text = path.read_text(encoding="utf-8")
+                except Exception:
+                    pass
+        self.doc_title = doc.label or self._extract_title(text, path)
         self.document_text = text
         self.status_widget.update(f"source: {path} (lobby)")
         self.tree_model = TreeModel(roots=self._parse_markdown_headings(text))
@@ -1070,16 +1090,38 @@ class RhizomeTuiApp(App):
                 return match.group(1).strip()
         return path.stem.replace("_", " ").title()
 
-    def _default_document_sources(self) -> list[Path]:
+    def _normalize_document_sources(self, docs: Optional[list[Path | LobbyDocument]]) -> List[LobbyDocument]:
+        """Normalize mixed document inputs into LobbyDocument instances."""
+
+        if docs is None:
+            return self._default_document_sources()
+        normalized: List[LobbyDocument] = []
+        for item in docs:
+            if isinstance(item, LobbyDocument):
+                normalized.append(item)
+            else:
+                path = Path(item)
+                normalized.append(LobbyDocument(path=path, label=path.stem.replace("_", " ").title(), text=None))
+        return normalized
+
+    def _default_document_sources(self) -> List[LobbyDocument]:
         """Discover markdown documents to list in the lobby."""
 
-        docs: list[Path] = []
+        docs: List[LobbyDocument] = []
         try:
-            docs = [path for path, _ in self.lobby_provider.list_documents()]
+            docs = self.lobby_provider.list_documents()
         except Exception:
             docs = []
         if not docs:
-            docs = sorted(Path("docs/examples").glob("*.md"))
+            fallback: List[LobbyDocument] = []
+            for path in sorted(Path("docs/examples").glob("*.md")):
+                text: Optional[str] = None
+                try:
+                    text = path.read_text(encoding="utf-8")
+                except Exception:
+                    text = None
+                fallback.append(LobbyDocument(path=path, label=path.stem.replace("_", " ").title(), text=text))
+            docs = fallback
         return docs
 
     def _build_lobby_entries(self) -> list[TreeEntry]:
@@ -1087,27 +1129,22 @@ class RhizomeTuiApp(App):
 
         entries: list[TreeEntry] = []
         self.lobby_documents = {}
-        for path in self.document_sources:
-            text = ""
-            if path.exists():
+        for doc in self.document_sources:
+            path = doc.path
+            label = doc.label
+            text = doc.text
+            if text is None and path.exists():
                 try:
                     text = path.read_text(encoding="utf-8")
                 except Exception:
-                    text = ""
-            label = self._extract_title(text, path) if text else path.stem
+                    text = None
+            if text:
+                label = self._extract_title(text, path) or label
             entry_id = f"doc:{path.stem}"
-            self.lobby_documents[entry_id] = (path, label)
+            self.lobby_documents[entry_id] = LobbyDocument(path=path, label=label, text=text)
             entries.append(TreeEntry(entry_id=entry_id, label=label, node_id=None))
         entries.sort(key=lambda entry: entry.label.lower())
         return entries
-
-
-class _DefaultLobbyProvider:
-    """File-based lobby provider that scans docs/examples for markdown docs."""
-
-    def list_documents(self) -> list[tuple[Path, str]]:
-        docs = sorted(Path("docs/examples").glob("*.md"))
-        return [(path, path.stem.replace("_", " ").title()) for path in docs]
 
 
 def run(log_path: Path | None = None, snapshot_path: Path | None = None, bundle_path: Path | None = None) -> None:

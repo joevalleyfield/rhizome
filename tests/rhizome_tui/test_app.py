@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 from textual.widgets import Static, TextArea
 
-from rhizome_tui.app import RhizomeTuiApp
+from rhizome_tui.app import LobbyDocument, RhizomeTuiApp
 from rhizome_tui.projection import ProjectionRegistry, projection_registry, TreeEntry, TreeModel
 from rhizome_tui.substrate import FilterDefinition, FilterState, SnapshotSource
 from rhizome.tools.chunker import Chunk, ChunkReason
@@ -558,11 +558,11 @@ def test_lobby_lists_discovered_documents(tmp_path) -> None:
     doc_path.write_text("# Notes\n\nBody\n", encoding="utf-8")
 
     class Provider:
-        def list_documents(self) -> list[tuple[Path, str]]:
-            return [(doc_path, "Notes")]
+        def list_documents(self) -> list[LobbyDocument]:
+            return [LobbyDocument(path=doc_path, label="Notes", text=None)]
 
     async def interact() -> None:
-        app = RhizomeTuiApp(document_sources=[doc_path], lobby_provider=Provider())  # type: ignore[call-arg]
+        app = RhizomeTuiApp(lobby_provider=Provider())  # type: ignore[call-arg]
         async with app.run_test() as pilot:
             await pilot.pause(None)
             tree = app.tree_widget
@@ -572,6 +572,29 @@ def test_lobby_lists_discovered_documents(tmp_path) -> None:
             assert app.doc_title == "Notes"
             detail = app.query_one("#detail", TextArea)
             assert detail.text.lstrip().startswith("# Notes")
+
+    asyncio.run(interact())
+
+
+def test_lobby_provider_supplies_inline_text(tmp_path) -> None:
+    """Lobby should open provider-supplied docs even if no file exists."""
+
+    missing = tmp_path / "missing.md"
+
+    class Provider:
+        def list_documents(self) -> list[LobbyDocument]:
+            return [LobbyDocument(path=missing, label="Provided", text="# Provided\n\nBody")]
+
+    async def interact() -> None:
+        app = RhizomeTuiApp(lobby_provider=Provider())  # type: ignore[call-arg]
+        async with app.run_test() as pilot:
+            await pilot.pause(None)
+            tree = app.tree_widget
+            labels = [str(child.data.label) for child in tree.root.children if getattr(child, "data", None)]
+            assert labels == ["Provided"]
+            await pilot.press("enter")
+            detail = app.query_one("#detail", TextArea)
+            assert detail.text.lstrip().startswith("# Provided")
 
     asyncio.run(interact())
 

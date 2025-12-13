@@ -62,6 +62,12 @@ invariants before further changes land.
   rely on Pilot-driven synchronization.
 - Drove edit/apply and expand/collapse flows via bound keys in tests to exercise
   user-visible interactions rather than calling actions directly.
+- Current blocker for projection alignment: document view in lobby mode bypasses
+  projections and renders from filesystem markdown parsing; bridging to a real
+  projection/graph path is required before loosening the guardrails.
+- Mitigation in progress: lobby now accepts provider-supplied `LobbyDocument`
+  entries (with inline text) so discovery no longer requires filesystem reads;
+  projection alignment still pending.
 
 ## Dependencies / Enables
 
