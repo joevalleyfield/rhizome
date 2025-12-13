@@ -670,6 +670,9 @@ def test_document_headings_use_render_detail_when_available(monkeypatch, tmp_pat
             assert detail.text.startswith("DETAIL heading:")
             assert called["node_id"].startswith("heading:")
             assert called["graph_id"] == id(app.view_graph)
+            doc_key = (app.current_doc_path.as_posix(), "markdown") if app.current_doc_path else None
+            assert doc_key in app.frame.graph.chunks_by_doc
+            assert app.frame.graph.chunks_by_doc.get(doc_key or ("", "")), "chunks not populated for document"
 
     asyncio.run(interact())
 
