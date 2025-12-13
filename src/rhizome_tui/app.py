@@ -50,6 +50,19 @@ class EditInput(Input):
         await Input._on_key(self, event)
 
 
+class DocumentTree(Tree):
+    """Tree that forwards space to toggle visibility via the app."""
+
+    async def on_key(self, event) -> None:  # type: ignore[override]
+        app = getattr(self, "app", None)
+        if event.key == "space" and app and hasattr(app, "action_toggle_node"):
+            app.action_toggle_node()
+            event.stop()
+            return
+        # Fall back to Tree's internal key handling.
+        await Tree._on_key(self, event)  # type: ignore[attr-defined]
+
+
 class RhizomeTuiApp(App):
     """Minimal textual application that renders the identity projection."""
 
@@ -211,7 +224,7 @@ class RhizomeTuiApp(App):
 
     def compose(self) -> ComposeResult:
         with Container(id="main"):
-            yield Tree("Nodes", id="tree")
+            yield DocumentTree("Nodes", id="tree")
             yield TextArea("", id="detail", read_only=True, show_cursor=False)
         yield Static("", id="status")
         yield Static("", id="help-overlay", classes="hidden")

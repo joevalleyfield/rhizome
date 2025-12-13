@@ -41,6 +41,7 @@ Audit and align the existing TUI so no behavior violates the interaction invaria
 
 - Added overlay priority/focus guard (ESC closes overlays in order and restores stable focus).
 - Added folding toggle test to ensure SPACE only affects visibility and preserves selection/structure.
+- Added expand/collapse-all test to ensure bulk visibility changes do not affect selection or tree identity.
 
 ## Dependencies / Enables
 

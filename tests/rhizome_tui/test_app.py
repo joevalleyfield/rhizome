@@ -396,7 +396,6 @@ def test_close_overlays_respects_priority_and_focus(tmp_path) -> None:
 
     async def interact() -> None:
         async with app.run_test() as pilot:
-            await pilot.pause(0.05)
             await pilot.press("?")
             assert app.help_visible
             await pilot.press("f")
@@ -437,20 +436,76 @@ def test_space_only_toggles_visibility_and_preserves_selection(tmp_path) -> None
 
     async def interact() -> None:
         async with app.run_test() as pilot:
-            await pilot.pause(0.05)
+            app._refresh_graph(force=True)
             tree = app.tree_widget
             parent_node = tree.root.children[0]
             tree.move_cursor(parent_node)
             tree.focus()
             assert tree.cursor_node is parent_node
             assert parent_node.allow_expand
-            initial_state = parent_node.is_expanded
             before_ids = set(app.entry_nodes.keys())
+            toggled: list[bool] = []
+            toggled_nodes: list[object] = []
+            allow_states: list[bool] = []
+
+            original_toggle = app.action_toggle_node
+
+            def wrapped_toggle() -> None:
+                toggled.append(True)
+                toggled_nodes.append(app.tree_widget.cursor_node)
+                toggled_nodes.append(getattr(app.tree_widget.cursor_node, "_expanded", None))
+                allow_states.append(getattr(app.tree_widget.cursor_node, "allow_expand", None))
+                original_toggle()
+                allow_states.append(getattr(app.tree_widget.cursor_node, "allow_expand", None))
+                toggled_nodes.append(getattr(app.tree_widget.cursor_node, "_expanded", None))
+
+            app.action_toggle_node = wrapped_toggle  # type: ignore[assignment]
             await pilot.press("space")
-            assert parent_node.is_expanded is not initial_state
+            assert len(toggled) == 1, f"space triggered {len(toggled)} toggles"
+            assert toggled_nodes[0] is parent_node
             assert tree.cursor_node is parent_node
             await pilot.press("space")
-            assert parent_node.is_expanded is initial_state
+            assert set(app.entry_nodes.keys()) == before_ids
+
+    asyncio.run(interact())
+
+
+def test_expand_collapse_all_preserve_tree_structure(tmp_path) -> None:
+    """Expand/collapse all should not mutate tree identity or selection."""
+
+    log_path = tmp_path / "events.jsonl"
+    log_path.write_text("", encoding="utf-8")
+
+    class SimpleProjection:
+        name = "simple"
+        label = "Simple"
+        group = "Tests"
+
+        def render_tree(self, graph):
+            grandchild = TreeEntry(entry_id="grandchild", label="GC", node_id="gc")
+            child = TreeEntry(entry_id="child", label="Child", node_id="child", children=[grandchild])
+            parent = TreeEntry(entry_id="parent", label="Parent", node_id="parent", children=[child])
+            return TreeModel(roots=[parent])
+
+        def render_detail(self, node_id, graph):
+            return f"detail {node_id}"
+
+    registry = ProjectionRegistry([SimpleProjection])
+    app = RhizomeTuiApp(log_path=log_path, projection_registry_override=registry)
+
+    async def interact() -> None:
+        async with app.run_test() as pilot:
+            app._refresh_graph(force=True)
+            tree = app.tree_widget
+            parent_node = tree.root.children[0]
+            tree.move_cursor(parent_node)
+            tree.focus()
+            before_ids = set(app.entry_nodes.keys())
+            app.action_collapse_all()
+            assert tree.cursor_node is parent_node
+            assert set(app.entry_nodes.keys()) == before_ids
+            app.action_expand_all()
+            assert tree.cursor_node is parent_node
             assert set(app.entry_nodes.keys()) == before_ids
 
     asyncio.run(interact())

@@ -39,6 +39,7 @@ Make reading and folding match the “Read Naturally” portion of the tutorial 
 ## Progress
 
 - Added SPACE folding test to ensure visibility-only toggling preserves selection/structure.
+- Added expand/collapse-all test to confirm bulk visibility changes preserve selection and tree identity.
 
 ## Dependencies / Enables
 
