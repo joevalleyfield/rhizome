@@ -36,6 +36,10 @@ Ensure launching `rhizome` with no arguments lands in a lobby that opens documen
 - Confirm ENTER opens the document with cursor at title; optional cues track active section.
 - Dry-run tutorial steps 1–2 to confirm flow and invariants.
 
+## Progress
+
+- Added xfail Pilot tests capturing expected lobby-first launch and ENTER-to-open behavior; they currently fail until the lobby/document flow exists.
+
 ## Dependencies / Enables
 
 - depends_on: Task 1.  

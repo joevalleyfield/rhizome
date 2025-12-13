@@ -516,3 +516,33 @@ def _gather_entry_ids(entries: list[TreeEntry]) -> set[str]:
             ids.add(entry.node_id)
         ids.update(_gather_entry_ids(entry.children))
     return ids
+
+
+@pytest.mark.xfail(reason="Lobby-first launch not implemented (Task 2)")
+def test_launch_without_args_opens_lobby() -> None:
+    """Launching with no args should land in a lobby listing documents."""
+
+    async def interact() -> None:
+        app = RhizomeTuiApp()  # type: ignore[call-arg]  # today this raises
+        async with app.run_test() as pilot:
+            await pilot.pause(None)
+            lobby_text = str(app.screen.render_str())
+            assert "Workspace lobby" in lobby_text
+            assert "Logging Overview" in lobby_text
+
+    asyncio.run(interact())
+
+
+@pytest.mark.xfail(reason="Lobby→document flow not implemented (Task 2)")
+def test_enter_opens_logging_overview_from_lobby() -> None:
+    """ENTER on Logging Overview in the lobby should open the document at its title."""
+
+    async def interact() -> None:
+        app = RhizomeTuiApp()  # type: ignore[call-arg]  # today this raises
+        async with app.run_test() as pilot:
+            await pilot.pause(None)
+            await pilot.press("enter")
+            detail = app.query_one("#detail", TextArea)
+            assert detail.text.lstrip().startswith("Logging Overview")
+
+    asyncio.run(interact())
