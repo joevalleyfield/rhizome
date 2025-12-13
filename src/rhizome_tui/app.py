@@ -197,6 +197,7 @@ class RhizomeTuiApp(App):
     doc_title: Optional[str]
     doc_cache: Dict[str, str]
     palette_commands: list[tuple[str, str]]
+    pending_structure: bool
 
     def __init__(
         self,
@@ -250,6 +251,7 @@ class RhizomeTuiApp(App):
         self.document_text = None
         self.doc_title = None
         self.doc_cache = {}
+        self.pending_structure = False
         self.palette_commands = [
             ("Promote section to H2", "promote_heading"),
             ("Move section after Current Architecture", "move_heading_after"),
@@ -774,6 +776,7 @@ class RhizomeTuiApp(App):
         current = self.detail_widget.text
         if current == self.document_text:
             return
+        self.pending_structure = True
         self.document_text = current
         self.tree_model = TreeModel(roots=self._parse_markdown_headings(self.document_text))
         self._rebuild_tree()
@@ -929,6 +932,7 @@ class RhizomeTuiApp(App):
 
         if not self.document_text:
             return
+        self.pending_structure = True
         new_lines: list[str] = []
         changed = False
         for line in self.document_text.splitlines():
@@ -953,6 +957,7 @@ class RhizomeTuiApp(App):
 
         if not self.document_text:
             return
+        self.pending_structure = True
         sections: list[tuple[str, list[str]]] = []
         current_label: Optional[str] = None
         current_lines: list[str] = []
@@ -991,6 +996,7 @@ class RhizomeTuiApp(App):
 
         if self.document_text is not None:
             self.doc_cache["docs/examples/logging_overview.md"] = self.document_text
+        self.pending_structure = False
         self.in_lobby = True
         self.document_text = None
         self.doc_title = None

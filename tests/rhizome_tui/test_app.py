@@ -652,6 +652,28 @@ def test_palette_moves_section_after_target() -> None:
     asyncio.run(interact())
 
 
+def test_palette_move_keeps_subsection_intact() -> None:
+    """Moving a section should keep its nested content with it."""
+
+    async def interact() -> None:
+        app = RhizomeTuiApp()  # type: ignore[call-arg]
+        async with app.run_test() as pilot:
+            await pilot.pause(None)
+            await pilot.press("enter")
+            original_text = app.document_text or ""
+            appendix_node = app.entry_nodes["heading:Appendix: Glossary"]
+            app.tree_widget.move_cursor(appendix_node)
+            await pilot.press("ctrl+p")
+            await pilot.press("2")
+            new_text = app.document_text or ""
+            assert original_text.count("### Reducers") == new_text.count("### Reducers")
+            assert "## Appendix: Glossary" in new_text
+            assert new_text.index("## Current Architecture") < new_text.index("## Appendix: Glossary")
+            assert app.pending_structure is True
+
+    asyncio.run(interact())
+
+
 def test_palette_escape_closes_overlay_and_restores_focus() -> None:
     """ESC should close the palette overlay and return focus to the tree."""
 
@@ -689,6 +711,7 @@ def test_palette_move_preserves_section_text() -> None:
             assert new_text.count("##") == original_text.count("##")
             assert new_text.index("## Current Architecture") < new_text.index("## Appendix: Glossary")
             assert "deterministic state transition function" in new_text
+            assert app.pending_structure is True
 
     asyncio.run(interact())
 
