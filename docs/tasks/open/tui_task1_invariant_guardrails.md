@@ -42,6 +42,8 @@ Audit and align the existing TUI so no behavior violates the interaction invaria
 - Added overlay priority/focus guard (ESC closes overlays in order and restores stable focus).
 - Added folding toggle test to ensure SPACE only affects visibility and preserves selection/structure.
 - Added expand/collapse-all test to ensure bulk visibility changes do not affect selection or tree identity.
+- Testing note: `App.run_test()` is the canonical Textual entrypoint; `Pilot` encodes sync. Tests should use `press()`/`pause(None)` and avoid reaching into app internals; missing waits belong in pilot, not tests.
+- Refactored TUI tests to remove app-internal refresh calls and time sleeps; rely on Pilot-driven synchronization.
 
 ## Dependencies / Enables
 

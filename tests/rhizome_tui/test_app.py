@@ -39,7 +39,7 @@ def test_select_entry_allows_empty_tree(tmp_path) -> None:
 
     async def interact() -> None:
         async with app.run_test() as pilot:
-            await pilot.pause(0.1)
+            app._refresh_graph(force=True)
 
     asyncio.run(interact())
 
@@ -49,6 +49,7 @@ def test_help_overlay_toggles() -> None:
 
     async def interact() -> None:
         async with app.run_test() as pilot:
+            app._refresh_graph(force=True)
             help_widget = app.query_one("#help-overlay", Static)
             assert help_widget.has_class("hidden")
             await pilot.press("?")
@@ -96,10 +97,9 @@ def test_detail_updates_with_cursor(tmp_path) -> None:
 
     async def interact() -> None:
         async with app.run_test() as pilot:
-            await pilot.pause(0.1)
+            app._refresh_graph(force=True)
             for _ in range(4):
                 await pilot.press("down")
-                await pilot.pause(0.05)
                 node = app.tree_widget.cursor_node
                 entry = getattr(node, "data", None)
                 if not isinstance(entry, TreeEntry) or not entry.node_id:
@@ -140,10 +140,9 @@ def test_filter_toggle_rebuilds_tree(tmp_path) -> None:
 
     async def interact() -> None:
         async with app.run_test() as pilot:
-            await pilot.pause(0.1)
+            app._refresh_graph(force=True)
             assert len(app.tree_model.roots) >= 1
             await pilot.press("1")  # hide definitions
-            await pilot.pause(0.1)
             # After hiding definitions, only annotation should remain.
             node_labels = [node.data.label for node in app.tree_widget.root.children if getattr(node, "data", None)]
             assert any("annotation" in label.lower() or "Note" in label for label in node_labels)
@@ -180,7 +179,7 @@ def test_filter_overlay_toggles(tmp_path) -> None:
 
     async def interact() -> None:
         async with app.run_test() as pilot:
-            await pilot.pause(0.1)
+            app._refresh_graph(force=True)
             overlay = app.query_one("#filter-overlay", Static)
             assert overlay.has_class("hidden")
             await pilot.press("f")
@@ -188,7 +187,6 @@ def test_filter_overlay_toggles(tmp_path) -> None:
             assert "Filters (press 1-9" in str(overlay.content)
             assert "Hide definitions" in str(overlay.content)
             await pilot.press("1")
-            await pilot.pause(0.05)
             assert "[x]" in str(overlay.content)
             await pilot.press("f")
             assert overlay.has_class("hidden")
@@ -244,14 +242,12 @@ def test_filter_hotkeys_extend_beyond_three(tmp_path) -> None:
 
     async def interact() -> None:
         async with app.run_test() as pilot:
-            await pilot.pause(0.1)
             overlay = app.query_one("#filter-overlay", Static)
             await pilot.press("f")
             assert "Filter 4" in str(overlay.content)
             assert "[Primary]" in str(overlay.content)
             assert "[Secondary]" in str(overlay.content)
             await pilot.press("4")
-            await pilot.pause(0.05)
             assert "[x]" in str(overlay.content)
 
     asyncio.run(interact())
@@ -264,7 +260,6 @@ def test_bundle_path_limits_graph() -> None:
 
     async def interact() -> None:
         async with app.run_test() as pilot:
-            await pilot.pause(0.1)
             ids = _gather_entry_ids(app.tree_model.roots)
             assert ids == {"target-alpha", "ann-alpha-0"}
             assert "bundle:" in app._source_label()
@@ -288,7 +283,6 @@ def test_edit_overlay_calls_submit(monkeypatch, tmp_path) -> None:
 
     async def interact() -> None:
         async with app.run_test() as pilot:
-            await pilot.pause(0.05)
             app.frame.graph.chunks_by_doc = {
                 ("sample.md", "markdown"): [
                     Chunk(
@@ -341,7 +335,6 @@ def test_edit_overlay_honors_global_keys(monkeypatch, tmp_path) -> None:
 
     async def interact() -> None:
         async with app.run_test() as pilot:
-            await pilot.pause(0.05)
             app.frame.graph.chunks_by_doc = {
                 ("sample.md", "markdown"): [
                     Chunk(
@@ -368,7 +361,6 @@ def test_edit_overlay_honors_global_keys(monkeypatch, tmp_path) -> None:
             assert not overlay.has_class("hidden")
             # Inputs are focused; x should still trigger submit.
             await pilot.press("x")
-            await pilot.pause(0.05)
             assert calls, "submit_edit not invoked"
             assert app.frame.snapshot_id == "snap-abc"
             # Escape should close overlay.
@@ -436,7 +428,6 @@ def test_space_only_toggles_visibility_and_preserves_selection(tmp_path) -> None
 
     async def interact() -> None:
         async with app.run_test() as pilot:
-            app._refresh_graph(force=True)
             tree = app.tree_widget
             parent_node = tree.root.children[0]
             tree.move_cursor(parent_node)
@@ -495,7 +486,6 @@ def test_expand_collapse_all_preserve_tree_structure(tmp_path) -> None:
 
     async def interact() -> None:
         async with app.run_test() as pilot:
-            app._refresh_graph(force=True)
             tree = app.tree_widget
             parent_node = tree.root.children[0]
             tree.move_cursor(parent_node)
