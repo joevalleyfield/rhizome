@@ -1,0 +1,37 @@
+# Task 1: Preserve Interaction Invariants in Current TUI
+
+Category: viewer / interaction  
+Depends on: docs/design/interaction_invariants.md  
+Enables: Tasks 2–6
+
+## Goal
+
+Audit and align the existing TUI so no behavior violates the interaction invariants before further changes land.
+
+## In-Scope
+
+- Identify and gate behaviors that conflict with: single cursor, explicit structure changes, command-palette discovery, ENTER/SPACE/ESC semantics, and persistence timing.
+- Remove or neutralize latent mode-like states.
+
+## Non-Goals
+
+- Adding new features, overlays, or keybinding schemes.
+- Changing the tutorial or inventing new mechanics.
+
+## Acceptance
+
+- Mentally replaying `docs/tutorials/tui_logging_walkthrough.md` finds no invariant conflicts.
+- ESC only dismisses transient UI; SPACE never commits structure; navigation never alters structure.
+- No persistent modes remain; structure changes are explicit commands.
+
+## Decomposition
+
+- Inventory current behaviors against each invariant; note violations.
+- Add guards or remove flows that imply mode state or structural side effects.
+- Verify ENTER/SPACE/ESC semantics in practice (or via focused tests).
+- Re-run the tutorial mentally to confirm invariants hold end-to-end.
+
+## Dependencies / Enables
+
+- depends_on: invariants doc.  
+- enables: Task 2 (lobby), Task 3 (reading/folding), Task 4 (palette edits), Task 5 (persistence), Task 6 (tutorial trace).

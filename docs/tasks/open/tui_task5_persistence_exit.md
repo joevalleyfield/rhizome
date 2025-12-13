@@ -1,0 +1,35 @@
+# Task 5: Persistence and Exit Behavior
+
+Category: viewer / interaction  
+Depends on: Task 4  
+Enables: Task 6
+
+## Goal
+
+Align persistence with the invariants and tutorial: edits coalesce when intent stabilizes; no explicit save/apply while editing the document surface.
+
+## In-Scope
+
+- Persistence on structural command completion or when leaving/defocusing the active node.
+- Lobby reflects updated document when returning.
+
+## Non-Goals
+
+- Adding save prompts, per-keypress persistence, or new status overlays.
+
+## Acceptance
+
+- Tutorial steps show edits present after structural actions and when backing out to the lobby; no explicit save step; ESC never reverts committed edits.
+- Invariants hold: semantic events only, no per-keypress persistence, persistence on intent stabilization.
+
+## Decomposition
+
+- Ensure structural commands commit their effects without extra apply/save.
+- Confirm persistence triggers when leaving/defocusing the active node.
+- Verify ESC only dismisses transient UI; does not revert committed edits.
+- Replay tutorial exit to see updated document reflected in lobby.
+
+## Dependencies / Enables
+
+- depends_on: Task 4.  
+- enables: Task 6 (tutorial trace).

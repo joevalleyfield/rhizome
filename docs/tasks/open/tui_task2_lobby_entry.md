@@ -1,0 +1,36 @@
+# Task 2: Lobby-First Launch and Document Entry
+
+Category: viewer / interaction  
+Depends on: Task 1  
+Enables: Task 3, Task 4, Task 5, Task 6
+
+## Goal
+
+Ensure launching `rhizome` with no arguments lands in a lobby that opens document projections exactly as described in the tutorial.
+
+## In-Scope
+
+- Lobby list clarity; cursor navigation that does not alter state.
+- ENTER opens `Logging Overview` to the title with the cursor in text.
+- Optional structure cues (outline/folding) reflect the active section without extra selection.
+
+## Non-Goals
+
+- Adding lobby features (sorting/filtering), redesigning structure cues, or changing keybindings.
+
+## Acceptance
+
+- “Launch into the Lobby” and “Open the Document” steps in `docs/tutorials/tui_logging_walkthrough.md` run without friction.
+- Invariants hold: single cursor, no modes, navigation is non-destructive.
+
+## Decomposition
+
+- Validate lobby opens on `rhizome` with no args and shows `Logging Overview`.
+- Ensure lobby navigation is inert (no structural or selection side effects).
+- Confirm ENTER opens the document with cursor at title; optional cues track active section.
+- Dry-run tutorial steps 1–2 to confirm flow and invariants.
+
+## Dependencies / Enables
+
+- depends_on: Task 1.  
+- enables: Task 3 (reading/folding), Task 4 (palette edits), Task 5 (persistence), Task 6 (tutorial trace).
