@@ -102,6 +102,45 @@ If any answer is uncertain, resolve it before proceeding.
 
 ---
 
+## 6.1. Recovery Mode: Mikado
+
+If progress stalls during this iteration, explicitly consider switching to
+**Mikado Mode**.
+
+### Enter Mikado Mode when
+
+- Forward progress produces new abstractions instead of removing constraints
+- Tasks expand or become more architectural with each step
+- You are tempted to introduce a projection, framework, or new layer to proceed
+- A “simple change” fails and the reason cannot be stated precisely
+
+When entering Mikado Mode:
+
+- Stop normal task elaboration
+- Attempt the desired change naively
+- Treat the first failure as a blocker
+- Record the blocker as a prerequisite task
+- Descend until an immediately actionable change is reached
+
+Reference: `docs/mikado-method.md`
+
+### Exit Mikado Mode when
+
+- The original blocked change can now be applied directly
+- Remaining work is mechanical wiring, propagation, or renaming
+- Multiple next steps are viable and differ by preference, not necessity
+- You are choosing _between designs_ rather than uncovering constraints
+
+On exit:
+
+- Summarize which constraints were removed
+- Resume normal planning or implementation
+- Do **not** continue descending
+
+Mikado Mode is a recovery strategy, not a default workflow.
+
+---
+
 ## 7. Readiness Gate
 
 Before beginning substantive work, confirm that:
