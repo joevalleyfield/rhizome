@@ -2,10 +2,10 @@
 
 Category: viewer / interaction  
 Depends on: docs/tasks/open/tui_task1_invariant_guardrails.md  
-Enables: docs/tasks/open/tui_task3_reading_folding.md,
-docs/tasks/open/tui_task4_palette_edits.md,
-docs/tasks/open/tui_task5_persistence_exit.md,
-docs/tasks/open/tui_task6_tutorial_trace.md
+Enables: docs/tasks/closed/tui_task3_reading_folding.md,
+docs/tasks/closed/tui_task4_palette_edits.md,
+docs/tasks/closed/tui_task5_persistence_exit.md,
+docs/tasks/closed/tui_task6_tutorial_trace.md
 
 ## Identity
 

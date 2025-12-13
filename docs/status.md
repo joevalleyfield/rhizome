@@ -361,15 +361,19 @@ future structural composition experiments.
     projections refreshed; publication gate pending before auto-regeneration.
 - **Document-native TUI revamp (active)**
   - Anchored to `docs/design/interaction_invariants.md` and
-    `docs/tutorials/tui_logging_walkthrough.md` with controlling tasks under
-    `docs/tasks/open/tui_task*.md`.
-  - Current surface: lobby-first launch listing Logging Overview, heading-based
+    `docs/tutorials/tui_logging_walkthrough.md` with controlling tasks tracked
+    in `docs/tasks/open/tui_revamp_arc.md`.
+  - Phases 2–6 are now closed (see `docs/tasks/closed/tui_task*.md`); Task 1
+    remains open as the guardrail for invariants while projection alignment and
+    polish continue.
+  - Current surface: lobby-first launch listing discovered docs, heading-based
     document view with inline folding, direct text edits that persist on focus
     changes, palette structural commands (promote/move) that preserve
     subsections, and return-to-lobby caching of edits.
   - Pilot-driven tests in `tests/rhizome_tui/test_app.py` cover lobby open,
-    reading/folding semantics, palette actions, and persistence across a lobby
-    round-trip; escape leaves overlays settled and pending flags cleared.
+    reading/folding semantics, palette actions, persistence across a lobby
+    round-trip, and the tutorial trace; escape leaves overlays settled and
+    pending flags cleared.
 
 Run `ci-local.sh` before publishing (pytest → behave → markdownlint). Regenerate
 the curated task artifacts with `scripts/generate-task-artifacts.sh` when you
@@ -378,8 +382,9 @@ need fresh catalog or graph exports. For quick doc lint only:
 
 ## Assessment / Next Priority
 
-Document-native TUI revamp is the current execution focus; drive Tasks 4–6 to
-make the logging walkthrough executable end-to-end while guarding invariants.
-Chunking/perf follow-ups and porcelain trust boundary remain open but secondary;
-keep artifacts hygienic via `ci-local.sh` and the identity-checked generation
-scripts when touching schema/projection surfaces.
+Document-native TUI revamp is the current execution focus; keep Task 1’s
+invariant guardrails in place while refining projection alignment and ensuring
+the tutorial remains executable end-to-end. Chunking/perf follow-ups and
+porcelain trust boundary remain open but secondary; keep artifacts hygienic via
+`ci-local.sh` and the identity-checked generation scripts when touching
+schema/projection surfaces.

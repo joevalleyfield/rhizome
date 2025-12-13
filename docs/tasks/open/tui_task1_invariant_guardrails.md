@@ -2,11 +2,11 @@
 
 Category: viewer / interaction  
 Depends on: docs/design/interaction_invariants.md  
-Enables: docs/tasks/open/tui_task2_lobby_entry.md,
-docs/tasks/open/tui_task3_reading_folding.md,
-docs/tasks/open/tui_task4_palette_edits.md,
-docs/tasks/open/tui_task5_persistence_exit.md,
-docs/tasks/open/tui_task6_tutorial_trace.md
+Enables: (delivered) docs/tasks/closed/tui_task2_lobby_entry.md,
+docs/tasks/closed/tui_task3_reading_folding.md,
+docs/tasks/closed/tui_task4_palette_edits.md,
+docs/tasks/closed/tui_task5_persistence_exit.md,
+docs/tasks/closed/tui_task6_tutorial_trace.md
 
 ## Identity
 

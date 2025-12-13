@@ -1,10 +1,10 @@
 # Task 3: Document Reading and Folding Experience
 
 Category: viewer / interaction  
-Depends on: docs/tasks/open/tui_task2_lobby_entry.md  
-Enables: docs/tasks/open/tui_task4_palette_edits.md,
-docs/tasks/open/tui_task5_persistence_exit.md,
-docs/tasks/open/tui_task6_tutorial_trace.md
+Depends on: docs/tasks/closed/tui_task2_lobby_entry.md  
+Enables: docs/tasks/closed/tui_task4_palette_edits.md,
+docs/tasks/closed/tui_task5_persistence_exit.md,
+docs/tasks/closed/tui_task6_tutorial_trace.md
 
 ## Identity
 

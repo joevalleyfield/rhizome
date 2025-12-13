@@ -1,7 +1,7 @@
 # Task 6: Tutorial Traceability and Validation
 
 Category: viewer / interaction  
-Depends on: docs/tasks/open/tui_task5_persistence_exit.md  
+Depends on: docs/tasks/closed/tui_task5_persistence_exit.md  
 Enables: release confidence
 
 ## Identity

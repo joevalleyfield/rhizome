@@ -3,8 +3,8 @@
 Category: viewer / interaction  
 Depends on: docs/design/interaction_invariants.md,
 docs/tutorials/tui_logging_walkthrough.md  
-Enables: docs/tasks/open/tui_task1_invariant_guardrails.md →
-docs/tasks/open/tui_task6_tutorial_trace.md
+Enables: docs/tasks/open/tui_task1_invariant_guardrails.md and the closed TUI
+task set under `docs/tasks/closed/`
 
 ## Identity
 
@@ -23,10 +23,13 @@ mechanics, using the tutorial and invariants as the authoritative checkpoints.
 - Anchor every change to the invariants and the logging walkthrough.
 - Phase the work through constrained, user-visible tasks that can be validated
   by replaying the tutorial.
+- Status: Tasks 2–6 are completed and recorded under `docs/tasks/closed/`; Task
+  1 remains open as the standing guardrail while projection alignment continues.
 
 ## Deliverables
 
-- Completed task docs for each phase (see `docs/tasks/open/tui_task*.md`).
+- Completed task docs for each phase (see `docs/tasks/open/tui_task1*` and
+  `docs/tasks/closed/tui_task*.md`).
 - Evidence that the logging walkthrough can be executed cleanly at each phase
   boundary.
 
@@ -38,12 +41,17 @@ mechanics, using the tutorial and invariants as the authoritative checkpoints.
 
 ## Phases
 
-- Task 1: Preserve Interaction Invariants in Current TUI.
-- Task 2: Lobby-First Launch and Document Entry.
-- Task 3: Document Reading and Folding Experience.
-- Task 4: Direct Text Edits and Structural Commands via Palette.
-- Task 5: Persistence and Exit Behavior.
-- Task 6: Tutorial Traceability and Validation.
+- Task 1: Preserve Interaction Invariants in Current TUI (open).
+- Task 2: Lobby-First Launch and Document Entry (closed:
+  `docs/tasks/closed/tui_task2_lobby_entry.md`).
+- Task 3: Document Reading and Folding Experience (closed:
+  `docs/tasks/closed/tui_task3_reading_folding.md`).
+- Task 4: Direct Text Edits and Structural Commands via Palette (closed:
+  `docs/tasks/closed/tui_task4_palette_edits.md`).
+- Task 5: Persistence and Exit Behavior (closed:
+  `docs/tasks/closed/tui_task5_persistence_exit.md`).
+- Task 6: Tutorial Traceability and Validation (closed:
+  `docs/tasks/closed/tui_task6_tutorial_trace.md`).
 
 ## Non-Goals
 

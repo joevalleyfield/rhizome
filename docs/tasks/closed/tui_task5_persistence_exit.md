@@ -1,8 +1,8 @@
 # Task 5: Persistence and Exit Behavior
 
 Category: viewer / interaction  
-Depends on: docs/tasks/open/tui_task4_palette_edits.md  
-Enables: docs/tasks/open/tui_task6_tutorial_trace.md
+Depends on: docs/tasks/closed/tui_task4_palette_edits.md  
+Enables: docs/tasks/closed/tui_task6_tutorial_trace.md
 
 ## Identity
 
