@@ -36,6 +36,20 @@ checklist for the entire TUI revamp arc.
 - Map tutorial steps to checks or automated probes where feasible.
 - Record any deviations as issues tied back to Tasks 1–5.
 - Re-run full tutorial after each phase lands to maintain alignment.
+- Add an executable pilot scenario that walks the tutorial end-to-end (launch →
+  lobby select → read/fold → rename/promote/move via palette → keep reading →
+  return to lobby → reopen) using `docs/examples/logging_overview.md`.
+- Keep invariants visible in the test assertions (single cursor, explicit
+  structural commands, persistence on intent stabilization).
+
+## Progress
+
+- Added end-to-end coverage in
+  `tests/rhizome_tui/test_app.py::test_walkthrough_keep_reading_after_structure_fix`
+  to mirror the tutorial: rename heading inline, palette promote/move, keep
+  reading, return to lobby, and reopen with edits intact.
+- Palette and folding tests already cover the supporting steps (open, read,
+  fold, palette ESC) to replay the walkthrough without friction.
 
 ## Dependencies / Enables
 
