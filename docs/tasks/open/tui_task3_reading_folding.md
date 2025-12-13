@@ -58,6 +58,13 @@ while honoring the folding and navigation invariants.
   Pilot coverage asserts top-level sections under the document title.
 - Added Pilot coverage that folding and expand/collapse on the document heading
   tree leave the detail text unchanged.
+- Tutorial-aligned reading/folding behaviors are covered end-to-end via the
+  walkthrough test; no open gaps remain.
+
+## Status
+
+Closed: reading/folding behavior matches the tutorial and invariants, with
+Pilot coverage in place.
 
 ## Dependencies / Enables
 

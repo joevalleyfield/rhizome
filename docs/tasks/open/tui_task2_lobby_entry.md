@@ -36,6 +36,8 @@ document projections exactly as described in the tutorial.
 - “Launch into the Lobby” and “Open the Document” steps in
   `docs/tutorials/tui_logging_walkthrough.md` run without friction.
 - Invariants hold: single cursor, no modes, navigation is non-destructive.
+- Lobby entries are derived from discoverable workspace documents (currently
+  `docs/examples/*.md`) and open cleanly.
 
 ## Decomposition
 

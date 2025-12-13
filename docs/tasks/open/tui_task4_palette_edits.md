@@ -55,6 +55,12 @@ transforms explicitly through the palette, preserving subtrees.
 - Palette move command keeps subsections intact when reordering; Pilot coverage checks subsection presence after move.
 - Palette ESC verified to leave state settled (pending flag false) while closing the overlay.
 
+## Status
+
+Closed: palette-based text edits and structural commands (promote/move) work as
+documented, with subsections preserved and ESC/focus/persistence behaviors
+covered by Pilot tests.
+
 ## Dependencies / Enables
 
 - depends_on: Task 3.

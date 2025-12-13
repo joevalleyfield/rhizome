@@ -50,6 +50,9 @@ checklist for the entire TUI revamp arc.
   reading, return to lobby, and reopen with edits intact.
 - Palette and folding tests already cover the supporting steps (open, read,
   fold, palette ESC) to replay the walkthrough without friction.
+- Walkthrough pilot now launches from lobby discovery using the example doc as a
+  discovered source, keeping the trace aligned with the lobby-first tutorial
+  steps.
 
 ## Dependencies / Enables
 

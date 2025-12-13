@@ -766,7 +766,7 @@ def test_walkthrough_keep_reading_after_structure_fix() -> None:
     """Full flow: rename, promote, move, keep reading, and lobby return."""
 
     async def interact() -> None:
-        app = RhizomeTuiApp()  # type: ignore[call-arg]
+        app = RhizomeTuiApp(document_sources=[Path("docs/examples/logging_overview.md")])  # type: ignore[call-arg]
         async with app.run_test() as pilot:
             await pilot.pause(None)
             await pilot.press("enter")
