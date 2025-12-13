@@ -41,6 +41,7 @@ Make reading and folding match the “Read Naturally” portion of the tutorial 
 - Added SPACE folding test to ensure visibility-only toggling preserves selection/structure.
 - Added expand/collapse-all test to confirm bulk visibility changes preserve selection and tree identity.
 - Refactored tests to use Pilot synchronization (press/pause(None)) instead of app internals or sleeps.
+- Lobby-to-document flow now opens Logging Overview with a heading-derived tree; Pilot coverage asserts top-level sections under the document title.
 
 ## Dependencies / Enables
 

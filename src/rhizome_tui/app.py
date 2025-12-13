@@ -28,6 +28,7 @@ from rhizome_tui.substrate import (
     ReducerSource,
     SnapshotSource,
 )
+import re
 
 
 class EditInput(Input):
@@ -188,6 +189,8 @@ class RhizomeTuiApp(App):
     view_graph: BackboneGraph
     in_lobby: bool
     lobby_items: list[TreeEntry]
+    document_text: Optional[str]
+    doc_title: Optional[str]
 
     def __init__(
         self,
@@ -237,6 +240,8 @@ class RhizomeTuiApp(App):
         self.lobby_items = [
             TreeEntry(entry_id="doc:logging-overview", label="Logging Overview", node_id="logging-overview")
         ]
+        self.document_text = None
+        self.doc_title = None
 
     def _stable_focus_target(self) -> Widget:
         """Return a safe focus target that is not an overlay."""
@@ -303,6 +308,9 @@ class RhizomeTuiApp(App):
             self._rebuild_tree()
             self.status_widget.update("Workspace lobby")
             return
+        if self.document_text is not None:
+            # Static document view; nothing to refresh.
+            return
         mtime = self._source_mtime()
         if not force and self.last_mtime == mtime:
             return
@@ -332,7 +340,12 @@ class RhizomeTuiApp(App):
     def _rebuild_tree(self) -> None:
         root = self.tree_widget.root
         root.remove_children()
-        root.label = "Workspace lobby" if self.in_lobby else "Nodes"
+        if self.in_lobby:
+            root.label = "Workspace lobby"
+        elif self.doc_title:
+            root.label = self.doc_title
+        else:
+            root.label = "Nodes"
         self.entry_nodes.clear()
         for entry in self.tree_model.roots:
             self._add_tree_entry(root, entry)
@@ -452,6 +465,9 @@ class RhizomeTuiApp(App):
         self._update_detail_from_node(self.tree_widget.cursor_node)
 
     def _update_detail_from_node(self, node: TreeNode | None) -> None:
+        if self.document_text is not None:
+            self._set_detail_text(self.document_text)
+            return
         entry = getattr(node, "data", None) if node is not None else None
         text = "(no nodes)"
         if isinstance(entry, TreeEntry):
@@ -756,15 +772,16 @@ class RhizomeTuiApp(App):
         """Load the logging overview example into the viewer."""
 
         self.in_lobby = False
+        self.doc_title = "Logging Overview"
         path = Path("docs/examples/logging_overview.md")
         text = "(missing logging_overview.md)"
         try:
             text = path.read_text(encoding="utf-8")
         except Exception:
             pass
-        self.detail_widget.text = text
+        self.document_text = text
         self.status_widget.update(f"source: {path} (lobby)")
-        self.tree_model = TreeModel([])
+        self.tree_model = TreeModel(roots=self._parse_markdown_headings(text))
         self._rebuild_tree()
         self.detail_widget.text = text
 
@@ -813,6 +830,36 @@ class RhizomeTuiApp(App):
         """Apply edit on current chunk using overlay inputs."""
 
         self._apply_edit(preview=False)
+
+    def _parse_markdown_headings(self, text: str) -> list[TreeEntry]:
+        """Parse markdown headings into a nested TreeEntry list."""
+
+        entries: list[TreeEntry] = []
+        stack: list[tuple[int, TreeEntry]] = []
+        base_level: Optional[int] = None
+
+        for line in text.splitlines():
+            match = re.match(r"^(#{1,6})\s+(.*)", line)
+            if not match:
+                continue
+            level = len(match.group(1))
+            if level == 1:
+                # Treat H1 as document title.
+                base_level = base_level or 2
+                continue
+            if base_level is None:
+                base_level = level
+            norm_level = level - base_level + 1
+            label = match.group(2).strip()
+            entry = TreeEntry(entry_id=f"heading:{label}", label=label, node_id=None, children=[])
+            while stack and stack[-1][0] >= norm_level:
+                stack.pop()
+            if stack:
+                stack[-1][1].children.append(entry)
+            else:
+                entries.append(entry)
+            stack.append((norm_level, entry))
+        return entries
 
 
 def run(log_path: Path | None = None, snapshot_path: Path | None = None, bundle_path: Path | None = None) -> None:

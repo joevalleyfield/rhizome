@@ -543,5 +543,9 @@ def test_enter_opens_logging_overview_from_lobby() -> None:
             await pilot.press("enter")
             detail = app.query_one("#detail", TextArea)
             assert detail.text.lstrip().startswith("# Logging Overview")
+            tree = app.tree_widget
+            assert str(tree.root.label) == "Logging Overview"
+            labels = [str(child.data.label) for child in tree.root.children if getattr(child, "data", None)]
+            assert any(label.startswith("Current Architecture") for label in labels)
 
     asyncio.run(interact())
