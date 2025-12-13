@@ -669,7 +669,7 @@ def test_palette_move_keeps_subsection_intact() -> None:
             assert original_text.count("### Reducers") == new_text.count("### Reducers")
             assert "## Appendix: Glossary" in new_text
             assert new_text.index("## Current Architecture") < new_text.index("## Appendix: Glossary")
-            assert app.pending_structure is True
+            assert app.pending_structure is False
 
     asyncio.run(interact())
 
@@ -711,7 +711,7 @@ def test_palette_move_preserves_section_text() -> None:
             assert new_text.count("##") == original_text.count("##")
             assert new_text.index("## Current Architecture") < new_text.index("## Appendix: Glossary")
             assert "deterministic state transition function" in new_text
-            assert app.pending_structure is True
+            assert app.pending_structure is False
 
     asyncio.run(interact())
 

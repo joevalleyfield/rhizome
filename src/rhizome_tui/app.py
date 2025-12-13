@@ -780,6 +780,7 @@ class RhizomeTuiApp(App):
         self.document_text = current
         self.tree_model = TreeModel(roots=self._parse_markdown_headings(self.document_text))
         self._rebuild_tree()
+        self.pending_structure = False
 
     async def on_event(self, event: events.Event) -> None:  # type: ignore[override]
         """Handle palette digit keys before default processing."""
@@ -951,6 +952,7 @@ class RhizomeTuiApp(App):
         self.tree_model = TreeModel(roots=self._parse_markdown_headings(self.document_text))
         self._rebuild_tree()
         self._set_detail_text(self.document_text)
+        self.pending_structure = False
 
     def _cmd_move_heading_after(self, heading_label: str, target: str) -> None:
         """Move a heading section (H2) after a target heading."""
@@ -990,6 +992,7 @@ class RhizomeTuiApp(App):
         self.tree_model = TreeModel(roots=self._parse_markdown_headings(self.document_text))
         self._rebuild_tree()
         self._set_detail_text(self.document_text)
+        self.pending_structure = False
 
     def _return_to_lobby(self) -> None:
         """Return to the lobby, keeping document edits cached."""

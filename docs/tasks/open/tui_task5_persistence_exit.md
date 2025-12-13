@@ -44,6 +44,7 @@ stabilizes; no explicit save/apply while editing the document surface.
 
 - Added palette return-to-lobby command that caches document edits and restores them on re-entry; Pilot coverage verifies edited headings persist across a lobby round-trip.
 - Structural palette commands persist text before executing, keeping heading cues and document content aligned.
+- Structural commands now stabilize state (no pending flag) after rebuild; tests assert moves keep structure intact and settled.
 
 ## Dependencies / Enables
 
