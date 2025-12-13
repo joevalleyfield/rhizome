@@ -547,6 +547,9 @@ def test_enter_opens_logging_overview_from_lobby() -> None:
             assert str(tree.root.label) == "Logging Overview"
             labels = [str(child.data.label) for child in tree.root.children if getattr(child, "data", None)]
             assert any(label.startswith("Current Architecture") for label in labels)
+            key = (app.current_doc_path.as_posix(), "markdown") if app.current_doc_path else None
+            assert key in app.frame.graph.chunks_by_doc
+            assert app.frame.graph.chunks_by_doc.get(key or ("", ""))
 
     asyncio.run(interact())
 
