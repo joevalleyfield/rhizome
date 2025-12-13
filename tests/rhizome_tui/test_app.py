@@ -590,3 +590,43 @@ def test_document_expand_collapse_all_preserves_headings() -> None:
             assert labels_after_expand == labels_before
 
     asyncio.run(interact())
+
+
+def test_palette_promote_heading_to_h2() -> None:
+    """Palette command should promote the selected heading to H2."""
+
+    async def interact() -> None:
+        app = RhizomeTuiApp()  # type: ignore[call-arg]
+        async with app.run_test() as pilot:
+            await pilot.pause(None)
+            await pilot.press("enter")
+            reducers_node = app.entry_nodes["heading:Reducers"]
+            app.tree_widget.move_cursor(reducers_node)
+            await pilot.press("ctrl+p")
+            overlay = app.query_one("#palette-overlay", Static)
+            assert not overlay.has_class("hidden")
+            await pilot.press("1")
+            labels = [str(child.data.label) for child in app.tree_widget.root.children if getattr(child, "data", None)]
+            assert "Reducers" in labels
+
+    asyncio.run(interact())
+
+
+def test_palette_moves_section_after_target() -> None:
+    """Palette move command should reposition a section after Current Architecture."""
+
+    async def interact() -> None:
+        app = RhizomeTuiApp()  # type: ignore[call-arg]
+        async with app.run_test() as pilot:
+            await pilot.pause(None)
+            await pilot.press("enter")
+            appendix_node = app.entry_nodes["heading:Appendix: Glossary"]
+            app.tree_widget.move_cursor(appendix_node)
+            await pilot.press("ctrl+p")
+            await pilot.press("2")
+            labels = [str(child.data.label) for child in app.tree_widget.root.children if getattr(child, "data", None)]
+            assert labels[0] == "Motivation"
+            assert labels[1] == "Current Architecture"
+            assert labels[2].startswith("Appendix: Glossary")
+
+    asyncio.run(interact())

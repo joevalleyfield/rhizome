@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 from pathlib import Path
+import re
 from typing import Dict, List, Optional
+from textual import events
 from textual.app import App, ComposeResult
 from textual.containers import Container
 from textual.binding import Binding
@@ -139,6 +141,7 @@ class RhizomeTuiApp(App):
         Binding("r", "refresh", "Reload source"),
         Binding("enter", "open_selection", "Open selection"),
         Binding("return", "open_selection", "Open selection"),
+        Binding("ctrl+p", "toggle_palette", "Command palette", priority=True),
         Binding("x", "apply_edit", "Apply edit preview", priority=True),
         Binding("X", "apply_edit_force", "Apply edit", priority=True),
         Binding("e", "toggle_edit_overlay", "Edit chunk", priority=True),
@@ -180,6 +183,7 @@ class RhizomeTuiApp(App):
     help_visible: bool
     filters_visible: bool
     edit_visible: bool
+    palette_visible: bool
     last_focus: Optional[Widget]
     tree_widget: Tree
     detail_widget: TextArea
@@ -191,6 +195,7 @@ class RhizomeTuiApp(App):
     lobby_items: list[TreeEntry]
     document_text: Optional[str]
     doc_title: Optional[str]
+    palette_commands: list[tuple[str, str]]
 
     def __init__(
         self,
@@ -233,6 +238,7 @@ class RhizomeTuiApp(App):
         self.help_visible = False
         self.filters_visible = False
         self.edit_visible = False
+        self.palette_visible = False
         self.last_focus = None
         self.focus_state = FocusState(["tree", "detail"])
         self.filter_state = None
@@ -242,6 +248,10 @@ class RhizomeTuiApp(App):
         ]
         self.document_text = None
         self.doc_title = None
+        self.palette_commands = [
+            ("Promote section to H2", "promote_heading"),
+            ("Move section after Current Architecture", "move_heading_after"),
+        ]
 
     def _stable_focus_target(self) -> Widget:
         """Return a safe focus target that is not an overlay."""
@@ -257,6 +267,7 @@ class RhizomeTuiApp(App):
         yield Static("", id="status")
         yield Static("", id="help-overlay", classes="hidden")
         yield Static("", id="filter-overlay", classes="hidden")
+        yield Static("", id="palette-overlay", classes="hidden")
         with Static("", id="edit-overlay", classes="hidden"):
             yield Static("Edit chunk (preview/apply with x/X)", id="edit-title")
             yield Static("Text (empty = keep):", id="edit-text-label")
@@ -270,6 +281,7 @@ class RhizomeTuiApp(App):
         self.status_widget = self.query_one("#status", Static)
         self.help_widget = self.query_one("#help-overlay", Static)
         self.filter_overlay_widget = self.query_one("#filter-overlay", Static)
+        self.palette_overlay_widget = self.query_one("#palette-overlay", Static)
         self.edit_overlay_widget = self.query_one("#edit-overlay", Static)
         self.edit_text_input = self.query_one("#edit-text-input", Input)
         self.edit_role_input = self.query_one("#edit-role-input", Input)
@@ -651,6 +663,12 @@ class RhizomeTuiApp(App):
             return
         self.filter_overlay_widget.update(self._render_filter_lines())
 
+    def _render_palette_overlay(self) -> None:
+        lines = ["Command palette:"]
+        for idx, (label, _) in enumerate(self.palette_commands, start=1):
+            lines.append(f"{idx}. {label}")
+        self.palette_overlay_widget.update("\n".join(lines))
+
     async def on_tree_node_selected(self, event: Tree.NodeSelected) -> None:
         entry = getattr(event.node, "data", None)
         if isinstance(entry, TreeEntry):
@@ -742,6 +760,21 @@ class RhizomeTuiApp(App):
         semantic_role = {"kind": new_role_kind, "scope": (chunk.semantic_role or {}).get("scope", "markdown")}
         return new_text, semantic_role
 
+    async def on_event(self, event: events.Event) -> None:  # type: ignore[override]
+        """Handle palette digit keys before default processing."""
+
+        if self.palette_visible and isinstance(event, events.Key):
+            if event.key == "escape":
+                self.action_toggle_palette()
+                event.stop()
+                return
+            if event.key.isdigit() and event.key != "0":
+                idx = int(event.key) - 1
+                self.action_execute_palette_command(idx)
+                event.stop()
+                return
+        await super().on_event(event)
+
     def action_toggle_edit_overlay(self) -> None:
         self.edit_visible = not getattr(self, "edit_visible", False)
         if self.edit_visible:
@@ -759,6 +792,9 @@ class RhizomeTuiApp(App):
     def action_close_overlays(self) -> None:
         """Close any visible overlay (edit > help > filters)."""
 
+        if getattr(self, "palette_visible", False):
+            self.action_toggle_palette()
+            return
         if getattr(self, "edit_visible", False):
             self.action_toggle_edit_overlay()
             return
@@ -830,6 +866,100 @@ class RhizomeTuiApp(App):
         """Apply edit on current chunk using overlay inputs."""
 
         self._apply_edit(preview=False)
+
+    def action_toggle_palette(self) -> None:
+        """Toggle the command palette for document actions."""
+
+        if self.in_lobby or self.document_text is None:
+            return
+        self.palette_visible = not self.palette_visible
+        if self.palette_visible:
+            self._render_palette_overlay()
+            self.palette_overlay_widget.remove_class("hidden")
+            self.last_focus = self._stable_focus_target()
+            self.palette_overlay_widget.focus()
+        else:
+            self.palette_overlay_widget.add_class("hidden")
+            focus_target = self.last_focus or self.tree_widget
+            focus_target.focus()
+
+    def action_execute_palette_command(self, index: int) -> None:
+        """Execute a palette command by index."""
+
+        if not getattr(self, "palette_visible", False):
+            return
+        if index < 0 or index >= len(self.palette_commands):
+            return
+        label, command = self.palette_commands[index]
+        entry = self.tree_widget.cursor_node.data if self.tree_widget.cursor_node else None
+        heading = entry.label if isinstance(entry, TreeEntry) else None
+        if command == "promote_heading" and heading:
+            self._cmd_promote_heading(heading)
+        elif command == "move_heading_after" and heading:
+            self._cmd_move_heading_after(heading, target="Current Architecture")
+        self.action_toggle_palette()
+
+    def _cmd_promote_heading(self, heading_label: str) -> None:
+        """Promote a heading by one level and rebuild the tree."""
+
+        if not self.document_text:
+            return
+        new_lines: list[str] = []
+        changed = False
+        for line in self.document_text.splitlines():
+            match = re.match(r"^(#{2,6})\s+(.*)", line)
+            if match and match.group(2).strip() == heading_label:
+                hashes = match.group(1)
+                new_level = max(2, len(hashes) - 1)
+                new_line = f"{'#' * new_level} {heading_label}"
+                new_lines.append(new_line)
+                changed = True
+            else:
+                new_lines.append(line)
+        if not changed:
+            return
+        self.document_text = "\n".join(new_lines)
+        self.tree_model = TreeModel(roots=self._parse_markdown_headings(self.document_text))
+        self._rebuild_tree()
+        self._set_detail_text(self.document_text)
+
+    def _cmd_move_heading_after(self, heading_label: str, target: str) -> None:
+        """Move a heading section (H2) after a target heading."""
+
+        if not self.document_text:
+            return
+        sections: list[tuple[str, list[str]]] = []
+        current_label: Optional[str] = None
+        current_lines: list[str] = []
+        for line in self.document_text.splitlines():
+            match = re.match(r"^(##)\s+(.*)", line)
+            if match:
+                if current_label is not None:
+                    sections.append((current_label, current_lines))
+                current_label = match.group(2).strip()
+                current_lines = [line]
+            else:
+                current_lines.append(line)
+        if current_label is not None:
+            sections.append((current_label, current_lines))
+        labels = [label for label, _ in sections]
+        if heading_label not in labels or target not in labels:
+            return
+        if heading_label == target:
+            return
+        moving_index = labels.index(heading_label)
+        target_index = labels.index(target)
+        moving_section = sections.pop(moving_index)
+        updated_labels = [label for label, _ in sections]
+        if target not in updated_labels:
+            return
+        target_index = updated_labels.index(target)
+        sections.insert(target_index + 1, moving_section)
+        new_text = "\n".join("\n".join(lines) for _, lines in sections)
+        self.document_text = new_text
+        self.tree_model = TreeModel(roots=self._parse_markdown_headings(self.document_text))
+        self._rebuild_tree()
+        self._set_detail_text(self.document_text)
 
     def _parse_markdown_headings(self, text: str) -> list[TreeEntry]:
         """Parse markdown headings into a nested TreeEntry list."""
