@@ -195,6 +195,7 @@ class RhizomeTuiApp(App):
     lobby_items: list[TreeEntry]
     document_text: Optional[str]
     doc_title: Optional[str]
+    doc_cache: Dict[str, str]
     palette_commands: list[tuple[str, str]]
 
     def __init__(
@@ -248,9 +249,11 @@ class RhizomeTuiApp(App):
         ]
         self.document_text = None
         self.doc_title = None
+        self.doc_cache = {}
         self.palette_commands = [
             ("Promote section to H2", "promote_heading"),
             ("Move section after Current Architecture", "move_heading_after"),
+            ("Return to lobby", "return_to_lobby"),
         ]
 
     def _stable_focus_target(self) -> Widget:
@@ -825,11 +828,14 @@ class RhizomeTuiApp(App):
         self.in_lobby = False
         self.doc_title = "Logging Overview"
         path = Path("docs/examples/logging_overview.md")
-        text = "(missing logging_overview.md)"
-        try:
-            text = path.read_text(encoding="utf-8")
-        except Exception:
-            pass
+        if path.as_posix() in self.doc_cache:
+            text = self.doc_cache[path.as_posix()]
+        else:
+            text = "(missing logging_overview.md)"
+            try:
+                text = path.read_text(encoding="utf-8")
+            except Exception:
+                pass
         self.document_text = text
         self.status_widget.update(f"source: {path} (lobby)")
         self.tree_model = TreeModel(roots=self._parse_markdown_headings(text))
@@ -914,6 +920,8 @@ class RhizomeTuiApp(App):
             self._cmd_promote_heading(heading)
         elif command == "move_heading_after" and heading:
             self._cmd_move_heading_after(heading, target="Current Architecture")
+        elif command == "return_to_lobby":
+            self._return_to_lobby()
         self.action_toggle_palette()
 
     def _cmd_promote_heading(self, heading_label: str) -> None:
@@ -977,6 +985,20 @@ class RhizomeTuiApp(App):
         self.tree_model = TreeModel(roots=self._parse_markdown_headings(self.document_text))
         self._rebuild_tree()
         self._set_detail_text(self.document_text)
+
+    def _return_to_lobby(self) -> None:
+        """Return to the lobby, keeping document edits cached."""
+
+        if self.document_text is not None:
+            self.doc_cache["docs/examples/logging_overview.md"] = self.document_text
+        self.in_lobby = True
+        self.document_text = None
+        self.doc_title = None
+        self.tree_model = TreeModel(roots=self.lobby_items)
+        self.detail_widget.read_only = True
+        self.detail_widget.text = ""
+        self._rebuild_tree()
+        self.status_widget.update("Workspace lobby")
 
     def _parse_markdown_headings(self, text: str) -> list[TreeEntry]:
         """Parse markdown headings into a nested TreeEntry list."""

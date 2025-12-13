@@ -691,3 +691,28 @@ def test_palette_move_preserves_section_text() -> None:
             assert "deterministic state transition function" in new_text
 
     asyncio.run(interact())
+
+
+def test_return_to_lobby_via_palette_preserves_edits() -> None:
+    """Returning to lobby should keep edits cached for re-entry."""
+
+    async def interact() -> None:
+        app = RhizomeTuiApp()  # type: ignore[call-arg]
+        async with app.run_test() as pilot:
+            await pilot.pause(None)
+            await pilot.press("enter")
+            detail = app.query_one("#detail", TextArea)
+            detail.text = detail.text.replace("### Reducers", "### Reducers (expectations)")
+            await pilot.press("ctrl+p")
+            await pilot.press("3")  # return to lobby
+            tree = app.tree_widget
+            assert str(tree.root.label) == "Workspace lobby"
+            await pilot.press("enter")
+            labels = [str(child.data.label) for child in tree.root.children if getattr(child, "data", None)]
+            current_arch = next(
+                child for child in tree.root.children if getattr(child, "data", None) and str(child.data.label).startswith("Current Architecture")
+            )
+            child_labels = [str(child.data.label) for child in current_arch.children if getattr(child, "data", None)]
+            assert any(label.startswith("Reducers (expectations)") for label in child_labels)
+
+    asyncio.run(interact())

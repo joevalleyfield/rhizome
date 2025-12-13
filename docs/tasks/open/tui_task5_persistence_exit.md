@@ -40,6 +40,11 @@ stabilizes; no explicit save/apply while editing the document surface.
 - Verify ESC only dismisses transient UI; does not revert committed edits.
 - Replay tutorial exit to see updated document reflected in lobby.
 
+## Progress
+
+- Added palette return-to-lobby command that caches document edits and restores them on re-entry; Pilot coverage verifies edited headings persist across a lobby round-trip.
+- Structural palette commands persist text before executing, keeping heading cues and document content aligned.
+
 ## Dependencies / Enables
 
 - depends_on: Task 4.
