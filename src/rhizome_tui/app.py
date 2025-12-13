@@ -1079,7 +1079,8 @@ class RhizomeTuiApp(App):
                 base_level = level
             norm_level = level - base_level + 1
             label = match.group(2).strip()
-            entry = TreeEntry(entry_id=f"heading:{label}", label=label, node_id=None, children=[])
+            entry_id = f"heading:{label}"
+            entry = TreeEntry(entry_id=entry_id, label=label, node_id=entry_id, children=[])
             while stack and stack[-1][0] >= norm_level:
                 stack.pop()
             if stack:
