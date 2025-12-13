@@ -370,6 +370,8 @@ future structural composition experiments.
     document view with inline folding, direct text edits that persist on focus
     changes, palette structural commands (promote/move) that preserve
     subsections, and return-to-lobby caching of edits.
+  - Document open now builds a lightweight heading graph for projections while
+    keeping the identity lens grounded in the full document text for editing.
   - Pilot-driven tests in `tests/rhizome_tui/test_app.py` cover lobby open,
     reading/folding semantics, palette actions, persistence across a lobby
     round-trip, and the tutorial trace; escape leaves overlays settled and

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import itertools
 import re
 from typing import Dict, List, Optional, Protocol, NamedTuple
 from textual import events
@@ -13,7 +14,9 @@ from textual.widget import Widget
 from textual.widgets import Input, Static, TextArea, Tree
 from textual.widgets._tree import TreeNode
 
-from rhizome.graph import BackboneGraph
+from rhizome.graph import BackboneGraph, GraphEdge
+from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection
+from rhizome.projection.identity import tag_for_origin
 from rhizome.tools.chunker import Chunk, segment_text
 from rhizome.porcelain.tui_bridge import submit_edit
 
@@ -521,14 +524,12 @@ class RhizomeTuiApp(App):
         entry = getattr(node, "data", None) if node is not None else None
         text = "(no nodes)"
         if self.document_text is not None:
+            text = self.document_text
             if isinstance(entry, TreeEntry) and entry.node_id:
-                rendered = self._render_detail(entry.node_id)
-                if "not found" in str(rendered):
-                    text = self.document_text
-                else:
-                    text = rendered
-            else:
-                text = self.document_text
+                if getattr(self.active_projection, "name", None) != "identity":
+                    rendered = self._render_detail(entry.node_id)
+                    if "not found" not in str(rendered):
+                        text = rendered
             self._set_detail_text(text)
             return
         if isinstance(entry, TreeEntry):
@@ -821,6 +822,8 @@ class RhizomeTuiApp(App):
         self.pending_structure = True
         self.document_text = current
         self.tree_model = TreeModel(roots=self._parse_markdown_headings(self.document_text))
+        doc_identity = self.current_doc_path.as_posix() if self.current_doc_path else "document"
+        self.view_graph = self._build_document_graph(self.tree_model.roots, doc_identity)
         self._rebuild_tree()
         self.pending_structure = False
 
@@ -894,9 +897,9 @@ class RhizomeTuiApp(App):
             projection_origin="markdown",
         )
         self.frame.graph.chunks_by_doc[(doc_identity, "markdown")] = chunks
-        self.view_graph = self.frame.graph
-        self.status_widget.update(f"source: {path} (lobby)")
         self.tree_model = TreeModel(roots=self._parse_markdown_headings(text))
+        self.view_graph = self._build_document_graph(self.tree_model.roots, doc_identity)
+        self.status_widget.update(f"source: {path} (lobby)")
         self._rebuild_tree()
         self.detail_widget.read_only = False
         self.detail_widget.text = text
@@ -1004,6 +1007,8 @@ class RhizomeTuiApp(App):
             return
         self.document_text = "\n".join(new_lines)
         self.tree_model = TreeModel(roots=self._parse_markdown_headings(self.document_text))
+        doc_identity = self.current_doc_path.as_posix() if self.current_doc_path else "document"
+        self.view_graph = self._build_document_graph(self.tree_model.roots, doc_identity)
         self._rebuild_tree()
         self._set_detail_text(self.document_text)
         self.pending_structure = False
@@ -1044,6 +1049,8 @@ class RhizomeTuiApp(App):
         new_text = "\n".join("\n".join(lines) for _, lines in sections)
         self.document_text = new_text
         self.tree_model = TreeModel(roots=self._parse_markdown_headings(self.document_text))
+        doc_identity = self.current_doc_path.as_posix() if self.current_doc_path else "document"
+        self.view_graph = self._build_document_graph(self.tree_model.roots, doc_identity)
         self._rebuild_tree()
         self._set_detail_text(self.document_text)
         self.pending_structure = False
@@ -1064,6 +1071,7 @@ class RhizomeTuiApp(App):
         self.tree_model = TreeModel(roots=self.lobby_items)
         self.detail_widget.read_only = True
         self.detail_widget.text = ""
+        self.view_graph = self.frame.graph
         self._rebuild_tree()
         self.status_widget.update("Workspace lobby")
 
@@ -1097,6 +1105,73 @@ class RhizomeTuiApp(App):
                 entries.append(entry)
             stack.append((norm_level, entry))
         return entries
+
+    def _section_bodies(self, text: str) -> dict[str, str]:
+        """Slice document text into per-heading bodies."""
+
+        lines = text.splitlines()
+        headings: list[tuple[int, int, str]] = []
+        for idx, line in enumerate(lines):
+            match = re.match(r"^(#{1,6})\s+(.*)", line)
+            if not match:
+                continue
+            level = len(match.group(1))
+            if level == 1:
+                continue
+            headings.append((idx, level, match.group(2).strip()))
+
+        bodies: dict[str, str] = {}
+        for i, (idx, level, label) in enumerate(headings):
+            end = len(lines)
+            for j in range(i + 1, len(headings)):
+                next_idx, next_level, _ = headings[j]
+                if next_level <= level:
+                    end = next_idx
+                    break
+            content = "\n".join(lines[idx + 1 : end]).strip()
+            bodies[f"heading:{label}"] = content
+        return bodies
+
+    def _build_document_graph(self, entries: list[TreeEntry], doc_identity: str) -> BackboneGraph:
+        """Build a lightweight graph for the current document headings."""
+
+        graph = BackboneGraph()
+        bodies = self._section_bodies(self.document_text or "")
+        edges = itertools.count()
+
+        def attach(entry: TreeEntry, parent_id: Optional[str]) -> None:
+            body_text = bodies.get(entry.entry_id, "")
+            node = Node(
+                type="section",
+                id=entry.entry_id,
+                name=entry.label,
+                semantic=SemanticSection(inputs=[], outputs=[], edges=[]),
+                body=BodySection(format="markdown", content=body_text),
+                meta=MetaSection(
+                    tags=[tag_for_origin("markdown")],
+                    projection_hints={
+                        "source": "markdown",
+                        "path": doc_identity,
+                        "anchor": entry.entry_id,
+                    },
+                ),
+            )
+            graph.nodes[entry.entry_id] = node
+            if parent_id:
+                edge_id = f"edge:{next(edges)}"
+                graph.edges[edge_id] = GraphEdge(
+                    id=edge_id,
+                    type="semantic",
+                    from_id=parent_id,
+                    to_id=entry.entry_id,
+                    role="contains",
+                )
+            for child in entry.children:
+                attach(child, entry.entry_id)
+
+        for entry in entries:
+            attach(entry, None)
+        return graph
 
     def _extract_title(self, text: str, path: Path) -> str:
         """Pick a document title from the first H1 or fallback to filename."""

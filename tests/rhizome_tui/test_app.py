@@ -608,6 +608,23 @@ def test_lobby_provider_supplies_inline_text(tmp_path) -> None:
     asyncio.run(interact())
 
 
+def test_document_open_populates_view_graph_nodes() -> None:
+    """Opening a doc should populate a heading graph while keeping document text visible."""
+
+    async def interact() -> None:
+        app = RhizomeTuiApp()  # type: ignore[call-arg]
+        async with app.run_test() as pilot:
+            await pilot.pause(None)
+            await pilot.press("enter")
+            assert app.view_graph.nodes, "document graph missing nodes"
+            heading_ids = {entry.node_id for entry in app.tree_model.roots if entry.node_id}
+            assert heading_ids.issubset(set(app.view_graph.nodes.keys()))
+            detail = app.query_one("#detail", TextArea)
+            assert detail.text.lstrip().startswith("# Logging Overview")
+
+    asyncio.run(interact())
+
+
 def test_document_headings_fold_without_affecting_text() -> None:
     """Space should fold/unfold document headings without changing the detail text."""
 
