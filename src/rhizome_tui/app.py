@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 import re
 from typing import Dict, List, Optional
+from typing import Protocol
 from textual import events
 from textual.app import App, ComposeResult
 from textual.containers import Container
@@ -80,6 +81,13 @@ class _LobbySource(GraphSource):
 
     def load(self) -> GraphFrame:
         return GraphFrame(BackboneGraph(), 0, None, None, "static", "lobby")
+
+
+class LobbyProvider(Protocol):
+    """Provide discoverable documents for the lobby."""
+
+    def list_documents(self) -> list[tuple[Path, str]]:
+        ...
 
 
 class RhizomeTuiApp(App):
@@ -190,6 +198,7 @@ class RhizomeTuiApp(App):
     focus_state: FocusState
     filter_state: Optional[FilterState]
     document_sources: list[Path]
+    lobby_provider: LobbyProvider
     view_graph: BackboneGraph
     in_lobby: bool
     lobby_items: list[TreeEntry]
@@ -207,6 +216,7 @@ class RhizomeTuiApp(App):
         snapshot_path: Path | None = None,
         bundle_path: Path | None = None,
         document_sources: Optional[list[Path]] = None,
+        lobby_provider: Optional[LobbyProvider] = None,
         graph_source: GraphSource | None = None,
         projection_registry_override=None,
         **kwargs,
@@ -247,6 +257,7 @@ class RhizomeTuiApp(App):
         self.last_focus = None
         self.focus_state = FocusState(["tree", "detail"])
         self.filter_state = None
+        self.lobby_provider = lobby_provider or _DefaultLobbyProvider()
         self.view_graph = BackboneGraph()
         self.document_sources = document_sources or self._default_document_sources()
         self.lobby_documents = {}
@@ -1062,8 +1073,14 @@ class RhizomeTuiApp(App):
     def _default_document_sources(self) -> list[Path]:
         """Discover markdown documents to list in the lobby."""
 
-        candidates = sorted(Path("docs/examples").glob("*.md"))
-        return candidates
+        docs: list[Path] = []
+        try:
+            docs = [path for path, _ in self.lobby_provider.list_documents()]
+        except Exception:
+            docs = []
+        if not docs:
+            docs = sorted(Path("docs/examples").glob("*.md"))
+        return docs
 
     def _build_lobby_entries(self) -> list[TreeEntry]:
         """Build lobby entries from discovered documents."""
@@ -1083,6 +1100,14 @@ class RhizomeTuiApp(App):
             entries.append(TreeEntry(entry_id=entry_id, label=label, node_id=None))
         entries.sort(key=lambda entry: entry.label.lower())
         return entries
+
+
+class _DefaultLobbyProvider:
+    """File-based lobby provider that scans docs/examples for markdown docs."""
+
+    def list_documents(self) -> list[tuple[Path, str]]:
+        docs = sorted(Path("docs/examples").glob("*.md"))
+        return [(path, path.stem.replace("_", " ").title()) for path in docs]
 
 
 def run(log_path: Path | None = None, snapshot_path: Path | None = None, bundle_path: Path | None = None) -> None:

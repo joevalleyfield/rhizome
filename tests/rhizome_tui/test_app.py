@@ -557,8 +557,12 @@ def test_lobby_lists_discovered_documents(tmp_path) -> None:
     doc_path = tmp_path / "notes.md"
     doc_path.write_text("# Notes\n\nBody\n", encoding="utf-8")
 
+    class Provider:
+        def list_documents(self) -> list[tuple[Path, str]]:
+            return [(doc_path, "Notes")]
+
     async def interact() -> None:
-        app = RhizomeTuiApp(document_sources=[doc_path])  # type: ignore[call-arg]
+        app = RhizomeTuiApp(document_sources=[doc_path], lobby_provider=Provider())  # type: ignore[call-arg]
         async with app.run_test() as pilot:
             await pilot.pause(None)
             tree = app.tree_widget
