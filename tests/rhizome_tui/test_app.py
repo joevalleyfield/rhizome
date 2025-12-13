@@ -621,6 +621,13 @@ def test_document_open_populates_view_graph_nodes() -> None:
             assert heading_ids.issubset(set(app.view_graph.nodes.keys()))
             detail = app.query_one("#detail", TextArea)
             assert detail.text.lstrip().startswith("# Logging Overview")
+            node = app.view_graph.nodes.get(next(iter(heading_ids)))
+            assert node and isinstance(getattr(node.meta, "projection_hints", None), dict)
+            hints = node.meta.projection_hints or {}
+            assert isinstance(hints.get("start"), int) and isinstance(hints.get("end"), int)
+            chunk = app._current_chunk()
+            assert chunk is not None
+            assert chunk.text
 
     asyncio.run(interact())
 

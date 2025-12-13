@@ -783,8 +783,12 @@ class RhizomeTuiApp(App):
         """Pick a chunk based on the selected tree entry (best-effort)."""
 
         entry = self.tree_widget.cursor_node.data if self.tree_widget and self.tree_widget.cursor_node else None
-        doc_identity = getattr(self.active_projection, "doc_identity", None) or "sample.md"
-        projection_origin = getattr(self.active_projection, "projection_origin", None) or "markdown"
+        if self.document_text is not None and self.current_doc_path is not None:
+            doc_identity = self.current_doc_path.as_posix()
+            projection_origin = "markdown"
+        else:
+            doc_identity = getattr(self.active_projection, "doc_identity", None) or "sample.md"
+            projection_origin = getattr(self.active_projection, "projection_origin", None) or "markdown"
         doc_key = (doc_identity, projection_origin)
         chunks = self.frame.graph.chunks_by_doc.get(doc_key, [])
         if not chunks:
@@ -792,8 +796,8 @@ class RhizomeTuiApp(App):
         # If the entry carries a node_id, try to pick a chunk whose span covers that node's projection hint if present.
         if isinstance(entry, TreeEntry) and entry.node_id:
             node = self.frame.graph.nodes.get(entry.node_id)
-            if node and node.meta and isinstance(node.meta, dict):
-                hints = node.meta.get("projection_hints")
+            if node and node.meta:
+                hints = getattr(node.meta, "projection_hints", None)
                 if isinstance(hints, dict):
                     start = hints.get("start")
                     end = hints.get("end")
@@ -1106,10 +1110,16 @@ class RhizomeTuiApp(App):
             stack.append((norm_level, entry))
         return entries
 
-    def _section_bodies(self, text: str) -> dict[str, str]:
-        """Slice document text into per-heading bodies."""
+    def _section_bodies(self, text: str) -> dict[str, tuple[str, int, int]]:
+        """Slice document text into per-heading bodies and offsets."""
 
         lines = text.splitlines()
+        offsets: list[int] = []
+        pos = 0
+        for line in lines:
+            offsets.append(pos)
+            pos += len(line) + 1  # assume single-character newline
+
         headings: list[tuple[int, int, str]] = []
         for idx, line in enumerate(lines):
             match = re.match(r"^(#{1,6})\s+(.*)", line)
@@ -1120,16 +1130,18 @@ class RhizomeTuiApp(App):
                 continue
             headings.append((idx, level, match.group(2).strip()))
 
-        bodies: dict[str, str] = {}
+        bodies: dict[str, tuple[str, int, int]] = {}
         for i, (idx, level, label) in enumerate(headings):
-            end = len(lines)
+            end_idx = len(lines)
             for j in range(i + 1, len(headings)):
                 next_idx, next_level, _ = headings[j]
                 if next_level <= level:
-                    end = next_idx
+                    end_idx = next_idx
                     break
-            content = "\n".join(lines[idx + 1 : end]).strip()
-            bodies[f"heading:{label}"] = content
+            content = "\n".join(lines[idx + 1 : end_idx]).strip()
+            start_offset = offsets[idx] if idx < len(offsets) else 0
+            end_offset = offsets[end_idx] - 1 if end_idx < len(offsets) else len(text)
+            bodies[f"heading:{label}"] = (content, start_offset, end_offset)
         return bodies
 
     def _build_document_graph(self, entries: list[TreeEntry], doc_identity: str) -> BackboneGraph:
@@ -1140,7 +1152,7 @@ class RhizomeTuiApp(App):
         edges = itertools.count()
 
         def attach(entry: TreeEntry, parent_id: Optional[str]) -> None:
-            body_text = bodies.get(entry.entry_id, "")
+            body_text, start, end = bodies.get(entry.entry_id, ("", 0, 0))
             node = Node(
                 type="section",
                 id=entry.entry_id,
@@ -1153,6 +1165,8 @@ class RhizomeTuiApp(App):
                         "source": "markdown",
                         "path": doc_identity,
                         "anchor": entry.entry_id,
+                        "start": start,
+                        "end": end,
                     },
                 ),
             )
