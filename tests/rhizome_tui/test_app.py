@@ -762,6 +762,44 @@ def test_return_to_lobby_via_palette_preserves_edits() -> None:
     asyncio.run(interact())
 
 
+def test_walkthrough_keep_reading_after_structure_fix() -> None:
+    """Full flow: rename, promote, move, keep reading, and lobby return."""
+
+    async def interact() -> None:
+        app = RhizomeTuiApp()  # type: ignore[call-arg]
+        async with app.run_test() as pilot:
+            await pilot.pause(None)
+            await pilot.press("enter")
+            detail = app.query_one("#detail", TextArea)
+            detail.text = detail.text.replace("### Reducers", "### Reducers (expectations)")
+            await pilot.press("t")  # persist detail edits by focusing tree
+            reducers_node = app.entry_nodes["heading:Reducers (expectations)"]
+            app.tree_widget.move_cursor(reducers_node)
+            await pilot.press("ctrl+p")
+            await pilot.press("1")  # promote to H2
+            await pilot.press("ctrl+p")
+            await pilot.press("2")  # move after Current Architecture
+            labels = [str(child.data.label) for child in app.tree_widget.root.children if getattr(child, "data", None)]
+            assert "Motivation" in labels
+            assert "Current Architecture" in labels
+            reducers_label = next(label for label in labels if label.startswith("Reducers (expectations)"))
+            assert labels.index("Current Architecture") < labels.index(reducers_label)
+            await pilot.press("d")  # return to detail and keep reading
+            detail = app.query_one("#detail", TextArea)
+            doc_text = app.document_text or detail.text
+            assert "Reducers (expectations)" in doc_text
+            assert "Reducers are pure functions" in doc_text
+            await pilot.press("ctrl+p")
+            await pilot.press("3")  # back to lobby
+            await pilot.press("enter")  # re-open document
+            labels = [str(child.data.label) for child in app.tree_widget.root.children if getattr(child, "data", None)]
+            reducers_label = next(label for label in labels if label.startswith("Reducers (expectations)"))
+            assert labels.index("Current Architecture") < labels.index(reducers_label)
+            assert "Reducers are pure functions" in (app.document_text or "")
+
+    asyncio.run(interact())
+
+
 def test_escape_closes_palette_and_keeps_pending_false() -> None:
     """ESC from palette should close it without toggling pending_structure."""
 
