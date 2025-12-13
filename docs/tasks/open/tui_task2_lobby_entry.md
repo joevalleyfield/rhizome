@@ -51,6 +51,8 @@ document projections exactly as described in the tutorial.
   entry for Logging Overview and ENTER opens it.
 - Added Pilot tests exercising lobby listing and ENTER-to-open behavior (now
   passing).
+- Lobby entries now derive from discovered markdown documents (defaulting to
+  `docs/examples/*.md`); tests cover opening a discovered doc via the lobby.
 
 ## Dependencies / Enables
 

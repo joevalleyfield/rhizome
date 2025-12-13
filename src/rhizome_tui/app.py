@@ -30,7 +30,6 @@ from rhizome_tui.substrate import (
     ReducerSource,
     SnapshotSource,
 )
-import re
 
 
 class EditInput(Input):
@@ -190,11 +189,14 @@ class RhizomeTuiApp(App):
     status_widget: Static
     focus_state: FocusState
     filter_state: Optional[FilterState]
+    document_sources: list[Path]
     view_graph: BackboneGraph
     in_lobby: bool
     lobby_items: list[TreeEntry]
+    lobby_documents: Dict[str, tuple[Path, str]]
     document_text: Optional[str]
     doc_title: Optional[str]
+    current_doc_path: Optional[Path]
     doc_cache: Dict[str, str]
     palette_commands: list[tuple[str, str]]
     pending_structure: bool
@@ -204,6 +206,7 @@ class RhizomeTuiApp(App):
         log_path: Path | None = None,
         snapshot_path: Path | None = None,
         bundle_path: Path | None = None,
+        document_sources: Optional[list[Path]] = None,
         graph_source: GraphSource | None = None,
         projection_registry_override=None,
         **kwargs,
@@ -245,11 +248,12 @@ class RhizomeTuiApp(App):
         self.focus_state = FocusState(["tree", "detail"])
         self.filter_state = None
         self.view_graph = BackboneGraph()
-        self.lobby_items = [
-            TreeEntry(entry_id="doc:logging-overview", label="Logging Overview", node_id="logging-overview")
-        ]
+        self.document_sources = document_sources or self._default_document_sources()
+        self.lobby_documents = {}
+        self.lobby_items = self._build_lobby_entries()
         self.document_text = None
         self.doc_title = None
+        self.current_doc_path = None
         self.doc_cache = {}
         self.pending_structure = False
         self.palette_commands = [
@@ -321,6 +325,7 @@ class RhizomeTuiApp(App):
 
     def _refresh_graph(self, *, force: bool = False) -> None:
         if self.in_lobby:
+            self.lobby_items = self._build_lobby_entries()
             self.tree_model = TreeModel(roots=self.lobby_items)
             self._rebuild_tree()
             self.status_widget.update("Workspace lobby")
@@ -733,8 +738,10 @@ class RhizomeTuiApp(App):
         entry = getattr(node, "data", None)
         if not isinstance(entry, TreeEntry):
             return
-        if entry.entry_id == "doc:logging-overview":
-            self._open_logging_overview()
+        lobby_entry = self.lobby_documents.get(entry.entry_id)
+        if lobby_entry:
+            path, label = lobby_entry
+            self._open_document(path, label)
 
     def _current_chunk(self) -> Optional[Chunk]:
         """Pick a chunk based on the selected tree entry (best-effort)."""
@@ -826,20 +833,20 @@ class RhizomeTuiApp(App):
         if self.filters_visible:
             self.action_toggle_filters_overlay()
 
-    def _open_logging_overview(self) -> None:
-        """Load the logging overview example into the viewer."""
+    def _open_document(self, path: Path, label: str | None = None) -> None:
+        """Load a markdown document into the viewer."""
 
         self.in_lobby = False
-        self.doc_title = "Logging Overview"
-        path = Path("docs/examples/logging_overview.md")
+        self.current_doc_path = path
         if path.as_posix() in self.doc_cache:
             text = self.doc_cache[path.as_posix()]
         else:
-            text = "(missing logging_overview.md)"
+            text = "(missing document)"
             try:
                 text = path.read_text(encoding="utf-8")
             except Exception:
                 pass
+        self.doc_title = label or self._extract_title(text, path)
         self.document_text = text
         self.status_widget.update(f"source: {path} (lobby)")
         self.tree_model = TreeModel(roots=self._parse_markdown_headings(text))
@@ -998,11 +1005,15 @@ class RhizomeTuiApp(App):
         """Return to the lobby, keeping document edits cached."""
 
         if self.document_text is not None:
-            self.doc_cache["docs/examples/logging_overview.md"] = self.document_text
+            key = self.current_doc_path.as_posix() if self.current_doc_path else None
+            if key:
+                self.doc_cache[key] = self.document_text
         self.pending_structure = False
         self.in_lobby = True
+        self.current_doc_path = None
         self.document_text = None
         self.doc_title = None
+        self.lobby_items = self._build_lobby_entries()
         self.tree_model = TreeModel(roots=self.lobby_items)
         self.detail_widget.read_only = True
         self.detail_widget.text = ""
@@ -1037,6 +1048,40 @@ class RhizomeTuiApp(App):
             else:
                 entries.append(entry)
             stack.append((norm_level, entry))
+        return entries
+
+    def _extract_title(self, text: str, path: Path) -> str:
+        """Pick a document title from the first H1 or fallback to filename."""
+
+        for line in text.splitlines():
+            match = re.match(r"^#\s+(.*)", line)
+            if match:
+                return match.group(1).strip()
+        return path.stem.replace("_", " ").title()
+
+    def _default_document_sources(self) -> list[Path]:
+        """Discover markdown documents to list in the lobby."""
+
+        candidates = sorted(Path("docs/examples").glob("*.md"))
+        return candidates
+
+    def _build_lobby_entries(self) -> list[TreeEntry]:
+        """Build lobby entries from discovered documents."""
+
+        entries: list[TreeEntry] = []
+        self.lobby_documents = {}
+        for path in self.document_sources:
+            text = ""
+            if path.exists():
+                try:
+                    text = path.read_text(encoding="utf-8")
+                except Exception:
+                    text = ""
+            label = self._extract_title(text, path) if text else path.stem
+            entry_id = f"doc:{path.stem}"
+            self.lobby_documents[entry_id] = (path, label)
+            entries.append(TreeEntry(entry_id=entry_id, label=label, node_id=None))
+        entries.sort(key=lambda entry: entry.label.lower())
         return entries
 
 

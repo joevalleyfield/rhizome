@@ -551,6 +551,27 @@ def test_enter_opens_logging_overview_from_lobby() -> None:
     asyncio.run(interact())
 
 
+def test_lobby_lists_discovered_documents(tmp_path) -> None:
+    """Lobby should list discovered markdown docs and open them."""
+
+    doc_path = tmp_path / "notes.md"
+    doc_path.write_text("# Notes\n\nBody\n", encoding="utf-8")
+
+    async def interact() -> None:
+        app = RhizomeTuiApp(document_sources=[doc_path])  # type: ignore[call-arg]
+        async with app.run_test() as pilot:
+            await pilot.pause(None)
+            tree = app.tree_widget
+            labels = [str(child.data.label) for child in tree.root.children if getattr(child, "data", None)]
+            assert labels == ["Notes"]
+            await pilot.press("enter")
+            assert app.doc_title == "Notes"
+            detail = app.query_one("#detail", TextArea)
+            assert detail.text.lstrip().startswith("# Notes")
+
+    asyncio.run(interact())
+
+
 def test_document_headings_fold_without_affecting_text() -> None:
     """Space should fold/unfold document headings without changing the detail text."""
 
