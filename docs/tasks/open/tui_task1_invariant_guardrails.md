@@ -2,7 +2,13 @@
 
 Category: viewer / interaction  
 Depends on: docs/design/interaction_invariants.md  
-Enables: Tasks 2–6
+Enables: docs/tasks/open/tui_task2_lobby_entry.md, docs/tasks/open/tui_task3_reading_folding.md, docs/tasks/open/tui_task4_palette_edits.md, docs/tasks/open/tui_task5_persistence_exit.md, docs/tasks/open/tui_task6_tutorial_trace.md
+
+## Identity
+
+- file_id: tui_task1_invariant_guardrails
+- human_title: TUI Invariant Guardrails
+- anchors: `docs/design/interaction_invariants.md`, `docs/tutorials/tui_logging_walkthrough.md`
 
 ## Goal
 

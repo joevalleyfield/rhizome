@@ -1,12 +1,20 @@
 # Task 6: Tutorial Traceability and Validation
 
 Category: viewer / interaction  
-Depends on: Task 5  
-Enables: aligned releases
+Depends on: docs/tasks/open/tui_task5_persistence_exit.md  
+Enables: release confidence
+
+## Identity
+
+- file_id: tui_task6_tutorial_trace
+- human_title: TUI Tutorial Traceability
+- anchors: `docs/tutorials/tui_logging_walkthrough.md`,
+  `docs/design/interaction_invariants.md`
 
 ## Goal
 
-Make `docs/tutorials/tui_logging_walkthrough.md` executable as a validation checklist for the entire TUI revamp arc.
+Make `docs/tutorials/tui_logging_walkthrough.md` executable as a validation
+checklist for the entire TUI revamp arc.
 
 ## In-Scope
 
@@ -19,7 +27,8 @@ Make `docs/tutorials/tui_logging_walkthrough.md` executable as a validation chec
 
 ## Acceptance
 
-- Each section of the tutorial can be mentally or manually replayed without deviation; gaps are tracked as defects against earlier tasks.
+- Each section of the tutorial can be mentally or manually replayed without
+  deviation; gaps are tracked as defects against earlier tasks.
 - Invariants hold at every step; no new modes or interaction metaphors appear.
 
 ## Decomposition
@@ -30,5 +39,5 @@ Make `docs/tutorials/tui_logging_walkthrough.md` executable as a validation chec
 
 ## Dependencies / Enables
 
-- depends_on: Task 5.  
+- depends_on: Task 5.
 - enables: release confidence that the north-star UX is met.

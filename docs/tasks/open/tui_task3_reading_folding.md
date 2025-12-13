@@ -1,8 +1,14 @@
 # Task 3: Document Reading and Folding Experience
 
 Category: viewer / interaction  
-Depends on: Task 2  
-Enables: Task 4, Task 5, Task 6
+Depends on: docs/tasks/open/tui_task2_lobby_entry.md  
+Enables: docs/tasks/open/tui_task4_palette_edits.md, docs/tasks/open/tui_task5_persistence_exit.md, docs/tasks/open/tui_task6_tutorial_trace.md
+
+## Identity
+
+- file_id: tui_task3_reading_folding
+- human_title: TUI Reading and Folding
+- anchors: `docs/tutorials/tui_logging_walkthrough.md` (Read Naturally), `docs/design/interaction_invariants.md`
 
 ## Goal
 

@@ -1,17 +1,40 @@
 # TUI Revamp Arc (Document-Native)
 
 Category: viewer / interaction  
-Depends on: docs/design/interaction_invariants.md, docs/tutorials/tui_logging_walkthrough.md  
-Enables: aligned document-native TUI
+Depends on: docs/design/interaction_invariants.md,
+docs/tutorials/tui_logging_walkthrough.md  
+Enables: docs/tasks/open/tui_task1_invariant_guardrails.md →
+docs/tasks/open/tui_task6_tutorial_trace.md
+
+## Identity
+
+- file_id: tui_revamp_arc
+- human_title: TUI Revamp Arc (Document-Native)
+- anchors: `docs/design/interaction_invariants.md`,
+  `docs/tutorials/tui_logging_walkthrough.md`
 
 ## Goal
 
-Shepherd the TUI toward the documented north star without inventing new mechanics, using the tutorial and invariants as the authoritative checkpoints.
+Shepherd the TUI toward the documented north star without inventing new
+mechanics, using the tutorial and invariants as the authoritative checkpoints.
 
 ## Summary
 
 - Anchor every change to the invariants and the logging walkthrough.
-- Phase the work through constrained, user-visible tasks that can be validated by replaying the tutorial.
+- Phase the work through constrained, user-visible tasks that can be validated
+  by replaying the tutorial.
+
+## Deliverables
+
+- Completed task docs for each phase (see `docs/tasks/open/tui_task*.md`).
+- Evidence that the logging walkthrough can be executed cleanly at each phase
+  boundary.
+
+## Exit Criteria
+
+- The full tutorial runs without friction.
+- No invariant violations (per `docs/design/interaction_invariants.md`).
+- No new modes, no new keybinding schemes beyond what is already documented.
 
 ## Phases
 
@@ -22,20 +45,10 @@ Shepherd the TUI toward the documented north star without inventing new mechanic
 - Task 5: Persistence and Exit Behavior.
 - Task 6: Tutorial Traceability and Validation.
 
-## Deliverables
-
-- Completed task docs for each phase (see `docs/tasks/open/tui_task*.md`).
-- Evidence that the logging walkthrough can be executed cleanly at each phase boundary.
-
-## Exit Criteria
-
-- The full tutorial runs without friction.
-- No invariant violations (per `docs/design/interaction_invariants.md`).
-- No new modes, no new keybinding schemes beyond what is already documented.
-
 ## Non-Goals
 
-- Redesigning interactions, adding features, or altering the tutorial/invariants.
+- Redesigning interactions, adding features, or altering the
+  tutorial/invariants.
 
 ## Dependencies / Enables
 
@@ -44,4 +57,5 @@ Shepherd the TUI toward the documented north star without inventing new mechanic
 
 ## Provenance
 
-- Anchors: `docs/design/interaction_invariants.md`, `docs/tutorials/tui_logging_walkthrough.md`
+- Anchors: `docs/design/interaction_invariants.md`,
+  `docs/tutorials/tui_logging_walkthrough.md`

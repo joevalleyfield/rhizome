@@ -1,16 +1,25 @@
 # Task 5: Persistence and Exit Behavior
 
 Category: viewer / interaction  
-Depends on: Task 4  
-Enables: Task 6
+Depends on: docs/tasks/open/tui_task4_palette_edits.md  
+Enables: docs/tasks/open/tui_task6_tutorial_trace.md
+
+## Identity
+
+- file_id: tui_task5_persistence_exit
+- human_title: TUI Persistence and Exit
+- anchors: `docs/tutorials/tui_logging_walkthrough.md` (Keep Reading),
+  `docs/design/interaction_invariants.md`
 
 ## Goal
 
-Align persistence with the invariants and tutorial: edits coalesce when intent stabilizes; no explicit save/apply while editing the document surface.
+Align persistence with the invariants and tutorial: edits coalesce when intent
+stabilizes; no explicit save/apply while editing the document surface.
 
 ## In-Scope
 
-- Persistence on structural command completion or when leaving/defocusing the active node.
+- Persistence on structural command completion or when leaving/defocusing the
+  active node.
 - Lobby reflects updated document when returning.
 
 ## Non-Goals
@@ -19,8 +28,10 @@ Align persistence with the invariants and tutorial: edits coalesce when intent s
 
 ## Acceptance
 
-- Tutorial steps show edits present after structural actions and when backing out to the lobby; no explicit save step; ESC never reverts committed edits.
-- Invariants hold: semantic events only, no per-keypress persistence, persistence on intent stabilization.
+- Tutorial steps show edits present after structural actions and when backing
+  out to the lobby; no explicit save step; ESC never reverts committed edits.
+- Invariants hold: semantic events only, no per-keypress persistence,
+  persistence on intent stabilization.
 
 ## Decomposition
 
@@ -31,5 +42,5 @@ Align persistence with the invariants and tutorial: edits coalesce when intent s
 
 ## Dependencies / Enables
 
-- depends_on: Task 4.  
+- depends_on: Task 4.
 - enables: Task 6 (tutorial trace).

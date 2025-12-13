@@ -1,8 +1,14 @@
 # Task 2: Lobby-First Launch and Document Entry
 
 Category: viewer / interaction  
-Depends on: Task 1  
-Enables: Task 3, Task 4, Task 5, Task 6
+Depends on: docs/tasks/open/tui_task1_invariant_guardrails.md  
+Enables: docs/tasks/open/tui_task3_reading_folding.md, docs/tasks/open/tui_task4_palette_edits.md, docs/tasks/open/tui_task5_persistence_exit.md, docs/tasks/open/tui_task6_tutorial_trace.md
+
+## Identity
+
+- file_id: tui_task2_lobby_entry
+- human_title: TUI Lobby-First Entry
+- anchors: `docs/tutorials/tui_logging_walkthrough.md` (Launch/Open), `docs/design/interaction_invariants.md`
 
 ## Goal
 
