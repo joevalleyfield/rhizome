@@ -592,6 +592,26 @@ def test_document_expand_collapse_all_preserves_headings() -> None:
     asyncio.run(interact())
 
 
+def test_editing_heading_text_rebuilds_tree() -> None:
+    """Typing in the detail view should update the heading tree when focus leaves detail."""
+
+    async def interact() -> None:
+        app = RhizomeTuiApp()  # type: ignore[call-arg]
+        async with app.run_test() as pilot:
+            await pilot.pause(None)
+            await pilot.press("enter")
+            detail = app.query_one("#detail", TextArea)
+            detail.text = detail.text.replace("### Reducers", "### Reducers (expectations)")
+            await pilot.press("t")  # focus tree, persisting edits
+            current_arch = next(
+                child for child in app.tree_widget.root.children if getattr(child, "data", None) and str(child.data.label).startswith("Current Architecture")
+            )
+            child_labels = [str(child.data.label) for child in current_arch.children if getattr(child, "data", None)]
+            assert any(label.startswith("Reducers (expectations)") for label in child_labels)
+
+    asyncio.run(interact())
+
+
 def test_palette_promote_heading_to_h2() -> None:
     """Palette command should promote the selected heading to H2."""
 
@@ -628,5 +648,46 @@ def test_palette_moves_section_after_target() -> None:
             assert labels[0] == "Motivation"
             assert labels[1] == "Current Architecture"
             assert labels[2].startswith("Appendix: Glossary")
+
+    asyncio.run(interact())
+
+
+def test_palette_escape_closes_overlay_and_restores_focus() -> None:
+    """ESC should close the palette overlay and return focus to the tree."""
+
+    async def interact() -> None:
+        app = RhizomeTuiApp()  # type: ignore[call-arg]
+        async with app.run_test() as pilot:
+            await pilot.pause(None)
+            await pilot.press("enter")
+            await pilot.press("ctrl+p")
+            overlay = app.query_one("#palette-overlay", Static)
+            assert not overlay.has_class("hidden")
+            await pilot.press("escape")
+            assert overlay.has_class("hidden")
+            assert app.focused is app.tree_widget
+
+    asyncio.run(interact())
+
+
+def test_palette_move_preserves_section_text() -> None:
+    """Move command should reorder sections while keeping content intact."""
+
+    async def interact() -> None:
+        app = RhizomeTuiApp()  # type: ignore[call-arg]
+        async with app.run_test() as pilot:
+            await pilot.pause(None)
+            await pilot.press("enter")
+            original_text = app.document_text or ""
+            appendix_node = app.entry_nodes["heading:Appendix: Glossary"]
+            app.tree_widget.move_cursor(appendix_node)
+            await pilot.press("ctrl+p")
+            await pilot.press("2")
+            new_text = app.document_text or ""
+            assert "## Appendix: Glossary" in new_text
+            assert "## Current Architecture" in new_text
+            assert new_text.count("##") == original_text.count("##")
+            assert new_text.index("## Current Architecture") < new_text.index("## Appendix: Glossary")
+            assert "deterministic state transition function" in new_text
 
     asyncio.run(interact())

@@ -397,10 +397,13 @@ class RhizomeTuiApp(App):
         self._set_all_nodes_expanded(False)
 
     def action_focus_tree(self) -> None:
+        self._persist_detail_text()
         self.tree_widget.focus()
         self.focus_state.focus("tree")
 
     def action_focus_detail(self) -> None:
+        if not self.in_lobby and self.document_text is not None:
+            self.detail_widget.read_only = False
         self.detail_widget.focus()
         self.focus_state.focus("detail")
 
@@ -760,6 +763,18 @@ class RhizomeTuiApp(App):
         semantic_role = {"kind": new_role_kind, "scope": (chunk.semantic_role or {}).get("scope", "markdown")}
         return new_text, semantic_role
 
+    def _persist_detail_text(self) -> None:
+        """Persist edits in the detail view into document_text and rebuild headings."""
+
+        if self.document_text is None:
+            return
+        current = self.detail_widget.text
+        if current == self.document_text:
+            return
+        self.document_text = current
+        self.tree_model = TreeModel(roots=self._parse_markdown_headings(self.document_text))
+        self._rebuild_tree()
+
     async def on_event(self, event: events.Event) -> None:  # type: ignore[override]
         """Handle palette digit keys before default processing."""
 
@@ -819,6 +834,7 @@ class RhizomeTuiApp(App):
         self.status_widget.update(f"source: {path} (lobby)")
         self.tree_model = TreeModel(roots=self._parse_markdown_headings(text))
         self._rebuild_tree()
+        self.detail_widget.read_only = False
         self.detail_widget.text = text
 
     def _apply_edit(self, *, preview: bool) -> None:
@@ -890,6 +906,7 @@ class RhizomeTuiApp(App):
             return
         if index < 0 or index >= len(self.palette_commands):
             return
+        self._persist_detail_text()
         label, command = self.palette_commands[index]
         entry = self.tree_widget.cursor_node.data if self.tree_widget.cursor_node else None
         heading = entry.label if isinstance(entry, TreeEntry) else None

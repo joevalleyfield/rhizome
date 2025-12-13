@@ -47,6 +47,12 @@ transforms explicitly through the palette, preserving subtrees.
   apply/confirm.
 - Replay tutorial edit sequence to validate flow and invariants.
 
+## Progress
+
+- Document palette commands implemented with Pilot coverage for promote/move flows; palette digits execute while visible and ESC closes.
+- Document view allows direct text edits; focusing back to the tree persists the text, rebuilds heading cues, and keeps detail content intact. Pilot coverage exercises heading rename and palette structural actions.
+- Palette commands now persist any in-progress detail edits before executing; added Pilot coverage for palette escape focus and move/preserve content.
+
 ## Dependencies / Enables
 
 - depends_on: Task 3.
