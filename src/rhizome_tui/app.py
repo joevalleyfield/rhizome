@@ -14,7 +14,7 @@ from textual.widgets import Input, Static, TextArea, Tree
 from textual.widgets._tree import TreeNode
 
 from rhizome.graph import BackboneGraph
-from rhizome.tools.chunker import Chunk
+from rhizome.tools.chunker import Chunk, segment_text
 from rhizome.porcelain.tui_bridge import submit_edit
 
 from rhizome_tui.projection import Projection, TreeEntry, TreeModel, projection_registry
@@ -879,6 +879,14 @@ class RhizomeTuiApp(App):
                     pass
         self.doc_title = doc.label or self._extract_title(text, path)
         self.document_text = text
+        doc_identity = path.as_posix()
+        chunks = segment_text(
+            self.document_text,
+            doc_identity=doc_identity,
+            projection_origin="markdown",
+        )
+        self.frame.graph.chunks_by_doc[(doc_identity, "markdown")] = chunks
+        self.view_graph = self.frame.graph
         self.status_widget.update(f"source: {path} (lobby)")
         self.tree_model = TreeModel(roots=self._parse_markdown_headings(text))
         self._rebuild_tree()

@@ -572,6 +572,9 @@ def test_lobby_lists_discovered_documents(tmp_path) -> None:
             assert app.doc_title == "Notes"
             detail = app.query_one("#detail", TextArea)
             assert detail.text.lstrip().startswith("# Notes")
+            key = (doc_path.as_posix(), "markdown")
+            assert key in app.frame.graph.chunks_by_doc
+            assert app.frame.graph.chunks_by_doc[key]
 
     asyncio.run(interact())
 
@@ -595,6 +598,9 @@ def test_lobby_provider_supplies_inline_text(tmp_path) -> None:
             await pilot.press("enter")
             detail = app.query_one("#detail", TextArea)
             assert detail.text.lstrip().startswith("# Provided")
+            key = (missing.as_posix(), "markdown")
+            assert key in app.frame.graph.chunks_by_doc
+            assert app.frame.graph.chunks_by_doc[key]
 
     asyncio.run(interact())
 
