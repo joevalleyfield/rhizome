@@ -20,8 +20,8 @@ into a future, broader TUI logging approach.
 ## In-Scope
 
 - Lightweight logger wiring in the TUI with level control (silent by default).
-- Emitting debug lines for tree→detail actions (selection, enter, scroll
-  target, caret placement, projection state).
+- Emitting debug lines for tree→detail actions (selection, enter, scroll target,
+  caret placement, projection state).
 - Keeping logs filterable (standard logging levels / env knob).
 
 ## Non-Goals
@@ -36,8 +36,8 @@ into a future, broader TUI logging approach.
   computed heading targets, and resulting caret positions.
 - Default log level keeps the experience quiet (no new output).
 - Logging is resilient across projections and lobby/doc modes.
-- The caret mismatch can be diagnosed by replaying the reported steps with
-  debug logging enabled.
+- The caret mismatch can be diagnosed by replaying the reported steps with debug
+  logging enabled.
 
 ## Dependencies / Enables
 
@@ -46,4 +46,12 @@ into a future, broader TUI logging approach.
 
 ## Status
 
-- open (new)
+- closed
+  - Added opt-in navigation logging (RHTUI_LOG_LEVEL) using a dedicated
+    rhizome_tui.nav logger; defaults to warning to keep the UI quiet.
+  - Tree→detail flows emit debug records for caret targets and applied positions
+    (enter focus, scheduled/applied detail targets), covering lobby/document
+    modes and projection fallbacks.
+  - Logging is resilient to projection changes and idle refresh suppression in
+    document mode, keeping diagnostics focused on caret/selection alignment
+    without altering UX.
