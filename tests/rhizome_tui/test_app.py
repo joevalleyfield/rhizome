@@ -338,6 +338,105 @@ def test_edit_overlay_calls_submit(monkeypatch, tmp_path) -> None:
     asyncio.run(interact())
 
 
+def test_apply_edit_uses_trust_env(monkeypatch, tmp_path) -> None:
+    """Porcelain edit should pass trust boundary/env defaults into submit_edit."""
+
+    log_path = tmp_path / "events.jsonl"
+    log_path.write_text("", encoding="utf-8")
+    monkeypatch.setenv("RHTUI_ALLOWED_ACTORS", "alice,bob")
+    monkeypatch.setenv("RHTUI_ALLOWED_TOOLS", "tui,cli")
+    monkeypatch.setenv("RHTUI_QUARANTINE_PATH", str(tmp_path / "quarantine"))
+    monkeypatch.setenv("RHTUI_PORCELAIN_ACTOR", "alice")
+    monkeypatch.setenv("RHTUI_PORCELAIN_TOOL", "tui")
+    monkeypatch.setenv("RHTUI_PORCELAIN_VERSION", "1.2.3")
+    app = RhizomeTuiApp(log_path=log_path)  # type: ignore[call-arg]
+    calls: dict[str, dict] = {}
+
+    def fake_submit_edit(**kwargs):
+        calls["kwargs"] = kwargs
+        return {"status": "ok", "snapshot_id": "snap-preview"}
+
+    monkeypatch.setattr("rhizome_tui.app.submit_edit", fake_submit_edit)
+
+    async def interact() -> None:
+        async with app.run_test() as pilot:
+            await pilot.pause(None)
+            app.frame.graph.chunks_by_doc = {
+                ("docs/examples/logging_overview.md", "markdown"): [
+                    Chunk(
+                        chunk_id="chunk-1",
+                        start=0,
+                        end=5,
+                        text="hello",
+                        semantic_role={"kind": "section", "scope": "markdown"},
+                        reasons=[],
+                    )
+                ]
+            }
+            app.current_doc_path = Path("docs/examples/logging_overview.md")
+            app.document_text = "hello"
+            app.action_apply_edit()
+            await pilot.pause(None)
+
+    asyncio.run(interact())
+    assert calls, "submit_edit not invoked"
+    kwargs = calls["kwargs"]
+    assert kwargs["preview"] is True
+    assert kwargs["doc_identity"] == "docs/examples/logging_overview.md"
+    assert kwargs["allowed_actors"] == ["alice", "bob"]
+    assert kwargs["allowed_tools"] == ["tui", "cli"]
+    assert str(kwargs["quarantine"]) == str(tmp_path / "quarantine")
+    assert kwargs["actor"] == "alice"
+    assert kwargs["tool"] == "tui"
+    assert kwargs["version"] == "1.2.3"
+    assert app.frame.snapshot_id == "snap-preview"
+    assert app.frame.error is None
+
+
+def test_apply_edit_force_triggers_refresh(monkeypatch, tmp_path) -> None:
+    """Non-preview apply should trigger recompute refresh on success."""
+
+    log_path = tmp_path / "events.jsonl"
+    log_path.write_text("", encoding="utf-8")
+    app = RhizomeTuiApp(log_path=log_path)  # type: ignore[call-arg]
+    called = {"refresh": False, "kwargs": None}
+
+    def fake_submit_edit(**kwargs):
+        called["kwargs"] = kwargs
+        return {"status": "ok", "snapshot_id": "snap-apply"}
+
+    def fake_refresh(*args, **kwargs):
+        called["refresh"] = True
+
+    monkeypatch.setattr("rhizome_tui.app.submit_edit", fake_submit_edit)
+    monkeypatch.setattr(app, "_refresh_graph", fake_refresh)
+
+    async def interact() -> None:
+        async with app.run_test() as pilot:
+            await pilot.pause(None)
+            app.frame.graph.chunks_by_doc = {
+                ("docs/examples/logging_overview.md", "markdown"): [
+                    Chunk(
+                        chunk_id="chunk-1",
+                        start=0,
+                        end=5,
+                        text="hello",
+                        semantic_role={"kind": "section", "scope": "markdown"},
+                        reasons=[],
+                    )
+                ]
+            }
+            app.current_doc_path = Path("docs/examples/logging_overview.md")
+            app.document_text = "hello"
+            app.action_apply_edit_force()
+            await pilot.pause(None)
+
+    asyncio.run(interact())
+    assert called["kwargs"], "submit_edit not invoked"
+    assert called["kwargs"]["preview"] is False
+    assert called["refresh"] is True
+    assert app.frame.snapshot_id == "snap-apply"
+    assert app.frame.error is None
 def test_edit_overlay_honors_global_keys(monkeypatch, tmp_path) -> None:
     """x/X/escape should work even while inputs are focused."""
 

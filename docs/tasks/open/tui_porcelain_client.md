@@ -106,7 +106,7 @@ bundle/pipeline contracts.
     (preview/apply bindings, status feedback) to the existing
     `porcelain.tui_bridge` helpers.
   - Added env knobs for porcelain actor/tool/version, allowlists, and quarantine
-    paths; edit submissions now pass through doc identity/projection origin and
-    trust boundary flags.
-  - Status: recompute feedback still minimal; add design note for status pane
-    and wire structured errors next.
+    paths; edit submissions now pass doc identity/projection origin and trust
+    boundary flags; preview/apply tests cover trust and refresh triggers.
+  - Status: recompute feedback still minimal; next add status-pane messaging for
+    snapshot/error and consider debounced recompute.
