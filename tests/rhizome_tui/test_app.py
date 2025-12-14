@@ -784,6 +784,27 @@ def test_tree_selection_updates_detail_cursor_when_not_focused() -> None:
     asyncio.run(interact())
 
 
+def test_detail_edits_persist_when_switching_tree_nodes() -> None:
+    """Inline edits in detail should persist after moving to another heading and back."""
+
+    async def interact() -> None:
+        app = RhizomeTuiApp()  # type: ignore[call-arg]
+        async with app.run_test() as pilot:
+            await pilot.pause(None)
+            await pilot.press("enter")
+            detail = app.query_one("#detail", TextArea)
+            detail.text = detail.text.replace("logging is for", "logging is definitely for")
+            await pilot.press("t")
+            tree = app.tree_widget
+            target = app.entry_nodes["heading:Reducers"]
+            tree.move_cursor(target)
+            await pilot.press("d")
+            detail = app.query_one("#detail", TextArea)
+            assert "logging is definitely for" in detail.text
+
+    asyncio.run(interact())
+
+
 def test_document_expand_collapse_all_preserves_headings() -> None:
     """Expand/collapse all in document view should preserve heading labels."""
 

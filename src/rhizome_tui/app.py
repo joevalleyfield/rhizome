@@ -732,12 +732,14 @@ class RhizomeTuiApp(App):
         self.palette_overlay_widget.update("\n".join(lines))
 
     async def on_tree_node_selected(self, event: Tree.NodeSelected) -> None:
+        self._persist_detail_text()
         entry = getattr(event.node, "data", None)
         if isinstance(entry, TreeEntry):
             self.selected_entry_id = entry.entry_id
             self._update_detail_from_node(event.node)
 
     async def on_tree_node_highlighted(self, event: Tree.NodeHighlighted) -> None:
+        self._persist_detail_text()
         self._update_detail_from_node(event.node)
 
     def action_refresh(self) -> None:
