@@ -17,14 +17,9 @@ def _fixture_log_path() -> Path:
 
 def _heading_nodes(tree):
     children = list(tree.root.children)
-    if (
-        str(tree.root.label) != "Workspace lobby"
-        and children
-        and getattr(children[0], "data", None)
-        and str(children[0].data.label) == "Logging Overview"
-    ):
-        return children[1:]
-    return children
+    if str(tree.root.label) == "Workspace lobby":
+        return children
+    return [child for child in children if getattr(child.data, "label", None) != "Logging Overview"]
 
 
 def test_projection_cycle_updates_status_label() -> None:

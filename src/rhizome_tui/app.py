@@ -401,6 +401,11 @@ class RhizomeTuiApp(App):
         self.edit_overlay_widget.update("\n".join(lines))
 
     def _periodic_refresh(self) -> None:
+        if self.document_text is not None:
+            if getattr(self.detail_widget, "has_focus", False):
+                return
+            if getattr(self.detail_widget, "text", None) and self.detail_widget.text != self.document_text:
+                return
         self._refresh_graph()
 
     def _refresh_graph(self, *, force: bool = False) -> None:
@@ -466,6 +471,8 @@ class RhizomeTuiApp(App):
     def _add_tree_entry(self, parent: TreeNode, entry: TreeEntry) -> None:
         node = parent.add(self._entry_label(entry))
         node.data = entry
+        if not entry.children:
+            node.allow_expand = False
         self.entry_nodes[entry.entry_id] = node
         for child in entry.children:
             self._add_tree_entry(node, child)
