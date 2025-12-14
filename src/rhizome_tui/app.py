@@ -553,7 +553,12 @@ class RhizomeTuiApp(App):
                 hints = getattr(node_obj.meta, "projection_hints", {}) if node_obj and node_obj.meta else {}
                 start = hints.get("start")
                 if isinstance(start, int):
-                    self.detail_widget.cursor_position = self._offset_to_cursor(text, start)
+                    pos = self._offset_to_cursor(text, start)
+                    self.detail_widget.cursor_position = pos
+                    try:
+                        self.detail_widget.scroll_to_line(pos[0])
+                    except Exception:
+                        pass
             if isinstance(entry, TreeEntry):
                 self.last_detail_entry_id = entry.entry_id
             self.last_detail_projection = self.projection_name
@@ -813,7 +818,12 @@ class RhizomeTuiApp(App):
             hints = getattr(node_obj.meta, "projection_hints", {}) if node_obj and node_obj.meta else {}
             start = hints.get("start")
             if isinstance(start, int):
-                self.detail_widget.cursor_position = self._offset_to_cursor(self.detail_widget.text, start)
+                pos = self._offset_to_cursor(self.detail_widget.text, start)
+                self.detail_widget.cursor_position = pos
+                try:
+                    self.detail_widget.scroll_to_line(pos[0])
+                except Exception:
+                    pass
 
     def _current_chunk(self) -> Optional[Chunk]:
         """Pick a chunk based on the selected tree entry (best-effort)."""
