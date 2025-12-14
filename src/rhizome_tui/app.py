@@ -541,12 +541,21 @@ class RhizomeTuiApp(App):
                     and self.last_detail_projection == self.projection_name
                 ):
                     return
+            # In document view, favor identity rendering (full text) to keep structure predictable.
             text = self.document_text
-            if isinstance(entry, TreeEntry) and entry.node_id:
-                if getattr(self.active_projection, "name", None) != "identity":
-                    rendered = self._render_detail(entry.node_id)
-                    if "not found" not in str(rendered):
-                        text = rendered
+            if getattr(self.active_projection, "name", None) != "identity":
+                names = getattr(self.projection_registry, "names", lambda: [])()
+                if "identity" in names:
+                    try:
+                        self.active_projection = self.projection_registry.get("identity")
+                        self.projection_name = "identity"
+                    except KeyError:
+                        pass
+                else:
+                    if isinstance(entry, TreeEntry) and entry.node_id:
+                        rendered = self._render_detail(entry.node_id)
+                        if "not found" not in str(rendered):
+                            text = rendered
             self._set_detail_text(text)
             if isinstance(entry, TreeEntry) and entry.node_id:
                 node_obj = self.view_graph.nodes.get(entry.node_id)
@@ -765,6 +774,8 @@ class RhizomeTuiApp(App):
         self._refresh_graph(force=True)
 
     def action_cycle_projection(self) -> None:
+        if self.document_text is not None:
+            return
         self.projection_name = self.projection_registry.next_projection(self.projection_name)
         self._refresh_graph(force=True)
 
