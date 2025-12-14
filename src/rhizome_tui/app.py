@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+import os
 from pathlib import Path
 import itertools
 import re
@@ -291,6 +293,17 @@ class RhizomeTuiApp(App):
         self.pending_structure = False
         self.last_detail_entry_id = None
         self.last_detail_projection = self.projection_name
+        level = os.environ.get("RHTUI_LOG_LEVEL", "WARNING").upper()
+        self.tui_log = logging.getLogger("rhizome_tui")
+        if not self.tui_log.handlers:
+            handler = logging.StreamHandler()
+            formatter = logging.Formatter("[%(levelname)s] %(message)s")
+            handler.setFormatter(formatter)
+            self.tui_log.addHandler(handler)
+        try:
+            self.tui_log.setLevel(level)
+        except Exception:
+            self.tui_log.setLevel(logging.WARNING)
         self.palette_commands = [
             ("Promote section to H2", "promote_heading"),
             ("Move section after Current Architecture", "move_heading_after"),
@@ -841,6 +854,14 @@ class RhizomeTuiApp(App):
                     self.detail_widget.scroll_to_line(target_row + 1)
                 except Exception:
                     pass
+            self.tui_log.debug(
+                "enter_focus_detail entry=%s node_id=%s start=%s target_row=%s caret=%s",
+                entry.entry_id,
+                entry.node_id,
+                start,
+                target_row,
+                getattr(self.detail_widget, "cursor_position", None),
+            )
 
     def _current_chunk(self) -> Optional[Chunk]:
         """Pick a chunk based on the selected tree entry (best-effort)."""
