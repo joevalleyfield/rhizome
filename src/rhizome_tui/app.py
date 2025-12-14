@@ -1167,6 +1167,8 @@ class RhizomeTuiApp(App):
                         "anchor": entry.entry_id,
                         "start": start,
                         "end": end,
+                        "uuid": f"{doc_identity}#{entry.entry_id}",
+                        "tags": [tag_for_origin("markdown")],
                     },
                 ),
             )

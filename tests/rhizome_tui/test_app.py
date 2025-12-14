@@ -700,6 +700,8 @@ def test_document_headings_use_render_detail_when_available(monkeypatch, tmp_pat
             doc_key = (app.current_doc_path.as_posix(), "markdown") if app.current_doc_path else None
             assert doc_key in app.frame.graph.chunks_by_doc
             assert app.frame.graph.chunks_by_doc.get(doc_key or ("", "")), "chunks not populated for document"
+            hints = app.view_graph.nodes.get(called["node_id"]).meta.projection_hints or {}
+            assert "anchor" in hints and "uuid" in hints
 
     asyncio.run(interact())
 
