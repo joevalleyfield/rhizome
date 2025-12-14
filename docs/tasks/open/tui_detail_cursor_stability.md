@@ -46,5 +46,6 @@ surprise and the interaction invariants.
 - in progress
   - Detail view now avoids overwriting text while focused and keeps caret stable
     when tree updates occur.
+  - Idle refresh in document view no longer reverts inline edits (pilot added).
   - Remaining: verify no background refresh resets text/caret after longer
     idle, and ensure behavior holds across projection changes.

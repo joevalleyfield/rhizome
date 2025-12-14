@@ -805,6 +805,24 @@ def test_detail_edits_persist_when_switching_tree_nodes() -> None:
     asyncio.run(interact())
 
 
+def test_idle_refresh_does_not_reset_detail_edits(monkeypatch) -> None:
+    """Periodic refresh should not revert inline edits in document view."""
+
+    async def interact() -> None:
+        app = RhizomeTuiApp()  # type: ignore[call-arg]
+        async with app.run_test() as pilot:
+            await pilot.pause(None)
+            await pilot.press("enter")
+            detail = app.query_one("#detail", TextArea)
+            detail.text = detail.text.replace("logging is for", "logging is definitely for")
+            # Simulate periodic refresh while in document view.
+            app._periodic_refresh()
+            await pilot.pause(None)
+            assert "logging is definitely for" in detail.text
+
+    asyncio.run(interact())
+
+
 def test_document_expand_collapse_all_preserves_headings() -> None:
     """Expand/collapse all in document view should preserve heading labels."""
 
