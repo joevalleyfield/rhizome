@@ -227,6 +227,8 @@ class RhizomeTuiApp(App):
     doc_title: Optional[str]
     current_doc_path: Optional[Path]
     doc_cache: Dict[str, str]
+    last_detail_entry_id: Optional[str]
+    last_detail_projection: Optional[str]
     palette_commands: list[tuple[str, str]]
     pending_structure: bool
 
@@ -287,6 +289,8 @@ class RhizomeTuiApp(App):
         self.current_doc_path = None
         self.doc_cache = {}
         self.pending_structure = False
+        self.last_detail_entry_id = None
+        self.last_detail_projection = self.projection_name
         self.palette_commands = [
             ("Promote section to H2", "promote_heading"),
             ("Move section after Current Architecture", "move_heading_after"),
@@ -530,6 +534,13 @@ class RhizomeTuiApp(App):
             # Keep user edits/caret stable while focused.
             if self.detail_widget.has_focus:
                 return
+            if isinstance(entry, TreeEntry) and entry.entry_id == self.last_detail_entry_id:
+                if (
+                    self.detail_widget.text
+                    and self.detail_widget.text != self.document_text
+                    and self.last_detail_projection == self.projection_name
+                ):
+                    return
             text = self.document_text
             if isinstance(entry, TreeEntry) and entry.node_id:
                 if getattr(self.active_projection, "name", None) != "identity":
@@ -543,6 +554,9 @@ class RhizomeTuiApp(App):
                 start = hints.get("start")
                 if isinstance(start, int):
                     self.detail_widget.cursor_position = self._offset_to_cursor(text, start)
+            if isinstance(entry, TreeEntry):
+                self.last_detail_entry_id = entry.entry_id
+            self.last_detail_projection = self.projection_name
             return
         if isinstance(entry, TreeEntry):
             if entry.node_id:
