@@ -401,6 +401,10 @@ class RhizomeTuiApp(App):
         self.last_detail_entry_id = None
         self.last_detail_projection = self.projection_name
         self.document_guard_active = False
+        # Porcelain trust boundary defaults.
+        self._allowed_actors: list[str] | None = None
+        self._allowed_tools: list[str] | None = None
+        self._quarantine_path: Path | None = None
         level = os.environ.get("RHTUI_LOG_LEVEL", "WARNING").upper()
         trace_path = os.environ.get("RHTUI_TRACE_PATH")
         trace_level = os.environ.get("RHTUI_TRACE_LEVEL", "INFO").upper()
@@ -1418,8 +1422,8 @@ class RhizomeTuiApp(App):
         text, role = self._gather_edit_inputs(chunk)
         result = submit_edit(
             log_path=self.log_path,
-            doc_identity="sample.md",
-            projection_origin="markdown",
+            doc_identity=self.current_doc_path.as_posix() if self.current_doc_path else "document",
+            projection_origin=getattr(self.active_projection, "projection_origin", None) or "markdown",
             chunk_id=chunk.chunk_id,
             start=chunk.start,
             end=chunk.end,
@@ -1429,6 +1433,9 @@ class RhizomeTuiApp(App):
             tool="tui",
             version="0.1.0",
             preview=preview,
+            quarantine=self._quarantine_path,
+            allowed_actors=self._allowed_actors,
+            allowed_tools=self._allowed_tools,
         )
         if result.get("status") == "ok":
             self.frame.error = None
