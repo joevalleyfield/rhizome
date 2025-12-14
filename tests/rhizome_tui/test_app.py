@@ -748,6 +748,42 @@ def test_document_projection_cycle_switches_detail(monkeypatch) -> None:
     asyncio.run(interact())
 
 
+def test_detail_caret_stays_put_while_focused() -> None:
+    """Caret should not snap back when focused detail receives tree updates."""
+
+    async def interact() -> None:
+        app = RhizomeTuiApp()  # type: ignore[call-arg]
+        async with app.run_test() as pilot:
+            await pilot.pause(None)
+            await pilot.press("enter")
+            detail = app.query_one("#detail", TextArea)
+            detail.cursor_position = (3, 0)
+            await pilot.press("down")
+            await pilot.pause(None)
+            assert detail.cursor_position[0] >= 3
+
+    asyncio.run(interact())
+
+
+def test_tree_selection_updates_detail_cursor_when_not_focused() -> None:
+    """Changing selection should place caret at heading start when returning to detail."""
+
+    async def interact() -> None:
+        app = RhizomeTuiApp()  # type: ignore[call-arg]
+        async with app.run_test() as pilot:
+            await pilot.pause(None)
+            await pilot.press("enter")
+            tree = app.tree_widget
+            reducers_node = app.entry_nodes["heading:Reducers"]
+            tree.move_cursor(reducers_node)
+            await pilot.press("d")  # focus detail
+            detail = app.query_one("#detail", TextArea)
+            # Caret should be at or after the Reducers section start (line ~16).
+            assert detail.cursor_position[0] >= 15
+
+    asyncio.run(interact())
+
+
 def test_document_expand_collapse_all_preserves_headings() -> None:
     """Expand/collapse all in document view should preserve heading labels."""
 

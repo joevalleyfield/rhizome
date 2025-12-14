@@ -527,6 +527,9 @@ class RhizomeTuiApp(App):
         entry = getattr(node, "data", None) if node is not None else None
         text = "(no nodes)"
         if self.document_text is not None:
+            # Keep user edits/caret stable while focused.
+            if self.detail_widget.has_focus:
+                return
             text = self.document_text
             if isinstance(entry, TreeEntry) and entry.node_id:
                 if getattr(self.active_projection, "name", None) != "identity":
@@ -534,6 +537,12 @@ class RhizomeTuiApp(App):
                     if "not found" not in str(rendered):
                         text = rendered
             self._set_detail_text(text)
+            if isinstance(entry, TreeEntry) and entry.node_id:
+                node_obj = self.view_graph.nodes.get(entry.node_id)
+                hints = getattr(node_obj.meta, "projection_hints", {}) if node_obj and node_obj.meta else {}
+                start = hints.get("start")
+                if isinstance(start, int):
+                    self.detail_widget.cursor_position = self._offset_to_cursor(text, start)
             return
         if isinstance(entry, TreeEntry):
             if entry.node_id:
@@ -1202,6 +1211,22 @@ class RhizomeTuiApp(App):
         for entry in entries:
             attach(entry, None)
         return graph
+
+    def _offset_to_cursor(self, text: str, offset: int) -> tuple[int, int]:
+        """Convert a character offset into (row, col) for the detail widget."""
+
+        if offset < 0:
+            return (0, 0)
+        row = 0
+        col = 0
+        remaining = offset
+        for line in text.splitlines(keepends=True):
+            if remaining <= len(line):
+                col = remaining
+                return (row, col)
+            remaining -= len(line)
+            row += 1
+        return (row, 0)
 
     def _extract_title(self, text: str, path: Path) -> str:
         """Pick a document title from the first H1 or fallback to filename."""
