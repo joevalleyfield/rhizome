@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import logging
+import json
+from datetime import datetime, timezone
 import os
 from pathlib import Path
 import itertools
@@ -62,6 +64,12 @@ class DocumentTree(Tree):
 
     async def on_key(self, event) -> None:  # type: ignore[override]
         app = getattr(self, "app", None)
+        if app and hasattr(app, "_trace"):
+            try:
+                current = self.cursor_node.data.entry_id if self.cursor_node and getattr(self.cursor_node, "data", None) else None
+            except Exception:
+                current = None
+            app._trace("key", source="tree", key=event.key, current=current, focus=getattr(app.focus_state, "current", None))
         if event.key == "up" and app and hasattr(app, "focus_title_if_first_row"):
             if app.focus_title_if_first_row():
                 event.stop()
@@ -86,20 +94,30 @@ class DocumentTitle(Static):
     async def on_mouse_up(self, event: events.MouseUp) -> None:  # type: ignore[override]
         self.focus()
         event.stop()
+        app = getattr(self, "app", None)
+        if app and hasattr(app, "_trace"):
+            app._trace("focus_title", reason="mouse_up", focus="title")
 
     async def on_mouse_down(self, event: events.MouseDown) -> None:  # type: ignore[override]
         self.focus()
         event.stop()
+        app = getattr(self, "app", None)
+        if app and hasattr(app, "_trace"):
+            app._trace("focus_title", reason="mouse_down", focus="title")
 
     async def on_click(self, event: events.Click) -> None:  # type: ignore[override]
         app = getattr(self, "app", None)
         if app and hasattr(app, "activate_title_detail"):
             app.activate_title_detail()
             event.stop()
+            if hasattr(app, "_trace"):
+                app._trace("activate_title", method="click")
 
     async def on_key(self, event) -> None:  # type: ignore[override]
         app = getattr(self, "app", None)
         if app:
+            if hasattr(app, "_trace"):
+                app._trace("key", source="title", key=getattr(event, "key", None), focus="title")
             if event.key in ("enter", "return") and hasattr(app, "activate_title_detail"):
                 app.activate_title_detail()
                 event.stop()
@@ -383,6 +401,9 @@ class RhizomeTuiApp(App):
         self.last_detail_entry_id = None
         self.last_detail_projection = self.projection_name
         level = os.environ.get("RHTUI_LOG_LEVEL", "WARNING").upper()
+        trace_path = os.environ.get("RHTUI_TRACE_PATH")
+        trace_level = os.environ.get("RHTUI_TRACE_LEVEL", "INFO").upper()
+        trace_include_bodies = os.environ.get("RHTUI_TRACE_INCLUDE_BODIES", "").lower() in {"1", "true", "yes", "on"}
         # Use Textual's logger (self.log) and a child for TUI-specific debug.
         try:
             self.tui_log = self.log.getChild("nav")
@@ -394,6 +415,28 @@ class RhizomeTuiApp(App):
             self.tui_log.setLevel(level)
         except Exception:
             self.tui_log.setLevel(logging.WARNING)
+        # Optional structured trace logger for session replay.
+        self.trace_logger: Optional[logging.Logger] = None
+        self.trace_include_bodies = trace_include_bodies
+        if trace_path:
+            try:
+                Path(trace_path).parent.mkdir(parents=True, exist_ok=True)
+            except Exception:
+                pass
+            self.trace_logger = logging.getLogger("rhizome_tui.nav.trace")
+            self.trace_logger.setLevel(trace_level)
+            handler_exists = False
+            for handler in list(self.trace_logger.handlers):
+                if isinstance(handler, logging.FileHandler) and getattr(handler, "baseFilename", None) == os.fspath(trace_path):
+                    handler_exists = True
+                else:
+                    # Drop unrelated handlers to avoid stale paths.
+                    self.trace_logger.removeHandler(handler)
+            if not handler_exists:
+                handler = logging.FileHandler(trace_path)
+                handler.setFormatter(logging.Formatter("%(message)s"))
+                self.trace_logger.addHandler(handler)
+            self.trace_logger.propagate = False
         self.palette_commands = [
             ("Promote section to H2", "promote_heading"),
             ("Move section after Current Architecture", "move_heading_after"),
@@ -570,12 +613,14 @@ class RhizomeTuiApp(App):
         self._persist_detail_text()
         self.tree_widget.focus()
         self.focus_state.focus("tree")
+        self._trace("focus", target="tree", entry=self.selected_entry_id, projection=self.projection_name)
 
     def action_focus_detail(self) -> None:
         if not self.in_lobby and self.document_text is not None:
             self.detail_widget.read_only = False
         self.detail_widget.focus()
         self.focus_state.focus("detail")
+        self._trace("focus", target="detail", entry=self.selected_entry_id, projection=self.projection_name)
 
     def focus_first_tree_entry(self) -> None:
         """Focus tree and move cursor to the first heading."""
@@ -585,6 +630,7 @@ class RhizomeTuiApp(App):
         if first:
             self.tree_widget.focus()
             self._move_cursor(first)
+            self._trace("focus_first_entry", entry=getattr(first.data, "entry_id", None), projection=self.projection_name)
 
     def focus_title_if_first_row(self) -> bool:
         """Focus the title widget when the tree cursor is on the first entry."""
@@ -638,6 +684,13 @@ class RhizomeTuiApp(App):
         self.last_detail_projection = self.projection_name
         self._pending_detail_target = (self._title_heading_row(), 0)
         self._schedule_detail_target_apply()
+        self._trace(
+            "activate_title",
+            entry=entry_id,
+            target=self._pending_detail_target,
+            projection=self.projection_name,
+            focus=getattr(self.focus_state, "current", None),
+        )
         try:
             self.detail_widget.focus()
             self.focus_state.focus("detail")
@@ -848,6 +901,24 @@ class RhizomeTuiApp(App):
         self.detail_widget.text = text
         self.detail_widget.refresh()
 
+    def _trace(self, kind: str, **payload: object) -> None:
+        """Emit a structured trace event if tracing is enabled.
+
+        Redacts document bodies unless explicitly enabled via env.
+        """
+
+        if not self.trace_logger:
+            return
+        if not self.trace_include_bodies and "body" in payload:
+            payload = {**payload}
+            payload.pop("body", None)
+        payload.setdefault("ts", datetime.now(timezone.utc).isoformat())
+        payload.setdefault("kind", kind)
+        try:
+            self.trace_logger.info(json.dumps(payload, default=str))
+        except Exception:
+            pass
+
     def _apply_pending_detail_target(self, *, clear: bool = True) -> None:
         """Apply any queued caret/scroll target after the UI refreshes."""
 
@@ -868,8 +939,25 @@ class RhizomeTuiApp(App):
                 col,
                 getattr(self.detail_widget, "cursor_location", None),
             )
+            self._trace(
+                "detail_target_apply",
+                row=row,
+                col=col,
+                caret=getattr(self.detail_widget, "cursor_location", None),
+                entry=self.selected_entry_id,
+                projection=self.projection_name,
+                focus=getattr(self.focus_state, "current", None),
+            )
         except Exception as exc:
             self.tui_log.debug("apply_detail_target_failed row=%s col=%s err=%s", row, col, exc)
+            self._trace(
+                "detail_target_apply_error",
+                row=row,
+                col=col,
+                entry=self.selected_entry_id,
+                projection=self.projection_name,
+                error=str(exc),
+            )
         if clear:
             self._pending_detail_target = None
         self._last_detail_target = target
@@ -884,6 +972,14 @@ class RhizomeTuiApp(App):
             self._pending_detail_target = None
             return
         self.tui_log.debug("schedule_detail_target row=%s col=%s", row, col)
+        self._trace(
+            "detail_target_schedule",
+            row=row,
+            col=col,
+            entry=self.selected_entry_id,
+            projection=self.projection_name,
+            focus=getattr(self.focus_state, "current", None),
+        )
         try:
             self.call_after_refresh(self._apply_pending_detail_target)
         except Exception:
@@ -1013,11 +1109,27 @@ class RhizomeTuiApp(App):
         entry = getattr(event.node, "data", None)
         if isinstance(entry, TreeEntry):
             self.selected_entry_id = entry.entry_id
+            self._trace(
+                "tree_selected",
+                entry=entry.entry_id,
+                node_id=entry.node_id,
+                projection=self.projection_name,
+                focus=getattr(self.focus_state, "current", None),
+            )
             self._update_detail_from_node(event.node)
 
     async def on_tree_node_highlighted(self, event: Tree.NodeHighlighted) -> None:
         self._persist_detail_text()
         self.detail_lock_entry_id = None
+        entry = getattr(event.node, "data", None)
+        if isinstance(entry, TreeEntry):
+            self._trace(
+                "tree_highlighted",
+                entry=entry.entry_id,
+                node_id=entry.node_id,
+                projection=self.projection_name,
+                focus=getattr(self.focus_state, "current", None),
+            )
         self._update_detail_from_node(event.node)
 
     def action_refresh(self) -> None:
@@ -1027,6 +1139,11 @@ class RhizomeTuiApp(App):
         if self.document_text is not None:
             return
         self.projection_name = self.projection_registry.next_projection(self.projection_name)
+        self._trace(
+            "cycle_projection",
+            projection=self.projection_name,
+            focus=getattr(self.focus_state, "current", None),
+        )
         self._refresh_graph(force=True)
 
     def action_toggle_node(self) -> None:
@@ -1050,6 +1167,11 @@ class RhizomeTuiApp(App):
         if self.filter_state is None:
             return
         self.filters_visible = not self.filters_visible
+        self._trace(
+            "toggle_filters",
+            visible=self.filters_visible,
+            active=getattr(self.filter_state, "active_filters", None) if self.filter_state else None,
+        )
         if self.filters_visible:
             self._update_filters_overlay()
             self.filter_overlay_widget.remove_class("hidden")
@@ -1070,6 +1192,7 @@ class RhizomeTuiApp(App):
                 return
             lobby_entry = self.lobby_documents.get(entry.entry_id)
             if lobby_entry:
+                self._trace("open_lobby_item", entry=entry.entry_id, node_id=entry.node_id)
                 self._open_document(lobby_entry)
             return
         if self.document_text is not None and isinstance(entry, TreeEntry):
@@ -1088,6 +1211,14 @@ class RhizomeTuiApp(App):
                 self._pending_detail_target = (target_row, col or 0)
             if self._pending_detail_target and self._pending_detail_target != self._last_detail_target:
                 self._schedule_detail_target_apply()
+            self._trace(
+                "open_selection",
+                entry=entry.entry_id,
+                node_id=entry.node_id,
+                target_row=target_row,
+                projection=self.projection_name,
+                focus=getattr(self.focus_state, "current", None),
+            )
             self.tui_log.debug(
                 "enter_focus_detail entry=%s node_id=%s start=%s target_row=%s caret=%s",
                 entry.entry_id,
@@ -1211,6 +1342,7 @@ class RhizomeTuiApp(App):
 
         if self.in_lobby:
             return
+        self._trace("return_to_lobby", doc=self.current_doc_path.as_posix() if self.current_doc_path else None)
         self._return_to_lobby()
         self.tree_widget.focus()
 
@@ -1222,6 +1354,7 @@ class RhizomeTuiApp(App):
         self.current_doc_path = path
         cache_key = path.as_posix()
         self.detail_lock_entry_id = None
+        self._trace("open_document", doc=cache_key)
         if cache_key in self.doc_cache:
             text = self.doc_cache[cache_key]
         else:

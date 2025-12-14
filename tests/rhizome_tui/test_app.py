@@ -11,6 +11,10 @@ from rhizome_tui.substrate import DetailSection, FilterDefinition, FilterState, 
 from rhizome.tools.chunker import Chunk, ChunkReason
 
 
+def _read_jsonl(path: Path):
+    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+
+
 def _fixture_log_path() -> Path:
     return Path("tests/viewer/annotations/events.jsonl")
 
@@ -956,6 +960,59 @@ def test_editing_heading_text_rebuilds_tree() -> None:
             assert any(label.startswith("Reducers (expectations)") for label in child_labels)
 
     asyncio.run(interact())
+
+
+def test_trace_redacts_body_by_default(monkeypatch, tmp_path) -> None:
+    """Trace logger should omit document bodies unless explicitly enabled."""
+
+    trace_path = tmp_path / "trace.log"
+    monkeypatch.setenv("RHTUI_TRACE_PATH", str(trace_path))
+    app = RhizomeTuiApp()  # type: ignore[call-arg]
+
+    async def interact() -> None:
+        async with app.run_test() as pilot:
+            await pilot.pause(None)
+            app._trace("detail", body="secret body", entry="heading:Foo")
+            await pilot.pause(None)
+            if app.trace_logger:
+                for handler in app.trace_logger.handlers:
+                    try:
+                        handler.flush()
+                    except Exception:
+                        pass
+
+    asyncio.run(interact())
+    records = _read_jsonl(trace_path)
+    assert records, "no trace lines written"
+    assert records[0]["kind"] == "detail"
+    assert "body" not in records[0]
+    assert records[0]["entry"] == "heading:Foo"
+
+
+def test_trace_includes_body_when_opted_in(monkeypatch, tmp_path) -> None:
+    """Trace logger should include bodies only when opt-in env is set."""
+
+    trace_path = tmp_path / "trace.log"
+    monkeypatch.setenv("RHTUI_TRACE_PATH", str(trace_path))
+    monkeypatch.setenv("RHTUI_TRACE_INCLUDE_BODIES", "1")
+    app = RhizomeTuiApp()  # type: ignore[call-arg]
+
+    async def interact() -> None:
+        async with app.run_test() as pilot:
+            await pilot.pause(None)
+            app._trace("detail", body="secret body", entry="heading:Foo")
+            await pilot.pause(None)
+            if app.trace_logger:
+                for handler in app.trace_logger.handlers:
+                    try:
+                        handler.flush()
+                    except Exception:
+                        pass
+
+    asyncio.run(interact())
+    records = _read_jsonl(trace_path)
+    assert records and records[0]["kind"] == "detail"
+    assert records[0]["body"] == "secret body"
 
 
 def test_palette_promote_heading_to_h2() -> None:

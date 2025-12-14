@@ -54,4 +54,14 @@ when automated tests pass but manual usage reveals surprises.
 
 ## Status
 
-- open (new)
+- closed
+  - Added env-driven trace logger (RHTUI_TRACE_PATH/LEVEL/INCLUDE_BODIES) using
+    JSONL output on rhizome_tui.nav.trace with redaction defaults; defaults keep
+    the UI silent.
+  - Key/focus/tree-selection/detail-target/projection/filter/lobby-doc events
+    emit structured trace records suitable for replaying navigation paths.
+  - How to use: launch with `RHTUI_TRACE_PATH=/tmp/rhizome-trace.jsonl`
+    (optional `RHTUI_TRACE_LEVEL=DEBUG`), reproduce steps, then inspect JSONL
+    lines such as
+    `{"kind":"detail_target_apply","entry":"heading:Reducers","row":34,"col":0,"focus":"tree"}`.
+    Add `RHTUI_TRACE_INCLUDE_BODIES=1` only if document content must be logged.
