@@ -6,7 +6,7 @@ import pytest
 from textual.widgets import Static, TextArea
 
 from rhizome_tui.app import LobbyDocument, RhizomeTuiApp
-from rhizome_tui.projection import ProjectionRegistry, projection_registry, TreeEntry, TreeModel
+from rhizome_tui.projection import IdentityProjection, ProjectionRegistry, projection_registry, TreeEntry, TreeModel
 from rhizome_tui.substrate import DetailSection, FilterDefinition, FilterState, SnapshotSource
 from rhizome.tools.chunker import Chunk, ChunkReason
 
@@ -703,6 +703,47 @@ def test_document_headings_use_render_detail_when_available(monkeypatch, tmp_pat
             assert app.frame.graph.chunks_by_doc.get(doc_key or ("", "")), "chunks not populated for document"
             hints = app.view_graph.nodes.get(called["node_id"]).meta.projection_hints or {}
             assert "anchor" in hints and "uuid" in hints
+
+    asyncio.run(interact())
+
+
+def test_document_projection_cycle_switches_detail(monkeypatch) -> None:
+    """Cycling projection in document view should show projection detail then fall back to document text."""
+
+    class DummyProjection:
+        name = "dummy"
+        label = "Dummy"
+        group = None
+        doc_identity = "docs/examples/logging_overview.md"
+        projection_origin = "markdown"
+
+        def render_tree(self, graph):
+            return TreeModel(roots=[TreeEntry(entry_id="heading:Motivation", label="Motivation", node_id="heading:Motivation", children=[])])
+
+        def render_detail(self, node_id, graph):
+            return DetailSection(title="Dummy detail", body="projection detail")
+
+        def filters(self, graph):
+            return None
+
+        def help(self):
+            return None
+
+    registry = ProjectionRegistry([IdentityProjection, DummyProjection])
+
+    async def interact() -> None:
+        app = RhizomeTuiApp(projection_registry_override=registry)  # type: ignore[call-arg]
+        async with app.run_test() as pilot:
+            await pilot.pause(None)
+            await pilot.press("enter")
+            detail = app.query_one("#detail", TextArea)
+            assert detail.text.lstrip().startswith("# Logging Overview")
+            await pilot.press("p")
+            detail = app.query_one("#detail", TextArea)
+            assert "Dummy detail" in detail.text
+            await pilot.press("p")
+            detail = app.query_one("#detail", TextArea)
+            assert detail.text.lstrip().startswith("# Logging Overview")
 
     asyncio.run(interact())
 

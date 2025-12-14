@@ -362,7 +362,10 @@ class RhizomeTuiApp(App):
             self.status_widget.update("Workspace lobby")
             return
         if self.document_text is not None:
-            # Static document view; nothing to refresh.
+            # Static document view; update projection/focus but keep tree/content.
+            self.active_projection = self.projection_registry.get(self.projection_name)
+            self.filter_state = None
+            self._update_detail_from_selection()
             return
         mtime = self._source_mtime()
         if not force and self.last_mtime == mtime:
