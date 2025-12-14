@@ -68,6 +68,17 @@ invariants before further changes land.
 - Mitigation in progress: lobby now accepts provider-supplied `LobbyDocument`
   entries (with inline text) so discovery no longer requires filesystem reads;
   projection alignment still pending.
+- Guardrail outcomes:
+  - ENTER in tree/title now focuses detail at the correct heading without
+    creating dummy nodes; ESC/LEFT from title returns to lobby; SPACE only folds.
+  - Background refresh is suppressed while editing/viewing documents to avoid
+    surprise caret jumps; selection updates respect caret targets.
+  - Interaction trace logging (opt-in) is available to reproduce navigation
+    surprises when automated checks pass.
+- Remaining: document-mode rendering still bypasses projection identity for tree
+  structure; need to ensure projection-backed graph/build path so invariants are
+  enforced uniformly. Close once projection alignment or an explicit guard is in
+  place.
 
 ## Dependencies / Enables
 
