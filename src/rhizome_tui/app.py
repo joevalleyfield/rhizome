@@ -294,12 +294,11 @@ class RhizomeTuiApp(App):
         self.last_detail_entry_id = None
         self.last_detail_projection = self.projection_name
         level = os.environ.get("RHTUI_LOG_LEVEL", "WARNING").upper()
-        self.tui_log = logging.getLogger("rhizome_tui")
-        if not self.tui_log.handlers:
-            handler = logging.StreamHandler()
-            formatter = logging.Formatter("[%(levelname)s] %(message)s")
-            handler.setFormatter(formatter)
-            self.tui_log.addHandler(handler)
+        # Use Textual's logger (self.log) and a child for TUI-specific debug.
+        try:
+            self.tui_log = self.log.getChild("nav")
+        except Exception:
+            self.tui_log = logging.getLogger("rhizome_tui.nav")
         try:
             self.tui_log.setLevel(level)
         except Exception:
