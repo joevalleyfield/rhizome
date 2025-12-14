@@ -561,11 +561,14 @@ class RhizomeTuiApp(App):
                 node_obj = self.view_graph.nodes.get(entry.node_id)
                 hints = getattr(node_obj.meta, "projection_hints", {}) if node_obj and node_obj.meta else {}
                 start = hints.get("start")
+                target_row = self._line_for_heading(entry.label, text)
                 if isinstance(start, int):
                     pos = self._offset_to_cursor(text, start)
                     self.detail_widget.cursor_position = pos
+                    target_row = pos[0]
+                if target_row is not None:
                     try:
-                        self.detail_widget.scroll_to_line(pos[0])
+                        self.detail_widget.scroll_to_line(target_row + 1)
                     except Exception:
                         pass
             if isinstance(entry, TreeEntry):
@@ -828,11 +831,14 @@ class RhizomeTuiApp(App):
             node_obj = self.view_graph.nodes.get(entry.node_id) if entry.node_id else None
             hints = getattr(node_obj.meta, "projection_hints", {}) if node_obj and node_obj.meta else {}
             start = hints.get("start")
+            target_row = self._line_for_heading(entry.label, self.detail_widget.text)
             if isinstance(start, int):
                 pos = self._offset_to_cursor(self.detail_widget.text, start)
                 self.detail_widget.cursor_position = pos
+                target_row = pos[0]
+            if target_row is not None:
                 try:
-                    self.detail_widget.scroll_to_line(pos[0])
+                    self.detail_widget.scroll_to_line(target_row + 1)
                 except Exception:
                     pass
 
@@ -1276,6 +1282,15 @@ class RhizomeTuiApp(App):
             remaining -= len(line)
             row += 1
         return (row, 0)
+
+    def _line_for_heading(self, label: str, text: str) -> Optional[int]:
+        """Find the line index for a heading label."""
+
+        lines = text.splitlines()
+        for idx, line in enumerate(lines):
+            if line.strip().startswith("#") and label in line:
+                return idx
+        return None
 
     def _extract_title(self, text: str, path: Path) -> str:
         """Pick a document title from the first H1 or fallback to filename."""
