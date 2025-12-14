@@ -42,4 +42,8 @@ tutorial and invariants.
 
 ## Status
 
-- open (new)
+- in progress
+  - Tree selection now persists inline edits and positions caret using heading
+    spans when returning to detail.
+  - Remaining: confirm multi-section navigation keeps detail content aligned
+    without stale text after idle or projection swaps.

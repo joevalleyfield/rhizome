@@ -43,4 +43,8 @@ surprise and the interaction invariants.
 
 ## Status
 
-- open (new)
+- in progress
+  - Detail view now avoids overwriting text while focused and keeps caret stable
+    when tree updates occur.
+  - Remaining: verify no background refresh resets text/caret after longer
+    idle, and ensure behavior holds across projection changes.
