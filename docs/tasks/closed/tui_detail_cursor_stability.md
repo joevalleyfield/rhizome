@@ -31,10 +31,10 @@ surprise and the interaction invariants.
 
 - While in document view, arrow-key navigation within the detail pane keeps the
   caret where the user moves it (no snap-back after delay).
-- Typed text remains in the buffer while focused and after focus change
-  (tree ↔ detail), consistent with `interaction_invariants.md`.
-- Replaying `docs/tutorials/tui_logging_walkthrough.md` can include inline
-  edits without cursor or text loss.
+- Typed text remains in the buffer while focused and after focus change (tree ↔
+  detail), consistent with `interaction_invariants.md`.
+- Replaying `docs/tutorials/tui_logging_walkthrough.md` can include inline edits
+  without cursor or text loss.
 
 ## Dependencies / Enables
 
@@ -43,13 +43,14 @@ surprise and the interaction invariants.
 
 ## Status
 
-- in progress
+- closed
   - Detail view now avoids overwriting text while focused and keeps caret stable
     when tree updates occur.
-  - Idle refresh in document view no longer reverts inline edits (pilot added).
-  - Remaining: verify no background refresh resets text/caret after longer
-    idle, and ensure behavior holds across projection changes.
-  - Tree title now lives above the headings: Up from the first heading focuses
-    the title, Down returns to the first heading, and Left/Esc on the title
-    returns to the lobby without adding dummy rows. Title activation updates the
-    detail pane to the document H1 (click or Enter).
+  - Idle refresh in document view no longer reverts inline edits; background
+    polling is disabled while viewing/editing documents.
+  - Tree title lives above the headings: Up from the first heading focuses the
+    title, Down returns to the first heading, Left/Esc on the title returns to
+    the lobby, and title activation focuses detail and scrolls to the H1 without
+    dummy rows.
+  - Document headings stay editable while navigation/caret targets remain
+    stable; projection detail rendering no longer steals the document text.

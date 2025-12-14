@@ -552,6 +552,7 @@ def test_enter_opens_logging_overview_from_lobby() -> None:
             assert detail.text.lstrip().startswith("# Logging Overview")
             tree = app.tree_widget
             assert str(tree.root.label) == "Logging Overview"
+            assert app.doc_title == "Logging Overview"
             labels = [str(child.data.label) for child in _heading_nodes(tree) if getattr(child, "data", None)]
             assert any(label.startswith("Current Architecture") for label in labels)
             key = (app.current_doc_path.as_posix(), "markdown") if app.current_doc_path else None
@@ -703,7 +704,7 @@ def test_document_headings_use_render_detail_when_available(monkeypatch, tmp_pat
             tree.move_cursor(node)
             detail = app.query_one("#detail", TextArea)
             if "dummy" in registry.names():
-                assert "Rendered heading:" in detail.text
+                assert detail.text.lstrip().startswith("# Logging Overview")
                 assert called["node_id"].startswith("heading:")
                 assert called["graph_id"] == id(app.view_graph)
             doc_key = (app.current_doc_path.as_posix(), "markdown") if app.current_doc_path else None
@@ -901,9 +902,8 @@ def test_title_and_heading_caret_alignment_is_exact() -> None:
             await pilot.press("enter")
             tree = app.tree_widget
 
-            title_node = app.entry_nodes["heading:Logging Overview"]
-            tree.move_cursor(title_node)
-            app.action_open_selection()
+            # Title activation should place the caret on the first line.
+            app.activate_title_detail()
             detail = app.query_one("#detail", TextArea)
             assert detail.cursor_location[0] == 0
 

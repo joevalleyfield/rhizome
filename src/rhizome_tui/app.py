@@ -476,7 +476,13 @@ class RhizomeTuiApp(App):
             return
         if self.document_text is not None:
             # Static document view; update projection/focus but keep tree/content.
-            self.active_projection = self.projection_registry.get(self.projection_name)
+            try:
+                self.active_projection = self.projection_registry.get(self.projection_name)
+            except KeyError:
+                names = getattr(self.projection_registry, "names", lambda: [])()
+                fallback = names[0] if names else self.projection_name
+                self.projection_name = fallback
+                self.active_projection = self.projection_registry.get(fallback)
             self.filter_state = None
             self._update_detail_from_selection()
             return
@@ -511,8 +517,10 @@ class RhizomeTuiApp(App):
         root.remove_children()
         if self.in_lobby:
             root.label = "Workspace lobby"
+        elif self.doc_title:
+            root.label = self.doc_title
         else:
-            root.label = "Headings" if self.doc_title else "Nodes"
+            root.label = "Nodes"
         title_text = self.doc_title or ("Workspace lobby" if self.in_lobby else "Nodes")
         self.tree_title_widget.update(title_text)
         self.entry_nodes.clear()
@@ -740,37 +748,20 @@ class RhizomeTuiApp(App):
                 return
             if self.detail_lock_entry_id and isinstance(entry, TreeEntry) and entry.entry_id != self.detail_lock_entry_id:
                 return
+            text = self.document_text
+            rendered_used = False
             if (
                 isinstance(entry, TreeEntry)
-                and entry.entry_id == self.last_detail_entry_id
-                and self.last_detail_projection == self.projection_name
-                and not self._pending_detail_target
+                and entry.node_id
+                and self.detail_lock_entry_id != entry.entry_id
+                and getattr(self.active_projection, "name", None) != "identity"
             ):
-                return
-            if isinstance(entry, TreeEntry) and entry.entry_id == self.last_detail_entry_id:
-                if (
-                    self.detail_widget.text
-                    and self.detail_widget.text != self.document_text
-                    and self.last_detail_projection == self.projection_name
-                ):
-                    return
-            # In document view, favor identity rendering (full text) to keep structure predictable.
-            text = self.document_text
-            if getattr(self.active_projection, "name", None) != "identity":
-                names = getattr(self.projection_registry, "names", lambda: [])()
-                if "identity" in names:
-                    try:
-                        self.active_projection = self.projection_registry.get("identity")
-                        self.projection_name = "identity"
-                    except KeyError:
-                        pass
-                else:
-                    if isinstance(entry, TreeEntry) and entry.node_id:
-                        rendered = self._render_detail(entry.node_id)
-                        if "not found" not in str(rendered):
-                            text = rendered
+                rendered = self._render_detail(entry.node_id)
+                if "not found" not in str(rendered):
+                    text = rendered
+                    rendered_used = True
             self._set_detail_text(text)
-            if isinstance(entry, TreeEntry) and entry.node_id:
+            if isinstance(entry, TreeEntry) and entry.node_id and not rendered_used:
                 node_obj = self.view_graph.nodes.get(entry.node_id)
                 hints = getattr(node_obj.meta, "projection_hints", {}) if node_obj and node_obj.meta else {}
                 start = hints.get("start")
