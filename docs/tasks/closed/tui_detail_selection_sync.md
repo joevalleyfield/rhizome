@@ -13,8 +13,8 @@ Enables: predictable document navigation between tree and detail
 ## Goal
 
 Ensure the detail pane reflects the currently selected document section when
-moving between tree and detail, so navigation feels consistent with the
-tutorial and invariants.
+moving between tree and detail, so navigation feels consistent with the tutorial
+and invariants.
 
 ## In-Scope
 
@@ -38,12 +38,18 @@ tutorial and invariants.
 ## Dependencies / Enables
 
 - depends_on: tui_revamp_arc, tui_task1_invariant_guardrails
-- enables: reliable document browsing per `docs/tutorials/tui_logging_walkthrough.md`
+- enables: reliable document browsing per
+  `docs/tutorials/tui_logging_walkthrough.md`
 
 ## Status
 
-- in progress
-  - Tree selection now persists inline edits and positions caret using heading
-    spans when returning to detail.
-  - Remaining: confirm multi-section navigation keeps detail content aligned
-    without stale text after idle or projection swaps.
+- closed
+  - Tree selection updates the detail pane immediately when focus returns, using
+    heading spans to position the caret.
+  - Inline edits remain stable across tree navigation and idle refresh;
+    document-mode background refresh is suppressed to avoid stale overwrites.
+  - Title sits above the tree and focuses/activates cleanly (up/down/enter/esc),
+    keeping detail aligned with the active section without dummy nodes.
+  - Projection cycling in document view preserves identity text unless a
+    non-identity detail render is explicitly available, preventing mismatched
+    detail content.
