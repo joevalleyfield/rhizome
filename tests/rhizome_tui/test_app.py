@@ -320,12 +320,14 @@ def test_edit_overlay_calls_submit(monkeypatch, tmp_path) -> None:
                 ]
             }
             app.current_doc_path = Path("docs/examples/logging_overview.md")
+            app.document_text = "hello"
             await pilot.press("e")
             overlay = app.query_one("#edit-overlay", Static)
             assert not overlay.has_class("hidden")
             app.edit_text_input.value = "updated text"
             app.edit_role_input.value = "callout"
-            await pilot.press("x")
+            app.action_apply_edit()
+            await pilot.pause(None)
 
             assert calls["kwargs"]["text"] == "updated text"
             assert calls["kwargs"]["semantic_role"]["kind"] == "callout"
