@@ -895,14 +895,19 @@ class RhizomeTuiApp(App):
         self.doc_title = doc.label or self._extract_title(text, path)
         self.document_text = text
         doc_identity = path.as_posix()
+        bodies = self._section_bodies(self.document_text)
+        preferred_spans = sorted([(start, end) for _, (_, start, end) in bodies.items()], key=lambda p: p[0])
         chunks = segment_text(
             self.document_text,
             doc_identity=doc_identity,
             projection_origin="markdown",
+            preferred_spans=preferred_spans or None,
+            preferred_reason={"reason_kind": "heading", "source": "tui", "rule_id": "heading-span"},
+            preferred_role={"kind": "section", "scope": "markdown"},
         )
         self.frame.graph.chunks_by_doc[(doc_identity, "markdown")] = chunks
         self.tree_model = TreeModel(roots=self._parse_markdown_headings(text))
-        self.view_graph = self._build_document_graph(self.tree_model.roots, doc_identity)
+        self.view_graph = self._build_document_graph(self.tree_model.roots, doc_identity, bodies=bodies)
         self.status_widget.update(f"source: {path} (lobby)")
         self._rebuild_tree()
         self.detail_widget.read_only = False
@@ -1113,6 +1118,7 @@ class RhizomeTuiApp(App):
     def _section_bodies(self, text: str) -> dict[str, tuple[str, int, int]]:
         """Slice document text into per-heading bodies and offsets."""
 
+        text = text.replace("\r\n", "\n").replace("\r", "\n")
         lines = text.splitlines()
         offsets: list[int] = []
         pos = 0
@@ -1140,15 +1146,20 @@ class RhizomeTuiApp(App):
                     break
             content = "\n".join(lines[idx + 1 : end_idx]).strip()
             start_offset = offsets[idx] if idx < len(offsets) else 0
-            end_offset = offsets[end_idx] - 1 if end_idx < len(offsets) else len(text)
+            end_offset = offsets[end_idx] if end_idx < len(offsets) else len(text)
             bodies[f"heading:{label}"] = (content, start_offset, end_offset)
         return bodies
 
-    def _build_document_graph(self, entries: list[TreeEntry], doc_identity: str) -> BackboneGraph:
+    def _build_document_graph(
+        self,
+        entries: list[TreeEntry],
+        doc_identity: str,
+        bodies: Optional[dict[str, tuple[str, int, int]]] = None,
+    ) -> BackboneGraph:
         """Build a lightweight graph for the current document headings."""
 
         graph = BackboneGraph()
-        bodies = self._section_bodies(self.document_text or "")
+        bodies = bodies or self._section_bodies(self.document_text or "")
         edges = itertools.count()
 
         def attach(entry: TreeEntry, parent_id: Optional[str]) -> None:
