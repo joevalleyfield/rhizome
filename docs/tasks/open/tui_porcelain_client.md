@@ -105,5 +105,8 @@ bundle/pipeline contracts.
     reload/recompute hook + trust boundary knobs) and map TUI affordances
     (preview/apply bindings, status feedback) to the existing
     `porcelain.tui_bridge` helpers.
-  - Add a minimal design note on how snapshot/recompute results surface in the
-    status pane and how failures stay read-only (preview).
+  - Added env knobs for porcelain actor/tool/version, allowlists, and quarantine
+    paths; edit submissions now pass through doc identity/projection origin and
+    trust boundary flags.
+  - Status: recompute feedback still minimal; add design note for status pane
+    and wire structured errors next.

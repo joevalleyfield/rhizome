@@ -405,6 +405,21 @@ class RhizomeTuiApp(App):
         self._allowed_actors: list[str] | None = None
         self._allowed_tools: list[str] | None = None
         self._quarantine_path: Path | None = None
+        self._porcelain_actor = os.environ.get("RHTUI_PORCELAIN_ACTOR", "tui")
+        self._porcelain_tool = os.environ.get("RHTUI_PORCELAIN_TOOL", "tui")
+        self._porcelain_version = os.environ.get("RHTUI_PORCELAIN_VERSION", "0.1.0")
+        allowed_actors_env = os.environ.get("RHTUI_ALLOWED_ACTORS")
+        allowed_tools_env = os.environ.get("RHTUI_ALLOWED_TOOLS")
+        quarantine_env = os.environ.get("RHTUI_QUARANTINE_PATH")
+        if allowed_actors_env:
+            self._allowed_actors = [actor.strip() for actor in allowed_actors_env.split(",") if actor.strip()]
+        if allowed_tools_env:
+            self._allowed_tools = [tool.strip() for tool in allowed_tools_env.split(",") if tool.strip()]
+        if quarantine_env:
+            try:
+                self._quarantine_path = Path(quarantine_env)
+            except Exception:
+                self._quarantine_path = None
         level = os.environ.get("RHTUI_LOG_LEVEL", "WARNING").upper()
         trace_path = os.environ.get("RHTUI_TRACE_PATH")
         trace_level = os.environ.get("RHTUI_TRACE_LEVEL", "INFO").upper()
@@ -1429,9 +1444,9 @@ class RhizomeTuiApp(App):
             end=chunk.end,
             text=text,
             semantic_role=role,
-            actor="tui",
-            tool="tui",
-            version="0.1.0",
+            actor=self._porcelain_actor,
+            tool=self._porcelain_tool,
+            version=self._porcelain_version,
             preview=preview,
             quarantine=self._quarantine_path,
             allowed_actors=self._allowed_actors,

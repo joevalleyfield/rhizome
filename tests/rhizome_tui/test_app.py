@@ -299,7 +299,7 @@ def test_edit_overlay_calls_submit(monkeypatch, tmp_path) -> None:
         async with app.run_test() as pilot:
             await pilot.pause(None)
             app.frame.graph.chunks_by_doc = {
-                ("sample.md", "markdown"): [
+                ("docs/examples/logging_overview.md", "markdown"): [
                     Chunk(
                         chunk_id="chunk-1",
                         start=0,
@@ -319,6 +319,7 @@ def test_edit_overlay_calls_submit(monkeypatch, tmp_path) -> None:
                     )
                 ]
             }
+            app.current_doc_path = Path("docs/examples/logging_overview.md")
             await pilot.press("e")
             overlay = app.query_one("#edit-overlay", Static)
             assert not overlay.has_class("hidden")
@@ -328,6 +329,7 @@ def test_edit_overlay_calls_submit(monkeypatch, tmp_path) -> None:
 
             assert calls["kwargs"]["text"] == "updated text"
             assert calls["kwargs"]["semantic_role"]["kind"] == "callout"
+            assert calls["kwargs"]["doc_identity"] == "docs/examples/logging_overview.md"
             assert app.frame.snapshot_id == "snap-123"
             assert app.frame.error is None
 
