@@ -1015,6 +1015,25 @@ def test_trace_includes_body_when_opted_in(monkeypatch, tmp_path) -> None:
     assert records[0]["body"] == "secret body"
 
 
+def test_document_guard_enforces_identity_projection() -> None:
+    """Document mode should guard by forcing identity projection and toggling guard flag."""
+
+    async def interact() -> None:
+        app = RhizomeTuiApp()  # type: ignore[call-arg]
+        async with app.run_test() as pilot:
+            await pilot.pause(None)
+            assert not app.document_guard_active
+            await pilot.press("enter")
+            await pilot.pause(None)
+            assert app.document_guard_active
+            assert app.projection_name == "identity"
+            assert app.view_graph.nodes, "document graph not built under guard"
+            app.action_return_to_lobby()
+            assert not app.document_guard_active
+
+    asyncio.run(interact())
+
+
 def test_palette_promote_heading_to_h2() -> None:
     """Palette command should promote the selected heading to H2."""
 

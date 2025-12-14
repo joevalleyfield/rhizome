@@ -21,10 +21,9 @@ mechanics, using the tutorial and invariants as the authoritative checkpoints.
 ## Summary
 
 - Anchor every change to the invariants and the logging walkthrough.
-- Phase the work through constrained, user-visible tasks that can be validated
-  by replaying the tutorial.
-- Status: Tasks 2–6 are completed and recorded under `docs/tasks/closed/`; Task
-  1 remains open as the standing guardrail while projection alignment continues.
+- Phase the work through constrained, user-visible tasks validated by replaying
+  the tutorial.
+- Status: Tasks 1–6 are completed and recorded under `docs/tasks/closed/`.
 
 ## Deliverables
 
@@ -39,9 +38,18 @@ mechanics, using the tutorial and invariants as the authoritative checkpoints.
 - No invariant violations (per `docs/design/interaction_invariants.md`).
 - No new modes, no new keybinding schemes beyond what is already documented.
 
+## Status
+
+- closed
+  - All six constituent tasks are closed; tutorial and invariants replay cleanly
+    under the guarded document mode.
+  - Trace logging available for repro; document view operates under identity
+    guard to maintain invariant alignment until projection refactor lands.
+
 ## Phases
 
-- Task 1: Preserve Interaction Invariants in Current TUI (open).
+- Task 1: Preserve Interaction Invariants in Current TUI (closed:
+  `docs/tasks/closed/tui_task1_invariant_guardrails.md`).
 - Task 2: Lobby-First Launch and Document Entry (closed:
   `docs/tasks/closed/tui_task2_lobby_entry.md`).
 - Task 3: Document Reading and Folding Experience (closed:

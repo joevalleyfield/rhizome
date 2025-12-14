@@ -400,6 +400,7 @@ class RhizomeTuiApp(App):
         self.pending_structure = False
         self.last_detail_entry_id = None
         self.last_detail_projection = self.projection_name
+        self.document_guard_active = False
         level = os.environ.get("RHTUI_LOG_LEVEL", "WARNING").upper()
         trace_path = os.environ.get("RHTUI_TRACE_PATH")
         trace_level = os.environ.get("RHTUI_TRACE_LEVEL", "INFO").upper()
@@ -526,6 +527,13 @@ class RhizomeTuiApp(App):
                 fallback = names[0] if names else self.projection_name
                 self.projection_name = fallback
                 self.active_projection = self.projection_registry.get(fallback)
+            if self.document_guard_active:
+                try:
+                    if "identity" in self.projection_registry.names():
+                        self.projection_name = "identity"
+                        self.active_projection = self.projection_registry.get("identity")
+                except Exception:
+                    pass
             self.filter_state = None
             self._update_detail_from_selection()
             return
@@ -1354,6 +1362,13 @@ class RhizomeTuiApp(App):
         self.current_doc_path = path
         cache_key = path.as_posix()
         self.detail_lock_entry_id = None
+        self.document_guard_active = True
+        try:
+            if "identity" in self.projection_registry.names():
+                self.projection_name = "identity"
+                self.active_projection = self.projection_registry.get("identity")
+        except Exception:
+            pass
         self._trace("open_document", doc=cache_key)
         if cache_key in self.doc_cache:
             text = self.doc_cache[cache_key]
@@ -1556,6 +1571,7 @@ class RhizomeTuiApp(App):
         self.document_text = None
         self.doc_title = None
         self.detail_lock_entry_id = None
+        self.document_guard_active = False
         self.lobby_items = self._build_lobby_entries()
         self.tree_model = TreeModel(roots=self.lobby_items)
         self.detail_widget.read_only = True

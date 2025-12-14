@@ -95,3 +95,15 @@ bundle/pipeline contracts.
 - Clear list of UI affordances and dependencies to guide implementation.
 - Perf sentinel called out so future changes keep interactive latency
   acceptable.
+
+## Status
+
+- open
+  - Preconditions: TUI interaction guardrails and trace logging are in place;
+    document mode runs under identity guard to avoid projection drift.
+  - Next: draft the concrete porcelain wiring spec (EventWriter surface +
+    reload/recompute hook + trust boundary knobs) and map TUI affordances
+    (preview/apply bindings, status feedback) to the existing
+    `porcelain.tui_bridge` helpers.
+  - Add a minimal design note on how snapshot/recompute results surface in the
+    status pane and how failures stay read-only (preview).
