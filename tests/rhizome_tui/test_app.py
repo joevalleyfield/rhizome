@@ -7,7 +7,7 @@ from textual.widgets import Static, TextArea
 
 from rhizome_tui.app import LobbyDocument, RhizomeTuiApp
 from rhizome_tui.projection import ProjectionRegistry, projection_registry, TreeEntry, TreeModel
-from rhizome_tui.substrate import FilterDefinition, FilterState, SnapshotSource
+from rhizome_tui.substrate import DetailSection, FilterDefinition, FilterState, SnapshotSource
 from rhizome.tools.chunker import Chunk, ChunkReason
 
 
@@ -676,7 +676,7 @@ def test_document_headings_use_render_detail_when_available(monkeypatch, tmp_pat
         def render_detail(self, node_id, graph):
             called["node_id"] = node_id
             called["graph_id"] = id(graph)
-            return f"DETAIL {node_id}"
+            return DetailSection(title=f"Rendered {node_id}", body="from projection")
 
         def filters(self, graph):
             return None
@@ -695,7 +695,7 @@ def test_document_headings_use_render_detail_when_available(monkeypatch, tmp_pat
             node = tree.root.children[0]
             tree.move_cursor(node)
             detail = app.query_one("#detail", TextArea)
-            assert detail.text.startswith("DETAIL heading:")
+            assert "Rendered heading:" in detail.text
             assert called["node_id"].startswith("heading:")
             assert called["graph_id"] == id(app.view_graph)
             doc_key = (app.current_doc_path.as_posix(), "markdown") if app.current_doc_path else None
