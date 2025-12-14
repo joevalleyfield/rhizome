@@ -15,6 +15,18 @@ def _fixture_log_path() -> Path:
     return Path("tests/viewer/annotations/events.jsonl")
 
 
+def _heading_nodes(tree):
+    children = list(tree.root.children)
+    if (
+        str(tree.root.label) != "Workspace lobby"
+        and children
+        and getattr(children[0], "data", None)
+        and str(children[0].data.label) == "Logging Overview"
+    ):
+        return children[1:]
+    return children
+
+
 def test_projection_cycle_updates_status_label() -> None:
     app = RhizomeTuiApp(_fixture_log_path())
 
@@ -145,7 +157,7 @@ def test_filter_toggle_rebuilds_tree(tmp_path) -> None:
             assert len(app.tree_model.roots) >= 1
             await pilot.press("1")  # hide definitions
             # After hiding definitions, only annotation should remain.
-            node_labels = [node.data.label for node in app.tree_widget.root.children if getattr(node, "data", None)]
+            node_labels = [node.data.label for node in _heading_nodes(app.tree_widget) if getattr(node, "data", None)]
             assert any("annotation" in label.lower() or "Note" in label for label in node_labels)
 
     asyncio.run(interact())
@@ -436,7 +448,7 @@ def test_space_only_toggles_visibility_and_preserves_selection(tmp_path) -> None
         async with app.run_test() as pilot:
             await pilot.pause(None)
             tree = app.tree_widget
-            parent_node = tree.root.children[0]
+            parent_node = _heading_nodes(tree)[0]
             tree.move_cursor(parent_node)
             tree.focus()
             assert tree.cursor_node is parent_node
@@ -495,7 +507,7 @@ def test_expand_collapse_all_preserve_tree_structure(tmp_path) -> None:
         async with app.run_test() as pilot:
             await pilot.pause(None)
             tree = app.tree_widget
-            parent_node = tree.root.children[0]
+            parent_node = _heading_nodes(tree)[0]
             tree.move_cursor(parent_node)
             tree.focus()
             before_ids = set(app.entry_nodes.keys())
@@ -527,7 +539,7 @@ def test_launch_without_args_opens_lobby() -> None:
             await pilot.pause(None)
             tree = app.tree_widget
             assert str(tree.root.label) == "Workspace lobby"
-            labels = [str(child.data.label) for child in tree.root.children if getattr(child, "data", None)]
+            labels = [str(child.data.label) for child in _heading_nodes(tree) if getattr(child, "data", None)]
             assert "Logging Overview" in labels
 
     asyncio.run(interact())
@@ -545,7 +557,7 @@ def test_enter_opens_logging_overview_from_lobby() -> None:
             assert detail.text.lstrip().startswith("# Logging Overview")
             tree = app.tree_widget
             assert str(tree.root.label) == "Logging Overview"
-            labels = [str(child.data.label) for child in tree.root.children if getattr(child, "data", None)]
+            labels = [str(child.data.label) for child in _heading_nodes(tree) if getattr(child, "data", None)]
             assert any(label.startswith("Current Architecture") for label in labels)
             key = (app.current_doc_path.as_posix(), "markdown") if app.current_doc_path else None
             assert key in app.frame.graph.chunks_by_doc
@@ -569,7 +581,7 @@ def test_lobby_lists_discovered_documents(tmp_path) -> None:
         async with app.run_test() as pilot:
             await pilot.pause(None)
             tree = app.tree_widget
-            labels = [str(child.data.label) for child in tree.root.children if getattr(child, "data", None)]
+            labels = [str(child.data.label) for child in _heading_nodes(tree) if getattr(child, "data", None)]
             assert labels == ["Notes"]
             await pilot.press("enter")
             assert app.doc_title == "Notes"
@@ -596,7 +608,7 @@ def test_lobby_provider_supplies_inline_text(tmp_path) -> None:
         async with app.run_test() as pilot:
             await pilot.pause(None)
             tree = app.tree_widget
-            labels = [str(child.data.label) for child in tree.root.children if getattr(child, "data", None)]
+            labels = [str(child.data.label) for child in _heading_nodes(tree) if getattr(child, "data", None)]
             assert labels == ["Provided"]
             await pilot.press("enter")
             detail = app.query_one("#detail", TextArea)
@@ -644,7 +656,7 @@ def test_document_headings_fold_without_affecting_text() -> None:
             detail = app.query_one("#detail", TextArea)
             original = detail.text
             tree = app.tree_widget
-            heading_node = tree.root.children[0]
+            heading_node = _heading_nodes(tree)[0]
             tree.move_cursor(heading_node)
             await pilot.press("space")
             assert detail.text == original
@@ -692,7 +704,7 @@ def test_document_headings_use_render_detail_when_available(monkeypatch, tmp_pat
             await pilot.pause(None)
             await pilot.press("enter")
             tree = app.tree_widget
-            node = tree.root.children[0]
+            node = _heading_nodes(tree)[0]
             tree.move_cursor(node)
             detail = app.query_one("#detail", TextArea)
             if "dummy" in registry.names():
@@ -757,10 +769,10 @@ def test_detail_caret_stays_put_while_focused() -> None:
             await pilot.pause(None)
             await pilot.press("enter")
             detail = app.query_one("#detail", TextArea)
-            detail.cursor_position = (3, 0)
+            detail.cursor_location = (3, 0)
             await pilot.press("down")
             await pilot.pause(None)
-            assert detail.cursor_position[0] >= 3
+            assert detail.cursor_location[0] >= 3
 
     asyncio.run(interact())
 
@@ -778,8 +790,8 @@ def test_tree_selection_updates_detail_cursor_when_not_focused() -> None:
             tree.move_cursor(reducers_node)
             await pilot.press("d")  # focus detail
             detail = app.query_one("#detail", TextArea)
-            # Caret should be at or after the Reducers section start (line ~16).
-            assert detail.cursor_position[0] >= 15
+            expected_row = app.document_text.splitlines().index("### Reducers")
+            assert detail.cursor_location[0] == expected_row
 
     asyncio.run(interact())
 
@@ -837,7 +849,8 @@ def test_enter_from_tree_focuses_detail_and_positions_caret() -> None:
             await pilot.press("enter")
             detail = app.query_one("#detail", TextArea)
             assert detail.has_focus
-            assert detail.cursor_position[0] >= 15
+            expected_row = app.document_text.splitlines().index("### Reducers")
+            assert detail.cursor_location[0] == expected_row
 
     asyncio.run(interact())
 
@@ -878,7 +891,32 @@ def test_enter_moves_detail_caret_to_selected_heading() -> None:
             await pilot.press("enter")
             detail = app.query_one("#detail", TextArea)
             assert detail.has_focus
-            assert abs(detail.cursor_position[0] - expected_row) <= 1
+            assert detail.cursor_location[0] == expected_row
+
+    asyncio.run(interact())
+
+
+def test_title_and_heading_caret_alignment_is_exact() -> None:
+    """Tree selection should land on the exact title/heading lines."""
+
+    async def interact() -> None:
+        app = RhizomeTuiApp()  # type: ignore[call-arg]
+        async with app.run_test() as pilot:
+            await pilot.pause(None)
+            await pilot.press("enter")
+            tree = app.tree_widget
+
+            title_node = app.entry_nodes["heading:Logging Overview"]
+            tree.move_cursor(title_node)
+            app.action_open_selection()
+            detail = app.query_one("#detail", TextArea)
+            assert detail.cursor_location[0] == 0
+
+            app.action_focus_tree()
+            app._select_entry("heading:Reducers")
+            await pilot.press("enter")
+            expected_row = app.document_text.splitlines().index("### Reducers")
+            assert detail.cursor_location[0] == expected_row
 
     asyncio.run(interact())
 
@@ -892,11 +930,11 @@ def test_document_expand_collapse_all_preserves_headings() -> None:
             await pilot.pause(None)
             await pilot.press("enter")
             tree = app.tree_widget
-            labels_before = [str(child.data.label) for child in tree.root.children if getattr(child, "data", None)]
+            labels_before = [str(child.data.label) for child in _heading_nodes(tree) if getattr(child, "data", None)]
             await pilot.press("c")
-            labels_after_collapse = [str(child.data.label) for child in tree.root.children if getattr(child, "data", None)]
+            labels_after_collapse = [str(child.data.label) for child in _heading_nodes(tree) if getattr(child, "data", None)]
             await pilot.press("E")
-            labels_after_expand = [str(child.data.label) for child in tree.root.children if getattr(child, "data", None)]
+            labels_after_expand = [str(child.data.label) for child in _heading_nodes(tree) if getattr(child, "data", None)]
             assert labels_after_collapse == labels_before
             assert labels_after_expand == labels_before
 
@@ -915,7 +953,9 @@ def test_editing_heading_text_rebuilds_tree() -> None:
             detail.text = detail.text.replace("### Reducers", "### Reducers (expectations)")
             await pilot.press("t")  # focus tree, persisting edits
             current_arch = next(
-                child for child in app.tree_widget.root.children if getattr(child, "data", None) and str(child.data.label).startswith("Current Architecture")
+                child
+                for child in _heading_nodes(app.tree_widget)
+                if getattr(child, "data", None) and str(child.data.label).startswith("Current Architecture")
             )
             child_labels = [str(child.data.label) for child in current_arch.children if getattr(child, "data", None)]
             assert any(label.startswith("Reducers (expectations)") for label in child_labels)
@@ -937,7 +977,7 @@ def test_palette_promote_heading_to_h2() -> None:
             overlay = app.query_one("#palette-overlay", Static)
             assert not overlay.has_class("hidden")
             await pilot.press("1")
-            labels = [str(child.data.label) for child in app.tree_widget.root.children if getattr(child, "data", None)]
+            labels = [str(child.data.label) for child in _heading_nodes(app.tree_widget) if getattr(child, "data", None)]
             assert "Reducers" in labels
 
     asyncio.run(interact())
@@ -955,7 +995,7 @@ def test_palette_moves_section_after_target() -> None:
             app.tree_widget.move_cursor(appendix_node)
             await pilot.press("ctrl+p")
             await pilot.press("2")
-            labels = [str(child.data.label) for child in app.tree_widget.root.children if getattr(child, "data", None)]
+            labels = [str(child.data.label) for child in _heading_nodes(app.tree_widget) if getattr(child, "data", None)]
             assert labels[0] == "Motivation"
             assert labels[1] == "Current Architecture"
             assert labels[2].startswith("Appendix: Glossary")
@@ -1042,9 +1082,11 @@ def test_return_to_lobby_via_palette_preserves_edits() -> None:
             tree = app.tree_widget
             assert str(tree.root.label) == "Workspace lobby"
             await pilot.press("enter")
-            labels = [str(child.data.label) for child in tree.root.children if getattr(child, "data", None)]
+            labels = [str(child.data.label) for child in _heading_nodes(tree) if getattr(child, "data", None)]
             current_arch = next(
-                child for child in tree.root.children if getattr(child, "data", None) and str(child.data.label).startswith("Current Architecture")
+                child
+                for child in _heading_nodes(tree)
+                if getattr(child, "data", None) and str(child.data.label).startswith("Current Architecture")
             )
             child_labels = [str(child.data.label) for child in current_arch.children if getattr(child, "data", None)]
             assert any(label.startswith("Reducers (expectations)") for label in child_labels)
@@ -1069,7 +1111,7 @@ def test_walkthrough_keep_reading_after_structure_fix() -> None:
             await pilot.press("1")  # promote to H2
             await pilot.press("ctrl+p")
             await pilot.press("2")  # move after Current Architecture
-            labels = [str(child.data.label) for child in app.tree_widget.root.children if getattr(child, "data", None)]
+            labels = [str(child.data.label) for child in _heading_nodes(app.tree_widget) if getattr(child, "data", None)]
             assert "Motivation" in labels
             assert "Current Architecture" in labels
             reducers_label = next(label for label in labels if label.startswith("Reducers (expectations)"))
@@ -1082,7 +1124,7 @@ def test_walkthrough_keep_reading_after_structure_fix() -> None:
             await pilot.press("ctrl+p")
             await pilot.press("3")  # back to lobby
             await pilot.press("enter")  # re-open document
-            labels = [str(child.data.label) for child in app.tree_widget.root.children if getattr(child, "data", None)]
+            labels = [str(child.data.label) for child in _heading_nodes(app.tree_widget) if getattr(child, "data", None)]
             reducers_label = next(label for label in labels if label.startswith("Reducers (expectations)"))
             assert labels.index("Current Architecture") < labels.index(reducers_label)
             assert "Reducers are pure functions" in (app.document_text or "")

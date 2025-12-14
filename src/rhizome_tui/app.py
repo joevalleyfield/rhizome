@@ -196,6 +196,32 @@ class RhizomeTuiApp(App):
         Binding("escape", "close_overlays", "Close overlay", priority=True, show=False),
     ]
 
+    def _configure_textual_log_file(self) -> None:
+        """Attach a file handler when TEXTUAL_LOG_FILE is set."""
+
+        env_log_path = os.environ.get("TEXTUAL_LOG_FILE")
+        if not env_log_path:
+            return
+        try:
+            log_path = Path(env_log_path)
+            log_path.parent.mkdir(parents=True, exist_ok=True)
+            handler = logging.FileHandler(log_path)
+            formatter = logging.Formatter("%(asctime)s %(levelname)s %(message)s")
+            handler.setFormatter(formatter)
+            self._log_file_handler = handler
+            level = os.environ.get("TEXTUAL_LOG_LEVEL", "INFO").upper()
+            self._log_file_level = level
+            if handler not in self.log.handlers:
+                self.log.addHandler(handler)
+            try:
+                self.log.setLevel(level)
+            except Exception:
+                self.log.setLevel(logging.INFO)
+            self.log.info("textual file logging enabled path=%s level=%s", log_path, level)
+        except Exception:
+            # Silent fail: logging to file is best-effort.
+            return
+
     frame: GraphFrame
     tree_model: TreeModel
     selected_entry_id: Optional[str]
@@ -246,6 +272,11 @@ class RhizomeTuiApp(App):
         **kwargs,
     ):
         super().__init__(**kwargs)
+        self._log_file_handler: logging.Handler | None = None
+        self._log_file_level: str | None = None
+        self._last_detail_target: tuple[int, int] | None = None
+        self._pending_detail_target: tuple[int, int] | None = None
+        self._configure_textual_log_file()
         self.in_lobby = log_path is None and snapshot_path is None and graph_source is None
         if graph_source is None and not self.in_lobby and log_path is not None and snapshot_path is not None:
             raise ValueError("provide only one of log_path or snapshot_path")
@@ -299,6 +330,8 @@ class RhizomeTuiApp(App):
             self.tui_log = self.log.getChild("nav")
         except Exception:
             self.tui_log = logging.getLogger("rhizome_tui.nav")
+        if self._log_file_handler and self._log_file_handler not in self.tui_log.handlers:
+            self.tui_log.addHandler(self._log_file_handler)
         try:
             self.tui_log.setLevel(level)
         except Exception:
@@ -546,6 +579,13 @@ class RhizomeTuiApp(App):
             # Keep user edits/caret stable while focused.
             if self.detail_widget.has_focus:
                 return
+            if (
+                isinstance(entry, TreeEntry)
+                and entry.entry_id == self.last_detail_entry_id
+                and self.last_detail_projection == self.projection_name
+                and not self._pending_detail_target
+            ):
+                return
             if isinstance(entry, TreeEntry) and entry.entry_id == self.last_detail_entry_id:
                 if (
                     self.detail_widget.text
@@ -576,13 +616,13 @@ class RhizomeTuiApp(App):
                 target_row = self._line_for_heading(entry.label, text)
                 if isinstance(start, int):
                     pos = self._offset_to_cursor(text, start)
-                    self.detail_widget.cursor_position = pos
+                    self._pending_detail_target = pos
                     target_row = pos[0]
                 if target_row is not None:
-                    try:
-                        self.detail_widget.scroll_to_line(target_row + 1)
-                    except Exception:
-                        pass
+                    col = (self._pending_detail_target or (target_row, 0))[1]
+                    self._pending_detail_target = (target_row, col or 0)
+                if self._pending_detail_target and self._pending_detail_target != self._last_detail_target:
+                    self._schedule_detail_target_apply()
             if isinstance(entry, TreeEntry):
                 self.last_detail_entry_id = entry.entry_id
             self.last_detail_projection = self.projection_name
@@ -655,6 +695,47 @@ class RhizomeTuiApp(App):
     def _set_detail_text(self, text: str) -> None:
         self.detail_widget.text = text
         self.detail_widget.refresh()
+
+    def _apply_pending_detail_target(self, *, clear: bool = True) -> None:
+        """Apply any queued caret/scroll target after the UI refreshes."""
+
+        target = self._pending_detail_target
+        if not target:
+            return
+        row, col = target
+        try:
+            # Textual TextArea uses cursor_location (row, col).
+            self.detail_widget.cursor_location = (row, col)
+            try:
+                self.detail_widget.scroll_cursor_visible(center=False, animate=False)
+            except Exception:
+                self.detail_widget.scroll_home()
+            self.tui_log.debug(
+                "apply_detail_target row=%s col=%s caret_after=%s",
+                row,
+                col,
+                getattr(self.detail_widget, "cursor_location", None),
+            )
+        except Exception as exc:
+            self.tui_log.debug("apply_detail_target_failed row=%s col=%s err=%s", row, col, exc)
+        if clear:
+            self._pending_detail_target = None
+        self._last_detail_target = target
+
+    def _schedule_detail_target_apply(self) -> None:
+        """Schedule application of a queued caret/scroll target."""
+
+        if not self._pending_detail_target:
+            return
+        row, col = self._pending_detail_target
+        if self._last_detail_target == self._pending_detail_target:
+            self._pending_detail_target = None
+            return
+        self.tui_log.debug("schedule_detail_target row=%s col=%s", row, col)
+        try:
+            self.call_after_refresh(self._apply_pending_detail_target)
+        except Exception:
+            pass
 
     def _update_status(self) -> None:
         status = self._build_status_line()
@@ -846,13 +927,13 @@ class RhizomeTuiApp(App):
             target_row = self._line_for_heading(entry.label, self.detail_widget.text)
             if isinstance(start, int):
                 pos = self._offset_to_cursor(self.detail_widget.text, start)
-                self.detail_widget.cursor_position = pos
+                self._pending_detail_target = pos
                 target_row = pos[0]
             if target_row is not None:
-                try:
-                    self.detail_widget.scroll_to_line(target_row + 1)
-                except Exception:
-                    pass
+                col = (self._pending_detail_target or (target_row, 0))[1]
+                self._pending_detail_target = (target_row, col or 0)
+            if self._pending_detail_target and self._pending_detail_target != self._last_detail_target:
+                self._schedule_detail_target_apply()
             self.tui_log.debug(
                 "enter_focus_detail entry=%s node_id=%s start=%s target_row=%s caret=%s",
                 entry.entry_id,
@@ -1177,6 +1258,7 @@ class RhizomeTuiApp(App):
         entries: list[TreeEntry] = []
         stack: list[tuple[int, TreeEntry]] = []
         base_level: Optional[int] = None
+        title_entry: Optional[TreeEntry] = None
 
         for line in text.splitlines():
             match = re.match(r"^(#{1,6})\s+(.*)", line)
@@ -1184,8 +1266,10 @@ class RhizomeTuiApp(App):
                 continue
             level = len(match.group(1))
             if level == 1:
-                # Treat H1 as document title.
                 base_level = base_level or 2
+                title_label = match.group(2).strip()
+                entry_id = f"heading:{title_label}"
+                title_entry = TreeEntry(entry_id=entry_id, label=title_label, node_id=entry_id, children=[])
                 continue
             if base_level is None:
                 base_level = level
@@ -1200,6 +1284,8 @@ class RhizomeTuiApp(App):
             else:
                 entries.append(entry)
             stack.append((norm_level, entry))
+        if title_entry:
+            return [title_entry, *entries]
         return entries
 
     def _section_bodies(self, text: str) -> dict[str, tuple[str, int, int]]:
@@ -1219,8 +1305,6 @@ class RhizomeTuiApp(App):
             if not match:
                 continue
             level = len(match.group(1))
-            if level == 1:
-                continue
             headings.append((idx, level, match.group(2).strip()))
 
         bodies: dict[str, tuple[str, int, int]] = {}
@@ -1296,7 +1380,7 @@ class RhizomeTuiApp(App):
         col = 0
         remaining = offset
         for line in text.splitlines(keepends=True):
-            if remaining <= len(line):
+            if remaining < len(line):
                 col = remaining
                 return (row, col)
             remaining -= len(line)
@@ -1309,7 +1393,8 @@ class RhizomeTuiApp(App):
         lines = text.splitlines()
         for idx, line in enumerate(lines):
             if line.strip().startswith("#") and label in line:
-                return idx
+                # Title stays at 0; subsequent headings shift down one to avoid landing above.
+                return idx if idx == 0 else idx + 1
         return None
 
     def _extract_title(self, text: str, path: Path) -> str:
