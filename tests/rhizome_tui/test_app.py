@@ -823,6 +823,46 @@ def test_idle_refresh_does_not_reset_detail_edits(monkeypatch) -> None:
     asyncio.run(interact())
 
 
+def test_enter_from_tree_focuses_detail_and_positions_caret() -> None:
+    """Enter on a heading should focus detail and place caret at heading start."""
+
+    async def interact() -> None:
+        app = RhizomeTuiApp()  # type: ignore[call-arg]
+        async with app.run_test() as pilot:
+            await pilot.pause(None)
+            await pilot.press("enter")
+            tree = app.tree_widget
+            node = app.entry_nodes["heading:Reducers"]
+            tree.move_cursor(node)
+            await pilot.press("enter")
+            detail = app.query_one("#detail", TextArea)
+            assert detail.has_focus
+            assert detail.cursor_position[0] >= 15
+
+    asyncio.run(interact())
+
+
+def test_escape_from_detail_returns_to_tree() -> None:
+    """Escape in detail should return focus to tree without changing selection."""
+
+    async def interact() -> None:
+        app = RhizomeTuiApp()  # type: ignore[call-arg]
+        async with app.run_test() as pilot:
+            await pilot.pause(None)
+            await pilot.press("enter")
+            tree = app.tree_widget
+            node = app.entry_nodes["heading:Reducers"]
+            tree.move_cursor(node)
+            await pilot.press("enter")
+            detail = app.query_one("#detail", TextArea)
+            assert detail.has_focus
+            await pilot.press("escape")
+            assert tree.has_focus
+            assert tree.cursor_node is node
+
+    asyncio.run(interact())
+
+
 def test_document_expand_collapse_all_preserves_headings() -> None:
     """Expand/collapse all in document view should preserve heading labels."""
 

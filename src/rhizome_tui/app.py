@@ -795,17 +795,25 @@ class RhizomeTuiApp(App):
             focus_target.focus()
 
     def action_open_selection(self) -> None:
-        """Open the selected lobby item."""
+        """Open lobby item or focus detail for the selected heading."""
 
-        if not getattr(self, "in_lobby", False):
-            return
         node = self.tree_widget.cursor_node
         entry = getattr(node, "data", None)
-        if not isinstance(entry, TreeEntry):
+        if self.in_lobby:
+            if not isinstance(entry, TreeEntry):
+                return
+            lobby_entry = self.lobby_documents.get(entry.entry_id)
+            if lobby_entry:
+                self._open_document(lobby_entry)
             return
-        lobby_entry = self.lobby_documents.get(entry.entry_id)
-        if lobby_entry:
-            self._open_document(lobby_entry)
+        if self.document_text is not None and isinstance(entry, TreeEntry):
+            # Focus detail and move caret to heading start.
+            self.action_focus_detail()
+            node_obj = self.view_graph.nodes.get(entry.node_id) if entry.node_id else None
+            hints = getattr(node_obj.meta, "projection_hints", {}) if node_obj and node_obj.meta else {}
+            start = hints.get("start")
+            if isinstance(start, int):
+                self.detail_widget.cursor_position = self._offset_to_cursor(self.detail_widget.text, start)
 
     def _current_chunk(self) -> Optional[Chunk]:
         """Pick a chunk based on the selected tree entry (best-effort)."""
@@ -872,6 +880,10 @@ class RhizomeTuiApp(App):
                 self.action_execute_palette_command(idx)
                 event.stop()
                 return
+        if isinstance(event, events.Key) and event.key == "escape" and self.detail_widget.has_focus:
+            self.action_focus_tree()
+            event.stop()
+            return
         await super().on_event(event)
 
     def action_toggle_edit_overlay(self) -> None:
