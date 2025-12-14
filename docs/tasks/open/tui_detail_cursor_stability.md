@@ -49,3 +49,7 @@ surprise and the interaction invariants.
   - Idle refresh in document view no longer reverts inline edits (pilot added).
   - Remaining: verify no background refresh resets text/caret after longer
     idle, and ensure behavior holds across projection changes.
+  - Tree title now lives above the headings: Up from the first heading focuses
+    the title, Down returns to the first heading, and Left/Esc on the title
+    returns to the lobby without adding dummy rows. Title activation updates the
+    detail pane to the document H1 (click or Enter).

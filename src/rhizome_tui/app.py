@@ -62,6 +62,10 @@ class DocumentTree(Tree):
 
     async def on_key(self, event) -> None:  # type: ignore[override]
         app = getattr(self, "app", None)
+        if event.key == "up" and app and hasattr(app, "focus_title_if_first_row"):
+            if app.focus_title_if_first_row():
+                event.stop()
+                return
         if event.key == "space" and app and hasattr(app, "action_toggle_node"):
             app.action_toggle_node()
             event.stop()
@@ -72,6 +76,43 @@ class DocumentTree(Tree):
             return
         # Fall back to Tree's internal key handling.
         await Tree._on_key(self, event)  # type: ignore[attr-defined]
+
+
+class DocumentTitle(Static):
+    """Focusable document title above the tree."""
+
+    can_focus = True
+
+    async def on_mouse_up(self, event: events.MouseUp) -> None:  # type: ignore[override]
+        self.focus()
+        event.stop()
+
+    async def on_mouse_down(self, event: events.MouseDown) -> None:  # type: ignore[override]
+        self.focus()
+        event.stop()
+
+    async def on_click(self, event: events.Click) -> None:  # type: ignore[override]
+        app = getattr(self, "app", None)
+        if app and hasattr(app, "activate_title_detail"):
+            app.activate_title_detail()
+            event.stop()
+
+    async def on_key(self, event) -> None:  # type: ignore[override]
+        app = getattr(self, "app", None)
+        if app:
+            if event.key in ("enter", "return") and hasattr(app, "activate_title_detail"):
+                app.activate_title_detail()
+                event.stop()
+                return
+            if event.key in ("down", "up") and hasattr(app, "focus_first_tree_entry"):
+                app.focus_first_tree_entry()
+                event.stop()
+                return
+            if event.key == "left" and hasattr(app, "action_return_to_lobby"):
+                app.action_return_to_lobby()
+                event.stop()
+                return
+        # Static has no default on_key implementation; swallow unhandled keys.
 
 
 class _LobbySource(GraphSource):
@@ -123,8 +164,24 @@ class RhizomeTuiApp(App):
         layout: horizontal;
         padding: 1;
     }
-    Tree {
+    #tree-pane {
+        layout: vertical;
         width: 40%;
+    }
+    #tree-title {
+        padding: 0 1;
+        height: 3;
+        content-align: left middle;
+        border: round $primary;
+        background: $surface;
+    }
+    #tree-title:focus {
+        border: round $accent;
+        background: $accent 10%;
+        color: $text;
+    }
+    Tree {
+        width: 100%;
         border: round $primary;
     }
     #detail {
@@ -276,6 +333,7 @@ class RhizomeTuiApp(App):
         self._log_file_level: str | None = None
         self._last_detail_target: tuple[int, int] | None = None
         self._pending_detail_target: tuple[int, int] | None = None
+        self.detail_lock_entry_id: Optional[str] = None
         self._configure_textual_log_file()
         self.in_lobby = log_path is None and snapshot_path is None and graph_source is None
         if graph_source is None and not self.in_lobby and log_path is not None and snapshot_path is not None:
@@ -351,7 +409,9 @@ class RhizomeTuiApp(App):
 
     def compose(self) -> ComposeResult:
         with Container(id="main"):
-            yield DocumentTree("Nodes", id="tree")
+            with Container(id="tree-pane"):
+                yield DocumentTitle("", id="tree-title")
+                yield DocumentTree("Nodes", id="tree")
             yield TextArea("", id="detail", read_only=True, show_cursor=False)
         yield Static("", id="status")
         yield Static("", id="help-overlay", classes="hidden")
@@ -366,6 +426,7 @@ class RhizomeTuiApp(App):
 
     async def on_mount(self) -> None:
         self.tree_widget = self.query_one("#tree", Tree)
+        self.tree_title_widget = self.query_one("#tree-title", DocumentTitle)
         self.detail_widget = self.query_one("#detail", TextArea)
         self.status_widget = self.query_one("#status", Static)
         self.help_widget = self.query_one("#help-overlay", Static)
@@ -401,11 +462,9 @@ class RhizomeTuiApp(App):
         self.edit_overlay_widget.update("\n".join(lines))
 
     def _periodic_refresh(self) -> None:
+        # Skip background refresh while in document view; no external source changes to poll.
         if self.document_text is not None:
-            if getattr(self.detail_widget, "has_focus", False):
-                return
-            if getattr(self.detail_widget, "text", None) and self.detail_widget.text != self.document_text:
-                return
+            return
         self._refresh_graph()
 
     def _refresh_graph(self, *, force: bool = False) -> None:
@@ -452,14 +511,17 @@ class RhizomeTuiApp(App):
         root.remove_children()
         if self.in_lobby:
             root.label = "Workspace lobby"
-        elif self.doc_title:
-            root.label = self.doc_title
         else:
-            root.label = "Nodes"
+            root.label = "Headings" if self.doc_title else "Nodes"
+        title_text = self.doc_title or ("Workspace lobby" if self.in_lobby else "Nodes")
+        self.tree_title_widget.update(title_text)
         self.entry_nodes.clear()
         for entry in self.tree_model.roots:
             self._add_tree_entry(root, entry)
         root.expand()
+        first_node = self._first_tree_entry_node()
+        if first_node:
+            self._move_cursor(first_node)
         self._select_entry(self.selected_entry_id or self._first_entry_id())
 
     def _entry_label(self, entry: TreeEntry) -> str:
@@ -506,6 +568,73 @@ class RhizomeTuiApp(App):
             self.detail_widget.read_only = False
         self.detail_widget.focus()
         self.focus_state.focus("detail")
+
+    def focus_first_tree_entry(self) -> None:
+        """Focus tree and move cursor to the first heading."""
+
+        self.detail_lock_entry_id = None
+        first = self._first_tree_entry_node()
+        if first:
+            self.tree_widget.focus()
+            self._move_cursor(first)
+
+    def focus_title_if_first_row(self) -> bool:
+        """Focus the title widget when the tree cursor is on the first entry."""
+
+        if not getattr(self, "tree_title_widget", None):
+            return False
+        first = self._first_tree_entry_node()
+        if not first:
+            return False
+        current = self.tree_widget.cursor_node
+        if current is None:
+            # No selection yet; treat as top and move focus to title.
+            self.tree_title_widget.focus()
+            return True
+        # Only allow bounce when cursor is at the first root-level entry.
+        if current.parent is not self.tree_widget.root:
+            return False
+        prev_sibling = current.previous_sibling
+        while prev_sibling and not isinstance(getattr(prev_sibling, "data", None), TreeEntry):
+            prev_sibling = prev_sibling.previous_sibling
+        if current is first or prev_sibling is None:
+            self.tree_title_widget.focus()
+            return True
+        return False
+
+    def _title_entry_id(self) -> Optional[str]:
+        if not self.doc_title:
+            return None
+        return f"heading:{self.doc_title}"
+
+    def _title_heading_row(self) -> int:
+        """Return the row number of the H1 (or 0 if not found)."""
+
+        if not self.document_text:
+            return 0
+        for idx, line in enumerate(self.document_text.splitlines()):
+            if re.match(r"^#\s+.+", line):
+                return idx
+        return 0
+
+    def activate_title_detail(self) -> None:
+        """Render the document title section in the detail view."""
+
+        if self.document_text is None:
+            return
+        entry_id = self._title_entry_id()
+        self.detail_lock_entry_id = entry_id
+        self._set_detail_text(self.document_text)
+        if entry_id:
+            self.last_detail_entry_id = entry_id
+        self.last_detail_projection = self.projection_name
+        self._pending_detail_target = (self._title_heading_row(), 0)
+        self._schedule_detail_target_apply()
+        try:
+            self.detail_widget.focus()
+            self.focus_state.focus("detail")
+        except Exception:
+            pass
 
     def action_cycle_focus(self) -> None:
         self.focus_state.cycle()
@@ -563,6 +692,29 @@ class RhizomeTuiApp(App):
             return None
         return self.tree_model.roots[0].entry_id
 
+    def _entries_with_title(self, entries: list[TreeEntry]) -> list[TreeEntry]:
+        """Return tree entries plus a synthetic title heading for graph/detail."""
+
+        if not self.doc_title:
+            return entries
+        title_id = f"heading:{self.doc_title}"
+        if any(entry.entry_id == title_id for entry in entries):
+            return entries
+        title_entry = TreeEntry(entry_id=title_id, label=self.doc_title, node_id=title_id, children=[])
+        return [title_entry, *entries]
+
+    def _first_tree_entry_node(self) -> TreeNode | None:
+        for node in self.tree_widget.root.children:
+            if isinstance(getattr(node, "data", None), TreeEntry):
+                return node
+        return None
+
+    def _move_cursor(self, node: TreeNode) -> None:
+        try:
+            self.tree_widget.move_cursor(node)
+        except Exception:
+            self.tree_widget.select_node(node)
+
     def _select_entry(self, entry_id: Optional[str]) -> None:
         if entry_id and entry_id in self.entry_nodes:
             node = self.entry_nodes[entry_id]
@@ -572,7 +724,7 @@ class RhizomeTuiApp(App):
             node = self.tree_widget.root
         if node is None:
             return
-        self.tree_widget.select_node(node)
+        self._move_cursor(node)
         self.selected_entry_id = node.data.entry_id if node.data else None
         self._update_detail_from_selection()
 
@@ -585,6 +737,8 @@ class RhizomeTuiApp(App):
         if self.document_text is not None:
             # Keep user edits/caret stable while focused.
             if self.detail_widget.has_focus:
+                return
+            if self.detail_lock_entry_id and isinstance(entry, TreeEntry) and entry.entry_id != self.detail_lock_entry_id:
                 return
             if (
                 isinstance(entry, TreeEntry)
@@ -864,6 +1018,7 @@ class RhizomeTuiApp(App):
 
     async def on_tree_node_selected(self, event: Tree.NodeSelected) -> None:
         self._persist_detail_text()
+        self.detail_lock_entry_id = None
         entry = getattr(event.node, "data", None)
         if isinstance(entry, TreeEntry):
             self.selected_entry_id = entry.entry_id
@@ -871,6 +1026,7 @@ class RhizomeTuiApp(App):
 
     async def on_tree_node_highlighted(self, event: Tree.NodeHighlighted) -> None:
         self._persist_detail_text()
+        self.detail_lock_entry_id = None
         self._update_detail_from_node(event.node)
 
     def action_refresh(self) -> None:
@@ -996,9 +1152,11 @@ class RhizomeTuiApp(App):
             return
         self.pending_structure = True
         self.document_text = current
-        self.tree_model = TreeModel(roots=self._parse_markdown_headings(self.document_text))
+        heading_entries = self._parse_markdown_headings(self.document_text)
+        self.tree_model = TreeModel(roots=heading_entries)
+        graph_entries = self._entries_with_title(heading_entries)
         doc_identity = self.current_doc_path.as_posix() if self.current_doc_path else "document"
-        self.view_graph = self._build_document_graph(self.tree_model.roots, doc_identity)
+        self.view_graph = self._build_document_graph(graph_entries, doc_identity)
         self._rebuild_tree()
         self.pending_structure = False
 
@@ -1049,6 +1207,21 @@ class RhizomeTuiApp(App):
             return
         if self.filters_visible:
             self.action_toggle_filters_overlay()
+            return
+        if (
+            getattr(self, "tree_title_widget", None)
+            and self.tree_title_widget.has_focus
+            and not self.detail_widget.has_focus
+        ):
+            self.action_return_to_lobby()
+
+    def action_return_to_lobby(self) -> None:
+        """Return to the lobby from the document title."""
+
+        if self.in_lobby:
+            return
+        self._return_to_lobby()
+        self.tree_widget.focus()
 
     def _open_document(self, doc: LobbyDocument) -> None:
         """Load a markdown document into the viewer."""
@@ -1057,6 +1230,7 @@ class RhizomeTuiApp(App):
         path = doc.path
         self.current_doc_path = path
         cache_key = path.as_posix()
+        self.detail_lock_entry_id = None
         if cache_key in self.doc_cache:
             text = self.doc_cache[cache_key]
         else:
@@ -1081,8 +1255,10 @@ class RhizomeTuiApp(App):
             preferred_role={"kind": "section", "scope": "markdown"},
         )
         self.frame.graph.chunks_by_doc[(doc_identity, "markdown")] = chunks
-        self.tree_model = TreeModel(roots=self._parse_markdown_headings(text))
-        self.view_graph = self._build_document_graph(self.tree_model.roots, doc_identity, bodies=bodies)
+        heading_entries = self._parse_markdown_headings(text)
+        self.tree_model = TreeModel(roots=heading_entries)
+        graph_entries = self._entries_with_title(heading_entries)
+        self.view_graph = self._build_document_graph(graph_entries, doc_identity, bodies=bodies)
         self.status_widget.update(f"source: {path} (lobby)")
         self._rebuild_tree()
         self.detail_widget.read_only = False
@@ -1190,9 +1366,11 @@ class RhizomeTuiApp(App):
         if not changed:
             return
         self.document_text = "\n".join(new_lines)
-        self.tree_model = TreeModel(roots=self._parse_markdown_headings(self.document_text))
+        heading_entries = self._parse_markdown_headings(self.document_text)
+        self.tree_model = TreeModel(roots=heading_entries)
+        graph_entries = self._entries_with_title(heading_entries)
         doc_identity = self.current_doc_path.as_posix() if self.current_doc_path else "document"
-        self.view_graph = self._build_document_graph(self.tree_model.roots, doc_identity)
+        self.view_graph = self._build_document_graph(graph_entries, doc_identity)
         self._rebuild_tree()
         self._set_detail_text(self.document_text)
         self.pending_structure = False
@@ -1232,9 +1410,11 @@ class RhizomeTuiApp(App):
         sections.insert(target_index + 1, moving_section)
         new_text = "\n".join("\n".join(lines) for _, lines in sections)
         self.document_text = new_text
-        self.tree_model = TreeModel(roots=self._parse_markdown_headings(self.document_text))
+        heading_entries = self._parse_markdown_headings(self.document_text)
+        self.tree_model = TreeModel(roots=heading_entries)
+        graph_entries = self._entries_with_title(heading_entries)
         doc_identity = self.current_doc_path.as_posix() if self.current_doc_path else "document"
-        self.view_graph = self._build_document_graph(self.tree_model.roots, doc_identity)
+        self.view_graph = self._build_document_graph(graph_entries, doc_identity)
         self._rebuild_tree()
         self._set_detail_text(self.document_text)
         self.pending_structure = False
@@ -1251,6 +1431,7 @@ class RhizomeTuiApp(App):
         self.current_doc_path = None
         self.document_text = None
         self.doc_title = None
+        self.detail_lock_entry_id = None
         self.lobby_items = self._build_lobby_entries()
         self.tree_model = TreeModel(roots=self.lobby_items)
         self.detail_widget.read_only = True
@@ -1258,6 +1439,7 @@ class RhizomeTuiApp(App):
         self.view_graph = self.frame.graph
         self._rebuild_tree()
         self.status_widget.update("Workspace lobby")
+        self.tree_widget.focus()
 
     def _parse_markdown_headings(self, text: str) -> list[TreeEntry]:
         """Parse markdown headings into a nested TreeEntry list."""
@@ -1265,7 +1447,6 @@ class RhizomeTuiApp(App):
         entries: list[TreeEntry] = []
         stack: list[tuple[int, TreeEntry]] = []
         base_level: Optional[int] = None
-        title_entry: Optional[TreeEntry] = None
 
         for line in text.splitlines():
             match = re.match(r"^(#{1,6})\s+(.*)", line)
@@ -1274,9 +1455,6 @@ class RhizomeTuiApp(App):
             level = len(match.group(1))
             if level == 1:
                 base_level = base_level or 2
-                title_label = match.group(2).strip()
-                entry_id = f"heading:{title_label}"
-                title_entry = TreeEntry(entry_id=entry_id, label=title_label, node_id=entry_id, children=[])
                 continue
             if base_level is None:
                 base_level = level
@@ -1291,8 +1469,6 @@ class RhizomeTuiApp(App):
             else:
                 entries.append(entry)
             stack.append((norm_level, entry))
-        if title_entry:
-            return [title_entry, *entries]
         return entries
 
     def _section_bodies(self, text: str) -> dict[str, tuple[str, int, int]]:
