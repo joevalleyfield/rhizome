@@ -863,6 +863,26 @@ def test_escape_from_detail_returns_to_tree() -> None:
     asyncio.run(interact())
 
 
+def test_enter_moves_detail_caret_to_selected_heading() -> None:
+    """Enter on a heading should place the caret at that heading in detail."""
+
+    async def interact() -> None:
+        app = RhizomeTuiApp()  # type: ignore[call-arg]
+        async with app.run_test() as pilot:
+            await pilot.pause(None)
+            await pilot.press("enter")
+            tree = app.tree_widget
+            target = app.entry_nodes["heading:Open Questions"]
+            tree.move_cursor(target)
+            expected_row = app.document_text.splitlines().index("## Open Questions")
+            await pilot.press("enter")
+            detail = app.query_one("#detail", TextArea)
+            assert detail.has_focus
+            assert abs(detail.cursor_position[0] - expected_row) <= 1
+
+    asyncio.run(interact())
+
+
 def test_document_expand_collapse_all_preserves_headings() -> None:
     """Expand/collapse all in document view should preserve heading labels."""
 
