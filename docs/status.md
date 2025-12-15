@@ -352,9 +352,11 @@ future structural composition experiments.
     `tests/reducer/test_llm_lsp_coherence.py`).
   - Perf gate closed (`docs/tasks/closed/chunk_pipeline_perf_gate.md`); ongoing
     optimization in `docs/tasks/open/chunk_pipeline_perf_followup.md`.
-  - Remaining porcelain-facing work (recompute orchestration gate, trust
-    boundary, interactive editing, TUI client) continues under
-    `docs/tasks/open/*.md`.
+  - Remaining porcelain-facing work focused on recompute orchestration
+    broadcast/backpressure; trust boundary, interactive editing contract, and
+    TUI porcelain client are closed. Functional tests cover gate preview→apply
+    and cross-client reload signals; follow-ups track cross-process reload
+    broadcast.
 
 - **Task graphs and bundles**
   - Markdown⇄Bundle pipeline stabilized; identity/task template/graph
