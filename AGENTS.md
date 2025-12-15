@@ -32,6 +32,10 @@ balance.
 - Treat stale or misleading task/state artifacts as technical debt.
 - Close tasks promptly when acceptance is met (move from `docs/tasks/open` to
   `docs/tasks/closed`); prune non-actionable exit criteria so tasks can finish.
+- Task graphs describe intent, risk, and consequence—not execution order.
+  `depends_on` and `enables` are the same closure constraint from opposite ends:
+  tasks may always be opened; `depends_on` constrains closure; `enables` hints
+  at what closure unlocks; neither list must be exhaustive.
 
 Progress is measured by increased semantic clarity, not just green tests.
 

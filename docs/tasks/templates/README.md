@@ -23,6 +23,8 @@ Threading fields to keep aligned with `schema/task_*.yaml`:
   heading/source.
 - Dependencies: use typed `depends_on` edges for prerequisites; Enables: use
   `enables` edges for downstream surfaces unlocked; Capabilities: ids introduced
-  or touched.
+  or touched. `depends_on` and `enables` are the same closure constraint from
+  opposite ends: tasks may always be opened; `depends_on` constrains closure;
+  `enables` hints at what closure unlocks; neither list must be exhaustive.
 - Lifecycle/progress: set `state` plus dated `progress` entries when they help
   track execution.

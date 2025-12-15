@@ -49,7 +49,10 @@ Improve structure, clarity, or boundaries without changing observable behavior.
   heading/source.
 - Dependencies: use typed `depends_on` edges for prerequisites or guarded flows;
   Enables: use `enables` edges for downstream surfaces that benefit once the
-  refactor lands.
+  refactor lands. `depends_on` and `enables` are opposite views of the same
+  closure constraint: tasks may always be opened; `depends_on` constrains
+  closure; `enables` hints at what closure unlocks; neither list must be
+  exhaustive.
 - Capabilities: ids clarified or kept stable by structural changes (optional;
   keep empty if none).
 - Lifecycle/progress: set `state` plus dated `progress` entries when they help

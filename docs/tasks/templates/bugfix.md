@@ -48,7 +48,10 @@ reproduction and observable evidence.
 - Anchors: set `origin`, `path`, and optional `section` to pinpoint the source
   heading.
 - Dependencies: use typed `depends_on` edges for prerequisites; Enables: use
-  `enables` edges for downstream surfaces this fix unlocks.
+  `enables` edges for downstream surfaces this fix unlocks. `depends_on` and
+  `enables` are opposite views of the same closure constraint: tasks may always
+  be opened; `depends_on` constrains closure; `enables` hints at what closure
+  unlocks; neither list must be exhaustive.
 - Capabilities: ids introduced or touched by the fix (optional; keep empty if
   none).
 - Lifecycle/progress: set `state` plus dated `progress` entries when they help

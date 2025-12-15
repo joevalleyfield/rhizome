@@ -19,7 +19,10 @@ as starting points.
 - Capabilities: list capability IDs introduced; note why each is added.
 - Dependencies / enables: required upstream templates/capabilities; “enables”
   for downstream unlocks; include other allowed types (`implements`,
-  `instantiates`) if relevant.
+  `instantiates`) if relevant. `depends_on` and `enables` are two views of the
+  same closure constraint: tasks may always be opened; `depends_on` constrains
+  closure; `enables` hints at what closure unlocks; neither list must be
+  exhaustive.
 - Lifecycle: `state` (`draft`/`active`/`closed` etc.) and `progress` entries
   (timestamped summaries; `progress_count` is derived in the graph projection).
 - Provenance/meta: projection origin/path, `schema_version`, `generated_at`.

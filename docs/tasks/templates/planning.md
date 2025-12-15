@@ -52,6 +52,9 @@ without additional context.
   heading/source.
 - Dependencies: use typed `depends_on` edges for inputs or prior decisions;
   Enables: use `enables` edges for the tasks/flows this plan spawns.
+  `depends_on` and `enables` are opposite views of the same closure constraint:
+  tasks may always be opened; `depends_on` constrains closure; `enables` hints
+  at what closure unlocks; neither list must be exhaustive.
 - Capabilities: ids clarified or introduced by the planning arc (optional; keep
   empty if none).
 - Lifecycle/progress: set `state` plus dated `progress` entries when they help
