@@ -13,6 +13,25 @@ Stand up the full source-tree v1 that satisfies canonical authority (layout,
 serialization, identity, recompute invariants) without expanding into other
 projections.
 
+## Canonical Invariants (declarative, checkable)
+
+- Layout: Each node lives as paired files under the workspace (configurable
+  `--nodes-dir`): one metadata file `*.meta.yaml` (machine-owned, bijective) and
+  one or more content files (`*.content.md`, `.py`, `.ipynb`, etc.) that are
+  schema-free and human-editable. Directories provide containment only; no
+  payload in directories.
+- Serialization: Projection hints (`source`, POSIX workspace-relative `path`,
+  `anchor`, `uuid`) live only in the metadata file and reflect the node’s
+  location/anchor; content files never embed projection hints; metadata writes
+  are stable modulo whitespace.
+- Identity: `node.id` equals `meta.projection_hints.uuid` in metadata and is
+  reconstructible from `(source_tree, path, anchor)` in the metadata file alone;
+  content files carry no identity material.
+- Recompute: Watcher/planner routes edits by file role (metadata vs content);
+  unchanged trees are no-ops; deterministic emission ordering remains
+  create/update → structural edges → deletes; porcelain applies with provenance
+  stamps; replay/export round-trips preserve paired layout without migration.
+
 ## Deliverables
 
 - Canonical source-tree v1 obligation tracked; implementation tasks to be filed

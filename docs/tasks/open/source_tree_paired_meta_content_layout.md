@@ -1,0 +1,39 @@
+# Source Tree v1: Paired Meta/Content Layout
+
+- Category: refactor / layout
+- Purpose: Define and enforce the paired metadata + content file layout for the
+  canonical source-tree projection.
+- Intent: Lock in workspace shape (metadata vs content files), watcher routing,
+  and identity guarantees without redesigning emitters.
+- Scope: Source-tree filesystem layout and porcelain/watcher handling only; no
+  new projections or migrations.
+
+## Constraints / Invariants to Enforce
+
+- Filesystem layout: every node has one `*.meta.yaml` (machine-owned) plus one
+  or more content files (`*.content.*`), all under the configured nodes dir.
+- Projection hints and identity live only in the metadata file; content files
+  are schema-free and carry no projection hints.
+- Watchers route by file role: metadata changes drive projection identity and
+  structural updates; content changes surface as node body updates.
+- Zero migration promise: adopting paired layout must not force data loss or
+  format changes to existing content files.
+
+## Exit Criteria
+
+- Paired meta/content layout enforced in source-tree v1: layout rules codified,
+  watcher routing split by file role, identity reconstructible from metadata
+  alone, and zero-migration guarantees documented/enforced.
+- No sequencing/roadmap added; single-arc enforcement only.
+
+## Threading (registry and graph fields)
+
+- file_id: source_tree_paired_meta_content_layout
+- human_title: Source Tree v1: Paired Meta/Content Layout
+- origin: docs/tasks/open/source_tree_v1_completion.md
+- path: docs/tasks/open/source_tree_paired_meta_content_layout.md
+- section: n/a
+- depends_on: none
+- enables: none
+- capabilities: source_tree_paired_layout
+- state: open
