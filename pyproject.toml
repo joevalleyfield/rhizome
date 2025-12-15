@@ -15,6 +15,9 @@ rhizome = "rhizome.porcelain.cli:main"
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
+markers = [
+    "functional: end-to-end style tests that exercise UI flows; may be slower",
+]
 
 [tool.setuptools.packages.find]
 where = ["src"]

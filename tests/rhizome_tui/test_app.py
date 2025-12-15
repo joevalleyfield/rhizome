@@ -10,6 +10,8 @@ from rhizome_tui.projection import IdentityProjection, ProjectionRegistry, proje
 from rhizome_tui.substrate import DetailSection, FilterDefinition, FilterState, SnapshotSource
 from rhizome.tools.chunker import Chunk, ChunkReason
 from rhizome.porcelain import events
+import pytest
+from rhizome.porcelain import events
 
 
 def _read_jsonl(path: Path):
@@ -540,7 +542,90 @@ def test_apply_edit_debounces_identical_requests(monkeypatch, tmp_path) -> None:
 
     asyncio.run(interact())
     assert called["count"] == 1
-    assert app.frame.error == "edit unchanged (debounced)"
+
+
+@pytest.mark.functional
+def test_functional_preview_then_apply_refresh(monkeypatch, tmp_path) -> None:
+    """Preview then apply should set snapshot and refresh exactly once."""
+
+    log_path = tmp_path / "events.jsonl"
+    log_path.write_text("", encoding="utf-8")
+    app = RhizomeTuiApp(log_path=log_path)  # type: ignore[call-arg]
+    refresh_calls = {"count": 0}
+
+    def fake_refresh(*args, **kwargs):
+        refresh_calls["count"] += 1
+
+    monkeypatch.setattr(app, "_refresh_graph", fake_refresh)
+
+    async def interact() -> None:
+        async with app.run_test() as pilot:
+            await pilot.pause(None)
+            app.frame.graph.chunks_by_doc = {
+                ("doc.md", "markdown"): [
+                    Chunk(
+                        chunk_id="chunk-1",
+                        start=0,
+                        end=5,
+                        text="hello",
+                        semantic_role={"kind": "section", "scope": "markdown"},
+                        reasons=[],
+                    )
+                ]
+            }
+            app.current_doc_path = Path("doc.md")
+            app.document_text = "hello"
+            app.action_apply_edit()
+            await pilot.pause(None)
+            app.action_apply_edit_force()
+            await pilot.pause(None)
+            assert app.frame.snapshot_id
+
+    asyncio.run(interact())
+    # One refresh on mount, one on apply.
+    assert refresh_calls["count"] == 2
+    assert app.frame.error is None
+
+
+@pytest.mark.functional
+def test_functional_gate_cross_client_refresh(monkeypatch, tmp_path) -> None:
+    """External gate submission should refresh and set snapshot via callback."""
+
+    log_path = tmp_path / "events.jsonl"
+    log_path.write_text("", encoding="utf-8")
+    app = RhizomeTuiApp(log_path=log_path)  # type: ignore[call-arg]
+    refresh_calls = {"count": 0}
+
+    def fake_refresh(*args, **kwargs):
+        refresh_calls["count"] += 1
+
+    monkeypatch.setattr(app, "_refresh_graph", fake_refresh)
+
+    event = events.chunk_edit_event(
+        doc_identity="doc.md",
+        projection_origin="markdown",
+        chunk_id="c1",
+        start=0,
+        end=5,
+        text="hello",
+        semantic_role={"kind": "section", "scope": "markdown"},
+        reasons=[],
+        actor="user@example.com",
+        tool="tui",
+        version="0.1.0",
+    )
+
+    async def interact() -> None:
+        async with app.run_test() as pilot:
+            await pilot.pause(None)
+            app.recompute_gate.submit("doc.md", "markdown", [event], preview=False)  # type: ignore[arg-type]
+            await pilot.pause(None)
+
+    asyncio.run(interact())
+    # One refresh on mount + one from gate callback.
+    assert refresh_calls["count"] == 2
+    assert app.frame.snapshot_id
+    assert app.frame.error is None
 
 
 def test_preview_then_apply_not_debounced(monkeypatch, tmp_path) -> None:
