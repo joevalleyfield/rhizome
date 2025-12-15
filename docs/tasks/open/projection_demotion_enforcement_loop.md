@@ -65,6 +65,8 @@ planning baggage.
 - Landed eighth cut: porcelain CLI append paths (rename/delete, bundle apply,
   log append) now stamp provenance and route through porcelain apply_batch;
   direct append_events removed.
+- Latest audit: no remaining direct append_events outside recompute apply_batch;
+  no enforcement cut executed this iteration.
 
 ## Threading (registry and graph fields)
 
