@@ -92,3 +92,17 @@ def test_debounce_coalesces_batches(tmp_path: Path) -> None:
 
     events = list(replay_events(log_path))
     assert [evt.id for evt in events] == ["evt-a", "evt-b"]
+
+
+def test_reload_signal_written_to_channel(tmp_path: Path) -> None:
+    log_path = tmp_path / "events.jsonl"
+    channel = tmp_path / "reloads.jsonl"
+    gate = RecomputeGate(log_path, debounce_ms=0, reload_channel=channel)
+
+    gate.submit("doc.md", "markdown", [_chunk_event("a", 0, 5)], preview=False)
+
+    lines = channel.read_text(encoding="utf-8").splitlines()
+    assert lines, "reload channel is empty"
+    payload = lines[-1]
+    assert "snapshot_id" in payload
+    assert "doc.md" in payload

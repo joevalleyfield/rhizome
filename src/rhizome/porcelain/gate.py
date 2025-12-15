@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import threading
+import json
 from pathlib import Path
 from typing import Callable, Dict, List, Optional, Tuple
 
@@ -18,10 +19,12 @@ class RecomputeGate:
         *,
         debounce_ms: int = 0,
         on_reload: Optional[Callable[[dict], None]] = None,
+        reload_channel: Optional[Path] = None,
     ) -> None:
         self.log_path = Path(log_path)
         self.debounce_ms = debounce_ms
         self.on_reload = on_reload
+        self.reload_channel = Path(reload_channel) if reload_channel else None
         self._pending: Dict[Tuple[str, str], Tuple[List[Dict[str, object]], dict]] = {}
         self._timers: Dict[Tuple[str, str], threading.Timer] = {}
 
@@ -100,7 +103,7 @@ class RecomputeGate:
             timer.cancel()
 
     def _emit_reload_signal(self, key: Tuple[str, str], result: Dict[str, object], *, preview: bool) -> None:
-        if result.get("status") != "ok" or self.on_reload is None:
+        if result.get("status") != "ok":
             return
         doc_identity, projection_origin = key
         signal = {
@@ -110,8 +113,16 @@ class RecomputeGate:
             "canonical_version": result.get("canonical_version"),
             "preview": preview,
         }
-        try:
-            self.on_reload(signal)
-        except Exception:
-            # Reload signals should not break recompute; swallow callback errors.
-            pass
+        if self.reload_channel:
+            try:
+                self.reload_channel.parent.mkdir(parents=True, exist_ok=True)
+                with self.reload_channel.open("a", encoding="utf-8") as f:
+                    f.write(json.dumps(signal, ensure_ascii=False) + "\n")
+            except Exception:
+                pass
+        if self.on_reload is not None:
+            try:
+                self.on_reload(signal)
+            except Exception:
+                # Reload signals should not break recompute; swallow callback errors.
+                pass
