@@ -43,7 +43,19 @@ def step_project_events(context) -> None:
     with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as tmp:
         out_path = Path(tmp.name)
     result = subprocess.run(
-        [sys.executable, "-m", "rhizome.tools.conversation_bundle", "--md", str(context.transcript_path), "--out", str(out_path), "--mode", "events"],
+        [
+            sys.executable,
+            "-m",
+            "rhizome.tools.conversation_bundle",
+            "--md",
+            str(context.transcript_path),
+            "--out",
+            str(out_path),
+            "--mode",
+            "events",
+            "--actor",
+            "conversation_projection",
+        ],
         capture_output=True,
         text=True,
         check=True,
@@ -166,6 +178,17 @@ def _assert_event_sequence_invariants(events: list[dict], path: str) -> None:
         )
 
 
+def _strip_provenance_fields(event: dict) -> dict:
+    copy = json.loads(json.dumps(event))
+    meta = copy.get("metadata")
+    if isinstance(meta, dict):
+        meta.pop("tool", None)
+        meta.pop("version", None)
+        if not meta:
+            copy.pop("metadata", None)
+    return copy
+
+
 @then("the CLI and API structural bundles should be equivalent")
 def step_compare_structural_bundles(context) -> None:
     cli_bundle = context.bundle
@@ -179,8 +202,8 @@ def step_compare_structural_bundles(context) -> None:
 @then("the CLI and API event bundles should be equivalent")
 def step_compare_event_bundles(context) -> None:
     path = context.transcript_path.as_posix()
-    cli_events = context.events
-    api_events = project_transcript(context.transcript_path, mode="events")
+    cli_events = [_strip_provenance_fields(ev) for ev in context.events]
+    api_events = [_strip_provenance_fields(ev) for ev in project_transcript(context.transcript_path, mode="events")]
     _assert_event_sequence_invariants(cli_events, path)
     _assert_event_sequence_invariants(api_events, path)
     normalized_cli = normalize_event_sequence(cli_events, sort_key=projection_order_sort_key)
