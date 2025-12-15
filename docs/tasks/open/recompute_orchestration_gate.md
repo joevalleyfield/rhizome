@@ -60,6 +60,17 @@ handling so projection reloads remain consistent and provenance-safe.
 - Expose a “preview only” mode that runs validation + chunking without applying
   to the append-only log (useful for LLM rewrites).
 
+## Motivating functional tests (proposed)
+
+- **Preview → apply batch in TUI:** Stage multiple edits in preview (no log
+  mutation), then apply as one batch. Expect a single debounced recompute
+  (queued → running → done), detail pane updates atomically to the applied
+  Snapshot/Epoch, and cursor remains stable.
+- **Cross-client coherence:** Apply an edit via CLI porcelain emit; TUI refresh
+  (or auto-poll) requests reload through the gate and re-renders against the
+  advertised Snapshot/Epoch. Expect no cursor churn, and status shows the
+  reload origin/snapshot.
+
 ## Exit Criteria
 
 - Trigger matrix documented and enforced in recompute harness (debounce +
@@ -68,3 +79,16 @@ handling so projection reloads remain consistent and provenance-safe.
   snapshots with semantic_role + reasons intact.
 - Failure reporting includes event ids and validation errors; force-recompute
   path documented for recovery.
+
+## Status
+
+- open
+  - Current: recompute harness validates batches, enforces provenance/trust
+    allowlists/quarantine, and returns snapshot/epoch; TUI/CLI call it for
+    preview/apply and surface errors.
+  - Gaps: no shared debounce/backpressure layer yet; Snapshot/Epoch reload
+    signals aren’t broadcast to other clients; motivating functional tests
+    (preview→apply batch, cross-client coherence) still to implement.
+  - Next: add gate/batching abstraction (debounce by doc/projection), emit
+    reload signals with Snapshot/Epoch, and cover the two functional tests above
+    to prove deterministic orchestration.

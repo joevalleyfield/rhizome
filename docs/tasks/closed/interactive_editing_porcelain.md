@@ -82,3 +82,17 @@ bundle pipeline.
   constructing payloads ad hoc.
   - API convenience: `rhizome.porcelain.api.emit_edit` / `emit_relabel` expose
     preview/apply + allowlists/quarantine for direct client use.
+
+## Status
+
+- closed
+  - Porcelain contract exercised end-to-end: `emit_edit`/`emit_relabel` emit
+    chunk events with provenance, `emit_and_recompute` reloads projections with
+    preview/apply paths, and TUI edits propagate doc identity + projection
+    origin through the porcelain bridge.
+  - Trust affordances wired for interactive clients (actor/tool/version env
+    knobs, allowlists, quarantine); status line surfaces porcelain success or
+    structured errors; identical edits are debounced with preview/apply split.
+  - Tests cover trust propagation, refresh triggers, debounce, and preview vs
+    apply; porcelain client task closed and trust boundary task tracks further
+    authz hardening.

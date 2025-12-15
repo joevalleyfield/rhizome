@@ -53,6 +53,19 @@ malformed events entering append-only logs.
 - Publication gates MUST refuse artifacts derived from untrusted or invalid
   porcelain batches; record decision metadata.
 
+## Status
+
+- closed
+  - Trust boundary enforced in porcelain API and recompute gate: provenance
+    (`actor`, `metadata.tool/version`) required; same-role overlaps, chunk_id
+    reuse, and malformed batches are rejected; quarantine path records failures.
+  - Allowlists (`allowed_actors`, `allowed_tools`) and `quarantine` are wired
+    through `emit_and_recompute`, CLI, and TUI env knobs; preview mode provides
+    sandboxed evaluation for untrusted clients.
+  - Applied batches return snapshot/epoch for audit; status surfaces porcelain
+    errors in TUI; further authz hardening can extend the same boundary as
+    multi-user scenarios arise.
+
 ## Exit Criteria
 
 - Documented trust boundary that references interactive porcelain contract and

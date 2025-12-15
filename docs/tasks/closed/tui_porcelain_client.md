@@ -98,15 +98,10 @@ bundle/pipeline contracts.
 
 ## Status
 
-- open
-  - Preconditions: TUI interaction guardrails and trace logging are in place;
-    document mode runs under identity guard to avoid projection drift.
-  - Next: draft the concrete porcelain wiring spec (EventWriter surface +
-    reload/recompute hook + trust boundary knobs) and map TUI affordances
-    (preview/apply bindings, status feedback) to the existing
-    `porcelain.tui_bridge` helpers.
-  - Added env knobs for porcelain actor/tool/version, allowlists, and quarantine
-    paths; edit submissions now pass doc identity/projection origin and trust
-    boundary flags; preview/apply tests cover trust and refresh triggers.
-  - Status: basic status-pane porcelain indicator shows snapshot/error; next
-    consider debounced recompute and richer error surfacing.
+- closed
+  - Porcelain env knobs wired (actor/tool/version, allowlists, quarantine);
+    edits carry doc identity/projection origin; status line surfaces
+    snapshot/error.
+  - Debounce identical edit submissions (preview vs apply allowed); tests cover
+    trust propagation, refresh triggers, and debounce behavior.
+  - Further structured error surfacing can be added later if needed.
