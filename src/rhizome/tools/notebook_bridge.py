@@ -12,9 +12,12 @@ import sys
 from pathlib import Path
 from typing import Iterable, List, Tuple
 
-from rhizome.event_log import append_events
 from rhizome.identity import UUID, namespace_from_url, stable_uuid
 from rhizome.notebook.bridge import NotebookCell, NotebookSession, session_to_events
+from rhizome.tools.recompute import apply_batch
+
+TOOL_NAME = "notebook_bridge"
+TOOL_VERSION = "0.1.0"
 
 
 def _read_json(path: Path) -> dict:
@@ -71,16 +74,30 @@ def _load_session(path: Path, session_id: str | None) -> NotebookSession:
     return NotebookSession(id=sid, cells=cells, name=name)
 
 
+def _stamp_provenance(
+    events: Iterable[dict], *, actor: str | None, tool: str = TOOL_NAME, version: str = TOOL_VERSION
+) -> List[dict]:
+    stamped: List[dict] = []
+    for raw in events:
+        event = dict(raw)
+        if actor:
+            event["actor"] = actor
+        metadata = event.get("metadata") or {}
+        if not isinstance(metadata, dict):
+            raise ValueError("notebook event metadata must be an object")
+        metadata.setdefault("tool", tool)
+        metadata.setdefault("version", version)
+        event["metadata"] = metadata
+        stamped.append(event)
+    return stamped
+
+
 def _bridge_sessions(
     current: NotebookSession, previous: NotebookSession | None, *, actor: str | None, log: Path
-) -> Tuple[int, Iterable[dict]]:
-    events = session_to_events(current, previous=previous)
-    # Attach actor if provided
-    if actor:
-        for ev in events:
-            ev["actor"] = actor
-    written = append_events(log, events)
-    return len(events), written
+) -> Tuple[dict, List[dict]]:
+    events = _stamp_provenance(session_to_events(current, previous=previous), actor=actor)
+    result = apply_batch(log, events, preview=False)
+    return result, events
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -96,8 +113,11 @@ def main(argv: list[str] | None = None) -> int:
     current = _load_session(args.in_path, args.session_id)
     previous = _load_session(args.prev_path, args.session_id) if args.prev_path else None
 
-    count, _ = _bridge_sessions(current, previous, actor=args.actor, log=args.log_path)
-    print(f"appended {count} notebook events to {args.log_path}")
+    result, events = _bridge_sessions(current, previous, actor=args.actor, log=args.log_path)
+    if result.get("status") != "ok":
+        print(json.dumps(result, ensure_ascii=False))
+        return 1
+    print(json.dumps({"status": "ok", "applied": len(events), "log": str(args.log_path)}, ensure_ascii=False))
     return 0
 
 

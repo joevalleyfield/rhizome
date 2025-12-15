@@ -36,11 +36,20 @@ def test_bridge_sessions_appends_events(tmp_path: Path):
     )
     log_path = tmp_path / "events.jsonl"
 
-    current = notebook_bridge._load_session(in_path, session_id="s1")
     previous = notebook_bridge._load_session(prev_path, session_id="s1")
-    count, written = notebook_bridge._bridge_sessions(current, previous, actor="tester", log=log_path)
+    current = notebook_bridge._load_session(in_path, session_id="s1")
 
-    assert count == 5  # update (c1), create (c3), delete (c2), reference edge, sequence edge
+    # Seed log with the prior session so updates have a base.
+    seed_result, seed_events = notebook_bridge._bridge_sessions(current=previous, previous=None, actor="tester", log=log_path)
+    assert seed_result["status"] == "ok"
+    assert seed_result["applied"] == len(seed_events)
+
+    result, written = notebook_bridge._bridge_sessions(current, previous, actor="tester", log=log_path)
+
+    assert result["status"] == "ok"
+    assert result["applied"] == 5  # update (c1), create (c3), delete (c2), reference edge, sequence edge
     assert log_path.exists()
-    # Written entries should carry the actor
-    assert all(ev.actor == "tester" for ev in written)
+    # Written entries should carry the actor and provenance metadata
+    assert all(ev["actor"] == "tester" for ev in written)
+    assert all(ev.get("metadata", {}).get("tool") == "notebook_bridge" for ev in written)
+    assert all(ev.get("metadata", {}).get("version") for ev in written)
