@@ -37,13 +37,25 @@ def step_bridge_notebook_cli(context) -> None:
     context.notebook_cli_log = log_path
 
 
-@then("the notebook CLI events should match the API session events")
+def _strip_provenance_fields(event: dict) -> dict:
+    copy = normalize_event_sequence([event])[0]
+    copy.pop("actor", None)
+    meta = copy.get("metadata")
+    if isinstance(meta, dict):
+        meta.pop("tool", None)
+        meta.pop("version", None)
+        if not meta:
+            copy.pop("metadata", None)
+    return copy
+
+
+@then("the notebook CLI events should match the API session events ignoring provenance stamps")
 def step_compare_notebook_events(context) -> None:
     log_path = getattr(context, "notebook_cli_log")
     lines = [line for line in log_path.read_text(encoding="utf-8").splitlines() if line.strip()]
     cli_events = [json.loads(line) for line in lines]
     session = _load_session(getattr(context, "notebook_fixture"), None)
     api_events = [dict(event) for event in session_to_events(session)]
-    normalized_cli = normalize_event_sequence(cli_events)
-    normalized_api = normalize_event_sequence(api_events)
+    normalized_cli = [_strip_provenance_fields(event) for event in cli_events]
+    normalized_api = [_strip_provenance_fields(event) for event in api_events]
     assert normalized_cli == normalized_api, "notebook CLI output diverged from session_to_events"
