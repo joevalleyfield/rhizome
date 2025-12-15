@@ -7,10 +7,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Iterable, Optional, Sequence
 
-from rhizome.event_log import append_events
 from rhizome.ids import random_uuid
 from rhizome.nodes import ALLOWED_NODE_TYPES, BodySection, MetaSection, Node, SemanticEdge, SemanticSection, dump_node
 from rhizome.projection.metadata import validate_projection_hints
+from rhizome.tools.recompute import apply_batch
+
+TOOL_NAME = "annotation_cli"
+TOOL_VERSION = "0.1.0"
 
 
 class AnnotationAttachmentError(ValueError):
@@ -173,8 +176,20 @@ def append_annotation_event(
         "id": random_uuid(),
         "ts": ts or _now_iso(),
         "type": "annotation_created",
-        "actor": actor,
+        "actor": actor or TOOL_NAME,
         "context": context,
         "payload": {"annotation": _node_to_mapping(annotation)},
     }
-    return append_events(log_path, [event])
+    metadata = event.get("metadata") or {}
+    if metadata and not isinstance(metadata, dict):  # pragma: no cover - guardrail
+        raise AnnotationAttachmentError("annotation metadata must be an object")
+    if not isinstance(metadata, dict):
+        metadata = {}
+    metadata.setdefault("tool", TOOL_NAME)
+    metadata.setdefault("version", TOOL_VERSION)
+    event["metadata"] = metadata
+
+    result = apply_batch(log_path, [event], preview=False, allowed_actors=[event["actor"]], allowed_tools=[TOOL_NAME])
+    if result.get("status") != "ok":
+        raise AnnotationAttachmentError(f"failed to append annotation: {result}")
+    return [event]
