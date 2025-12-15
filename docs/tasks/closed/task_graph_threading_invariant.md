@@ -60,9 +60,9 @@ tasks that closure unlocks; neither field is exhaustive.
 - file_id: task_graph_threading_invariant
 - human_title: Task Graph Threading Invariant Clarification
 - origin: threading_clarification.md (instruction)
-- path: docs/tasks/open/task_graph_threading_invariant.md
+- path: docs/tasks/closed/task_graph_threading_invariant.md
 - section: n/a
 - depends_on: none
 - enables: documentation clarity for task graph semantics
 - capabilities: task_graph_threading_clarity
-- state: open
+- state: closed
