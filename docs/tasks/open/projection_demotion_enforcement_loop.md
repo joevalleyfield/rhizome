@@ -48,6 +48,9 @@ planning baggage.
 - Landed first cut: notebook bridge CLI now fenced through porcelain apply with
   stamped tool/version provenance; direct log writes removed. BDD parity now
   ignores provenance stamps while asserting content equivalence.
+- Landed second cut: conversation bundle event mode now routes through
+  porcelain apply_batch with actor/tool/version stamping; direct append_events
+  path removed while structural mode remains read-only.
 
 ## Threading (registry and graph fields)
 

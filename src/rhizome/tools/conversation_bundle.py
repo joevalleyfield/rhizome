@@ -8,8 +8,10 @@ import sys
 from pathlib import Path
 
 from rhizome.conversation.projection import project_transcript
-from rhizome.event_log import append_events
+from rhizome.tools.recompute import apply_batch
 
+TOOL_NAME = "conversation_bundle"
+TOOL_VERSION = "0.1.0"
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Project a conversation transcript")
@@ -21,13 +23,28 @@ def main(argv: list[str] | None = None) -> int:
         default="structural",
         help="Projection mode: structural nodes/edges (default) or append_message events",
     )
+    parser.add_argument("--actor", help="Actor emitting events (events mode)")
 
     args = parser.parse_args(argv)
 
     if args.mode == "events":
         events = project_transcript(args.md, mode="events")
-        written = append_events(args.out, events)  # type: ignore[arg-type]
-        print(f"appended {len(written)} events to {args.out}")
+        stamped: list[dict] = []
+        for raw in events:
+            event = dict(raw)
+            event["actor"] = args.actor or TOOL_NAME
+            metadata = event.get("metadata") or {}
+            if not isinstance(metadata, dict):
+                raise ValueError("event metadata must be an object")
+            metadata.setdefault("tool", TOOL_NAME)
+            metadata.setdefault("version", TOOL_VERSION)
+            event["metadata"] = metadata
+            stamped.append(event)
+        result = apply_batch(args.out, stamped, preview=False)
+        if result.get("status") != "ok":
+            print(json.dumps(result, ensure_ascii=False))
+            return 1
+        print(json.dumps({"status": "ok", "applied": result.get("applied", len(stamped)), "log": str(args.out)}, ensure_ascii=False))
     else:
         bundle = project_transcript(args.md, mode="structural")
         args.out.parent.mkdir(parents=True, exist_ok=True)
