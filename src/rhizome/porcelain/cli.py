@@ -24,7 +24,7 @@ from rhizome.cli.annotation import (
     build_annotation_node,
     persist_annotation,
 )
-from rhizome.event_log import append_events, replay_events
+from rhizome.event_log import replay_events
 from rhizome.graph import BackboneGraph, reduce_events, GraphEdge
 from rhizome.ids import random_uuid
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticEdge, SemanticSection, dump_node, load_node, node_from_dict
@@ -37,6 +37,10 @@ from rhizome.canonical_snapshot import snapshot_identity
 from rhizome.snapshot_resolver import apply_manifest, resolve_snapshot_id
 from rhizome.view import view_graph, view_graph_dot
 from rhizome.porcelain.gate import RecomputeGate
+from rhizome.tools.recompute import apply_batch
+
+TOOL_NAME = "porcelain_cli"
+TOOL_VERSION = "0.1.0"
 
 
 def _now_iso() -> str:
@@ -77,16 +81,65 @@ def _node_to_mapping(node: Node) -> Dict[str, object]:
     return data
 
 
-def _append_event(log_path: Path, etype: str, payload: Dict[str, object]) -> None:
+def _append_event(log_path: Path, etype: str, payload: Dict[str, object], *, actor: str | None = None, tool: str = TOOL_NAME) -> None:
     event = {
         "id": random_uuid(),
         "ts": _now_iso(),
         "type": etype,
-        "actor": None,
+        "actor": actor or TOOL_NAME,
         "context": None,
         "payload": payload,
+        "metadata": {"tool": tool, "version": TOOL_VERSION},
     }
-    append_events(log_path, [event])
+    _apply_events(log_path, [event], actor=event["actor"], tool=tool, version=TOOL_VERSION)
+
+
+def _apply_events(
+    log_path: Path,
+    events: Iterable[dict],
+    *,
+    actor: str | None = None,
+    tool: str = TOOL_NAME,
+    version: str = TOOL_VERSION,
+) -> None:
+    stamped: list[dict] = []
+    for raw in events:
+        event = dict(raw)
+        event["actor"] = event.get("actor") or actor or TOOL_NAME
+        metadata = event.get("metadata") or {}
+        if metadata and not isinstance(metadata, dict):
+            raise SystemExit("event metadata must be an object")
+        if not isinstance(metadata, dict):
+            metadata = {}
+        metadata.setdefault("tool", tool)
+        metadata.setdefault("version", version)
+        event["metadata"] = metadata
+        stamped.append(event)
+
+    allowed_actors = [actor] if actor else None
+    result = apply_batch(log_path, stamped, preview=False, allowed_actors=allowed_actors, allowed_tools=[tool])
+    if result.get("status") != "ok":  # pragma: no cover - guardrail
+        raise SystemExit(f"failed to append event(s): {result}")
+
+
+def _ensure_node_present(log_path: Path, node: Node, *, actor: str | None) -> None:
+    """Ensure the given node exists in the log before applying updates."""
+
+    try:
+        graph = _graph_from_log(log_path)
+    except FileNotFoundError:
+        graph = BackboneGraph()
+    if node.id in graph.nodes:
+        return
+    event = {
+        "id": random_uuid(),
+        "ts": _now_iso(),
+        "type": "node_created",
+        "actor": actor or TOOL_NAME,
+        "context": None,
+        "payload": {"node": _node_to_mapping(node)},
+    }
+    _apply_events(log_path, [event], actor=event["actor"], tool=TOOL_NAME)
 
 
 def _sanitize_name(name: str) -> str:
@@ -99,6 +152,10 @@ def _node_path(nodes_dir: Path, name: str) -> Path:
 
 def _ensure_dirs(nodes_dir: Path) -> None:
     nodes_dir.mkdir(parents=True, exist_ok=True)
+
+def _add_actor_options(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--actor", help="actor string for emitted events")
+    parser.add_argument("--context", help="context string for emitted events")
 
 
 def _index_nodes(nodes_dir: Path) -> Tuple[Dict[str, Node], Dict[str, Node], Dict[str, Node], Dict[str, Node]]:
@@ -363,7 +420,7 @@ def _handle_link(args: argparse.Namespace) -> int:
             "to": new_edge.to_id,
             "role": new_edge.role,
         }
-    _append_event(log_path, "edge_created", {"edge": edge})
+    _append_event(log_path, "edge_created", {"edge": edge}, actor=getattr(args, "actor", None))
     print(f"linked {source.name or source.id} {args.verb} {target.name or target.id}")
     return 0
  
@@ -615,7 +672,7 @@ def _handle_bundle_accept(args: argparse.Namespace) -> int:
         try:
             if log_path.exists():
                 shutil.copy2(log_path, tmp_log_path)
-            append_events(tmp_log_path, result.events)
+            _apply_events(tmp_log_path, result.events, actor=args.actor, tool=TOOL_NAME)
 
             for temp_path, final_path in staged_nodes:
                 final_path.parent.mkdir(parents=True, exist_ok=True)
@@ -688,6 +745,7 @@ def _handle_edit(args: argparse.Namespace) -> int:
     log_path: Path = args.log.resolve()
     node = _resolve_node(args.name, nodes_dir, allow_prefix=args.allow_prefix, allow_prompt=args.prompt)
     path = _node_path(nodes_dir, node.name or node.id)
+    _ensure_node_present(log_path, node, actor=getattr(args, "actor", None))
     original_content = path.read_text(encoding="utf-8") if path.exists() else ""
     temp_node_path: Path | None = None
     if path.exists() and not os.access(path, os.W_OK):
@@ -740,11 +798,11 @@ def _handle_edit(args: argparse.Namespace) -> int:
             "id": random_uuid(),
             "ts": _now_iso(),
             "type": "node_updated",
-            "actor": None,
+            "actor": getattr(args, "actor", None) or TOOL_NAME,
             "context": None,
             "payload": {"prior_id": node.id, "node": _node_to_mapping(updated)},
         }
-        append_events(tmp_log_path, [event])
+        _apply_events(tmp_log_path, [event], actor=event["actor"], tool=TOOL_NAME)
 
         staged_node_path.replace(path)
         tmp_log_path.replace(log_path)
@@ -762,6 +820,7 @@ def _handle_rename(args: argparse.Namespace) -> int:
 
     node = _resolve_node(args.name, nodes_dir, allow_prefix=args.allow_prefix, allow_prompt=args.prompt)
     old_path = _node_path(nodes_dir, node.name or node.id)
+    _ensure_node_present(log_path, node, actor=getattr(args, "actor", None))
 
     new_name = args.new_name.strip()
     if not new_name:
@@ -776,7 +835,7 @@ def _handle_rename(args: argparse.Namespace) -> int:
     dump_node(node, new_path)
     if old_path != new_path and old_path.exists():
         old_path.unlink()
-    _append_event(log_path, "node_updated", {"prior_id": node.id, "node": _node_to_mapping(node)})
+    _append_event(log_path, "node_updated", {"prior_id": node.id, "node": _node_to_mapping(node)}, actor=getattr(args, "actor", None))
     print(f"renamed {node.id} to {new_name}")
     return 0
 
@@ -804,8 +863,8 @@ def _handle_delete(args: argparse.Namespace) -> int:
         )
         return 1
     for edge in incident_edges:
-        _append_event(log_path, "edge_deleted", {"id": edge.id})
-    _append_event(log_path, "node_deleted", {"id": node.id})
+        _append_event(log_path, "edge_deleted", {"id": edge.id}, actor=getattr(args, "actor", None))
+    _append_event(log_path, "node_deleted", {"id": node.id}, actor=getattr(args, "actor", None))
 
     if path.exists():
         path.unlink()
@@ -877,13 +936,13 @@ def _handle_projection_source_tree(args: argparse.Namespace) -> int:
         print("no source-tree changes detected")
         return 0
 
-    appended = append_events(log_path, events)
-    reduce_events(canonical, appended)
+    _apply_events(log_path, events, actor=args.actor, tool="source_tree")
+    canonical = _load_canonical(log_path)
     if args.snapshot:
         save_snapshot(canonical, args.snapshot)
         print(args.snapshot)
 
-    print(f"appended {len(appended)} event(s)")
+    print(f"appended {len(events)} event(s)")
     return 0
 
 
@@ -904,7 +963,11 @@ def _cmd_log_append(log_path: Path) -> int:
     except json.JSONDecodeError as exc:
         print(f"invalid JSON: {exc}", file=sys.stderr)
         return 1
-    append_events(log_path, [event])
+    if not isinstance(event, dict):  # pragma: no cover - guardrail
+        print("event must be a JSON object", file=sys.stderr)
+        return 1
+    event["actor"] = event.get("actor") or TOOL_NAME
+    _apply_events(log_path, [event], actor=event.get("actor"), tool=TOOL_NAME)
     return 0
 
 
@@ -950,6 +1013,7 @@ def _add_edit(
 ) -> None:
     edit = subparsers.add_parser("edit", help="edit a node in $EDITOR")
     _add_common_workspace(edit)
+    _add_actor_options(edit)
     edit.add_argument("name", help="node name or UUID to edit")
     edit.add_argument(
         "--from-body",
@@ -963,6 +1027,7 @@ def _add_rename(
 ) -> None:
     rename = subparsers.add_parser("rename", help="rename a node")
     _add_common_workspace(rename)
+    _add_actor_options(rename)
     rename.add_argument("name", help="node name or UUID to rename")
     rename.add_argument("new_name", help="new human-readable name for the node")
 
@@ -972,6 +1037,7 @@ def _add_delete(
 ) -> None:
     delete = subparsers.add_parser("delete", help="delete a node and its incident edges")
     _add_common_workspace(delete)
+    _add_actor_options(delete)
     delete.add_argument("name", help="node name or UUID to delete")
     delete.add_argument(
         "--force",
@@ -985,6 +1051,7 @@ def _add_link(
 ) -> None:
     link = subparsers.add_parser("link", help="create a semantic edge between nodes")
     _add_common_workspace(link)
+    _add_actor_options(link)
     link.add_argument("source", help="source node name or UUID")
     link.add_argument("verb", help="semantic verb, e.g., uses, implements")
     link.add_argument("target", help="target node name or UUID")

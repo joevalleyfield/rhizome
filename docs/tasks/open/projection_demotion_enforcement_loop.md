@@ -62,6 +62,9 @@ planning baggage.
   porcelain apply_batch; direct append_events path removed.
 - Landed seventh cut: provenance append now stamps provenance and routes
   through porcelain apply_batch; direct append_events path removed.
+- Landed eighth cut: porcelain CLI append paths (rename/delete, bundle apply,
+  log append) now stamp provenance and route through porcelain apply_batch;
+  direct append_events removed.
 
 ## Threading (registry and graph fields)
 
