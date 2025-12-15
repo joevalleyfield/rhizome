@@ -7,9 +7,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, Iterable, Optional
 
-from rhizome.event_log import append_events
+from rhizome.event_log import replay_events
 from rhizome.ids import random_uuid
 from rhizome.projection.metadata import validate_projection_metadata
+from rhizome.tools.recompute import apply_batch
+
+TOOL_NAME = "provenance_cli"
+TOOL_VERSION = "0.1.0"
 
 from .graph import GraphEdge
 
@@ -101,7 +105,7 @@ def build_provenance_edge_event(
         "id": event_id or random_uuid(),
         "ts": ts or _now_iso(),
         "type": "edge_created",
-        "actor": actor,
+        "actor": actor or TOOL_NAME,
         "context": context,
         "prev": None,
         "hash": "",
@@ -113,4 +117,16 @@ def append_provenance_edge_event(log_path: Path, input: ProvenanceEdgeInput, *, 
     """Append a provenance edge event to `log_path` and return the appended records."""
 
     event = build_provenance_edge_event(input, actor=actor, context=context, ts=ts)
-    return append_events(log_path, [event])
+    metadata = event.get("metadata") or {}
+    if metadata and not isinstance(metadata, dict):  # pragma: no cover - guardrail
+        raise ValueError("provenance metadata must be an object")
+    if not isinstance(metadata, dict):
+        metadata = {}
+    metadata.setdefault("tool", TOOL_NAME)
+    metadata.setdefault("version", TOOL_VERSION)
+    event["metadata"] = metadata
+
+    result = apply_batch(log_path, [event], preview=False, allowed_actors=[event["actor"]], allowed_tools=[TOOL_NAME])
+    if result.get("status") != "ok":  # pragma: no cover - defensive
+        raise ValueError(f"failed to append provenance edge: {result}")
+    return replay_events(log_path)

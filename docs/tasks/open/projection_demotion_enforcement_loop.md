@@ -60,6 +60,8 @@ planning baggage.
   porcelain apply_batch; direct append_events path removed.
 - Landed sixth cut: annotation append now stamps provenance and routes through
   porcelain apply_batch; direct append_events path removed.
+- Landed seventh cut: provenance append now stamps provenance and routes
+  through porcelain apply_batch; direct append_events path removed.
 
 ## Threading (registry and graph fields)
 

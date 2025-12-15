@@ -1,9 +1,10 @@
 from __future__ import annotations
 
-import pytest
-
 import json
+import shutil
 from pathlib import Path
+
+import pytest
 
 from rhizome.graph import GraphEdge
 from rhizome.provenance import (
@@ -110,16 +111,18 @@ def test_build_provenance_edge_event_includes_payload() -> None:
 
 def test_append_provenance_edge_event_writes_log(tmp_path: Path) -> None:
     log_path = tmp_path / "events.jsonl"
+    fixture_log = Path("tests/data/events/simple_flow.jsonl")
+    shutil.copy(fixture_log, log_path)
     input = ProvenanceEdgeInput(
         edge_id="prov-edge",
-        from_id="annotation:note",
-        to_id="node:target",
+        from_id="ce7c795a-19b4-5adf-9d64-234683c51dad",
+        to_id="8cd72752-e01a-58c1-bd51-fee58a377c81",
         role="references",
         meta={"tags": ["provenance"]},
     )
     append_provenance_edge_event(log_path, input, actor="user", context="ctx", ts="2025-01-01T00:00:00Z")
     lines = log_path.read_text(encoding="utf-8").splitlines()
-    assert len(lines) == 1
-    entry = json.loads(lines[0])
+    assert len(lines) == 6
+    entry = json.loads(lines[-1])
     assert entry["type"] == "edge_created"
     assert entry["payload"]["edge"]["role"] == "references"
