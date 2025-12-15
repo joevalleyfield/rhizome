@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Dict, List
 
 from rhizome.porcelain import reload
+from rhizome.porcelain.gate import RecomputeGate
 from rhizome.porcelain.events import chunk_edit_event
 
 
@@ -43,6 +44,17 @@ def main(argv: List[str] | None = None) -> int:
     parser.add_argument("--version", required=True, help="Tool version for provenance")
     parser.add_argument("--preview", action="store_true", help="Validate without appending")
     parser.add_argument("--quarantine", type=Path, help="Quarantine file for rejected batches")
+    parser.add_argument(
+        "--reload-channel",
+        type=Path,
+        help="Optional reload signal channel (JSONL) to notify other clients",
+    )
+    parser.add_argument(
+        "--debounce-ms",
+        type=int,
+        default=0,
+        help="Optional debounce window for batching porcelain emits",
+    )
     args = parser.parse_args(argv)
 
     events: list[dict[str, object]] = []
@@ -96,14 +108,23 @@ def main(argv: List[str] | None = None) -> int:
     else:  # pragma: no cover - guarded by argparse required=True
         parser.error(f"unknown command {args.cmd}")
 
-    result = reload.emit_and_recompute(
+    gate = RecomputeGate(
         args.log,
+        debounce_ms=max(args.debounce_ms, 0),
+        reload_channel=args.reload_channel,
+    )
+    result = gate.submit(
+        args.doc,
+        args.origin,
         events,
         preview=args.preview,
         quarantine=args.quarantine,
         allowed_actors=getattr(args, "allowed_actors", None),
         allowed_tools=getattr(args, "allowed_tools", None),
     )
+    drained = gate.drain()
+    if result.get("status") == "queued" and drained:
+        result = drained[-1]
     print(json.dumps(result, ensure_ascii=False))
     return 0 if result.get("status") == "ok" else 1
 

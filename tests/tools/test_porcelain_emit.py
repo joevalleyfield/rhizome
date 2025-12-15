@@ -89,3 +89,48 @@ def test_porcelain_emit_relabel(tmp_path: Path):
     assert proc.returncode in (0, 1)
     result = json.loads(proc.stdout.strip())
     assert result["status"] in ("ok", "error")  # preview path exists
+
+
+def test_porcelain_emit_writes_reload_channel(tmp_path: Path):
+    log_path = tmp_path / "events.jsonl"
+    reload_channel = tmp_path / "reload.jsonl"
+    cmd = [
+        sys.executable,
+        "-m",
+        "rhizome.tools.porcelain_emit",
+        "--log",
+        str(log_path),
+        "--doc",
+        "sample.md",
+        "--origin",
+        "markdown",
+        "--actor",
+        "user@example.com",
+        "--tool",
+        "tui",
+        "--version",
+        "0.1.0",
+        "--reload-channel",
+        str(reload_channel),
+        "edit",
+        "--chunk-id",
+        "c1",
+        "--start",
+        "0",
+        "--end",
+        "5",
+        "--text",
+        "hello",
+        "--role-kind",
+        "section",
+        "--role-scope",
+        "markdown",
+    ]
+    proc = subprocess.run(cmd, capture_output=True, text=True, check=False)
+    assert proc.returncode in (0, 1)
+    result = json.loads(proc.stdout.strip())
+    assert result["status"] == "ok"
+    lines = reload_channel.read_text(encoding="utf-8").splitlines()
+    signal = json.loads(lines[-1])
+    assert signal["doc_identity"] == "sample.md"
+    assert signal["projection_origin"] == "markdown"

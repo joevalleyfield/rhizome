@@ -68,8 +68,8 @@ handling so projection reloads remain consistent and provenance-safe.
   Snapshot/Epoch, and cursor remains stable.
 - **Cross-client coherence:** Apply an edit via CLI porcelain emit; TUI refresh
   (or auto-poll) requests reload through the gate and re-renders against the
-  advertised Snapshot/Epoch. Expect no cursor churn, and status shows the
-  reload origin/snapshot.
+  advertised Snapshot/Epoch. Expect no cursor churn, and status shows the reload
+  origin/snapshot.
 
 ## Exit Criteria
 
@@ -82,16 +82,11 @@ handling so projection reloads remain consistent and provenance-safe.
 
 ## Status
 
-- open
-  - Current: recompute harness validates batches, enforces provenance/trust
-    allowlists/quarantine, and returns snapshot/epoch; TUI/CLI call it for
-    preview/apply and surface errors. RecomputeGate now batches per
-    doc/projection, coalesces queued edits, and emits reload signals with
-    snapshot metadata; covered by preview→apply and cross-client signal tests.
-  - Gaps: shared debounce/backpressure defaults are minimal (gate is in-memory
-    and optional); Snapshot/Epoch reload signals aren’t yet broadcast to other
-    client processes; motivating TUI/CLI functional tests still to wire through
-    the UI refresh loop.
-  - Next: add gate/batching abstraction (debounce by doc/projection), emit
-    reload signals with Snapshot/Epoch, and cover the two functional tests above
-    to prove deterministic orchestration.
+- closed
+  - Recompute harness validates batches, enforces provenance/trust allowlists
+    and quarantine, and returns snapshot/epoch. TUI and CLI use it for
+    preview/apply and surface errors. RecomputeGate batches per doc/projection,
+    coalesces queued edits, and emits reload signals with snapshot metadata;
+    covered by preview→apply and cross-client signal tests. CLI porcelain emit
+    writes reload-channel signals so other clients can refresh off recomputes,
+    and TUI consumes reload channels.

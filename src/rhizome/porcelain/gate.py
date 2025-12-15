@@ -76,11 +76,16 @@ class RecomputeGate:
         timer.start()
         return {"status": "queued", "preview": False}
 
-    def drain(self) -> None:
-        """Apply all pending batches immediately."""
+    def drain(self) -> list[Dict[str, object]]:
+        """Apply all pending batches immediately.
 
+        Returns a list of recompute results in the order they were applied.
+        """
+
+        results: list[Dict[str, object]] = []
         for key in list(self._pending.keys()):
-            self._run_apply(key)
+            results.append(self._run_apply(key))
+        return results
 
     def _run_apply(self, key: Tuple[str, str]) -> Dict[str, object]:
         self._cancel_timer(key)

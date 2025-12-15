@@ -108,9 +108,9 @@ This becomes the authoritative contract for all authoring surfaces.
   `docs/tasks/open/chunk_pipeline_perf_followup.md`.
 - Ephemeral AST projection feeding chunk mutation events (no persistent AST).
 - Porcelain contract for event-emitting clients (TUI first) with recompute
-  orchestration and trust boundary gates. Trust/interactive/TUI porcelain
-  tasks are closed; recompute gate is partially landed (gate + reload signals +
-  functional tests), with cross-process broadcast/backpressure still open.
+  orchestration and trust boundary gates. Trust/interactive/TUI porcelain tasks
+  are closed; recompute gate is landed with reload-channel broadcasts and
+  functional coverage across TUI/CLI.
 
 ## v1.0 — First Full‑Featured Projection (Authoritative Surface)
 
