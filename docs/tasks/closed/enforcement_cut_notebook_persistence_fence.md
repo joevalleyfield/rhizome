@@ -11,6 +11,13 @@
 - Success signal: Notebook workflows can no longer persist or remint authority
   outside porcelain; source-tree remains sole canonical projection.
 
+## Outcome
+
+- Notebook bridge CLI now routes through porcelain `apply_batch`, stamping
+  actor/tool/version provenance and dropping direct log writes.
+- BDD scenario updated to compare CLI/API parity while ignoring required
+  provenance stamps, keeping enforcement intact.
+
 ## Exit Criteria
 
 - Direct notebook writes are fenced or removed; only porcelain-mediated events
@@ -31,9 +38,9 @@
 - file_id: enforcement_cut_notebook_persistence_fence
 - human_title: Enforcement Cut: Fence Notebook Direct Persistence
 - origin: docs/tasks/open/projection_demotion_enforcement_loop.md
-- path: docs/tasks/open/enforcement_cut_notebook_persistence_fence.md
+- path: docs/tasks/closed/enforcement_cut_notebook_persistence_fence.md
 - section: n/a
 - depends_on: none
 - enables: none
 - capabilities: projection_alignment_canonicalization
-- state: open
+- state: closed

@@ -43,6 +43,12 @@ planning baggage.
 - Task does not perform audits or implementation itself; it defines the
   enforcement loop.
 
+## Progress
+
+- Landed first cut: notebook bridge CLI now fenced through porcelain apply with
+  stamped tool/version provenance; direct log writes removed. BDD parity now
+  ignores provenance stamps while asserting content equivalence.
+
 ## Threading (registry and graph fields)
 
 - file_id: projection_demotion_enforcement_loop
