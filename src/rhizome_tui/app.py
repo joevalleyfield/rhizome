@@ -428,7 +428,7 @@ class RhizomeTuiApp(App):
         trace_level = os.environ.get("RHTUI_TRACE_LEVEL", "INFO").upper()
         trace_include_bodies = os.environ.get("RHTUI_TRACE_INCLUDE_BODIES", "").lower() in {"1", "true", "yes", "on"}
         if log_path is not None:
-            self.recompute_gate = RecomputeGate(log_path, debounce_ms=0)
+            self.recompute_gate = RecomputeGate(log_path, debounce_ms=0, on_reload=self._on_reload_signal)
         # Use Textual's logger (self.log) and a child for TUI-specific debug.
         try:
             self.tui_log = self.log.getChild("nav")
@@ -1052,6 +1052,21 @@ class RhizomeTuiApp(App):
             f"{snapshot_part}{error_part} | filters: {filters_label} | {instr}"
         )
 
+    def _on_reload_signal(self, signal: dict[str, object]) -> None:
+        """Handle reload signals from the recompute gate."""
+
+        snapshot_id = signal.get("snapshot_id")
+        if snapshot_id:
+            self.frame.snapshot_id = snapshot_id  # type: ignore[assignment]
+        if signal.get("preview"):
+            self._update_status()
+            return
+        try:
+            self._refresh_graph(force=True)
+        except Exception:
+            pass
+        self._update_status()
+
     def _build_help_text(self) -> str:
         sections = [
             (
@@ -1483,12 +1498,11 @@ class RhizomeTuiApp(App):
             self.frame.error = None
             self.frame.snapshot_id = result.get("snapshot_id")
             self._last_porcelain_request = request_key
-            if not preview:
-                self._refresh_graph(force=True)
         else:
             self.frame.error = result.get("error") or "edit failed"
             self._last_porcelain_request = None
         self._update_status()
+        return result
 
     def action_apply_edit(self) -> None:
         """Preview edit on current chunk using overlay inputs."""

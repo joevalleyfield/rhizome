@@ -9,6 +9,7 @@ from rhizome_tui.app import LobbyDocument, RhizomeTuiApp
 from rhizome_tui.projection import IdentityProjection, ProjectionRegistry, projection_registry, TreeEntry, TreeModel
 from rhizome_tui.substrate import DetailSection, FilterDefinition, FilterState, SnapshotSource
 from rhizome.tools.chunker import Chunk, ChunkReason
+from rhizome.porcelain import events
 
 
 def _read_jsonl(path: Path):
@@ -437,6 +438,68 @@ def test_apply_edit_force_triggers_refresh(monkeypatch, tmp_path) -> None:
     assert called["refresh"] is True
     assert app.frame.snapshot_id == "snap-apply"
     assert app.frame.error is None
+
+
+def test_gate_reload_signal_triggers_refresh(monkeypatch, tmp_path) -> None:
+    """Gate reload callback should refresh graph on apply and carry snapshot id."""
+
+    log_path = tmp_path / "events.jsonl"
+    app = RhizomeTuiApp(log_path=log_path)  # type: ignore[call-arg]
+    refresh_calls = {"count": 0}
+
+    def fake_refresh(*args, **kwargs):
+        refresh_calls["count"] += 1
+
+    monkeypatch.setattr(app, "_refresh_graph", fake_refresh)
+
+    event = events.chunk_edit_event(
+        doc_identity="doc.md",
+        projection_origin="markdown",
+        chunk_id="c1",
+        start=0,
+        end=5,
+        text="hello",
+        semantic_role={"kind": "section", "scope": "markdown"},
+        reasons=[],
+        actor="user@example.com",
+        tool="tui",
+        version="0.1.0",
+    )
+
+    app.recompute_gate.submit("doc.md", "markdown", [event], preview=False)  # type: ignore[arg-type]
+    assert refresh_calls["count"] == 1
+    assert app.frame.snapshot_id
+
+
+def test_gate_preview_does_not_refresh(monkeypatch, tmp_path) -> None:
+    """Preview reload signals should update status without refreshing graph."""
+
+    log_path = tmp_path / "events.jsonl"
+    app = RhizomeTuiApp(log_path=log_path)  # type: ignore[call-arg]
+    refresh_calls = {"count": 0}
+
+    def fake_refresh(*args, **kwargs):
+        refresh_calls["count"] += 1
+
+    monkeypatch.setattr(app, "_refresh_graph", fake_refresh)
+
+    event = events.chunk_edit_event(
+        doc_identity="doc.md",
+        projection_origin="markdown",
+        chunk_id="c1",
+        start=0,
+        end=5,
+        text="hello",
+        semantic_role={"kind": "section", "scope": "markdown"},
+        reasons=[],
+        actor="user@example.com",
+        tool="tui",
+        version="0.1.0",
+    )
+
+    app.recompute_gate.submit("doc.md", "markdown", [event], preview=True)  # type: ignore[arg-type]
+    assert refresh_calls["count"] == 0
+    assert app.frame.snapshot_id
 
 
 def test_apply_edit_debounces_identical_requests(monkeypatch, tmp_path) -> None:
