@@ -16,8 +16,11 @@ import json
 import sys
 from pathlib import Path
 
-from rhizome.event_log import append_events, replay_events
+from rhizome.event_log import replay_events
+from rhizome.tools.recompute import apply_batch
 
+TOOL_NAME = "event_log_cli"
+TOOL_VERSION = "0.1.0"
 
 def _build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(prog="rhizome.tools.event_log")
@@ -25,6 +28,7 @@ def _build_parser() -> argparse.ArgumentParser:
 
     append_parser = subparsers.add_parser("append", help="append a JSON event to a log")
     append_parser.add_argument("--log", type=Path, required=True, help="path to JSONL log file")
+    append_parser.add_argument("--actor", help="actor to stamp on appended events")
 
     replay_parser = subparsers.add_parser("replay", help="replay events from a log")
     replay_parser.add_argument("--log", type=Path, required=True, help="path to JSONL log file")
@@ -32,7 +36,7 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _cmd_append(log_path: Path) -> int:
+def _cmd_append(log_path: Path, actor: str | None) -> int:
     try:
         raw = sys.stdin.read()
         if not raw.strip():
@@ -43,8 +47,23 @@ def _cmd_append(log_path: Path) -> int:
         print(f"invalid JSON: {exc}", file=sys.stderr)
         return 1
 
-    append_events(log_path, [event])
-    return 0
+    if not isinstance(event, dict):  # pragma: no cover - guardrail
+        print("event must be a JSON object", file=sys.stderr)
+        return 1
+
+    stamped = dict(event)
+    stamped["actor"] = actor or TOOL_NAME
+    metadata = stamped.get("metadata") or {}
+    if not isinstance(metadata, dict):  # pragma: no cover - guardrail
+        print("event metadata must be an object", file=sys.stderr)
+        return 1
+    metadata.setdefault("tool", TOOL_NAME)
+    metadata.setdefault("version", TOOL_VERSION)
+    stamped["metadata"] = metadata
+
+    result = apply_batch(log_path, [stamped], preview=False, allowed_actors=[stamped["actor"]])
+    print(json.dumps(result, ensure_ascii=False))
+    return 0 if result.get("status") == "ok" else 1
 
 
 def _cmd_replay(log_path: Path) -> int:
@@ -58,7 +77,7 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.command == "append":
-        return _cmd_append(args.log)
+        return _cmd_append(args.log, args.actor)
     if args.command == "replay":
         return _cmd_replay(args.log)
     parser.error(f"unknown command: {args.command}")
@@ -67,4 +86,3 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":  # pragma: no cover
     raise SystemExit(main())
-
