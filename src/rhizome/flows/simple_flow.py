@@ -17,13 +17,17 @@ from typing import Dict, Iterable, List, Optional, Tuple
 
 import yaml
 
-from rhizome.event_log import EventDict, EventLogEntry, append_events
+from rhizome.event_log import EventDict, EventLogEntry, replay_events
 from rhizome.graph import BackboneGraph, reduce_events
 from rhizome.identity import URL_NAMESPACE, stable_uuid
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection, load_node
 from rhizome.provenance import PROVENANCE_EDGE_ROLES, ProvenanceEdgeInput, build_provenance_edge_mapping
 from rhizome.projection.identity import anchor_uuid, tag_for_origin
 from rhizome.projection.metadata import validate_projection_hints, validate_projection_metadata
+from rhizome.tools.recompute import apply_batch
+
+TOOL_NAME = "flow_instantiation"
+TOOL_VERSION = "0.1.0"
 
 
 def build_flow(spec_path: Path, output_dir: Path) -> List[EventDict]:
@@ -108,7 +112,23 @@ def build_flow(spec_path: Path, output_dir: Path) -> List[EventDict]:
         raise ValueError(f"flow instantiation failed reducer validation: {exc}") from exc
 
     events_path = output_dir / "events.jsonl"
-    written = append_events(events_path, events)
+    stamped: List[EventDict] = []
+    for raw in events:
+        event = dict(raw)
+        metadata = event.get("metadata") or {}
+        if not isinstance(metadata, dict):
+            raise ValueError("flow event metadata must be an object")
+        metadata.setdefault("tool", TOOL_NAME)
+        metadata.setdefault("version", TOOL_VERSION)
+        event["metadata"] = metadata
+        event["actor"] = event.get("actor") or TOOL_NAME
+        stamped.append(event)
+
+    result = apply_batch(events_path, stamped, preview=False, allowed_actors=[TOOL_NAME], allowed_tools=[TOOL_NAME])
+    if result.get("status") != "ok":
+        raise ValueError(f"flow build failed porcelain apply: {result}")
+
+    written = list(replay_events(events_path))
     return [evt.to_dict() for evt in written]
 
 
@@ -235,7 +255,7 @@ def _make_event(*, ts: str, etype: str, payload: Dict[str, object], seed: str, m
         "id": stable_uuid(URL_NAMESPACE, seed),
         "ts": ts,
         "type": etype,
-        "actor": "flow_instantiation",
+        "actor": TOOL_NAME,
         "context": None,
         "metadata": metadata,
         "prev": None,

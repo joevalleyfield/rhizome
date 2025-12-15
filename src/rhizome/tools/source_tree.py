@@ -9,11 +9,15 @@ from pathlib import Path
 from typing import Iterable, List
 
 from rhizome.canonical_snapshot import snapshot_identity
-from rhizome.event_log import EventLogEntry, append_events, replay_events
+from rhizome.event_log import EventLogEntry, replay_events
 from rhizome.graph import BackboneGraph, reduce_events
 from rhizome.projection.source_tree import plan_source_tree_changes
 from rhizome.snapshot import save_snapshot, snapshot_dict
 from rhizome.snapshot_resolver import apply_manifest, resolve_snapshot_id
+from rhizome.tools.recompute import apply_batch
+
+TOOL_NAME = "source_tree"
+TOOL_VERSION = "0.1.0"
 
 
 def _load_canonical(log_path: Path) -> BackboneGraph:
@@ -73,8 +77,26 @@ def main(argv: list[str] | None = None) -> int:
         print("no source-tree changes detected")
         return 0
 
-    appended = append_events(args.log, events)
-    reduce_events(canonical, appended)
+    stamped: list[dict] = []
+    actor = args.actor or TOOL_NAME
+    for raw in events:
+        event = dict(raw)
+        event["actor"] = actor
+        metadata = event.get("metadata") or {}
+        if not isinstance(metadata, dict):
+            print("event metadata must be an object", file=sys.stderr)
+            return 1
+        metadata.setdefault("tool", TOOL_NAME)
+        metadata.setdefault("version", TOOL_VERSION)
+        event["metadata"] = metadata
+        stamped.append(event)
+
+    result = apply_batch(args.log, stamped, preview=False, allowed_actors=[actor])
+    if result.get("status") != "ok":
+        print(json.dumps(result, ensure_ascii=False))
+        return 1
+
+    canonical = _load_canonical(args.log)
 
     if args.snapshot:
         args.snapshot.parent.mkdir(parents=True, exist_ok=True)
@@ -86,7 +108,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.rewrite_manifest:
             print(f"Resolved SnapshotId: {resolved}")
 
-    print(f"appended {len(appended)} event(s) to {args.log}")
+    print(json.dumps(result, ensure_ascii=False))
     return 0
 
 

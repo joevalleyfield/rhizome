@@ -54,6 +54,10 @@ planning baggage.
 - Landed third cut: event-log CLI append path now stamps provenance and routes
   through porcelain apply_batch; raw JSONL writes without validation are
   rejected.
+- Landed fourth cut: source-tree CLI apply now stamps provenance and routes
+  events through porcelain apply_batch; direct append_events path removed.
+- Landed fifth cut: flow build now stamps provenance and routes events through
+  porcelain apply_batch; direct append_events path removed.
 
 ## Threading (registry and graph fields)
 
