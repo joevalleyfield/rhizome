@@ -1,5 +1,8 @@
 # `<Title: projection fidelity task>`
 
+Status: Legacy template. Prefer `bugfix.md`, `feature.md`, `refactor.md`, or
+`planning.md` unless projection-specific structure is required.
+
 Category: projection / schema Depends on: `<upstream templates/caps>` Enables:
 `<downstream>` When to use: validating projection outputs/invariants or
 round-trip fidelity for a surface.

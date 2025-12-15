@@ -1,5 +1,8 @@
 # `<Title: reducer / identity alignment>`
 
+Status: Legacy template. Prefer `bugfix.md`, `feature.md`, `refactor.md`, or
+`planning.md` unless reducer/identity-specific structure is required.
+
 Category: reducer / identity Depends on: `<identity rules/spec>` Enables:
 `<downstream validation or tooling>` When to use: aligning reducer invariants
 with identity/anchor rules or resolving conflicts.

@@ -1,5 +1,8 @@
 # `<Title: viewer / TUI surface>`
 
+Status: Legacy template. Prefer `bugfix.md`, `feature.md`, `refactor.md`, or
+`planning.md` unless viewer/TUI-specific structure is required.
+
 Category: viewer / interaction Depends on: viewer_substrate.md,
 `<projection tasks>` Enables: `<lenses or UX outcomes>` When to use: changing
 interactive surface behavior (navigation, filters, detail panes, overlays) for a

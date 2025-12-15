@@ -1,5 +1,8 @@
 # `<Title: onboarding / docs>`
 
+Status: Legacy template. Prefer `bugfix.md`, `feature.md`, `refactor.md`, or
+`planning.md` unless onboarding-specific structure is required.
+
 Category: onboarding / docs Depends on: `<relevant specs>` Enables: contributor
 onboarding, documentation consistency When to use: creating onboarding/docs
 flows so new contributors can complete a specific outcome.

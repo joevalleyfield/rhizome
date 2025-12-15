@@ -1,5 +1,8 @@
 # `<Title: capability lattice / enrichment>`
 
+Status: Legacy template. Prefer `bugfix.md`, `feature.md`, `refactor.md`, or
+`planning.md` unless lattice-specific structure is required.
+
 Category: capability lattice Depends on: capability_lattice.md, task templates
 projection Enables: enriched capabilities, lattice outputs When to use:
 introducing/merging/enriching capabilities and enforcing lattice invariants.

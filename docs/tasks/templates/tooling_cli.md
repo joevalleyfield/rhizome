@@ -1,5 +1,8 @@
 # `<Title: tooling / CLI>`
 
+Status: Legacy template. Prefer `bugfix.md`, `feature.md`, `refactor.md`, or
+`planning.md` unless tooling/CLI-specific structure is required.
+
 Category: tooling / CLI Depends on: `<related specs/tasks>` Enables:
 `<user-visible commands or pipelines>` When to use: adding or fixing CLI/tooling
 behavior, commands, or artifacts for users.

@@ -1,5 +1,8 @@
 # `<Title: conversation / chat>`
 
+Status: Legacy template. Prefer `bugfix.md`, `feature.md`, `refactor.md`, or
+`planning.md` unless conversation-specific structure is required.
+
 Category: conversation / chat Depends on: conversation projection/reducer specs
 Enables: `<CLI/TUI chat surfaces, conversation hygiene>` When to use: enforcing
 conversation structure (turn ordering, context threading, clipping/windowing).

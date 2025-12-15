@@ -1,5 +1,8 @@
 # `<Title: notebook / flow / data-plane>`
 
+Status: Legacy template. Prefer `bugfix.md`, `feature.md`, `refactor.md`, or
+`planning.md` unless notebook/flow-specific structure is required.
+
 Category: notebook / flow Depends on: `<notebook/flow specs>` Enables:
 `<downstream replay/visualization>` When to use: defining notebook/flow
 semantics (ordering, side effects, replay guarantees).
