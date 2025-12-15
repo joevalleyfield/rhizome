@@ -411,6 +411,9 @@ class RhizomeTuiApp(App):
         self._porcelain_version = os.environ.get("RHTUI_PORCELAIN_VERSION", "0.1.0")
         self._last_porcelain_request: tuple[object, ...] | None = None
         self.recompute_gate: RecomputeGate | None = None
+        self.reload_channel_path: Path | None = None
+        debounce_ms_env = os.environ.get("RHTUI_RECOMPUTE_DEBOUNCE_MS")
+        self.recompute_debounce_ms = int(debounce_ms_env) if debounce_ms_env and debounce_ms_env.isdigit() else 0
         allowed_actors_env = os.environ.get("RHTUI_ALLOWED_ACTORS")
         allowed_tools_env = os.environ.get("RHTUI_ALLOWED_TOOLS")
         quarantine_env = os.environ.get("RHTUI_QUARANTINE_PATH")
@@ -428,7 +431,18 @@ class RhizomeTuiApp(App):
         trace_level = os.environ.get("RHTUI_TRACE_LEVEL", "INFO").upper()
         trace_include_bodies = os.environ.get("RHTUI_TRACE_INCLUDE_BODIES", "").lower() in {"1", "true", "yes", "on"}
         if log_path is not None:
-            self.recompute_gate = RecomputeGate(log_path, debounce_ms=0, on_reload=self._on_reload_signal)
+            channel_env = os.environ.get("RHTUI_RELOAD_CHANNEL")
+            if channel_env:
+                try:
+                    self.reload_channel_path = Path(channel_env)
+                except Exception:
+                    self.reload_channel_path = None
+            self.recompute_gate = RecomputeGate(
+                log_path,
+                debounce_ms=self.recompute_debounce_ms,
+                on_reload=self._on_reload_signal,
+                reload_channel=self.reload_channel_path,
+            )
         # Use Textual's logger (self.log) and a child for TUI-specific debug.
         try:
             self.tui_log = self.log.getChild("nav")
@@ -533,6 +547,7 @@ class RhizomeTuiApp(App):
         # Skip background refresh while in document view; no external source changes to poll.
         if self.document_text is not None:
             return
+        self._poll_reload_channel()
         self._refresh_graph()
 
     def _refresh_graph(self, *, force: bool = False) -> None:
@@ -1066,6 +1081,33 @@ class RhizomeTuiApp(App):
         except Exception:
             pass
         self._update_status()
+
+    def _poll_reload_channel(self) -> None:
+        """Poll reload channel for external snapshot reload signals."""
+
+        if not self.reload_channel_path or not self.reload_channel_path.exists():
+            return
+        try:
+            lines = self.reload_channel_path.read_text(encoding="utf-8").splitlines()
+        except Exception:
+            return
+        if not lines:
+            return
+        last = lines[-1]
+        try:
+            signal = json.loads(last)
+        except Exception:
+            return
+        if not isinstance(signal, dict):
+            return
+        snapshot_id = signal.get("snapshot_id")
+        if snapshot_id and snapshot_id != getattr(self.frame, "snapshot_id", None):
+            self.frame.snapshot_id = snapshot_id  # type: ignore[assignment]
+            try:
+                self._refresh_graph(force=True)
+            except Exception:
+                pass
+            self._update_status()
 
     def _build_help_text(self) -> str:
         sections = [
