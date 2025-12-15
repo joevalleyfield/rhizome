@@ -108,5 +108,5 @@ bundle/pipeline contracts.
   - Added env knobs for porcelain actor/tool/version, allowlists, and quarantine
     paths; edit submissions now pass doc identity/projection origin and trust
     boundary flags; preview/apply tests cover trust and refresh triggers.
-  - Status: basic status-pane porcelain indicator added (snapshot/error); next
+  - Status: basic status-pane porcelain indicator shows snapshot/error; next
     consider debounced recompute and richer error surfacing.

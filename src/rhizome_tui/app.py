@@ -408,6 +408,7 @@ class RhizomeTuiApp(App):
         self._porcelain_actor = os.environ.get("RHTUI_PORCELAIN_ACTOR", "tui")
         self._porcelain_tool = os.environ.get("RHTUI_PORCELAIN_TOOL", "tui")
         self._porcelain_version = os.environ.get("RHTUI_PORCELAIN_VERSION", "0.1.0")
+        self._last_porcelain_request: tuple[object, ...] | None = None
         allowed_actors_env = os.environ.get("RHTUI_ALLOWED_ACTORS")
         allowed_tools_env = os.environ.get("RHTUI_ALLOWED_TOOLS")
         quarantine_env = os.environ.get("RHTUI_QUARANTINE_PATH")
@@ -1021,7 +1022,12 @@ class RhizomeTuiApp(App):
         if self.frame.last_event:
             evt = self.frame.last_event
             last = f"{evt.type} {evt.id[:8]} {evt.ts}"
-        error_part = f" | error: {self.frame.error}" if self.frame.error else ""
+        porcelain_status = ""
+        if getattr(self.frame, "snapshot_id", None):
+            porcelain_status = "ok"
+        if self.frame.error:
+            porcelain_status = f"error: {self.frame.error}"
+        error_part = f" | porcelain: {porcelain_status}" if porcelain_status else ""
         instr = (
             "q=quit ↑↓/←→ nav space toggle r reload p cycle"
             " e expand_all c collapse_all t tree d detail u uuid"
@@ -1037,14 +1043,9 @@ class RhizomeTuiApp(App):
         snapshot_part = ""
         if getattr(self.frame, "snapshot_id", None):
             snapshot_part = f" | snapshot: {self.frame.snapshot_id}"
-        porcelain_part = ""
-        if self.frame.error:
-            porcelain_part = f" | porcelain: error"
-        elif getattr(self.frame, "snapshot_id", None):
-            porcelain_part = " | porcelain: ok"
         return (
             f"source: {self._source_label()} | {mode_part} | projection: {projection_label} | events: {self.frame.event_count} | last: {last}"
-            f"{snapshot_part}{porcelain_part}{error_part} | filters: {filters_label} | {instr}"
+            f"{snapshot_part}{error_part} | filters: {filters_label} | {instr}"
         )
 
     def _build_help_text(self) -> str:
@@ -1440,10 +1441,26 @@ class RhizomeTuiApp(App):
             self._update_status()
             return
         text, role = self._gather_edit_inputs(chunk)
+        doc_identity = self.current_doc_path.as_posix() if self.current_doc_path else "document"
+        projection_origin = getattr(self.active_projection, "projection_origin", None) or "markdown"
+        request_key = (
+            doc_identity,
+            projection_origin,
+            chunk.chunk_id,
+            chunk.start,
+            chunk.end,
+            text,
+            tuple(sorted(role.items())),
+            preview,
+        )
+        if request_key == self._last_porcelain_request:
+            self.frame.error = "edit unchanged (debounced)"
+            self._update_status()
+            return
         result = submit_edit(
             log_path=self.log_path,
-            doc_identity=self.current_doc_path.as_posix() if self.current_doc_path else "document",
-            projection_origin=getattr(self.active_projection, "projection_origin", None) or "markdown",
+            doc_identity=doc_identity,
+            projection_origin=projection_origin,
             chunk_id=chunk.chunk_id,
             start=chunk.start,
             end=chunk.end,
@@ -1460,10 +1477,12 @@ class RhizomeTuiApp(App):
         if result.get("status") == "ok":
             self.frame.error = None
             self.frame.snapshot_id = result.get("snapshot_id")
+            self._last_porcelain_request = request_key
             if not preview:
                 self._refresh_graph(force=True)
         else:
             self.frame.error = result.get("error") or "edit failed"
+            self._last_porcelain_request = None
         self._update_status()
 
     def action_apply_edit(self) -> None:

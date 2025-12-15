@@ -437,6 +437,94 @@ def test_apply_edit_force_triggers_refresh(monkeypatch, tmp_path) -> None:
     assert called["refresh"] is True
     assert app.frame.snapshot_id == "snap-apply"
     assert app.frame.error is None
+
+
+def test_apply_edit_debounces_identical_requests(monkeypatch, tmp_path) -> None:
+    """Submitting the same edit twice should debounce and surface a noop error."""
+
+    log_path = tmp_path / "events.jsonl"
+    log_path.write_text("", encoding="utf-8")
+    app = RhizomeTuiApp(log_path=log_path)  # type: ignore[call-arg]
+    called = {"count": 0}
+
+    def fake_submit_edit(**kwargs):
+        called["count"] += 1
+        return {"status": "ok", "snapshot_id": f"snap-{called['count']}"}
+
+    monkeypatch.setattr("rhizome_tui.app.submit_edit", fake_submit_edit)
+
+    async def interact() -> None:
+        async with app.run_test() as pilot:
+            await pilot.pause(None)
+            app.frame.graph.chunks_by_doc = {
+                ("docs/examples/logging_overview.md", "markdown"): [
+                    Chunk(
+                        chunk_id="chunk-1",
+                        start=0,
+                        end=5,
+                        text="hello",
+                        semantic_role={"kind": "section", "scope": "markdown"},
+                        reasons=[],
+                    )
+                ]
+            }
+            app.current_doc_path = Path("docs/examples/logging_overview.md")
+            app.document_text = "hello"
+            app.action_apply_edit()
+            await pilot.pause(None)
+            app.action_apply_edit()
+            await pilot.pause(None)
+
+    asyncio.run(interact())
+    assert called["count"] == 1
+    assert app.frame.error == "edit unchanged (debounced)"
+
+
+def test_preview_then_apply_not_debounced(monkeypatch, tmp_path) -> None:
+    """Preview then apply should both run even with same content."""
+
+    log_path = tmp_path / "events.jsonl"
+    log_path.write_text("", encoding="utf-8")
+    app = RhizomeTuiApp(log_path=log_path)  # type: ignore[call-arg]
+    called = {"count": 0, "previews": [], "applies": []}
+
+    def fake_submit_edit(**kwargs):
+        called["count"] += 1
+        if kwargs.get("preview"):
+            called["previews"].append(kwargs)
+        else:
+            called["applies"].append(kwargs)
+        return {"status": "ok", "snapshot_id": f"snap-{called['count']}"}
+
+    monkeypatch.setattr("rhizome_tui.app.submit_edit", fake_submit_edit)
+
+    async def interact() -> None:
+        async with app.run_test() as pilot:
+            await pilot.pause(None)
+            app.frame.graph.chunks_by_doc = {
+                ("docs/examples/logging_overview.md", "markdown"): [
+                    Chunk(
+                        chunk_id="chunk-1",
+                        start=0,
+                        end=5,
+                        text="hello",
+                        semantic_role={"kind": "section", "scope": "markdown"},
+                        reasons=[],
+                    )
+                ]
+            }
+            app.current_doc_path = Path("docs/examples/logging_overview.md")
+            app.document_text = "hello"
+            app.action_apply_edit()
+            await pilot.pause(None)
+            app.action_apply_edit_force()
+            await pilot.pause(None)
+
+    asyncio.run(interact())
+    assert called["count"] == 2
+    assert len(called["previews"]) == 1
+    assert len(called["applies"]) == 1
+    assert app.frame.error is None
 def test_edit_overlay_honors_global_keys(monkeypatch, tmp_path) -> None:
     """x/X/escape should work even while inputs are focused."""
 
