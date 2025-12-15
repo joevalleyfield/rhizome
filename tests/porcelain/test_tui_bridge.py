@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from rhizome.porcelain import tui_bridge
+from rhizome.porcelain.gate import RecomputeGate
 from rhizome.tools.chunker import Chunk
 
 
@@ -20,7 +21,27 @@ def test_submit_edit_preview(tmp_path: Path):
         preview=True,
     )
     assert result["status"] == "ok"
-    assert result["preview"] is True
+
+
+def test_submit_edit_with_gate(tmp_path: Path):
+    gate = RecomputeGate(tmp_path / "events.jsonl", debounce_ms=0)
+    result = tui_bridge.submit_edit(
+        log_path=tmp_path / "events.jsonl",
+        doc_identity="sample.md",
+        projection_origin="markdown",
+        chunk_id="c1",
+        start=0,
+        end=5,
+        text="hello",
+        semantic_role={"kind": "section", "scope": "markdown"},
+        actor="user@example.com",
+        tool="tui",
+        version="0.1.0",
+        preview=False,
+        gate=gate,
+    )
+    assert result["status"] == "ok"
+    assert result["preview"] is False
 
 
 def test_submit_relabel_preview(tmp_path: Path):

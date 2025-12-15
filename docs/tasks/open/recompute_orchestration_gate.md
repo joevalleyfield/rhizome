@@ -85,10 +85,13 @@ handling so projection reloads remain consistent and provenance-safe.
 - open
   - Current: recompute harness validates batches, enforces provenance/trust
     allowlists/quarantine, and returns snapshot/epoch; TUI/CLI call it for
-    preview/apply and surface errors.
-  - Gaps: no shared debounce/backpressure layer yet; Snapshot/Epoch reload
-    signals aren’t broadcast to other clients; motivating functional tests
-    (preview→apply batch, cross-client coherence) still to implement.
+    preview/apply and surface errors. RecomputeGate now batches per
+    doc/projection, coalesces queued edits, and emits reload signals with
+    snapshot metadata; covered by preview→apply and cross-client signal tests.
+  - Gaps: shared debounce/backpressure defaults are minimal (gate is in-memory
+    and optional); Snapshot/Epoch reload signals aren’t yet broadcast to other
+    client processes; motivating TUI/CLI functional tests still to wire through
+    the UI refresh loop.
   - Next: add gate/batching abstraction (debounce by doc/projection), emit
     reload signals with Snapshot/Epoch, and cover the two functional tests above
     to prove deterministic orchestration.

@@ -23,6 +23,7 @@ from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection
 from rhizome.projection.identity import tag_for_origin
 from rhizome.tools.chunker import Chunk, segment_text
 from rhizome.porcelain.tui_bridge import submit_edit
+from rhizome.porcelain.gate import RecomputeGate
 
 from rhizome_tui.projection import Projection, TreeEntry, TreeModel, projection_registry
 from rhizome_tui.substrate import (
@@ -409,6 +410,7 @@ class RhizomeTuiApp(App):
         self._porcelain_tool = os.environ.get("RHTUI_PORCELAIN_TOOL", "tui")
         self._porcelain_version = os.environ.get("RHTUI_PORCELAIN_VERSION", "0.1.0")
         self._last_porcelain_request: tuple[object, ...] | None = None
+        self.recompute_gate: RecomputeGate | None = None
         allowed_actors_env = os.environ.get("RHTUI_ALLOWED_ACTORS")
         allowed_tools_env = os.environ.get("RHTUI_ALLOWED_TOOLS")
         quarantine_env = os.environ.get("RHTUI_QUARANTINE_PATH")
@@ -425,6 +427,8 @@ class RhizomeTuiApp(App):
         trace_path = os.environ.get("RHTUI_TRACE_PATH")
         trace_level = os.environ.get("RHTUI_TRACE_LEVEL", "INFO").upper()
         trace_include_bodies = os.environ.get("RHTUI_TRACE_INCLUDE_BODIES", "").lower() in {"1", "true", "yes", "on"}
+        if log_path is not None:
+            self.recompute_gate = RecomputeGate(log_path, debounce_ms=0)
         # Use Textual's logger (self.log) and a child for TUI-specific debug.
         try:
             self.tui_log = self.log.getChild("nav")
@@ -1473,6 +1477,7 @@ class RhizomeTuiApp(App):
             quarantine=self._quarantine_path,
             allowed_actors=self._allowed_actors,
             allowed_tools=self._allowed_tools,
+            gate=self.recompute_gate,
         )
         if result.get("status") == "ok":
             self.frame.error = None
