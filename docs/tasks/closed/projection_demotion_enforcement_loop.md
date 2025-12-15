@@ -60,8 +60,8 @@ planning baggage.
   porcelain apply_batch; direct append_events path removed.
 - Landed sixth cut: annotation append now stamps provenance and routes through
   porcelain apply_batch; direct append_events path removed.
-- Landed seventh cut: provenance append now stamps provenance and routes
-  through porcelain apply_batch; direct append_events path removed.
+- Landed seventh cut: provenance append now stamps provenance and routes through
+  porcelain apply_batch; direct append_events path removed.
 - Landed eighth cut: porcelain CLI append paths (rename/delete, bundle apply,
   log append) now stamp provenance and route through porcelain apply_batch;
   direct append_events removed.
@@ -78,4 +78,11 @@ planning baggage.
 - depends_on: none
 - enables: none
 - capabilities: projection_alignment_canonicalization
-- state: open
+- state: closed
+
+## Closure Note
+
+- Audit converged with no remaining projection authority leaks outside the
+  recompute porcelain gate; loop closed as standing policy.
+- Re-open only if a new projection/tool introduces pressure or append_events
+  appears outside the gate.
