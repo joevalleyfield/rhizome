@@ -1037,9 +1037,14 @@ class RhizomeTuiApp(App):
         snapshot_part = ""
         if getattr(self.frame, "snapshot_id", None):
             snapshot_part = f" | snapshot: {self.frame.snapshot_id}"
+        porcelain_part = ""
+        if self.frame.error:
+            porcelain_part = f" | porcelain: error"
+        elif getattr(self.frame, "snapshot_id", None):
+            porcelain_part = " | porcelain: ok"
         return (
             f"source: {self._source_label()} | {mode_part} | projection: {projection_label} | events: {self.frame.event_count} | last: {last}"
-            f"{snapshot_part}{error_part} | filters: {filters_label} | {instr}"
+            f"{snapshot_part}{porcelain_part}{error_part} | filters: {filters_label} | {instr}"
         )
 
     def _build_help_text(self) -> str:
