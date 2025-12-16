@@ -1,17 +1,19 @@
 # Source-Tree Projection (Authoritative Surface)
 
 The source-tree projection treats a workspace directory of node files as the
-authoritative editing surface. Each file maps bijectively to a node with stable
-projection identity so changes on disk translate into deterministic events and
-replayable graph state.
+authoritative editing surface. Each node is represented by paired files—metadata
+plus content—with stable projection identity so changes on disk translate into
+deterministic events and replayable graph state.
 
 ## Identity and Anchors
 
 - **Origin:** `source_tree`
 - **Anchor tuple:** `(origin, path, anchor)` where `path` is the POSIX,
-  workspace-relative path to the node file (including extension) and `anchor` is
-  the file stem. Example: `nodes/research/hypothesis.yaml` →
-  `(source_tree, nodes/research/hypothesis.yaml, hypothesis)`.
+  workspace-relative path to the metadata file (including extension) and
+  `anchor` is the shared file stem. Example:
+  `nodes/research/hypothesis.meta.yaml` →
+  `(source_tree, nodes/research/hypothesis.meta.yaml, hypothesis)`. Content
+  files share the anchor but do not carry projection hints.
 - **UUIDs:** `id` and `meta.projection_hints.uuid` default to
   `anchor_uuid("source_tree", path, anchor)`; when a UUID is already present
   (e.g., porcelain rename/move), the planner preserves it while refreshing
@@ -22,24 +24,26 @@ replayable graph state.
   `meta.order.position` / `meta.order.key` MAY override per-node ordering for
   projections that need stable sibling sequences.
 
-## Node Files (authoritative payload)
+## Node Files (paired metadata + content)
 
-- One YAML file per node; schema follows `schema/node.md`.
-- Required projection hints:
+- Each node owns one machine-written metadata file `*.meta.yaml` plus one or
+  more human-editable content files (`*.content.md`, `.py`, `.ipynb`, etc.), all
+  under the configured nodes directory.
+- Projection hints live **only** in the metadata file:
 
   ```yaml
   meta:
     projection_hints:
       source: source_tree
-      path: nodes/research/hypothesis.yaml # workspace-relative
+      path: nodes/research/hypothesis.meta.yaml # workspace-relative
       anchor: hypothesis # file stem
       uuid: <anchor_uuid(...)> # MUST match node.id
   ```
 
 - `meta.created` / `meta.modified` are updated on emission to mirror the event
   envelope timestamps but are not used for identity.
-- `body.format` defaults to `markdown` unless explicitly set; other formats
-  (python, text, mermaid, etc.) are allowed and round-trip unchanged.
+- Content files carry no projection hints and no schema requirements; body
+  formats persist as written.
 
 ## Structural Edges
 
@@ -59,24 +63,26 @@ replayable graph state.
 
 - Reprojecting an unchanged tree MUST emit no events.
 - File-level diffs emit:
-  - `node_created` for new files (after validation via `rhizome.nodes` loader).
-  - `node_updated` when the canonical mapping of a file changes (body, semantic
-    section, metadata other than timestamps).
-  - `node_deleted` when a file disappears.
+  - `node_created` when a metadata file plus required content appears (after
+    validation via `rhizome.nodes` loader).
+  - `node_updated` when metadata changes or when any associated content file
+    changes the node body.
+  - `node_deleted` when the metadata file disappears; content files without
+    metadata are ignored until metadata returns or are flagged as orphans.
   - Structural `edge_created` / `edge_deleted` for the derived section/next
     edges after node mutations so reducer ordering constraints stay satisfied.
 - Emission order is deterministic: create/update nodes → structural edges →
   deletes. Deletes for nodes precede deletes for edges that point to them.
 - Round-trip: `filesystem → events → reducer → snapshot → exporter` rebuilds the
-  same node files (including projection hints and ordering keys) modulo
+  same paired files (metadata with projection hints, content as written) modulo
   whitespace formatting; re-running the projection after replay MUST be a no-op.
 
 ## Porcelain Integration
 
 - `--nodes-dir` defaults to `nodes/`; nested directories are allowed and are
   preserved in projection metadata.
-- Porcelain commands that write node files (new/edit/rename/delete) MUST
-  populate/maintain the `source_tree` projection hints so identity survives
-  moves and merges.
+- Porcelain commands and watchers route by file role: metadata writes maintain
+  projection hints and identity; content writes update bodies without touching
+  projection hints.
 - Bundle acceptance and other projections MAY co-exist; when both a bundle and
   source-tree version of a node exist, the projection UUID governs resolution.
