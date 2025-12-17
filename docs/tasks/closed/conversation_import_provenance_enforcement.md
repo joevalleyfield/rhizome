@@ -4,8 +4,8 @@
 - Purpose: Ensure conversation transcript imports emit via porcelain apply with
   provenance and no parallel persistence.
 - Scope: Conversation projection import path only.
-- Success signal: Transcript imports carry provenance, route through apply/batch,
-  and avoid direct persistence outside the source-tree projection.
+- Success signal: Transcript imports carry provenance, route through
+  apply/batch, and avoid direct persistence outside the source-tree projection.
 
 ## Outcome
 

@@ -68,19 +68,18 @@ reasoning (no edits).
   layout enforced, watcher routing split by role, porcelain and bundle flows
   emit via apply with provenance.
 - Notebook bridge (derived lens; `src/rhizome/notebook/bridge.py`): Emits
-  deterministic events for sessions/cells; no persistent state. Must continue
-  to route through porcelain apply; keep projection hints constrained to
-  metadata, not content. Follow-up: add provenance/assertions for notebook
-  import path.
-- Conversation transcript projection (derived lens; `src/rhizome/conversation/projection.py`):
-  Parses markdown transcripts into events with deterministic IDs; no persistence
-  outside source tree. Ensure apply path remains via porcelain/batch.
-  Follow-up: add provenance stamps/tests for transcript imports.
+  deterministic events for sessions/cells; no persistent state. Must continue to
+  route through porcelain apply; keep projection hints constrained to metadata,
+  not content. Follow-up: add provenance/assertions for notebook import path.
+- Conversation transcript projection (derived lens;
+  `src/rhizome/conversation/projection.py`): Parses markdown transcripts into
+  events with deterministic IDs; no persistence outside source tree. Ensure
+  apply path remains via porcelain/batch. Follow-up: add provenance stamps/tests
+  for transcript imports.
 - Bundle acceptance/export (tools; `src/rhizome/bundle_acceptance.py`,
   `src/rhizome/porcelain/cli.py` bundle commands): Round-trips now produce
-  paired meta/content files; persists only via source-tree projection.
-  Compliant under paired layout; monitor for direct file writes outside
-  porcelain.
+  paired meta/content files; persists only via source-tree projection. Compliant
+  under paired layout; monitor for direct file writes outside porcelain.
 - CLI/TUI porcelain surfaces (`src/rhizome/porcelain/cli.py`, TUI doc view):
   Event admission fenced to porcelain apply with provenance; no parallel
   persistence. Compliant post demotion loop; sentinel test guards append gate.
@@ -92,19 +91,29 @@ reasoning (no edits).
 
 - Add provenance/assertions for notebook and conversation import flows to prove
   porcelain admission and non-persistence.
-- Keep bundle/porcelain flows under the append gate sentinel; extend sentinel
-  if new porcelain entry points appear.
+- Keep bundle/porcelain flows under the append gate sentinel; extend sentinel if
+  new porcelain entry points appear.
 - When AST/LSP/LLM lenses land, ensure tasks are filed to fence persistence and
   identity minting.
+
+## Outcome
+
+- Audit completed: all known projections/tools inventoried; source-tree, bundle,
+  porcelain CLI/TUI compliant under paired layout and porcelain apply with
+  provenance.
+- Notebook and conversation imports now enforced via porcelain apply with
+  provenance/actor and guarded by tests; follow-up tasks closed.
+- No remaining non-compliant projections identified; future AST/LSP/LLM lenses
+  will follow the documented ephemeral invariants.
 
 ## Threading (registry and graph fields)
 
 - file_id: projection_compliance_audit
 - human_title: Projection Compliance Audit
 - origin: docs/tasks/open/source_tree_projection_canonicalization.md
-- path: docs/tasks/open/projection_compliance_audit.md
+- path: docs/tasks/closed/projection_compliance_audit.md
 - section: n/a
 - depends_on: docs/tasks/open/source_tree_projection_canonicalization.md
 - enables: follow-up tasks for projection alignment/demotion and enforcement
 - capabilities: canonical projection governance (audit)
-- state: open
+- state: closed

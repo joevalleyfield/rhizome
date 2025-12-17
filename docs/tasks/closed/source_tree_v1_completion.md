@@ -41,14 +41,24 @@ projections.
 
 - Source-tree v1 is complete/hardened for canonical use; this arc closes.
 
+## Outcome
+
+- Paired metadata/content layout enforced across porcelain, bundle, watcher, and
+  schema documents; projection hints now live only in metadata files.
+- Identity/recompute invariants validated: watcher routing split by file role,
+  deterministic emission ordering preserved, round-trip export/import produces
+  paired files, and append gate sentinel guards porcelain admission.
+- No migration required beyond paired layout adoption; existing tests updated to
+  cover paired files and watcher behavior.
+
 ## Threading (registry and graph fields)
 
 - file_id: source_tree_v1_completion
 - human_title: Source-Tree v1 Completion
 - origin: docs/tasks/open/source_tree_projection_canonicalization.md
-- path: docs/tasks/open/source_tree_v1_completion.md
+- path: docs/tasks/closed/source_tree_v1_completion.md
 - section: n/a
 - depends_on: none
 - enables: none
 - capabilities: canonical_source_tree_v1
-- state: open
+- state: closed

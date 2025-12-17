@@ -106,15 +106,30 @@ without re-litigating the canonical choice.
 - Lay out decomposition arcs and what belongs in each.
 - State guardrails and porcelain targeting requirements.
 
+## Outcome
+
+- Canonical decision enforced: source-tree projection crowned as sole
+  authoritative projection with paired metadata/content layout, watcher routing
+  split by role, and porcelain-only event admission with provenance.
+- Derived lenses demoted/fenced: demotion loop closed with append gate sentinel;
+  notebook and conversation imports now fenced through porcelain apply with
+  provenance; no parallel persistence remains.
+- Decomposition arcs executed: source-tree v1 completion invariants codified and
+  enforced; projection alignment/demotion arc converged; compliance audit
+  completed; ephemeral lens invariants documented. AST projection work remains
+  as a future lens under this governance.
+- Guardrails held: no new canonical projections introduced; future lenses must
+  route through porcelain and avoid persistence/identity minting.
+
 ## Threading (registry and graph fields)
 
 - file_id: source_tree_projection_canonicalization
 - human_title: Source-Tree Projection Canonicalization
 - origin: canonical_source_tree_metaarc_instruction.md (instruction)
-- path: docs/tasks/open/source_tree_projection_canonicalization.md
+- path: docs/tasks/closed/source_tree_projection_canonicalization.md
 - section: n/a
 - depends_on: none
 - enables: source-tree v1 completion arc; projection alignment/demotion tasks;
   ephemeral editing lens tasks; perf/hardening follow-ups
 - capabilities: canonical projection governance
-- state: open
+- state: closed
