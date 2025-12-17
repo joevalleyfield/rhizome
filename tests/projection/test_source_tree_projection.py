@@ -9,7 +9,7 @@ from rhizome.event_log import EventLogEntry
 from rhizome.graph import BackboneGraph, GraphEdge, reduce_events
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection, dump_node, load_node
 from rhizome.projection.identity import anchor_uuid
-from rhizome.projection.source_tree import ORIGIN, plan_source_tree_changes
+from rhizome.projection.source_tree import ORIGIN, classify_source_tree_path, plan_source_tree_changes
 
 
 TS = "2024-01-01T00:00:00Z"
@@ -178,6 +178,12 @@ def test_meta_content_changes_emit_update(tmp_path: Path) -> None:
     updated_graph = _reduce(initial_events + new_events)
     alpha_id = anchor_uuid("source_tree", "nodes/alpha.meta.yaml", "alpha")
     assert updated_graph.nodes[alpha_id].body.content == "Alpha v2"
+
+
+def test_classify_source_tree_paths() -> None:
+    assert classify_source_tree_path(Path("nodes/alpha.meta.yaml")) == "metadata"
+    assert classify_source_tree_path(Path("nodes/alpha.content.md")) == "content"
+    assert classify_source_tree_path(Path("nodes/note.txt")) == "other"
 
 
 def test_source_tree_delete_emits_edge_and_node_deletes(tmp_path: Path) -> None:

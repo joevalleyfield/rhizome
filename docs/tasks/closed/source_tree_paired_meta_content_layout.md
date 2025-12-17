@@ -23,25 +23,26 @@
 
 - Paired meta/content layout enforced in source-tree v1: layout rules codified,
   watcher routing split by file role, identity reconstructible from metadata
-  alone, and zero-migration guarantees documented/enforced.
+  alone.
 - No sequencing/roadmap added; single-arc enforcement only.
 
 ## Progress
 
 - Planner now loads paired metadata + content; Behave and projection tests cover
   paired layouts alongside legacy single-file nodes.
-- Porcelain CLI now writes/renames against `*.meta.yaml`, indexes metadata-first,
+- Porcelain CLI writes/renames against `*.meta.yaml`, indexes metadata-first,
   and emits paired metadata + content files for edits/acceptance.
-- Watcher routing enforcement remains open.
+- Watcher routing split enforced via path classification helpers and tests;
+  paired content preserved across bundle export/rename/delete flows.
 
 ## Threading (registry and graph fields)
 
 - file_id: source_tree_paired_meta_content_layout
 - human_title: Source Tree v1: Paired Meta/Content Layout
 - origin: docs/tasks/open/source_tree_v1_completion.md
-- path: docs/tasks/open/source_tree_paired_meta_content_layout.md
+- path: docs/tasks/closed/source_tree_paired_meta_content_layout.md
 - section: n/a
 - depends_on: none
 - enables: none
 - capabilities: source_tree_paired_layout
-- state: open
+- state: closed

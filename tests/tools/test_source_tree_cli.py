@@ -10,20 +10,23 @@ from rhizome.nodes import Node, MetaSection, BodySection, SemanticSection, Seman
 from rhizome.snapshot import save_snapshot
 from rhizome.graph import BackboneGraph
 from rhizome.event_log import append_events
+from rhizome.projection.source_tree import META_SUFFIX, CONTENT_MARKER
 
 
 def _write_sample_node(nodes_dir: Path) -> None:
     nodes_dir.mkdir(parents=True, exist_ok=True)
-    node_path = nodes_dir / "sample.yaml"
+    node_path = nodes_dir / f"sample{META_SUFFIX}"
+    content_path = nodes_dir / f"sample{CONTENT_MARKER}md"
     node = Node(
         id="n1",
         type="definition",
         name="sample",
         semantic=SemanticSection(inputs=[], outputs=[], edges=[]),
-        body=BodySection(format="text", content="hello"),
-        meta=MetaSection(tags=[]),
+        body=BodySection(format="markdown", content="hello"),
+        meta=MetaSection(tags=[], projection_hints={"source": "source_tree", "path": f"nodes/sample{META_SUFFIX}", "anchor": "sample", "uuid": "n1"}),
     )
     node_path.write_text(json.dumps(asdict(node), indent=2), encoding="utf-8")
+    content_path.write_text("hello", encoding="utf-8")
 
 
 def test_source_tree_snapshot_outputs_ids(tmp_path: Path) -> None:

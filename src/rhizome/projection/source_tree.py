@@ -25,6 +25,20 @@ ORIGIN = "source_tree"
 META_SUFFIX = ".meta.yaml"
 CONTENT_MARKER = ".content."
 
+def classify_source_tree_path(path: Path) -> str:
+    """Classify a path for watcher routing.
+
+    Returns "metadata" for *.meta.yaml files, "content" for files containing
+    the content marker, else "other".
+    """
+
+    name = path.name
+    if name.endswith(META_SUFFIX):
+        return "metadata"
+    if CONTENT_MARKER in name:
+        return "content"
+    return "other"
+
 
 @dataclass(frozen=True)
 class _PlannedNode:
