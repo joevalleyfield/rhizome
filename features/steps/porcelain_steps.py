@@ -254,6 +254,40 @@ def step_write_node_file(context, path: str, body: str) -> None:  # type: ignore
     context.cleanup_paths.append(file_path.parent)  # type: ignore[attr-defined]
 
 
+@given('a paired node "{anchor}" with body "{body}"')
+def step_write_paired_node(context, anchor: str, body: str) -> None:  # type: ignore[no-untyped-def]
+    base_dir: Path = getattr(context, "working_dir", Path("."))
+    meta_rel = Path("nodes") / f"{anchor}.meta.yaml"
+    content_rel = Path("nodes") / f"{anchor}.content.md"
+
+    meta_path = base_dir / meta_rel
+    content_path = base_dir / content_rel
+    meta_path.parent.mkdir(parents=True, exist_ok=True)
+
+    rel_posix = meta_rel.as_posix()
+    node_id = anchor_uuid("source_tree", rel_posix, anchor)
+    node = Node(
+        type="annotation",
+        id=node_id,
+        name=anchor,
+        semantic=SemanticSection(inputs=[], outputs=[], edges=[]),
+        body=BodySection(format="markdown", content=""),
+        meta=MetaSection(
+            tags=["projection:source_tree"],
+            projection_hints={
+                "source": "source_tree",
+                "path": rel_posix,
+                "anchor": anchor,
+                "slug": anchor,
+                "uuid": node_id,
+            },
+        ),
+    )
+    dump_node(node, meta_path)
+    content_path.write_text(body, encoding="utf-8")
+    context.cleanup_paths.append(meta_path.parent)  # type: ignore[attr-defined]
+
+
 @when('I overwrite node file "{path}" with body "{body}"')
 def step_overwrite_node_file(context, path: str, body: str) -> None:  # type: ignore[no-untyped-def]
     step_write_node_file(context, path, body)

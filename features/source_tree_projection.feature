@@ -11,6 +11,14 @@ Feature: Source-tree projection CLI
     When I run "projection source-tree --nodes-dir nodes --log events.jsonl --format json"
     Then the source-tree projection plan matches the API plan
 
+  Scenario: Paired meta/content projection plans and applies
+    Given a paired node "alpha" with body "Alpha"
+    And a paired node "beta" with body "Beta"
+    When I run "projection source-tree --nodes-dir nodes --log events.jsonl --apply"
+    Then the event log should contain at least one "node_created"
+    When I run "projection source-tree --nodes-dir nodes --log events.jsonl --format json"
+    Then the source-tree projection plan matches the API plan
+
   Scenario: Apply source-tree projection and replay is a no-op
     Given a node file "nodes/alpha.yaml" with body "Alpha"
     And a node file "nodes/beta.yaml" with body "Beta"

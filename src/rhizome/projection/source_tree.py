@@ -22,6 +22,8 @@ from rhizome.provenance import build_provenance_edge_mapping, is_provenance_edge
 
 
 ORIGIN = "source_tree"
+META_SUFFIX = ".meta.yaml"
+CONTENT_MARKER = ".content."
 
 
 @dataclass(frozen=True)
@@ -95,6 +97,76 @@ def _container_node(path: str, anchor: str) -> Node:
     )
 
 
+def _anchor_for_path(path: Path) -> Tuple[str, bool]:
+    """Return anchor and whether the path is a metadata file."""
+
+    name = path.name
+    if name.endswith(META_SUFFIX):
+        return name[: -len(META_SUFFIX)], True
+    return path.stem, False
+
+
+def _format_from_extension(ext: str) -> str:
+    mapping = {
+        ".md": "markdown",
+        ".markdown": "markdown",
+        ".txt": "text",
+        ".py": "python",
+        ".ipynb": "notebook",
+    }
+    return mapping.get(ext, ext.lstrip(".") if ext else "text")
+
+
+def _load_content_files(meta_path: Path, anchor: str) -> Tuple[Optional[object], Optional[str]]:
+    """Load paired content files for an anchor.
+
+    Returns (content, format) where content may be a string or mapping of filename -> content.
+    """
+
+    content_files = sorted(p for p in meta_path.parent.glob(f"{anchor}{CONTENT_MARKER}*") if p.is_file())
+    if not content_files:
+        return None, None
+
+    if len(content_files) == 1:
+        path = content_files[0]
+        return path.read_text(encoding="utf-8"), _format_from_extension(path.suffix)
+
+    aggregated = {p.name: p.read_text(encoding="utf-8") for p in content_files}
+    # Use a stable synthetic format to keep round-trips deterministic when multiple content files exist.
+    return aggregated, "multi_content"
+
+
+def _load_node_files(file_path: Path, workspace: Path) -> Tuple[_PlannedNode, str]:
+    """Load a node from either metadata+content pairing or legacy single-file."""
+
+    anchor, is_meta = _anchor_for_path(file_path)
+    rel_path = _posix(file_path.relative_to(workspace))
+
+    if is_meta:
+        loaded = load_node(file_path)
+        content, inferred_format = _load_content_files(file_path, anchor)
+        body_format = loaded.body.format or inferred_format or "markdown"
+        body_content = content if content is not None else loaded.body.content
+        normalized = _normalize_node(
+            Node(
+                type=loaded.type,
+                id=loaded.id,
+                name=loaded.name,
+                semantic=loaded.semantic,
+                body=BodySection(format=body_format, content=body_content),
+                meta=loaded.meta,
+            ),
+            rel_path=rel_path,
+            anchor=anchor,
+        )
+    else:
+        loaded = load_node(file_path)
+        normalized = _normalize_node(loaded, rel_path=rel_path, anchor=anchor)
+
+    planned_node = _PlannedNode(node=normalized, path=rel_path)
+    return planned_node, rel_path
+
+
 def _load_workspace(nodes_dir: Path) -> Tuple[Dict[str, _PlannedNode], Dict[str, str]]:
     """Load all node files and synthetic containers keyed by node id."""
 
@@ -102,14 +174,14 @@ def _load_workspace(nodes_dir: Path) -> Tuple[Dict[str, _PlannedNode], Dict[str,
     planned: Dict[str, _PlannedNode] = {}
     path_for_id: Dict[str, str] = {}
 
+    meta_files = sorted(nodes_dir.rglob(f"*{META_SUFFIX}"))
+    file_iterable = meta_files if meta_files else sorted(nodes_dir.rglob("*.yaml"))
+
     # Gather real node files.
-    for file_path in sorted(nodes_dir.rglob("*.yaml")):
-        rel_path = _posix(file_path.relative_to(workspace))
-        anchor = file_path.stem
-        loaded = load_node(file_path)
-        normalized = _normalize_node(loaded, rel_path=rel_path, anchor=anchor)
-        planned[normalized.id] = _PlannedNode(node=normalized, path=rel_path)
-        path_for_id[normalized.id] = rel_path
+    for file_path in file_iterable:
+        planned_node, rel_path = _load_node_files(file_path, workspace)
+        planned[planned_node.node.id] = planned_node
+        path_for_id[planned_node.node.id] = rel_path
 
     # Containers: every directory in the tree plus root "."
     directories = set()
@@ -167,8 +239,12 @@ def _derive_structural_edges(planned: Dict[str, _PlannedNode], path_for_id: Dict
                 from_id=parent_id,
                 to_id=node_id,
                 role="section",
-            projection=_projection_hints(planned_node.path, Path(planned_node.path).stem, node_id),
-        )
+                projection=_projection_hints(
+                    planned_node.path,
+                    (planned_node.node.meta.projection_hints or {}).get("anchor", Path(planned_node.path).stem),
+                    node_id,
+                ),
+            )
             prov_edge_id = anchor_uuid(ORIGIN, f"{planned_node.path}->{parent_path}", "references")
             edges[prov_edge_id] = GraphEdge(
                 id=prov_edge_id,
@@ -176,7 +252,11 @@ def _derive_structural_edges(planned: Dict[str, _PlannedNode], path_for_id: Dict
                 from_id=node_id,
                 to_id=parent_id,
                 role=reference_role,
-                projection=_projection_hints(planned_node.path, Path(planned_node.path).stem, node_id),
+                projection=_projection_hints(
+                    planned_node.path,
+                    (planned_node.node.meta.projection_hints or {}).get("anchor", Path(planned_node.path).stem),
+                    node_id,
+                ),
                 meta={"tags": ["provenance:source_tree"], "path": planned_node.path},
             )
 
@@ -195,7 +275,13 @@ def _derive_structural_edges(planned: Dict[str, _PlannedNode], path_for_id: Dict
                 from_id=current_id,
                 to_id=next_id,
                 role="next",
-                projection=_projection_hints(current_path, Path(current_path).stem, current_id),
+                projection=_projection_hints(
+                    current_path,
+                    (planned[id_for_path[current_path]].node.meta.projection_hints or {}).get(
+                        "anchor", Path(current_path).stem
+                    ),
+                    current_id,
+                ),
             )
 
     return edges

@@ -26,6 +26,12 @@
   alone, and zero-migration guarantees documented/enforced.
 - No sequencing/roadmap added; single-arc enforcement only.
 
+## Progress
+
+- Planner now loads paired metadata + content; Behave and projection tests cover
+  paired layouts alongside legacy single-file nodes. Watcher routing and
+  zero-migration enforcement remain open.
+
 ## Threading (registry and graph fields)
 
 - file_id: source_tree_paired_meta_content_layout

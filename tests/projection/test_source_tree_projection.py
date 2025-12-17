@@ -40,6 +40,37 @@ def _write_node(workspace: Path, rel_path: str, *, body: str, order: dict | None
     return path
 
 
+def _write_meta_node(workspace: Path, anchor: str, *, body: str, fmt: str = "markdown") -> Path:
+    """Materialize paired metadata + content files for a node."""
+
+    meta_rel = f"nodes/{anchor}.meta.yaml"
+    content_ext = ".md" if fmt == "markdown" else f".{fmt}"
+    content_rel = f"nodes/{anchor}.content{content_ext}"
+
+    meta_path = workspace / meta_rel
+    content_path = workspace / content_rel
+    meta_path.parent.mkdir(parents=True, exist_ok=True)
+
+    node_id = anchor_uuid("source_tree", meta_rel, anchor)
+    projection_hints = {
+        "source": "source_tree",
+        "path": meta_rel,
+        "anchor": anchor,
+        "uuid": node_id,
+    }
+    node = Node(
+        type="annotation",
+        id=node_id,
+        name=anchor,
+        semantic=SemanticSection(inputs=[], outputs=[], edges=[]),
+        body=BodySection(format=fmt, content=""),
+        meta=MetaSection(tags=["projection:source_tree"], projection_hints=projection_hints),
+    )
+    dump_node(node, meta_path)
+    content_path.write_text(body, encoding="utf-8")
+    return meta_path
+
+
 def _reduce(events: Iterable[dict]) -> BackboneGraph:
     graph = BackboneGraph()
     entries = [EventLogEntry.from_dict(evt) for evt in events]
@@ -108,6 +139,44 @@ def test_source_tree_updates_emit_node_updated(tmp_path: Path) -> None:
 
     updated_graph = _reduce(initial_events + new_events)
     alpha_id = anchor_uuid("source_tree", "nodes/alpha.yaml", "alpha")
+    assert updated_graph.nodes[alpha_id].body.content == "Alpha v2"
+
+
+def test_meta_and_content_pair_uses_metadata_path_and_content(tmp_path: Path) -> None:
+    workspace = tmp_path
+    nodes_dir = workspace / "nodes"
+    _write_meta_node(workspace, "alpha", body="Alpha body")
+
+    events = plan_source_tree_changes(nodes_dir, canonical=BackboneGraph(), timestamp=TS)
+    graph = _reduce(events)
+
+    alpha_path = "nodes/alpha.meta.yaml"
+    alpha_id = anchor_uuid("source_tree", alpha_path, "alpha")
+    node = graph.nodes[alpha_id]
+    hints = node.meta.projection_hints or {}
+    assert hints["path"] == alpha_path
+    assert hints["anchor"] == "alpha"
+    assert hints["uuid"] == alpha_id
+    assert node.body.content == "Alpha body"
+
+
+def test_meta_content_changes_emit_update(tmp_path: Path) -> None:
+    workspace = tmp_path
+    nodes_dir = workspace / "nodes"
+    _write_meta_node(workspace, "alpha", body="Alpha v1")
+
+    initial_events = plan_source_tree_changes(nodes_dir, canonical=BackboneGraph(), timestamp=TS)
+    canonical = _reduce(initial_events)
+
+    content_path = workspace / "nodes/alpha.content.md"
+    content_path.write_text("Alpha v2", encoding="utf-8")
+
+    new_events = plan_source_tree_changes(nodes_dir, canonical=canonical, timestamp=TS)
+    types = [evt["type"] for evt in new_events]
+    assert types == ["node_updated"]
+
+    updated_graph = _reduce(initial_events + new_events)
+    alpha_id = anchor_uuid("source_tree", "nodes/alpha.meta.yaml", "alpha")
     assert updated_graph.nodes[alpha_id].body.content == "Alpha v2"
 
 
