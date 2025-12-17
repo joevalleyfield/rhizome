@@ -12,6 +12,19 @@
 Shape AST/LSP/notebook/LLM and related lenses as transient editing surfaces that
 emit events via porcelain, with no persistence or identity authority.
 
+## Ephemeral lens invariants (declarative)
+
+- Transient lenses only: no independent persistence, storage, or canonical state.
+- Event admission routes through porcelain apply with provenance (actor/tool/version); no direct writes or append paths.
+- No identity minting or projection hints outside source-tree metadata.
+- Round-trips are replayable from source-tree state; lenses leave no durable artifacts.
+
+## Current status (reference examples)
+
+- Notebook bridge: deterministic event emission; fenced through porcelain apply with provenance/actor; no persistence.
+- Conversation transcript import: deterministic events; fenced through porcelain apply with provenance/actor; no persistence.
+- Future AST/LSP/LLM lenses must inherit the same invariants before landing.
+
 ## Deliverables
 
 - Ephemeral lens obligation tracked; implementation tasks to be filed
