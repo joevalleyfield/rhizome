@@ -34,8 +34,8 @@ Feature: Porcelain CLI drives graph operations
     When I run "rhizome bundle accept --from-md nodes.md --apply"
     And I run "rhizome rename alpha alpha-renamed"
     And I run "rhizome delete --force beta"
-    Then the node file "nodes/alpha-renamed.yaml" should exist
-    And the node file "nodes/alpha.yaml" should not exist
+    Then the node file "nodes/alpha-renamed.meta.yaml" should exist
+    And the node file "nodes/alpha.meta.yaml" should not exist
     And the event log should contain a "node_updated" for "alpha-renamed"
     And the event log should contain a "node_deleted" for "beta"
     And the event log should contain at least one "edge_deleted"

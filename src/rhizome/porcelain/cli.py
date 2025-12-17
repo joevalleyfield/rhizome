@@ -183,6 +183,12 @@ def _index_nodes(nodes_dir: Path) -> Tuple[Dict[str, Node], Dict[str, Node], Dic
     file_iterable = meta_files if meta_files else sorted(nodes_dir.glob("*.yaml"))
     for path in file_iterable:
         node = load_node(path)
+        anchor = path.name[: -len(META_SUFFIX)] if path.name.endswith(META_SUFFIX) else path.stem
+        content, fmt = _load_content_for_anchor(path.parent, anchor)
+        if content is not None:
+            node.body.content = content
+            if fmt:
+                node.body.format = fmt
         by_id[node.id] = node
         if node.name:
             by_name[node.name] = node

@@ -40,8 +40,8 @@ def test_rename_appends_update_event_and_moves_file(tmp_path: Path) -> None:
     )
     assert rc_rename == 0
 
-    assert not (nodes_dir / "old-name.yaml").exists()
-    assert (nodes_dir / "new-name.yaml").exists()
+    assert not (nodes_dir / "old-name.meta.yaml").exists()
+    assert (nodes_dir / "new-name.meta.yaml").exists()
 
     events = list(replay_events(log_path))
     assert events[-1].type == "node_updated"
@@ -82,7 +82,7 @@ def test_delete_removes_node_and_emits_edge_deletes(tmp_path: Path) -> None:
     )
     assert rc_delete == 0
 
-    assert not (nodes_dir / "source.yaml").exists()
+    assert not (nodes_dir / "source.meta.yaml").exists()
     events = list(replay_events(log_path))
     assert events[-2].type == "edge_deleted"
     assert events[-1].type == "node_deleted"
@@ -124,4 +124,4 @@ def test_delete_requires_force_when_edges_present(tmp_path: Path) -> None:
         ]
     )
     assert rc_delete != 0
-    assert (nodes_dir / "source.yaml").exists()
+    assert (nodes_dir / "source.meta.yaml").exists()
