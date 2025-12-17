@@ -70,7 +70,7 @@ def test_name_resolution_id_prefix(tmp_path: Path, capsys, monkeypatch) -> None:
     md_path.write_text("# alpha\n", encoding="utf-8")
     assert run_cli(tmp_path, ["bundle", "accept", "--from-md", str(md_path), "--apply"], capsys, monkeypatch) == 0
     nodes_dir = tmp_path / "nodes"
-    node_file = next(nodes_dir.glob("alpha.yaml"))
+    node_file = next(nodes_dir.glob("alpha.meta.yaml"))
     node_content = yaml.safe_load(node_file.read_text(encoding="utf-8"))
     node_id = node_content.get("id") if isinstance(node_content, dict) else None
     assert node_id
@@ -112,8 +112,8 @@ def test_edit_from_body_emits_update(tmp_path: Path, capsys, monkeypatch) -> Non
     events = [json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines()]
     assert any(ev.get("type") == "node_updated" for ev in events)
 
-    node_path = next((tmp_path / "nodes").glob("story.yaml"))
-    assert "Updated content" in node_path.read_text(encoding="utf-8")
+    content_path = next((tmp_path / "nodes").glob("story.content.*"))
+    assert "Updated content" in content_path.read_text(encoding="utf-8")
 
 
 def test_edit_from_body_missing_file(tmp_path: Path, capsys, monkeypatch) -> None:
@@ -131,7 +131,7 @@ def test_edit_from_body_permission_error(tmp_path: Path, capsys, monkeypatch) ->
     assert run_cli(tmp_path, ["bundle", "accept", "--from-md", str(md_path), "--apply"], capsys, monkeypatch) == 0
     body_path = tmp_path / "new_body.md"
     body_path.write_text("Updated content\n", encoding="utf-8")
-    node_path = next((tmp_path / "nodes").glob("story.yaml"))
+    node_path = next((tmp_path / "nodes").glob("story.meta.yaml"))
     node_path.chmod(0o400)
     try:
         with pytest.raises(SystemExit):

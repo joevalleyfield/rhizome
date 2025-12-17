@@ -16,8 +16,8 @@
   are schema-free and carry no projection hints.
 - Watchers route by file role: metadata changes drive projection identity and
   structural updates; content changes surface as node body updates.
-- Zero migration promise: adopting paired layout must not force data loss or
-  format changes to existing content files.
+- No migration guarantees: paired layout is the authoritative shape; legacy
+  single-file nodes are tolerated only where tests still cover them.
 
 ## Exit Criteria
 
@@ -29,8 +29,10 @@
 ## Progress
 
 - Planner now loads paired metadata + content; Behave and projection tests cover
-  paired layouts alongside legacy single-file nodes. Watcher routing and
-  zero-migration enforcement remain open.
+  paired layouts alongside legacy single-file nodes.
+- Porcelain CLI now writes/renames against `*.meta.yaml`, indexes metadata-first,
+  and emits paired metadata + content files for edits/acceptance.
+- Watcher routing enforcement remains open.
 
 ## Threading (registry and graph fields)
 

@@ -29,7 +29,7 @@ from rhizome.graph import BackboneGraph, reduce_events, GraphEdge
 from rhizome.ids import random_uuid
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticEdge, SemanticSection, dump_node, load_node, node_from_dict
 from rhizome.projection.resolve import resolve_node_any
-from rhizome.projection.source_tree import plan_source_tree_changes
+from rhizome.projection.source_tree import CONTENT_MARKER, META_SUFFIX, ORIGIN, plan_source_tree_changes
 from rhizome_tui.app import run as run_tui
 from rhizome.provenance import PROVENANCE_EDGE_ROLES, ProvenanceEdgeInput, build_provenance_edge_mapping
 from rhizome.snapshot import load_snapshot, save_snapshot, snapshot_dict
@@ -146,8 +146,22 @@ def _sanitize_name(name: str) -> str:
     return name.strip().replace(" ", "-")
 
 
+def _extension_for_format(fmt: str | None) -> str:
+    """Map a body format to a default extension."""
+
+    mapping = {
+        "markdown": "md",
+        "text": "txt",
+        "python": "py",
+        "notebook": "ipynb",
+    }
+    if not fmt:
+        return "md"
+    return mapping.get(fmt, fmt.lstrip("."))
+
+
 def _node_path(nodes_dir: Path, name: str) -> Path:
-    return nodes_dir / f"{_sanitize_name(name)}.yaml"
+    return nodes_dir / f"{_sanitize_name(name)}{META_SUFFIX}"
 
 
 def _ensure_dirs(nodes_dir: Path) -> None:
@@ -165,7 +179,9 @@ def _index_nodes(nodes_dir: Path) -> Tuple[Dict[str, Node], Dict[str, Node], Dic
     by_projection_uuid: Dict[str, Node] = {}
     if not nodes_dir.exists():
         return by_id, by_name, by_name_lower, by_projection_uuid
-    for path in sorted(nodes_dir.glob("*.yaml")):
+    meta_files = sorted(nodes_dir.glob(f"*{META_SUFFIX}"))
+    file_iterable = meta_files if meta_files else sorted(nodes_dir.glob("*.yaml"))
+    for path in file_iterable:
         node = load_node(path)
         by_id[node.id] = node
         if node.name:
@@ -176,18 +192,76 @@ def _index_nodes(nodes_dir: Path) -> Tuple[Dict[str, Node], Dict[str, Node], Dic
     return by_id, by_name, by_name_lower, by_projection_uuid
 
 
+def _write_content_files(node: Node, *, nodes_dir: Path, anchor: str) -> None:
+    """Write content files for a node, replacing any prior content files for the anchor."""
+
+    content = node.body.content
+    for stale in nodes_dir.glob(f"{anchor}{CONTENT_MARKER}*"):
+        stale.unlink(missing_ok=True)
+
+    if isinstance(content, dict):
+        for filename, text in content.items():
+            out_path = nodes_dir / filename
+            out_path.write_text(str(text), encoding="utf-8")
+        return
+
+    ext = _extension_for_format(node.body.format)
+    content_path = nodes_dir / f"{anchor}{CONTENT_MARKER}{ext}"
+    content_path.write_text(str(content), encoding="utf-8")
+
+
+def _load_content_for_anchor(nodes_dir: Path, anchor: str) -> Tuple[object | None, str | None]:
+    """Load paired content files for an anchor."""
+
+    content_files = sorted(nodes_dir.glob(f"{anchor}{CONTENT_MARKER}*"))
+    if not content_files:
+        return None, None
+    if len(content_files) == 1:
+        path = content_files[0]
+        return path.read_text(encoding="utf-8"), path.suffix.lstrip(".")
+    aggregated = {p.name: p.read_text(encoding="utf-8") for p in content_files}
+    # Use the first extension to preserve format hints where possible.
+    fmt = content_files[0].suffix.lstrip(".") if content_files[0].suffix else None
+    return aggregated, fmt
+
+
+def _remove_content_files(nodes_dir: Path, anchor: str) -> None:
+    for path in nodes_dir.glob(f"{anchor}{CONTENT_MARKER}*"):
+        path.unlink(missing_ok=True)
+
+
+def _write_paired_node(node: Node, *, nodes_dir: Path, path: Path | None = None) -> Path:
+    """Write a node as paired metadata + content files."""
+
+    meta_path = path or _node_path(nodes_dir, node.name or node.id)
+    meta_path.parent.mkdir(parents=True, exist_ok=True)
+
+    meta_only = Node(
+        type=node.type,
+        id=node.id,
+        name=node.name,
+        semantic=node.semantic,
+        body=BodySection(format=node.body.format, content=""),
+        meta=node.meta,
+    )
+    dump_node(meta_only, meta_path)
+    anchor = meta_path.name[: -len(META_SUFFIX)]
+    _write_content_files(node, nodes_dir=meta_path.parent, anchor=anchor)
+    return meta_path
+
+
 def _refresh_source_tree_hints(node: Node, *, nodes_dir: Path, path: Path) -> None:
     """Align projection hints/tags to a file path while preserving UUID identity."""
 
     workspace = nodes_dir.parent
     rel_path = path.relative_to(workspace).as_posix()
-    anchor = path.stem
+    anchor = path.name[: -len(META_SUFFIX)] if path.name.endswith(META_SUFFIX) else path.stem
 
     hints = dict(getattr(node.meta, "projection_hints", {}) or {})
     uuid = hints.get("uuid") or node.id
     hints.update(
         {
-            "source": "source_tree",
+            "source": ORIGIN,
             "path": rel_path,
             "anchor": anchor,
             "slug": anchor,
@@ -653,16 +727,6 @@ def _handle_bundle_accept(args: argparse.Namespace) -> int:
         _ensure_dirs(nodes_dir)
         log_path.parent.mkdir(parents=True, exist_ok=True)
 
-        staged_nodes: list[tuple[Path, Path]] = []
-        for node_data in proposal_payload.get("nodes", []):
-            node = node_from_dict(node_data)
-            final_path = _node_path(nodes_dir, node.name or node.id)
-            fd, temp_name = tempfile.mkstemp(dir=nodes_dir, prefix="node.", suffix=".yaml")
-            os.close(fd)
-            temp_path = Path(temp_name)
-            dump_node(node, temp_path)
-            staged_nodes.append((temp_path, final_path))
-
         tmp_log_fd, tmp_log_name = tempfile.mkstemp(
             dir=log_path.parent if log_path.parent.exists() else Path("."),
             prefix=f"{log_path.name}.tmp.",
@@ -674,10 +738,6 @@ def _handle_bundle_accept(args: argparse.Namespace) -> int:
                 shutil.copy2(log_path, tmp_log_path)
             _apply_events(tmp_log_path, result.events, actor=args.actor, tool=TOOL_NAME)
 
-            for temp_path, final_path in staged_nodes:
-                final_path.parent.mkdir(parents=True, exist_ok=True)
-                temp_path.replace(final_path)
-
             tmp_log_path.replace(log_path)
         finally:
             if tmp_log_path.exists():
@@ -685,14 +745,13 @@ def _handle_bundle_accept(args: argparse.Namespace) -> int:
                     tmp_log_path.unlink()
                 except OSError:
                     pass
-            for temp_path, _ in staged_nodes:
-                if temp_path.exists():
-                    try:
-                        temp_path.unlink()
-                    except OSError:
-                        pass
 
-        print(f"appended {len(result.events)} event(s) to {args.log} and wrote {len(staged_nodes)} node(s)")
+        for node_data in proposal_payload.get("nodes", []):
+            node = node_from_dict(node_data)
+            _write_paired_node(node, nodes_dir=nodes_dir)
+
+        wrote_nodes = len(proposal_payload.get("nodes", []))
+        print(f"appended {len(result.events)} event(s) to {args.log} and wrote {wrote_nodes} node(s)")
         if args.snapshot:
             graph = _graph_from_log(args.log)
             save_snapshot(graph, args.snapshot)
@@ -787,11 +846,8 @@ def _handle_edit(args: argparse.Namespace) -> int:
     _refresh_source_tree_hints(updated, nodes_dir=nodes_dir, path=path)
 
     log_path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.TemporaryDirectory(dir=log_path.parent) as tmpdir:
-        staged_node_path = Path(tmpdir) / path.name
-        dump_node(updated, staged_node_path)
-
-        tmp_log_path = Path(tmpdir) / f"{log_path.name}.tmp"
+    tmp_log_path = log_path.parent / f"{log_path.name}.tmp"
+    try:
         if log_path.exists():
             shutil.copy2(log_path, tmp_log_path)
         event = {
@@ -803,9 +859,11 @@ def _handle_edit(args: argparse.Namespace) -> int:
             "payload": {"prior_id": node.id, "node": _node_to_mapping(updated)},
         }
         _apply_events(tmp_log_path, [event], actor=event["actor"], tool=TOOL_NAME)
-
-        staged_node_path.replace(path)
         tmp_log_path.replace(log_path)
+    finally:
+        tmp_log_path.unlink(missing_ok=True)
+
+    _write_paired_node(updated, nodes_dir=nodes_dir, path=path)
 
     if temp_node_path:
         temp_node_path.unlink(missing_ok=True)
@@ -820,6 +878,7 @@ def _handle_rename(args: argparse.Namespace) -> int:
 
     node = _resolve_node(args.name, nodes_dir, allow_prefix=args.allow_prefix, allow_prompt=args.prompt)
     old_path = _node_path(nodes_dir, node.name or node.id)
+    old_anchor = old_path.name[: -len(META_SUFFIX)]
     _ensure_node_present(log_path, node, actor=getattr(args, "actor", None))
 
     new_name = args.new_name.strip()
@@ -829,12 +888,20 @@ def _handle_rename(args: argparse.Namespace) -> int:
     if new_path.exists() and new_path != old_path:
         raise SystemExit(f"target path already exists: {new_path}")
 
+    existing_content, inferred_fmt = _load_content_for_anchor(nodes_dir, old_anchor)
+    if existing_content is not None:
+        node.body.content = existing_content
+        if inferred_fmt:
+            node.body.format = inferred_fmt
+
     node.name = new_name
     node.meta.modified = _now_iso()
     _refresh_source_tree_hints(node, nodes_dir=nodes_dir, path=new_path)
-    dump_node(node, new_path)
-    if old_path != new_path and old_path.exists():
-        old_path.unlink()
+    if old_path != new_path:
+        _remove_content_files(nodes_dir, old_anchor)
+        if old_path.exists():
+            old_path.unlink()
+    _write_paired_node(node, nodes_dir=nodes_dir, path=new_path)
     _append_event(log_path, "node_updated", {"prior_id": node.id, "node": _node_to_mapping(node)}, actor=getattr(args, "actor", None))
     print(f"renamed {node.id} to {new_name}")
     return 0
@@ -847,6 +914,7 @@ def _handle_delete(args: argparse.Namespace) -> int:
 
     node = _resolve_node(args.name, nodes_dir, allow_prefix=args.allow_prefix, allow_prompt=args.prompt)
     path = _node_path(nodes_dir, node.name or node.id)
+    anchor = path.name[: -len(META_SUFFIX)]
 
     # Load current graph from log to identify incident edges (if log exists).
     try:
@@ -868,6 +936,7 @@ def _handle_delete(args: argparse.Namespace) -> int:
 
     if path.exists():
         path.unlink()
+    _remove_content_files(nodes_dir, anchor)
     print(f"deleted {node.id} ({node.name or node.id}) and {len(incident_edges)} edge(s)")
     return 0
 

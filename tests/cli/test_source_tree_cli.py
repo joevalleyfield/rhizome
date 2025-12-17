@@ -141,12 +141,12 @@ def test_porcelain_rename_refreshes_projection_hints(tmp_path: Path) -> None:
     )
     assert proc.returncode == 0, proc.stderr
 
-    renamed_path = nodes_dir / "gamma.yaml"
+    renamed_path = nodes_dir / "gamma.meta.yaml"
     assert renamed_path.exists()
     node = load_node(renamed_path)
     hints = node.meta.projection_hints or {}
     assert hints["uuid"] == original_uuid
-    assert hints["path"] == "nodes/gamma.yaml"
+    assert hints["path"] == "nodes/gamma.meta.yaml"
     assert hints["anchor"] == "gamma"
     assert hints["slug"] == "gamma"
     assert "projection:source_tree" in node.meta.tags
