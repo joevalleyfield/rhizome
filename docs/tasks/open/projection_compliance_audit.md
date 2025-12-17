@@ -61,6 +61,42 @@ reasoning (no edits).
   porcelain, identity reconstruction).
 - Record compliance status and propose follow-up tasks where gaps exist.
 
+## Findings (static inspection)
+
+- Source-tree projection (canonical; `schema/source-tree-projection.md`,
+  `src/rhizome/projection/source_tree.py`): Compliant; paired metadata/content
+  layout enforced, watcher routing split by role, porcelain and bundle flows
+  emit via apply with provenance.
+- Notebook bridge (derived lens; `src/rhizome/notebook/bridge.py`): Emits
+  deterministic events for sessions/cells; no persistent state. Must continue
+  to route through porcelain apply; keep projection hints constrained to
+  metadata, not content. Follow-up: add provenance/assertions for notebook
+  import path.
+- Conversation transcript projection (derived lens; `src/rhizome/conversation/projection.py`):
+  Parses markdown transcripts into events with deterministic IDs; no persistence
+  outside source tree. Ensure apply path remains via porcelain/batch.
+  Follow-up: add provenance stamps/tests for transcript imports.
+- Bundle acceptance/export (tools; `src/rhizome/bundle_acceptance.py`,
+  `src/rhizome/porcelain/cli.py` bundle commands): Round-trips now produce
+  paired meta/content files; persists only via source-tree projection.
+  Compliant under paired layout; monitor for direct file writes outside
+  porcelain.
+- CLI/TUI porcelain surfaces (`src/rhizome/porcelain/cli.py`, TUI doc view):
+  Event admission fenced to porcelain apply with provenance; no parallel
+  persistence. Compliant post demotion loop; sentinel test guards append gate.
+- AST/LSP / LLM rewrite lenses: Not present as persistent projections; treated
+  as future ephemeral lenses only. No compliance risk today; any new lens must
+  emit via porcelain and avoid persistence.
+
+## Follow-up suggestions
+
+- Add provenance/assertions for notebook and conversation import flows to prove
+  porcelain admission and non-persistence.
+- Keep bundle/porcelain flows under the append gate sentinel; extend sentinel
+  if new porcelain entry points appear.
+- When AST/LSP/LLM lenses land, ensure tasks are filed to fence persistence and
+  identity minting.
+
 ## Threading (registry and graph fields)
 
 - file_id: projection_compliance_audit
