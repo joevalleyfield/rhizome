@@ -1,10 +1,12 @@
 import json
+import tempfile
 from pathlib import Path
 
 import pytest
 
 from rhizome.tools import recompute
 from rhizome.event_log import replay_events
+from rhizome.workspace import RHIZOME_ROOT_MARKER
 
 
 def _chunk_event(chunk_id: str, start: int, end: int, role_kind: str = "section") -> dict[str, object]:
@@ -36,7 +38,27 @@ def _chunk_event(chunk_id: str, start: int, end: int, role_kind: str = "section"
     }
 
 
+def _touch_root(tmp_path: Path) -> None:
+    (tmp_path / RHIZOME_ROOT_MARKER).touch()
+
+
+def _clear_temp_markers(path: Path) -> None:
+    base = Path(tempfile.gettempdir()).resolve()
+    for parent in [path, *path.parents]:
+        try:
+            resolved = parent.resolve()
+        except FileNotFoundError:
+            resolved = parent
+        if resolved == base or base in resolved.parents:
+            marker = resolved / RHIZOME_ROOT_MARKER
+            if marker.exists():
+                marker.unlink()
+        if resolved == base:
+            break
+
+
 def test_recompute_preview_valid_batch(tmp_path: Path):
+    _touch_root(tmp_path)
     log_path = tmp_path / "events.jsonl"
     batch = [_chunk_event("a", 0, 5)]
 
@@ -50,6 +72,7 @@ def test_recompute_preview_valid_batch(tmp_path: Path):
 
 
 def test_recompute_rejects_invalid_overlap(tmp_path: Path):
+    _touch_root(tmp_path)
     log_path = tmp_path / "events.jsonl"
     batch = [
         _chunk_event("a", 0, 5, role_kind="section"),
@@ -65,6 +88,7 @@ def test_recompute_rejects_invalid_overlap(tmp_path: Path):
 
 
 def test_recompute_persists_on_success(tmp_path: Path):
+    _touch_root(tmp_path)
     log_path = tmp_path / "events.jsonl"
     batch = [
         _chunk_event("a", 0, 5, role_kind="section"),
@@ -82,6 +106,7 @@ def test_recompute_persists_on_success(tmp_path: Path):
 
 
 def test_recompute_requires_provenance(tmp_path: Path):
+    _touch_root(tmp_path)
     log_path = tmp_path / "events.jsonl"
     missing_prov = _chunk_event("a", 0, 5)
     missing_prov.pop("actor")
@@ -96,3 +121,14 @@ def test_recompute_requires_provenance(tmp_path: Path):
     assert quarantine.exists()
     data = [json.loads(line) for line in quarantine.read_text(encoding="utf-8").splitlines()]
     assert data and data[0]["event"]["id"] == "evt-a"
+
+
+def test_recompute_refuses_without_root(tmp_path: Path):
+    _clear_temp_markers(tmp_path)
+    log_path = tmp_path / "events.jsonl"
+    batch = [_chunk_event("a", 0, 5)]
+
+    result = recompute.apply_batch(log_path, batch, preview=True)
+
+    assert result["status"] == "refused"
+    assert result["reason"] == "no_rhizome_root"

@@ -1,4 +1,5 @@
 from pathlib import Path
+import tempfile
 
 import pytest
 
@@ -14,6 +15,21 @@ def _touch_marker(path: Path) -> None:
     (path / RHIZOME_ROOT_MARKER).touch()
 
 
+def _clear_temp_markers(path: Path) -> None:
+    base = Path(tempfile.gettempdir()).resolve()
+    for parent in [path, *path.parents]:
+        try:
+            resolved = parent.resolve()
+        except FileNotFoundError:
+            resolved = parent
+        if resolved == base or base in resolved.parents:
+            marker = resolved / RHIZOME_ROOT_MARKER
+            if marker.exists():
+                marker.unlink()
+        if resolved == base:
+            break
+
+
 @pytest.mark.parametrize(
     "setup, target_rel, expected_root_rel, expected_reason",
     [
@@ -27,6 +43,8 @@ def _touch_marker(path: Path) -> None:
 )
 
 def test_workspace_resolution_examples(tmp_path, setup, target_rel, expected_root_rel, expected_reason):
+    if expected_root_rel is None:
+        _clear_temp_markers(tmp_path)
     if setup == "single_root":
         _touch_marker(tmp_path / "project")
     elif setup == "nested_root_parent":

@@ -2,6 +2,7 @@ from pathlib import Path
 
 from rhizome.tools import recompute
 from rhizome.event_log import replay_events
+from rhizome.workspace import RHIZOME_ROOT_MARKER
 
 
 def _chunk_event(chunk_id: str, start: int, end: int) -> dict[str, object]:
@@ -34,6 +35,7 @@ def _chunk_event(chunk_id: str, start: int, end: int) -> dict[str, object]:
 
 
 def test_recompute_preview_then_apply(tmp_path: Path):
+    (tmp_path / RHIZOME_ROOT_MARKER).touch()
     log_path = tmp_path / "events.jsonl"
     batch = [_chunk_event("a", 0, 5), _chunk_event("b", 5, 10)]
 
@@ -52,6 +54,7 @@ def test_recompute_preview_then_apply(tmp_path: Path):
 
 
 def test_recompute_failure_leaves_log_clean(tmp_path: Path):
+    (tmp_path / RHIZOME_ROOT_MARKER).touch()
     log_path = tmp_path / "events.jsonl"
     batch = [_chunk_event("a", 0, 5), _chunk_event("b", 3, 6)]  # overlaps same role
 

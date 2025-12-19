@@ -13,6 +13,7 @@ from features.steps.projection_helpers import (
     projection_order_sort_key,
 )
 from rhizome.conversation.projection import project_transcript
+from rhizome.workspace import RHIZOME_ROOT_MARKER
 
 ALLOWED_ROLES = {"user", "assistant", "system"}
 
@@ -27,6 +28,7 @@ def step_have_transcript(context, path: str) -> None:
 def step_project_structural(context) -> None:
     with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as tmp:
         out_path = Path(tmp.name)
+    (out_path.parent / RHIZOME_ROOT_MARKER).touch()
     result = subprocess.run(
         [sys.executable, "-m", "rhizome.tools.conversation_bundle", "--md", str(context.transcript_path), "--out", str(out_path), "--mode", "structural"],
         capture_output=True,
@@ -42,6 +44,7 @@ def step_project_structural(context) -> None:
 def step_project_events(context) -> None:
     with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as tmp:
         out_path = Path(tmp.name)
+    (out_path.parent / RHIZOME_ROOT_MARKER).touch()
     result = subprocess.run(
         [
             sys.executable,

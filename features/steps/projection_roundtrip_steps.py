@@ -5,6 +5,7 @@ import tempfile
 from pathlib import Path
 
 from behave import given, then, when
+from rhizome.workspace import RHIZOME_ROOT_MARKER
 
 
 def _run_snapshot_view(log_path: Path) -> str:
@@ -23,7 +24,23 @@ def _prepare_combined_log(context) -> Path:
         with tempfile.NamedTemporaryFile(suffix=".jsonl", delete=False) as tmp:
             log_path = Path(tmp.name)
         context.combined_log = log_path
+    (log_path.parent / RHIZOME_ROOT_MARKER).touch()
     return log_path
+
+
+def _prepare_nodes_dir(nodes_dir: str, root: Path | None = None) -> Path:
+    source = Path(nodes_dir)
+    if root is None:
+        temp_dir = Path(tempfile.mkdtemp(prefix="rhizome-nodes-"))
+    else:
+        temp_dir = root
+        temp_dir.mkdir(parents=True, exist_ok=True)
+    (temp_dir / RHIZOME_ROOT_MARKER).touch()
+    dest = temp_dir / "nodes"
+    if dest.exists():
+        shutil.rmtree(dest)
+    shutil.copytree(source, dest)
+    return dest
 
 
 def _append_notebook_projection(context, notebook_path: Path, *, prev: Path | None = None) -> None:
@@ -69,7 +86,7 @@ def step_append_notebook_with_prev(context, path: str) -> None:
 def step_merge_source_tree_into_log(context, nodes_dir: str) -> None:
     log_path = getattr(context, "combined_log", None)
     assert log_path is not None, "combined log is not initialized"
-    nodes_path = Path(nodes_dir)
+    nodes_path = _prepare_nodes_dir(nodes_dir, root=log_path.parent)
     subprocess.run(
         [
             sys.executable,
@@ -98,6 +115,7 @@ def step_view_combined_log(context) -> None:
 def step_project_events_and_view_snapshot(context) -> None:
     with tempfile.NamedTemporaryFile(suffix=".jsonl", delete=False) as tmp:
         log_path = Path(tmp.name)
+    (log_path.parent / RHIZOME_ROOT_MARKER).touch()
 
     subprocess.run(
         [
@@ -123,6 +141,7 @@ def step_bridge_notebook_and_view_snapshot(context, path: str) -> None:
     notebook_path = Path(path)
     with tempfile.NamedTemporaryFile(suffix=".jsonl", delete=False) as tmp:
         log_path = Path(tmp.name)
+    (log_path.parent / RHIZOME_ROOT_MARKER).touch()
     subprocess.run(
         [
             sys.executable,
@@ -142,9 +161,10 @@ def step_bridge_notebook_and_view_snapshot(context, path: str) -> None:
 
 @when("I apply the source-tree projection from \"{nodes_dir}\" and view snapshot view")
 def step_source_tree_projection(context, nodes_dir: str) -> None:
-    with tempfile.NamedTemporaryFile(suffix=".jsonl", delete=False) as tmp:
-        log_path = Path(tmp.name)
-    nodes_path = Path(nodes_dir)
+    workspace_dir = Path(tempfile.mkdtemp(prefix="rhizome-source-tree-"))
+    (workspace_dir / RHIZOME_ROOT_MARKER).touch()
+    log_path = workspace_dir / "events.jsonl"
+    nodes_path = _prepare_nodes_dir(nodes_dir, root=workspace_dir)
     subprocess.run(
         [
             sys.executable,
@@ -167,6 +187,7 @@ def step_source_tree_projection(context, nodes_dir: str) -> None:
 def step_combine_conversation_and_notebook(context) -> None:
     with tempfile.NamedTemporaryFile(suffix=".jsonl", delete=False) as tmp:
         log_path = Path(tmp.name)
+    (log_path.parent / RHIZOME_ROOT_MARKER).touch()
     shutil.copy(Path("tests/data/conversation/valid_events.jsonl"), log_path)
     subprocess.run(
         [
@@ -187,10 +208,11 @@ def step_combine_conversation_and_notebook(context) -> None:
 
 @when("I combine the conversation fixture with the source-tree projection from \"{nodes_dir}\" and view the snapshot")
 def step_combine_conversation_and_source_tree(context, nodes_dir: str) -> None:
-    with tempfile.NamedTemporaryFile(suffix=".jsonl", delete=False) as tmp:
-        log_path = Path(tmp.name)
+    workspace_dir = Path(tempfile.mkdtemp(prefix="rhizome-source-tree-"))
+    (workspace_dir / RHIZOME_ROOT_MARKER).touch()
+    log_path = workspace_dir / "events.jsonl"
     shutil.copy(Path("tests/data/conversation/valid_events.jsonl"), log_path)
-    nodes_path = Path(nodes_dir)
+    nodes_path = _prepare_nodes_dir(nodes_dir, root=workspace_dir)
     subprocess.run(
         [
             sys.executable,

@@ -3,9 +3,11 @@ from __future__ import annotations
 from pathlib import Path
 
 from rhizome.tools import notebook_bridge
+from rhizome.workspace import RHIZOME_ROOT_MARKER
 
 
 def test_notebook_bridge_applies_with_provenance(monkeypatch, tmp_path: Path) -> None:
+    (tmp_path / RHIZOME_ROOT_MARKER).touch()
     log_path = tmp_path / "events.jsonl"
     events_seen: list[dict] = []
 

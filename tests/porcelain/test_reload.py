@@ -1,4 +1,5 @@
 from pathlib import Path
+import tempfile
 
 from rhizome.porcelain import reload
 from rhizome.workspace import RHIZOME_ROOT_MARKER
@@ -35,6 +36,21 @@ def _chunk_event(chunk_id: str, start: int, end: int) -> dict[str, object]:
 
 def _touch_root(path: Path) -> None:
     (path / RHIZOME_ROOT_MARKER).touch()
+
+
+def _clear_temp_markers(path: Path) -> None:
+    base = Path(tempfile.gettempdir()).resolve()
+    for parent in [path, *path.parents]:
+        try:
+            resolved = parent.resolve()
+        except FileNotFoundError:
+            resolved = parent
+        if resolved == base or base in resolved.parents:
+            marker = resolved / RHIZOME_ROOT_MARKER
+            if marker.exists():
+                marker.unlink()
+        if resolved == base:
+            break
 
 
 def test_emit_and_recompute_success(tmp_path: Path):
@@ -86,9 +102,7 @@ def test_emit_and_recompute_rejects_disallowed_tool(tmp_path: Path):
 
 
 def test_emit_and_recompute_refuses_without_root(tmp_path: Path):
-    marker = tmp_path / RHIZOME_ROOT_MARKER
-    if marker.exists():
-        marker.unlink()
+    _clear_temp_markers(tmp_path)
     log_path = tmp_path / "events.jsonl"
     batch = [_chunk_event("a", 0, 5)]
 

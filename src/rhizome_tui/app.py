@@ -24,6 +24,7 @@ from rhizome.projection.identity import tag_for_origin
 from rhizome.tools.chunker import Chunk, segment_text
 from rhizome.porcelain.tui_bridge import submit_edit
 from rhizome.porcelain.gate import RecomputeGate
+from rhizome.workspace import resolve_workspace_context, WorkspaceContext
 
 from rhizome_tui.projection import Projection, TreeEntry, TreeModel, projection_registry
 from rhizome_tui.substrate import (
@@ -360,6 +361,9 @@ class RhizomeTuiApp(App):
         self.log_path = log_path
         self.snapshot_path = snapshot_path
         self.bundle_path = bundle_path
+        self.workspace_context: WorkspaceContext | None = (
+            resolve_workspace_context(log_path) if log_path is not None else None
+        )
         base_source: GraphSource | None = None
         if graph_source is not None:
             base_source = graph_source
@@ -1496,6 +1500,10 @@ class RhizomeTuiApp(App):
             self.frame.error = "no log path configured"
             self._update_status()
             return
+        if self.workspace_context and not self.workspace_context.in_jurisdiction:
+            self.frame.error = f"refused: {self.workspace_context.reason.value}"
+            self._update_status()
+            return {"status": "refused", "reason": self.workspace_context.reason.value}
         chunk = self._current_chunk()
         if chunk is None:
             self.frame.error = "no chunk available for edit"

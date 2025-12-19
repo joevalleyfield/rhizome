@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import subprocess
 from pathlib import Path
 
@@ -7,6 +8,7 @@ from rhizome.event_log import replay_events
 from rhizome.graph import BackboneGraph, reduce_events
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection, dump_node, load_node
 from rhizome.projection.identity import anchor_uuid
+from rhizome.workspace import RHIZOME_ROOT_MARKER
 
 
 def _write_node(workspace: Path, rel_path: str, body: str) -> None:
@@ -150,3 +152,37 @@ def test_porcelain_rename_refreshes_projection_hints(tmp_path: Path) -> None:
     assert hints["anchor"] == "gamma"
     assert hints["slug"] == "gamma"
     assert "projection:source_tree" in node.meta.tags
+
+
+def test_source_tree_refuses_cross_root(tmp_path: Path) -> None:
+    workspace = tmp_path
+    nodes_dir = workspace / "nodes"
+    _write_node(workspace, "nodes/alpha.yaml", "Alpha")
+
+    external = tmp_path.parent / "external_nodes"
+    external.mkdir(exist_ok=True)
+    (external / RHIZOME_ROOT_MARKER).touch()
+    external_nodes = external / "nodes"
+    external_nodes.mkdir(parents=True, exist_ok=True)
+
+    log_path = workspace / "events.jsonl"
+    proc = subprocess.run(  # nosec: B603
+        [
+            "python",
+            "-m",
+            "rhizome.tools.source_tree",
+            "--nodes-dir",
+            str(external_nodes),
+            "--log",
+            str(log_path),
+            "--apply",
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+        text=True,
+    )
+    assert proc.returncode == 1
+    payload = json.loads(proc.stdout.strip())
+    assert payload["status"] == "refused"
+    assert payload["reason"] == "workspace_boundary"

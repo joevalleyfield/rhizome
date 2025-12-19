@@ -8,6 +8,7 @@ from behave import given, then, when
 from rhizome.event_log import replay_events
 from rhizome.flows.simple_flow import build_flow
 from rhizome.graph import BackboneGraph, reduce_events
+from rhizome.workspace import RHIZOME_ROOT_MARKER
 import shutil
 import subprocess
 
@@ -23,6 +24,8 @@ def step_when_build_flow(context, output_dir):  # type: ignore[no-untyped-def]
     context.output_dir = Path(output_dir).resolve()
     if context.output_dir.exists():
         shutil.rmtree(context.output_dir)
+    context.output_dir.mkdir(parents=True, exist_ok=True)
+    (context.output_dir / RHIZOME_ROOT_MARKER).touch()
     events = build_flow(context.spec_path, context.output_dir)
     context.events = events
     context.events_path = context.output_dir / "events.jsonl"
@@ -35,6 +38,8 @@ def step_when_build_flow_cli(context, output_dir):  # type: ignore[no-untyped-de
     context.output_dir = Path(output_dir).resolve()
     if context.output_dir.exists():
         shutil.rmtree(context.output_dir)
+    context.output_dir.mkdir(parents=True, exist_ok=True)
+    (context.output_dir / RHIZOME_ROOT_MARKER).touch()
     subprocess.run(
         [
             "python",

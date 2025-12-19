@@ -1,5 +1,6 @@
 import asyncio
 import json
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -10,16 +11,22 @@ from rhizome_tui.projection import IdentityProjection, ProjectionRegistry, proje
 from rhizome_tui.substrate import DetailSection, FilterDefinition, FilterState, SnapshotSource
 from rhizome.tools.chunker import Chunk, ChunkReason
 from rhizome.porcelain import events
-import pytest
-from rhizome.porcelain import events
+from rhizome.workspace import RHIZOME_ROOT_MARKER
 
 
 def _read_jsonl(path: Path):
     return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
 
 
-def _fixture_log_path() -> Path:
-    return Path("tests/viewer/annotations/events.jsonl")
+@pytest.fixture
+def fixture_log_path(tmp_path: Path) -> Path:
+    source = Path("tests/viewer/annotations/events.jsonl")
+    workspace = tmp_path / "workspace"
+    workspace.mkdir()
+    (workspace / RHIZOME_ROOT_MARKER).touch()
+    dest = workspace / "events.jsonl"
+    dest.write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
+    return dest
 
 
 def _heading_nodes(tree):
@@ -29,8 +36,8 @@ def _heading_nodes(tree):
     return [child for child in children if getattr(child.data, "label", None) != "Logging Overview"]
 
 
-def test_projection_cycle_updates_status_label() -> None:
-    app = RhizomeTuiApp(_fixture_log_path())
+def test_projection_cycle_updates_status_label(fixture_log_path: Path) -> None:
+    app = RhizomeTuiApp(fixture_log_path)
 
     async def interact() -> None:
         async with app.run_test() as pilot:
@@ -59,8 +66,8 @@ def test_select_entry_allows_empty_tree(tmp_path) -> None:
     asyncio.run(interact())
 
 
-def test_help_overlay_toggles() -> None:
-    app = RhizomeTuiApp(_fixture_log_path())
+def test_help_overlay_toggles(fixture_log_path: Path) -> None:
+    app = RhizomeTuiApp(fixture_log_path)
 
     async def interact() -> None:
         async with app.run_test() as pilot:
@@ -269,8 +276,8 @@ def test_filter_hotkeys_extend_beyond_three(tmp_path) -> None:
     asyncio.run(interact())
 
 
-def test_bundle_path_limits_graph() -> None:
-    log_path = _fixture_log_path()
+def test_bundle_path_limits_graph(fixture_log_path: Path) -> None:
+    log_path = fixture_log_path
     bundle_path = Path("tests/viewer/annotations/bundle.yaml")
     app = RhizomeTuiApp(log_path=log_path, bundle_path=bundle_path)
 
@@ -339,6 +346,36 @@ def test_edit_overlay_calls_submit(monkeypatch, tmp_path) -> None:
             assert app.frame.error is None
 
     asyncio.run(interact())
+
+
+def test_tui_refuses_edits_without_root(tmp_path: Path) -> None:
+    outside = tmp_path.parent / "rhizome-no-root"
+    outside.mkdir(exist_ok=True)
+    marker = outside / RHIZOME_ROOT_MARKER
+    if marker.exists():
+        marker.unlink()
+    base = Path(tempfile.gettempdir()).resolve()
+    for parent in [outside, *outside.parents]:
+        try:
+            resolved = parent.resolve()
+        except FileNotFoundError:
+            resolved = parent
+        if resolved == base or base in resolved.parents:
+            parent_marker = resolved / RHIZOME_ROOT_MARKER
+            if parent_marker.exists():
+                parent_marker.unlink()
+        if resolved == base:
+            break
+    log_path = outside / "events.jsonl"
+    app = RhizomeTuiApp(log_path=log_path)
+    app.frame = app.graph_source.load()
+    app.status_widget = Static()
+
+    result = app._apply_edit(preview=True)
+
+    assert result["status"] == "refused"
+    assert result["reason"] == "no_rhizome_root"
+    assert app.frame.error == "refused: no_rhizome_root"
 
 
 def test_apply_edit_uses_trust_env(monkeypatch, tmp_path) -> None:

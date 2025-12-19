@@ -15,6 +15,7 @@ from rhizome.projection.source_tree import plan_source_tree_changes
 from rhizome.snapshot import save_snapshot, snapshot_dict
 from rhizome.snapshot_resolver import apply_manifest, resolve_snapshot_id
 from rhizome.tools.recompute import apply_batch
+from rhizome.workspace import resolve_workspace_context
 
 TOOL_NAME = "source_tree"
 TOOL_VERSION = "0.1.0"
@@ -46,6 +47,11 @@ def _resolve_snapshot_id(snapshot_id: str, manifest_paths: list[Path]) -> str:
     return resolve_snapshot_id(snapshot_id, manifests)
 
 
+def _refuse(reason: str) -> int:
+    print(json.dumps({"status": "refused", "reason": reason}, ensure_ascii=False))
+    return 1
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Plan/apply source-tree projection changes")
     parser.add_argument("--nodes-dir", type=Path, default=Path("nodes"), help="Path to node directory (default: nodes/)")
@@ -65,6 +71,15 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--timestamp", help="Optional ISO timestamp override for emitted events")
 
     args = parser.parse_args(argv)
+
+    nodes_context = resolve_workspace_context(args.nodes_dir)
+    if not nodes_context.in_jurisdiction:
+        return _refuse(nodes_context.reason.value)
+    log_context = resolve_workspace_context(args.log)
+    if not log_context.in_jurisdiction:
+        return _refuse(log_context.reason.value)
+    if nodes_context.root_path != log_context.root_path:
+        return _refuse("workspace_boundary")
 
     canonical = _load_canonical(args.log)
     events = plan_source_tree_changes(args.nodes_dir, canonical, timestamp=args.timestamp, actor=args.actor, context=args.context)

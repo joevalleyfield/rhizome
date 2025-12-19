@@ -6,11 +6,13 @@ from pathlib import Path
 
 from behave import given, then, when
 
+from rhizome.workspace import RHIZOME_ROOT_MARKER
 
 @given("an empty event log file for the CLI")
 def step_empty_event_log_cli(context) -> None:  # type: ignore[no-untyped-def]
     tmp_dir = Path(getattr(context, "tmp_dir", None) or ".behave-tmp-cli")
     tmp_dir.mkdir(parents=True, exist_ok=True)
+    (tmp_dir / RHIZOME_ROOT_MARKER).touch()
     log_path = tmp_dir / "events.jsonl"
     if log_path.exists():
         log_path.unlink()
