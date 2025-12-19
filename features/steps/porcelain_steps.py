@@ -9,6 +9,7 @@ from pathlib import Path
 from behave import given, then, when
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection, dump_node
 from rhizome.projection.identity import anchor_uuid
+from rhizome.workspace import RHIZOME_ROOT_MARKER
 
 
 def _run_cli(context, command: str) -> None:  # type: ignore[no-untyped-def]
@@ -36,6 +37,7 @@ def _run_cli(context, command: str) -> None:  # type: ignore[no-untyped-def]
 def step_fresh_workspace(context) -> None:  # type: ignore[no-untyped-def]
     workspace = Path(getattr(context, "porcelain_tmp", ".behave-porcelain"))
     workspace.mkdir(parents=True, exist_ok=True)
+    (workspace / RHIZOME_ROOT_MARKER).touch()
     context.working_dir = workspace  # type: ignore[attr-defined]
     context.cleanup_paths.append(workspace)  # type: ignore[attr-defined]
 

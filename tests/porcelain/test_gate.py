@@ -3,6 +3,7 @@ from typing import Dict, List
 import time
 
 from rhizome.porcelain.gate import RecomputeGate
+from rhizome.workspace import RHIZOME_ROOT_MARKER
 from rhizome.event_log import replay_events
 
 
@@ -35,7 +36,12 @@ def _chunk_event(chunk_id: str, start: int, end: int) -> Dict[str, object]:
     }
 
 
+def _touch_root(path: Path) -> None:
+    (path / RHIZOME_ROOT_MARKER).touch()
+
+
 def test_preview_then_apply_single_recompute(tmp_path: Path) -> None:
+    _touch_root(tmp_path)
     log_path = tmp_path / "events.jsonl"
     reload_signals: List[Dict[str, object]] = []
     gate = RecomputeGate(log_path, debounce_ms=0, on_reload=reload_signals.append)
@@ -63,6 +69,7 @@ def test_preview_then_apply_single_recompute(tmp_path: Path) -> None:
 
 
 def test_cross_client_reload_signal(tmp_path: Path) -> None:
+    _touch_root(tmp_path)
     log_path = tmp_path / "events.jsonl"
     reload_signals: List[Dict[str, object]] = []
     gate = RecomputeGate(log_path, debounce_ms=0, on_reload=reload_signals.append)
@@ -83,6 +90,7 @@ def test_cross_client_reload_signal(tmp_path: Path) -> None:
 
 
 def test_debounce_coalesces_batches(tmp_path: Path) -> None:
+    _touch_root(tmp_path)
     log_path = tmp_path / "events.jsonl"
     gate = RecomputeGate(log_path, debounce_ms=20)
 
@@ -95,6 +103,7 @@ def test_debounce_coalesces_batches(tmp_path: Path) -> None:
 
 
 def test_reload_signal_written_to_channel(tmp_path: Path) -> None:
+    _touch_root(tmp_path)
     log_path = tmp_path / "events.jsonl"
     channel = tmp_path / "reloads.jsonl"
     gate = RecomputeGate(log_path, debounce_ms=0, reload_channel=channel)

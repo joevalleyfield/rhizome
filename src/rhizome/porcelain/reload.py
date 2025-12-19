@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 from rhizome.tools import recompute
+from rhizome.workspace import resolve_workspace_context
 
 
 def emit_and_recompute(
@@ -21,6 +22,13 @@ def emit_and_recompute(
 
     Returns the recompute result (status, snapshot_id on success).
     """
+    context = resolve_workspace_context(log_path)
+    if not context.in_jurisdiction:
+        return {
+            "status": "refused",
+            "reason": context.reason.value,
+            "root_path": str(context.root_path) if context.root_path else None,
+        }
 
     return recompute.apply_batch(
         log_path,

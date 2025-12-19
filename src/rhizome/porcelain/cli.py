@@ -37,6 +37,7 @@ from rhizome.canonical_snapshot import snapshot_identity
 from rhizome.snapshot_resolver import apply_manifest, resolve_snapshot_id
 from rhizome.view import view_graph, view_graph_dot
 from rhizome.porcelain.gate import RecomputeGate
+from rhizome.workspace import resolve_workspace_context
 from rhizome.tools.recompute import apply_batch
 
 TOOL_NAME = "porcelain_cli"
@@ -102,6 +103,9 @@ def _apply_events(
     tool: str = TOOL_NAME,
     version: str = TOOL_VERSION,
 ) -> None:
+    context = resolve_workspace_context(log_path)
+    if not context.in_jurisdiction:
+        raise SystemExit(f"refused: {context.reason.value}")
     stamped: list[dict] = []
     for raw in events:
         event = dict(raw)

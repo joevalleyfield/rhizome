@@ -1,6 +1,7 @@
 from pathlib import Path
 
 from rhizome.porcelain import reload
+from rhizome.workspace import RHIZOME_ROOT_MARKER
 
 
 def _chunk_event(chunk_id: str, start: int, end: int) -> dict[str, object]:
@@ -32,7 +33,12 @@ def _chunk_event(chunk_id: str, start: int, end: int) -> dict[str, object]:
     }
 
 
+def _touch_root(path: Path) -> None:
+    (path / RHIZOME_ROOT_MARKER).touch()
+
+
 def test_emit_and_recompute_success(tmp_path: Path):
+    _touch_root(tmp_path)
     log_path = tmp_path / "events.jsonl"
     batch = [_chunk_event("a", 0, 5)]
 
@@ -46,6 +52,7 @@ def test_emit_and_recompute_success(tmp_path: Path):
 
 
 def test_emit_and_recompute_failure(tmp_path: Path):
+    _touch_root(tmp_path)
     log_path = tmp_path / "events.jsonl"
     quarantine = tmp_path / "quarantine.jsonl"
     batch = [
@@ -60,6 +67,7 @@ def test_emit_and_recompute_failure(tmp_path: Path):
 
 
 def test_emit_and_recompute_rejects_disallowed_tool(tmp_path: Path):
+    _touch_root(tmp_path)
     log_path = tmp_path / "events.jsonl"
     quarantine = tmp_path / "quarantine.jsonl"
     batch = [_chunk_event("a", 0, 5)]
@@ -75,3 +83,16 @@ def test_emit_and_recompute_rejects_disallowed_tool(tmp_path: Path):
     assert result["status"] == "error"
     assert not log_path.exists()
     assert quarantine.exists()
+
+
+def test_emit_and_recompute_refuses_without_root(tmp_path: Path):
+    marker = tmp_path / RHIZOME_ROOT_MARKER
+    if marker.exists():
+        marker.unlink()
+    log_path = tmp_path / "events.jsonl"
+    batch = [_chunk_event("a", 0, 5)]
+
+    result = reload.emit_and_recompute(log_path, batch, preview=True)
+
+    assert result["status"] == "refused"
+    assert result["reason"] == "no_rhizome_root"

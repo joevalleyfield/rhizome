@@ -10,6 +10,7 @@ from rhizome.workspace import (
 
 
 def _touch_marker(path: Path) -> None:
+    path.mkdir(parents=True, exist_ok=True)
     (path / RHIZOME_ROOT_MARKER).touch()
 
 

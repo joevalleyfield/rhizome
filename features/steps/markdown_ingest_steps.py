@@ -5,6 +5,7 @@ from pathlib import Path
 from behave import given, when, then
 from rhizome.event_log import replay_events
 from rhizome.graph import BackboneGraph, reduce_events
+from rhizome.workspace import RHIZOME_ROOT_MARKER
 
 @given('I run the bundle accept command with the proposal "{proposal_path}"')
 @when('I run the bundle accept command with the proposal "{proposal_path}"')
@@ -17,6 +18,7 @@ def step_when_bundle_accept(context, proposal_path):
     
     # Use a temporary event log for this test
     context.output_dir = context.proposal_path.parent
+    (context.output_dir / RHIZOME_ROOT_MARKER).touch()
     context.events_path = context.output_dir / "events.jsonl"
     context.nodes_dir = context.output_dir / "nodes"
     
@@ -80,6 +82,7 @@ def step_then_graph_contains_nodes(context):
 def step_when_bundle_export(context, bundle_id, out_path):
     context.export_path = Path(out_path).resolve()
     context.export_path.parent.mkdir(parents=True, exist_ok=True)
+    (context.export_path.parent / RHIZOME_ROOT_MARKER).touch()
     
     # Extract bundle definition from proposal and save as YAML
     proposal_data = json.loads(context.proposal_path.read_text(encoding="utf-8"))
