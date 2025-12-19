@@ -101,15 +101,22 @@ care.
 - Explicit non-goals to prevent conflating jurisdiction with configuration or
   identity.
 
+## Outcome
+
+- Captured workspace jurisdiction policy and invariants in
+  `schema/workspace-root.md`.
+- Clarified projection authority boundaries in `schema/ARCHITECTURE.md`.
+- Recorded workspace jurisdiction as a core schema doc in `docs/status.md`.
+
 ## Threading (registry and graph fields)
 
 - file_id: workspace_root_jurisdiction
 - human_title: Workspace Root Jurisdiction & Invariants
 - origin: workspace_init.md (instruction)
-- path: docs/tasks/open/workspace_root_jurisdiction.md
+- path: docs/tasks/closed/workspace_root_jurisdiction.md
 - section: n/a
 - depends_on: source_tree_projection_canonicalization,
   porcelain_contract_normalization, projection_invariants_hardening
 - enables: workspace initialization semantics, tooling jurisdiction fences
 - capabilities: workspace_jurisdiction_boundary
-- state: open
+- state: closed

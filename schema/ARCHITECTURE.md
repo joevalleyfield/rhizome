@@ -79,6 +79,10 @@ producing projections MUST attach reasons per `schema/chunk_reason.md` (symbols
 first, folding optional, heuristics otherwise) so segmentation stays auditable;
 see fixtures under `tests/data/chunks/`.
 
+Projection authority is scoped by workspace jurisdiction: canonical projections
+operate only within a workspace root boundary, and external material requires
+explicit import with provenance. See `schema/workspace-root.md`.
+
 Authoritative surfaces:
 
 | Surface      | Schema Document                     | Modes               |

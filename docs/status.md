@@ -23,6 +23,9 @@ together, and which MVPs are next.
   - `schema/source-tree-projection.md` – node-per-file authoritative surface
     with anchor UUIDs, structural section/next edges, and deterministic event
     emission.
+- **Workspace Jurisdiction**
+  - `schema/workspace-root.md` – workspace root boundary, jurisdiction
+    invariants, and tool behavior outside the boundary.
 
 - **Heuristics / Parsing (design)**
   - `docs/parsing_and_heuristics.md` – outlines how importers like Pandoc/AST
