@@ -32,3 +32,8 @@ Require agents to resolve workspace context and refuse canonical actions outside
 
 - No new agent UX flows or configuration formats.
 - No projection or porcelain changes.
+
+## Outcome
+
+- Added agent/automation refusal guard in
+  `src/rhizome/tools/notebook_bridge.py`.

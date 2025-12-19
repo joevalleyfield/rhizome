@@ -31,3 +31,8 @@ Add projection-level guardrails so projections operate only within the nearest
 
 - No projection feature changes beyond boundary guarding.
 - No CLI/UX changes or new configuration.
+
+## Outcome
+
+- Added projection boundary checks to `src/rhizome/tools/source_tree.py`.
+- Added refusal coverage in `tests/cli/test_source_tree_cli.py`.

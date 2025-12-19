@@ -31,3 +31,8 @@ canonical edits outside jurisdiction.
 
 - No new UI/UX flows beyond refusal signaling.
 - No projection or porcelain changes.
+
+## Outcome
+
+- Added TUI jurisdiction refusal in `src/rhizome_tui/app.py`.
+- Added refusal coverage in `tests/rhizome_tui/test_app.py`.

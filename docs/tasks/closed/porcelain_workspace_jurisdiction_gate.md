@@ -39,3 +39,10 @@ refuse to act outside `.rhizome-root` jurisdiction.
 
 - No CLI UX design or new flags.
 - No projection behavior changes beyond gating.
+
+## Outcome
+
+- Added porcelain jurisdiction checks in `src/rhizome/porcelain/reload.py` and
+  `src/rhizome/porcelain/cli.py`.
+- Ensured porcelain emission tests cover refusal and happy paths in
+  `tests/porcelain/test_reload.py`.
