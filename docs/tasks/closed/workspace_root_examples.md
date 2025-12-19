@@ -30,7 +30,7 @@ Example A: Single root with descendants
 
 ```text
 project/
-  [workspace-root]
+  [.rhizome-root]
   docs/
     notes.md
   src/
@@ -56,11 +56,11 @@ Example C: Nested workspace roots
 
 ```text
 workspace/
-  [workspace-root]
+  [.rhizome-root]
   docs/
     notes.md
   subspace/
-    [workspace-root]
+    [.rhizome-root]
     data/
       inputs.csv
 ```
@@ -73,7 +73,7 @@ Example D: Explicit import crossing
 
 ```text
 workspace/
-  [workspace-root]
+  [.rhizome-root]
   data/
     local.csv
 external/

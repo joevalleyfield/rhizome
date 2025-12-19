@@ -1,0 +1,50 @@
+from pathlib import Path
+
+import pytest
+
+from rhizome.workspace import (
+    RHIZOME_ROOT_MARKER,
+    WorkspaceResolutionReason,
+    resolve_workspace_context,
+)
+
+
+def _touch_marker(path: Path) -> None:
+    (path / RHIZOME_ROOT_MARKER).touch()
+
+
+@pytest.mark.parametrize(
+    "setup, target_rel, expected_root_rel, expected_reason",
+    [
+        ("no_root", "scratch/notes.md", None, WorkspaceResolutionReason.NO_RHIZOME_ROOT),
+        ("workspace_like", "workspace_like/docs/notes.md", None, WorkspaceResolutionReason.NO_RHIZOME_ROOT),
+        ("single_root", "project/docs/notes.md", "project", WorkspaceResolutionReason.RHIZOME_OWNED),
+        ("nested_root_parent", "workspace/docs/notes.md", "workspace", WorkspaceResolutionReason.RHIZOME_OWNED),
+        ("nested_root_child", "workspace/subspace/data/input.csv", "workspace/subspace", WorkspaceResolutionReason.RHIZOME_OWNED),
+        ("external", "external/dataset.csv", None, WorkspaceResolutionReason.NO_RHIZOME_ROOT),
+    ],
+)
+
+def test_workspace_resolution_examples(tmp_path, setup, target_rel, expected_root_rel, expected_reason):
+    if setup == "single_root":
+        _touch_marker(tmp_path / "project")
+    elif setup == "nested_root_parent":
+        _touch_marker(tmp_path / "workspace")
+        _touch_marker(tmp_path / "workspace" / "subspace")
+    elif setup == "nested_root_child":
+        _touch_marker(tmp_path / "workspace")
+        _touch_marker(tmp_path / "workspace" / "subspace")
+    elif setup == "external":
+        _touch_marker(tmp_path / "workspace")
+    target = tmp_path / target_rel
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.touch()
+
+    context = resolve_workspace_context(target)
+
+    if expected_root_rel is None:
+        assert context.root_path is None
+    else:
+        assert context.root_path == tmp_path / expected_root_rel
+    assert context.reason == expected_reason
+    assert context.in_jurisdiction == (context.reason == WorkspaceResolutionReason.RHIZOME_OWNED)

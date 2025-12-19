@@ -8,8 +8,8 @@ itself; it is the precondition that makes other rules valid.
 
 ## Definitions
 
-- **Workspace root:** An explicit, discoverable marker that defines the start of
-  Rhizome jurisdiction for a directory tree.
+- **Workspace root:** An explicit, discoverable marker (a `.rhizome-root` file)
+  that defines the start of Rhizome jurisdiction for a directory tree.
 - **Jurisdiction:** The bounded region (root + descendants) where Rhizome
   semantics may claim canonical meaning.
 - **Under Rhizome control:** A path that is within jurisdiction and therefore

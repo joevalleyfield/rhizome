@@ -7,7 +7,7 @@ behavior. They do not prescribe CLI, configuration, or implementation detail.
 
 ```text
 project/
-  [workspace-root]
+  [.rhizome-root]
   docs/
     notes.md
   src/
@@ -33,11 +33,11 @@ to operate anywhere under `scratch/`.
 
 ```text
 workspace/
-  [workspace-root]
+  [.rhizome-root]
   docs/
     notes.md
   subspace/
-    [workspace-root]
+    [.rhizome-root]
     data/
       inputs.csv
 ```
@@ -49,7 +49,7 @@ crossing between the two roots requires explicit import provenance.
 
 ```text
 workspace/
-  [workspace-root]
+  [.rhizome-root]
   data/
     local.csv
 external/

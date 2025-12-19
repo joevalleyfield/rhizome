@@ -54,3 +54,10 @@ any path and encodes refusal conditions without adding new semantics.
 - No projection or porcelain changes.
 - No new schema or configuration formats.
 - No identity, authorization, or persistence rules.
+
+## Outcome
+
+- Added workspace resolution primitive in `src/rhizome/workspace/resolution.py`.
+- Exported the primitive from `src/rhizome/workspace/__init__.py`.
+- Added jurisdiction resolution tests in
+  `tests/workspace/test_workspace_resolution.py`.

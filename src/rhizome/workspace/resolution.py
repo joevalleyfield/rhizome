@@ -1,0 +1,56 @@
+"""Resolve Rhizome jurisdiction for filesystem paths.
+
+Presence of a `.rhizome-root` marker asserts Rhizome ownership over a directory
+subtree. All canonical meaning and event emission must occur within such a
+subtree.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from enum import Enum
+from pathlib import Path
+from typing import Optional, Union
+
+RHIZOME_ROOT_MARKER = ".rhizome-root"
+
+
+class WorkspaceResolutionReason(str, Enum):
+    RHIZOME_OWNED = "rhizome_owned"
+    NO_RHIZOME_ROOT = "no_rhizome_root"
+
+
+@dataclass(frozen=True)
+class WorkspaceContext:
+    root_path: Optional[Path]
+    in_jurisdiction: bool
+    reason: WorkspaceResolutionReason
+
+
+def resolve_workspace_context(path: Union[str, Path]) -> WorkspaceContext:
+    """Return the nearest Rhizome root and jurisdiction status for a path."""
+    target = Path(path).expanduser()
+    anchor = target if target.is_dir() else target.parent
+    root = _find_workspace_root(anchor)
+    if root is None:
+        return WorkspaceContext(
+            root_path=None,
+            in_jurisdiction=False,
+            reason=WorkspaceResolutionReason.NO_RHIZOME_ROOT,
+        )
+    return WorkspaceContext(
+        root_path=root,
+        in_jurisdiction=True,
+        reason=WorkspaceResolutionReason.RHIZOME_OWNED,
+    )
+
+
+def _find_workspace_root(start: Path) -> Optional[Path]:
+    current = start
+    while True:
+        marker = current / RHIZOME_ROOT_MARKER
+        if marker.exists():
+            return current
+        if current.parent == current:
+            return None
+        current = current.parent
