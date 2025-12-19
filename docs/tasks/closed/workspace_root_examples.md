@@ -28,9 +28,9 @@ jurisdiction edge cases and the required tool behavior at each boundary.
 
 Example A: Single root with descendants
 
-```
+```text
 project/
-  <workspace-root>
+  [workspace-root]
   docs/
     notes.md
   src/
@@ -42,25 +42,25 @@ control and must refuse to claim canonical meaning for paths outside `project/`.
 
 Example B: No workspace root present
 
-```
+```text
 scratch/
   notes.md
   src/
     module.py
 ```
 
-Required behavior: tools that emit events or claim canonical meaning must
-refuse to operate anywhere in `scratch/`.
+Required behavior: tools that emit events or claim canonical meaning must refuse
+to operate anywhere in `scratch/`.
 
 Example C: Nested workspace roots
 
-```
+```text
 workspace/
-  <workspace-root>
+  [workspace-root]
   docs/
     notes.md
   subspace/
-    <workspace-root>
+    [workspace-root]
     data/
       inputs.csv
 ```
@@ -71,9 +71,9 @@ that requires explicit import provenance.
 
 Example D: Explicit import crossing
 
-```
+```text
 workspace/
-  <workspace-root>
+  [workspace-root]
   data/
     local.csv
 external/
@@ -87,3 +87,7 @@ explicit import records provenance for the boundary crossing.
 
 - A reader can infer boundary behavior from the examples alone.
 - Examples introduce zero new semantics beyond `schema/workspace-root.md`.
+
+## Outcome
+
+- Added canonical layouts to `docs/examples/workspace_root_layouts.md`.

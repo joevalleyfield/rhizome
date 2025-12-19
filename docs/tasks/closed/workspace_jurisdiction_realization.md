@@ -11,8 +11,8 @@
 The workspace root policy defines jurisdiction as a hard boundary, but tooling
 still needs concrete examples, refusal expectations, and boundary invariants
 that make the contract operational without inventing new semantics. This task
-anchors those consequences so future builders can infer correct behavior
-without reading the policy prose line-by-line.
+anchors those consequences so future builders can infer correct behavior without
+reading the policy prose line-by-line.
 
 ## Goal
 
@@ -45,3 +45,11 @@ reinterpreting the policy.
 - The task introduces zero new semantics beyond `schema/workspace-root.md`.
 - The content decomposes cleanly into examples plus testable invariants without
   ambiguity.
+
+## Outcome
+
+- Published canonical layouts in `docs/examples/workspace_root_layouts.md`.
+- Captured enforcement invariants in
+  `docs/design/workspace_root_enforcement_invariants.md`.
+- Documented work-surface expectations in
+  `docs/design/workspace_root_work_surface_expectations.md`.

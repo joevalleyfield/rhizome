@@ -5,8 +5,8 @@
 
 ## Motivation
 
-Work surfaces must sense jurisdiction consistently so that tools refuse or
-fence operations outside a workspace boundary without inventing new semantics.
+Work surfaces must sense jurisdiction consistently so that tools refuse or fence
+operations outside a workspace boundary without inventing new semantics.
 
 ## Goal
 
@@ -25,14 +25,16 @@ jurisdiction sensing and refusal behavior.
 ## Work-Surface Expectations
 
 Editor / LSP
+
 - Must detect the nearest workspace root for any file it attempts to edit or
   index with canonical meaning.
-- Must refuse or fence actions that would emit events or imply canonical
-  meaning outside jurisdiction.
+- Must refuse or fence actions that would emit events or imply canonical meaning
+  outside jurisdiction.
 - May read external material for context but must not attribute provenance or
   canonical status to it.
 
 CLI / TUI
+
 - Must refuse to write events or claim canonical meaning outside a workspace
   root.
 - Must treat nested roots as hard boundaries and require explicit import to
@@ -41,6 +43,7 @@ CLI / TUI
   otherwise cross them (without introducing new flags or config).
 
 Agent / Automation
+
 - Must locate and respect the nearest workspace root before emitting events or
   transforming state.
 - Must treat external material as inert until explicitly imported with
@@ -58,3 +61,8 @@ Agent / Automation
 - A reader can infer correct tool posture at the boundary for each surface.
 - The expectations introduce zero new semantics beyond
   `schema/workspace-root.md`.
+
+## Outcome
+
+- Documented work-surface expectations in
+  `docs/design/workspace_root_work_surface_expectations.md`.

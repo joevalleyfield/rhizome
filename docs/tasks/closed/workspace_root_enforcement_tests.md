@@ -24,8 +24,8 @@ workspace jurisdiction operationally real.
 
 ## Enforcement Invariants (testable phrasing)
 
-- If no workspace root is discoverable, any tool that would emit events or
-  claim canonical meaning must refuse to act.
+- If no workspace root is discoverable, any tool that would emit events or claim
+  canonical meaning must refuse to act.
 - If a workspace root is present, event emission, canonical projections, and
   provenance enforcement apply only within that root and its descendants.
 - When multiple workspace roots exist, the nearest ancestor root defines the
@@ -39,3 +39,8 @@ workspace jurisdiction operationally real.
 
 - A reader can identify when tools must refuse to act.
 - Invariants add no semantics beyond `schema/workspace-root.md`.
+
+## Outcome
+
+- Documented enforcement invariants in
+  `docs/design/workspace_root_enforcement_invariants.md`.
