@@ -22,6 +22,37 @@ jurisdiction sensing and refusal behavior.
   and refusal outside roots.
 - Explicit non-goals mirroring the policy constraints.
 
+## Work-Surface Expectations
+
+Editor / LSP
+- Must detect the nearest workspace root for any file it attempts to edit or
+  index with canonical meaning.
+- Must refuse or fence actions that would emit events or imply canonical
+  meaning outside jurisdiction.
+- May read external material for context but must not attribute provenance or
+  canonical status to it.
+
+CLI / TUI
+- Must refuse to write events or claim canonical meaning outside a workspace
+  root.
+- Must treat nested roots as hard boundaries and require explicit import to
+  cross them.
+- Must surface jurisdiction boundaries as part of any operation that would
+  otherwise cross them (without introducing new flags or config).
+
+Agent / Automation
+- Must locate and respect the nearest workspace root before emitting events or
+  transforming state.
+- Must treat external material as inert until explicitly imported with
+  provenance.
+- Must fail closed when no workspace root is discoverable.
+
+## Non-Goals
+
+- No new schema, CLI design, UX flows, or configuration formats.
+- No changes to projection, porcelain, identity, authorization, or persistence
+  semantics beyond `schema/workspace-root.md`.
+
 ## Exit Criteria
 
 - A reader can infer correct tool posture at the boundary for each surface.

@@ -22,6 +22,19 @@ workspace jurisdiction operationally real.
   - Imports require explicit provenance to cross the boundary.
 - Invariants phrased without CLI syntax or schema extension.
 
+## Enforcement Invariants (testable phrasing)
+
+- If no workspace root is discoverable, any tool that would emit events or
+  claim canonical meaning must refuse to act.
+- If a workspace root is present, event emission, canonical projections, and
+  provenance enforcement apply only within that root and its descendants.
+- When multiple workspace roots exist, the nearest ancestor root defines the
+  active jurisdiction for a given path.
+- Crossing from one root jurisdiction to another requires an explicit import
+  with recorded provenance.
+- Read-only inspection of external material is allowed, but it must not be
+  attributed canonical meaning or provenance.
+
 ## Exit Criteria
 
 - A reader can identify when tools must refuse to act.

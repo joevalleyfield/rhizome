@@ -24,6 +24,65 @@ jurisdiction edge cases and the required tool behavior at each boundary.
 - Each example ends with a one-line required tool behavior statement.
 - Examples avoid CLI flags, config schemas, or implementation detail.
 
+## Examples
+
+Example A: Single root with descendants
+
+```
+project/
+  <workspace-root>
+  docs/
+    notes.md
+  src/
+    module.py
+```
+
+Required behavior: tools may treat `project/` descendants as under Rhizome
+control and must refuse to claim canonical meaning for paths outside `project/`.
+
+Example B: No workspace root present
+
+```
+scratch/
+  notes.md
+  src/
+    module.py
+```
+
+Required behavior: tools that emit events or claim canonical meaning must
+refuse to operate anywhere in `scratch/`.
+
+Example C: Nested workspace roots
+
+```
+workspace/
+  <workspace-root>
+  docs/
+    notes.md
+  subspace/
+    <workspace-root>
+    data/
+      inputs.csv
+```
+
+Required behavior: the active jurisdiction for `subspace/` is the nested root;
+crossing from `workspace/` into `subspace/` (or back) is a boundary crossing
+that requires explicit import provenance.
+
+Example D: Explicit import crossing
+
+```
+workspace/
+  <workspace-root>
+  data/
+    local.csv
+external/
+  dataset.csv
+```
+
+Required behavior: `external/dataset.csv` remains outside jurisdiction until an
+explicit import records provenance for the boundary crossing.
+
 ## Exit Criteria
 
 - A reader can infer boundary behavior from the examples alone.

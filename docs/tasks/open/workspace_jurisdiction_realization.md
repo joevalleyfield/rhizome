@@ -32,6 +32,12 @@ reinterpreting the policy.
 - Explicit non-goals section reiterating no new schema, CLI design, UX flows,
   projections, porcelain changes, identity rules, or persistence semantics.
 
+## Current Breakdown
+
+- `docs/tasks/open/workspace_root_examples.md`
+- `docs/tasks/open/workspace_root_enforcement_tests.md`
+- `docs/tasks/open/workspace_root_work_surface_expectations.md`
+
 ## Exit Criteria
 
 - A reader can tell, from this task alone, when tools must refuse to act, when
