@@ -11,11 +11,12 @@ provenance-tracked canonical events, independent of any document format.
 
 ## Deliverables
 
-- Policy definitions for ExecutableBlock, ExecutionRequested, ExecutionCompleted,
-  and artifact types.
+- Policy definitions for ExecutableBlock, ExecutionRequested,
+  ExecutionCompleted, and artifact types.
 - Explicit invariants for execution boundaries, provenance requirements, and
   apply/acceptance separation.
-- Lifecycle description that covers request -> completion -> optional acceptance.
+- Lifecycle description that covers request -> completion -> optional
+  acceptance.
 - Non-goals noted (no UI, no implementation, no task orchestration, no perf).
 
 ## Notes
