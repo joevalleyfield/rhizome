@@ -1060,6 +1060,12 @@ def _event_preview(entry: EventLogEntry, *, max_len: int = 80) -> str:
     return line
 
 
+def _event_content(entry: EventLogEntry) -> str:
+    payload = entry.payload or {}
+    content = payload.get("content")
+    return content if isinstance(content, str) else ""
+
+
 def _cmd_log_recent(log_path: Path, *, limit: int = 10) -> int:
     context = resolve_workspace_context(log_path)
     if not context.in_jurisdiction:
@@ -1082,6 +1088,38 @@ def _cmd_log_replay(log_path: Path) -> int:
         raise SystemExit(f"refused: {context.reason.value}")
     for entry in replay_events(log_path):
         print(json.dumps(entry.to_dict(), ensure_ascii=False))
+    return 0
+
+
+def _cmd_conversation_last(log_path: Path) -> int:
+    context = resolve_workspace_context(log_path)
+    if not context.in_jurisdiction:
+        raise SystemExit(f"refused: {context.reason.value}")
+    events = list(replay_events(log_path))
+    response = None
+    for entry in reversed(events):
+        if entry.type == "response_captured":
+            response = entry
+            break
+    if response is None:
+        print("no response_captured events found", file=sys.stderr)
+        return 1
+    prompt = None
+    for entry in reversed(events[: events.index(response)]):
+        if entry.type == "prompt_captured":
+            prompt = entry
+            break
+    if prompt is None:
+        print("no prompt_captured events found", file=sys.stderr)
+        return 1
+
+    prompt_text = _event_content(prompt)
+    response_text = _event_content(response)
+
+    print("Prompt:")
+    print(prompt_text, end="" if prompt_text.endswith("\n") else "\n")
+    print("Response:")
+    print(response_text, end="" if response_text.endswith("\n") else "\n")
     return 0
 
 
@@ -1232,6 +1270,14 @@ def _add_ingest(subparsers: argparse._SubParsersAction[argparse.ArgumentParser])
     response.add_argument("--actor", help="actor string for emitted events")
 
 
+def _add_conversation(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    conversation = subparsers.add_parser("conversation", help="conversation helpers")
+    conversation_sub = conversation.add_subparsers(dest="conversation_command", required=True)
+
+    last = conversation_sub.add_parser("last", help="show the most recent prompt/response pair")
+    last.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log path")
+
+
 def _add_bundle(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     bundle = subparsers.add_parser("bundle", help="bundle operations")
     bundle_sub = bundle.add_subparsers(dest="bundle_command", required=True)
@@ -1315,6 +1361,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_snapshot(subparsers)
     _add_log(subparsers)
     _add_ingest(subparsers)
+    _add_conversation(subparsers)
     _add_bundle(subparsers)
     _add_flow(subparsers)
     _add_projection(subparsers)
@@ -1353,6 +1400,9 @@ def main(argv: list[str] | None = None) -> int:
         return _handle_log(args)
     if args.command == "ingest":
         return _handle_ingest(args)
+    if args.command == "conversation":
+        if args.conversation_command == "last":
+            return _cmd_conversation_last(args.log)
     if args.command == "bundle":
         if args.bundle_command == "accept":
             return _handle_bundle_accept(args)
