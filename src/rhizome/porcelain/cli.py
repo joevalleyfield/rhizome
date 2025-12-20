@@ -32,7 +32,7 @@ from rhizome.projection.resolve import resolve_node_any
 from rhizome.projection.source_tree import CONTENT_MARKER, META_SUFFIX, ORIGIN, plan_source_tree_changes
 from rhizome.projection.response_outline import build_response_outline
 from rhizome.projection.response_split import build_response_parts
-from rhizome.selection import build_outline_selection, save_selection
+from rhizome.selection import build_outline_selection, load_selection, save_selection
 from rhizome_tui.app import run as run_tui
 from rhizome.provenance import PROVENANCE_EDGE_ROLES, ProvenanceEdgeInput, build_provenance_edge_mapping
 from rhizome.snapshot import load_snapshot, save_snapshot, snapshot_dict
@@ -1211,6 +1211,52 @@ def _cmd_select_outline(log_path: Path, selector: str) -> int:
     return 0
 
 
+def _render_selection_prompt(selection: dict, question: str) -> str:
+    lines = ["Selected content:"]
+    entries = selection.get("entries", [])
+    if not entries:
+        lines.append("- (empty selection)")
+    for entry in entries:
+        kind = entry.get("kind")
+        if kind == "section":
+            section_index = entry.get("section_index")
+            section_title = entry.get("section_title")
+            lines.append(f"- section {section_index}: {section_title}")
+            continue
+        if kind == "item":
+            item_index = entry.get("item_index")
+            item_type = entry.get("item_type") or "item"
+            item_labels = entry.get("item_labels") or []
+            label = item_type
+            if item_labels:
+                label = f"{label} [{', '.join(item_labels)}]"
+            lines.append(f"- item {item_index} ({label}):")
+            lines.append(entry.get("item_content") or "")
+            continue
+        lines.append(f"- {kind}: {entry}")
+    lines.append("")
+    lines.append("Question:")
+    lines.append(question)
+    return "\n".join(lines)
+
+
+def _cmd_prompt(question: Optional[str]) -> int:
+    context = resolve_workspace_context(Path.cwd())
+    if not context.in_jurisdiction:
+        raise SystemExit(f"refused: {context.reason.value}")
+    if context.root_path is None:
+        raise SystemExit("workspace root missing")
+    selection = load_selection(context.root_path)
+    if selection is None:
+        raise SystemExit("selection not found")
+    if question is None or not question.strip():
+        question = input("Question: ").strip()
+    if not question:
+        raise SystemExit("question cannot be empty")
+    print(_render_selection_prompt(selection, question))
+    return 0
+
+
 def _resolve_snapshot_id_if_manifest(snapshot_id: str, manifest_paths: list[Path]) -> str:
     if not manifest_paths:
         return snapshot_id
@@ -1437,6 +1483,11 @@ def _add_select(subparsers: argparse._SubParsersAction[argparse.ArgumentParser])
     select.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log path")
 
 
+def _add_prompt(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    prompt = subparsers.add_parser("prompt", help="render a prompt from selection")
+    prompt.add_argument("question", nargs="*", help="question to include in the prompt")
+
+
 def _add_tui(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     tui = subparsers.add_parser("tui", help="interactive projection viewer")
     tui.add_argument("--log", type=Path, default=None, help="event log path")
@@ -1469,6 +1520,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_flow(subparsers)
     _add_projection(subparsers)
     _add_select(subparsers)
+    _add_prompt(subparsers)
     _add_tui(subparsers)
 
     return parser
@@ -1526,6 +1578,9 @@ def main(argv: list[str] | None = None) -> int:
             return _cmd_projection_response_outline(args.log, use_last=args.last)
     if args.command == "select":
         return _cmd_select_outline(args.log, args.selector)
+    if args.command == "prompt":
+        question = " ".join(args.question).strip() if args.question else None
+        return _cmd_prompt(question)
     if args.command == "tui":
         return _handle_tui(args)
     parser.error(f"unknown command: {args.command}")
