@@ -30,6 +30,7 @@ from rhizome.ids import random_uuid
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticEdge, SemanticSection, dump_node, load_node, node_from_dict
 from rhizome.projection.resolve import resolve_node_any
 from rhizome.projection.source_tree import CONTENT_MARKER, META_SUFFIX, ORIGIN, plan_source_tree_changes
+from rhizome.projection.response_split import build_response_parts
 from rhizome_tui.app import run as run_tui
 from rhizome.provenance import PROVENANCE_EDGE_ROLES, ProvenanceEdgeInput, build_provenance_edge_mapping
 from rhizome.snapshot import load_snapshot, save_snapshot, snapshot_dict
@@ -1123,6 +1124,27 @@ def _cmd_conversation_last(log_path: Path) -> int:
     return 0
 
 
+def _cmd_projection_response_split(log_path: Path, *, use_last: bool) -> int:
+    if not use_last:
+        raise SystemExit("response-split requires --last")
+    context = resolve_workspace_context(log_path)
+    if not context.in_jurisdiction:
+        raise SystemExit(f"refused: {context.reason.value}")
+    events = list(replay_events(log_path))
+    response = None
+    for entry in reversed(events):
+        if entry.type == "response_captured":
+            response = entry
+            break
+    if response is None:
+        print("no response_captured events found", file=sys.stderr)
+        return 1
+    response_text = _event_content(response)
+    parts = [part.to_dict() for part in build_response_parts(response.id, response_text)]
+    print(json.dumps(parts, ensure_ascii=False))
+    return 0
+
+
 def _resolve_snapshot_id_if_manifest(snapshot_id: str, manifest_paths: list[Path]) -> str:
     if not manifest_paths:
         return snapshot_id
@@ -1333,6 +1355,10 @@ def _add_projection(subparsers: argparse._SubParsersAction[argparse.ArgumentPars
     source_tree.add_argument("--context", help="context string for emitted events")
     source_tree.add_argument("--timestamp", help="optional ISO timestamp override for emitted events")
 
+    response_split = projection_sub.add_parser("response-split", help="split the most recent response into parts")
+    response_split.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log path")
+    response_split.add_argument("--last", action="store_true", help="use the most recent response")
+
 
 def _add_tui(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     tui = subparsers.add_parser("tui", help="interactive projection viewer")
@@ -1416,6 +1442,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "projection":
         if args.projection_command == "source-tree":
             return _handle_projection_source_tree(args)
+        if args.projection_command == "response-split":
+            return _cmd_projection_response_split(args.log, use_last=args.last)
     if args.command == "tui":
         return _handle_tui(args)
     parser.error(f"unknown command: {args.command}")
