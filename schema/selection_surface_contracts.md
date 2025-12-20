@@ -23,6 +23,7 @@ or schema beyond documenting current contracts.
 - Properties:
   - section: title, index (1-based in selection)
   - item: item_type (prose | list | code), content summary, index
+  - item labels: optional labels attached to items (ex: `example`)
 - Traversals:
   - section -> ordered items
   - outline order is deterministic by projection output sequence

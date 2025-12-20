@@ -33,3 +33,8 @@ only when explicitly requested, otherwise structural meaning drifts.
 - Semantic selection behavior is only reachable through explicit predicate
   syntax.
 - Cross-surface inference remains explicit and compositional.
+
+## Notes
+
+- Response-outline now treats "example" as a label on code items, not a kind;
+  semantic intent remains separate from structural selection.

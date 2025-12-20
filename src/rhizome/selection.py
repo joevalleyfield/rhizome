@@ -22,6 +22,7 @@ class SelectionEntry:
     item_index: Optional[int] = None
     item_type: Optional[str] = None
     item_content: Optional[str] = None
+    item_labels: Optional[List[str]] = None
 
     def to_dict(self) -> dict:
         return {
@@ -31,6 +32,7 @@ class SelectionEntry:
             "item_index": self.item_index,
             "item_type": self.item_type,
             "item_content": self.item_content,
+            "item_labels": self.item_labels,
         }
 
 
@@ -89,6 +91,7 @@ def build_outline_selection(
             item_index=item_index,
             item_type=item.item_type,
             item_content=item.content,
+            item_labels=list(item.labels) if item.labels else None,
         )
     ]
     return Selection(selector=selector, response_id=response_id, entries=entries)
@@ -194,6 +197,7 @@ def _section_items(section_index: int, section: OutlineSection) -> List[Selectio
                 item_index=item_index,
                 item_type=item.item_type,
                 item_content=item.content,
+                item_labels=list(item.labels) if item.labels else None,
             )
         )
     return entries

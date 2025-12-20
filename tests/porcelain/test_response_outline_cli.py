@@ -33,7 +33,7 @@ def test_projection_response_outline_last(tmp_path: Path, monkeypatch, capsys) -
 
     assert output[0] == "## Setup"
     assert output[1] == "- note: First line. Second paragraph."
-    assert output[2] == "- example: bash: $ echo hi"
+    assert output[2] == "- code (example): bash: $ echo hi"
     assert output[4] == "## Details"
     assert output[5] == "- list: item one"
     assert output[6] == "- note: Paragraph."

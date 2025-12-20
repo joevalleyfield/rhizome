@@ -17,6 +17,7 @@ _LIST_PATTERN = re.compile(r"^\s*(?:[-*+]|\d+\.)\s+")
 class OutlineItem:
     item_type: str
     content: str
+    labels: List[str] = field(default_factory=list)
 
 
 @dataclass
@@ -78,13 +79,17 @@ def _split_heading(text: str) -> Tuple[Optional[str], str]:
     return None, text
 
 
-def _append_item(section: OutlineSection, item_type: str, content: Optional[str]) -> None:
+def _append_item(
+    section: OutlineSection, item_type: str, content: Optional[str], *, labels: Optional[List[str]] = None
+) -> None:
     if not content:
         return
+    labels = labels or []
     if item_type == "prose" and section.items and section.items[-1].item_type == "prose":
         section.items[-1].content = f"{section.items[-1].content} {content}".strip()
+        section.items[-1].labels.extend(label for label in labels if label not in section.items[-1].labels)
         return
-    section.items.append(OutlineItem(item_type=item_type, content=content))
+    section.items.append(OutlineItem(item_type=item_type, content=content, labels=labels))
 
 
 def _append_part_to_section(section: OutlineSection, part_type: str, content: str) -> None:
@@ -93,7 +98,8 @@ def _append_part_to_section(section: OutlineSection, part_type: str, content: st
         return
     if part_type == "code":
         summary, is_example = _summarize_code(content)
-        _append_item(section, "example" if is_example else "code", summary)
+        labels = ["example"] if is_example else None
+        _append_item(section, "code", summary, labels=labels)
         return
     _append_item(section, "prose", _summarize_prose(content))
 

@@ -34,7 +34,8 @@ def test_select_outline_by_index(tmp_path: Path, monkeypatch, capsys) -> None:
     assert main(["select", "outline:2"]) == 0
     payload = json.loads(capsys.readouterr().out)
 
-    assert payload["entries"][0]["item_type"] == "example"
+    assert payload["entries"][0]["item_type"] == "code"
+    assert payload["entries"][0]["item_labels"] == ["example"]
     assert selection_path(tmp_path).exists()
 
 

@@ -21,8 +21,9 @@ def test_response_outline_groups_and_highlights() -> None:
     assert [section.title for section in sections] == ["Setup", "Details"]
     assert [(item.item_type, item.content) for item in sections[0].items] == [
         ("prose", "First line. Second paragraph."),
-        ("example", "bash: $ echo hi"),
+        ("code", "bash: $ echo hi"),
     ]
+    assert sections[0].items[1].labels == ["example"]
     assert [(item.item_type, item.content) for item in sections[1].items] == [
         ("list", "item one"),
         ("prose", "Paragraph."),

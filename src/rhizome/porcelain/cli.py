@@ -1173,8 +1173,9 @@ def _cmd_projection_response_outline(log_path: Path, *, use_last: bool) -> int:
                 "prose": "note",
                 "list": "list",
                 "code": "code",
-                "example": "example",
             }.get(item.item_type, item.item_type)
+            if item.labels:
+                label = f"{label} ({', '.join(item.labels)})"
             lines.append(f"- {label}: {item.content}")
         lines.append("")
     print("\n".join(line for line in lines).rstrip())
