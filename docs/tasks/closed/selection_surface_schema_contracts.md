@@ -37,3 +37,8 @@ kinds, which undermines determinism.
   kinds and properties are valid and which are invalid.
 - Each surface entry names its canonical reference document or module so
   downstream tasks can validate changes against the same source.
+
+## Notes
+
+- Response-outline kinds encode traversable structure or source type; semantic
+  intent (ex: "example") is not a kind and belongs in labels or predicates.

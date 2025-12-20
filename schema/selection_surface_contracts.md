@@ -22,11 +22,13 @@ or schema beyond documenting current contracts.
   - item
 - Properties:
   - section: title, index (1-based in selection)
-  - item: item_type (prose | list | code | example), content summary, index
+  - item: item_type (prose | list | code), content summary, index
 - Traversals:
   - section -> ordered items
   - outline order is deterministic by projection output sequence
 - Notes:
+  - Node kinds represent traversable structural units; semantic intent belongs in
+    annotations or predicate-gated selection, not kinds.
   - Selection operates on outline sections/items only; it does not reach back
     into the response-split parts directly.
 
