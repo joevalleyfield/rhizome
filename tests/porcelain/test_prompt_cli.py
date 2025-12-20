@@ -6,7 +6,7 @@ import pytest
 
 from rhizome.porcelain.cli import main
 from rhizome.selection import Selection, SelectionEntry, save_selection
-from rhizome.workspace import RHIZOME_ROOT_MARKER
+from rhizome.workspace import RHIZOME_ROOT_MARKER, WorkspaceContext, WorkspaceResolutionReason
 
 
 def _write_selection(tmp_path: Path) -> None:
@@ -60,8 +60,18 @@ def test_prompt_refuses_without_selection(tmp_path: Path, monkeypatch) -> None:
 
 
 def test_prompt_refuses_without_root(tmp_path: Path, monkeypatch) -> None:
-    (tmp_path / RHIZOME_ROOT_MARKER).unlink()
-    monkeypatch.chdir(tmp_path)
+    marker = tmp_path / RHIZOME_ROOT_MARKER
+    if marker.exists():
+        marker.unlink()
+    assert not marker.exists()
+    monkeypatch.setattr(
+        "rhizome.porcelain.cli.resolve_workspace_context",
+        lambda _: WorkspaceContext(
+            root_path=None,
+            in_jurisdiction=False,
+            reason=WorkspaceResolutionReason.NO_RHIZOME_ROOT,
+        ),
+    )
 
     with pytest.raises(SystemExit, match="refused"):
         main(["prompt", "Anything"])
