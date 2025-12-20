@@ -13,33 +13,37 @@ events.
 
 ## Deliverables
 
-- Ephemeral AST projection contract: scope, lifetime, and alignment with
+- Ephemeral projection contract: scope, lifetime, and alignment with
   chunk/definition/instance ontology boundaries.
-- Mapping rules from structural edits (AST-driven) to chunk mutation events,
-  preserving provenance and identity.
-- Guardrails that forbid persistent AST storage; AST exists only as an editing
-  lens feeding the event log.
-- Test/fixture plan for AST-driven edits producing deterministic chunk changes.
+- Declarative event surface for the projection.
+- Non-goals that keep the projection non-sticky.
+- Acceptance criterion describing the capability boundary.
 
-## Preliminary plan (lightweight, expandable)
+## Non-goals
 
-- Sources:
-  - Prefer tree-sitter or compiler-backed servers that expose concrete AST spans
-    and node kinds; keep output transient.
-  - LSP bridge: consume `documentSymbol` for structure; optionally request
-    `documentLink`/`codeAction` to infer intent when AST is unavailable.
-- Projection shape:
-  - AST is a read-only lens; edits are translated into `chunk_created` /
-    `chunk_replaced` with `semantic_role` indicating the AST node kind and
-    `reasons` capturing AST provenance (tool/version/node_kind/range).
-  - No AST nodes persisted; only chunk events and projection metadata survive.
-- Reconciliation with LSP:
-  - Prefer LSP document symbols as the primary span source; use AST spans to
-    refine boundaries or add `semantic_role` detail when symbols are coarse.
-  - On conflict, do not auto-merge; emit parallel chunks with distinct roles and
-    provenance, or require user choice via porcelain contract.
-- Open questions (explicitly deferred):
-  - When to treat AST-derived structure as authoritative vs. advisory?
-  - How to cache AST spans per doc/projection without breaking determinism?
-  - Which languages merit AST integration first (Markdown+MyST? Python?) and
-    what minimal fixtures we need?
+The AST projection:
+
+- does not mutate canonical state.
+- does not establish provenance.
+- does not persist edits.
+- does not define execution semantics.
+- does not replace source-tree or chunk projections.
+
+## Event surface (declarative)
+
+If the projection existed, it would consume or emit:
+
+- `chunk_created`: emit structural chunk spans derived from AST edits.
+- `chunk_replaced`: emit updates when an AST edit rewrites an existing span.
+- `selection_changed`: consume selection context for the focused AST node.
+- `projection_refreshed`: consume projection refresh requests for re-synchrony.
+
+## Acceptance
+
+Given a source document with an identifiable AST node, the AST projection must
+allow selecting and editing that node without persisting AST state.
+
+## Open questions
+
+- How to reconcile AST spans with LSP document symbols when they conflict?
+- Which languages are in initial scope for AST-backed projections?
