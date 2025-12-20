@@ -2,6 +2,9 @@
 
 - Category: Reliability / Performance
 - Depends on: `docs/tasks/closed/chunk_pipeline_perf_gate.md`
+- Deferred: until projection-level timing data exists for chunking within a real
+  recompute.
+- Prioritize: when chunking exceeds 20% of end-to-end projection time.
 
 ## Goal
 
