@@ -24,7 +24,7 @@ from rhizome.cli.annotation import (
     build_annotation_node,
     persist_annotation,
 )
-from rhizome.event_log import replay_events
+from rhizome.event_log import EventLogEntry, replay_events
 from rhizome.graph import BackboneGraph, reduce_events, GraphEdge
 from rhizome.ids import random_uuid
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticEdge, SemanticSection, dump_node, load_node, node_from_dict
@@ -1051,7 +1051,35 @@ def _cmd_log_append(log_path: Path) -> int:
     return 0
 
 
+def _event_preview(entry: EventLogEntry, *, max_len: int = 80) -> str:
+    payload = entry.payload or {}
+    content = payload.get("content")
+    line = content.splitlines()[0] if isinstance(content, str) and content else ""
+    if len(line) > max_len:
+        line = line[: max_len - 3] + "..."
+    return line
+
+
+def _cmd_log_recent(log_path: Path, *, limit: int = 10) -> int:
+    context = resolve_workspace_context(log_path)
+    if not context.in_jurisdiction:
+        raise SystemExit(f"refused: {context.reason.value}")
+    events = list(replay_events(log_path))
+    if not events:
+        return 0
+    for entry in reversed(events[-limit:]):
+        preview = _event_preview(entry)
+        if preview:
+            print(f"{entry.ts} {entry.type} {preview}")
+        else:
+            print(f"{entry.ts} {entry.type}")
+    return 0
+
+
 def _cmd_log_replay(log_path: Path) -> int:
+    context = resolve_workspace_context(log_path)
+    if not context.in_jurisdiction:
+        raise SystemExit(f"refused: {context.reason.value}")
     for entry in replay_events(log_path):
         print(json.dumps(entry.to_dict(), ensure_ascii=False))
     return 0
@@ -1067,6 +1095,8 @@ def _resolve_snapshot_id_if_manifest(snapshot_id: str, manifest_paths: list[Path
 
 
 def _handle_log(args: argparse.Namespace) -> int:
+    if args.log_command is None:
+        return _cmd_log_recent(args.log)
     if args.log_command == "append":
         return _cmd_log_append(args.log)
     if args.log_command == "replay":
@@ -1181,13 +1211,12 @@ def _add_snapshot(subparsers: argparse._SubParsersAction[argparse.ArgumentParser
 
 def _add_log(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     log = subparsers.add_parser("log", help="event log helpers")
-    log_sub = log.add_subparsers(dest="log_command", required=True)
+    log.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log file")
+    log_sub = log.add_subparsers(dest="log_command", required=False)
 
     append = log_sub.add_parser("append", help="append a JSON event from stdin")
-    append.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log file")
 
     replay = log_sub.add_parser("replay", help="replay log to stdout")
-    replay.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log file")
 
 
 def _add_ingest(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:

@@ -35,3 +35,10 @@ recorded without learning additional CLI syntax.
 
 - Tests prove recent events appear after ingest.
 - Running `rhizome log` outside a workspace root refuses with the existing gate.
+
+## Outcome
+
+- Added a zero-argument `rhizome log` view for recent events with timestamps,
+  types, and short previews.
+- Enforced workspace jurisdiction checks for log output.
+- Added CLI tests covering recent output ordering and refusal outside a root.
