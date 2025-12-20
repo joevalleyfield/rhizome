@@ -1252,6 +1252,22 @@ def _frame_section_prose(section) -> str:
     return "\n\n".join(parts)
 
 
+def _append_section_items(lines: list[str], section, *, only_item: Optional[object] = None) -> None:
+    for item in section.items:
+        if item.item_type == "prose":
+            continue
+        if only_item is not None and item is not only_item:
+            continue
+        lines.append("")
+        if item.item_type == "code":
+            lines.append("Code:")
+        elif item.item_type == "list":
+            lines.append("List:")
+        else:
+            lines.append(f"{item.item_type.title()}:")
+        lines.append(item.content.rstrip())
+
+
 def _find_prompt_and_response(log_path: Path, response_id: str) -> tuple[EventLogEntry, EventLogEntry]:
     events = list(replay_events(log_path))
     response = None
@@ -1286,37 +1302,39 @@ def _render_framed_prompt(selection: dict, question: str, *, log_path: Path) -> 
     flattened = iter_outline_items(sections)
 
     lines = ["Original question:", prompt_text.rstrip()]
-    selector = str(selection.get("selector") or "")
-    section_scoped_items = selector.strip().startswith("section")
-
-    for entry in entries:
-        kind = entry.get("kind")
-        if kind not in {"section", "item"}:
-            continue
-        section_index = entry.get("section_index")
-        if not isinstance(section_index, int) or section_index < 1 or section_index > len(ordered_sections):
-            raise SystemExit("selection section index out of range")
-        section = ordered_sections[section_index - 1][1]
-        lines.extend(["", "Relevant response section:", section.title])
-        section_prose = _frame_section_prose(section)
-        if section_prose:
-            lines.append(section_prose)
-        if kind == "item":
+    section_entries = [entry for entry in entries if entry.get("kind") == "section"]
+    if section_entries:
+        for entry in section_entries:
+            section_index = entry.get("section_index")
+            if not isinstance(section_index, int) or section_index < 1 or section_index > len(ordered_sections):
+                raise SystemExit("selection section index out of range")
+            section = ordered_sections[section_index - 1][1]
+            lines.extend(["", "Relevant response section:", section.title])
+            section_prose = _frame_section_prose(section)
+            if section_prose:
+                lines.append(section_prose)
+            _append_section_items(lines, section)
+    else:
+        for entry in entries:
+            if entry.get("kind") != "item":
+                continue
+            section_index = entry.get("section_index")
+            if not isinstance(section_index, int) or section_index < 1 or section_index > len(ordered_sections):
+                raise SystemExit("selection section index out of range")
+            section = ordered_sections[section_index - 1][1]
+            lines.extend(["", "Relevant response section:", section.title])
+            section_prose = _frame_section_prose(section)
+            if section_prose:
+                lines.append(section_prose)
             item_index = entry.get("item_index")
             item = None
             if isinstance(item_index, int):
-                if section_scoped_items:
-                    for _, s_idx, local_idx, _, item_candidate in flattened:
-                        if s_idx == section_index and local_idx == item_index:
-                            item = item_candidate
-                            break
-                else:
-                    for global_idx, _, _, _, item_candidate in flattened:
-                        if global_idx == item_index:
-                            item = item_candidate
-                            break
-            if item is not None and item.item_type == "code":
-                lines.extend(["", "Code:", item.content.rstrip()])
+                for global_idx, _, _, _, item_candidate in flattened:
+                    if global_idx == item_index:
+                        item = item_candidate
+                        break
+            if item is not None:
+                _append_section_items(lines, section, only_item=item)
 
     lines.extend(["", "Question:", question])
     return "\n".join(lines)

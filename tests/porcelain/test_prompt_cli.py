@@ -94,6 +94,10 @@ def test_prompt_framed_section_only(tmp_path: Path, monkeypatch, capsys) -> None
         "```bash\n"
         "$ echo hi\n"
         "```\n"
+        "\n"
+        "```bash\n"
+        "$ echo bye\n"
+        "```\n"
     )
     _seed_conversation(tmp_path, monkeypatch, prompt="How do I echo?\n", response=response_text)
 
@@ -107,6 +111,8 @@ def test_prompt_framed_section_only(tmp_path: Path, monkeypatch, capsys) -> None
     assert "Setup" in output
     assert "Use the steps." in output
     assert "Code:" in output
+    assert "$ echo hi" in output
+    assert "$ echo bye" in output
 
 
 def test_prompt_framed_section_and_item(tmp_path: Path, monkeypatch, capsys) -> None:
@@ -115,6 +121,10 @@ def test_prompt_framed_section_and_item(tmp_path: Path, monkeypatch, capsys) -> 
         "Use the steps.\n\n"
         "```bash\n"
         "$ echo hi\n"
+        "```\n"
+        "\n"
+        "```bash\n"
+        "$ echo bye\n"
         "```\n"
     )
     _seed_conversation(tmp_path, monkeypatch, prompt="How do I echo?\n", response=response_text)
@@ -128,6 +138,7 @@ def test_prompt_framed_section_and_item(tmp_path: Path, monkeypatch, capsys) -> 
     assert "Code:" in output
     assert "```bash" in output
     assert "$ echo hi" in output
+    assert "$ echo bye" not in output
 
 
 def test_prompt_framed_refuses_empty_selection(tmp_path: Path, monkeypatch) -> None:
