@@ -77,12 +77,18 @@ def build_outline_selection(
     if not section_list:
         raise ValueError("no outline sections available")
     if kind == "section":
-        section_index, section = _select_section(section_list, value)
+        selection = _select_section(section_list, value)
+        if selection is None:
+            return Selection(selector=selector, response_id=response_id, entries=[])
+        section_index, section = selection
         entries = [SelectionEntry(kind="section", section_index=section_index, section_title=section.title)]
         if include_descendants:
             entries.extend(_section_items(section_index, section))
         return Selection(selector=selector, response_id=response_id, entries=entries)
-    item_index, section_index, section, item = _select_item(section_list, value)
+    selection = _select_item(section_list, value)
+    if selection is None:
+        return Selection(selector=selector, response_id=response_id, entries=[])
+    item_index, section_index, section, item = selection
     entries = [
         SelectionEntry(
             kind="item",
@@ -101,6 +107,10 @@ def _parse_selector(selector: str) -> Tuple[str, str, bool]:
     raw = selector.strip()
     if not raw:
         raise ValueError("selection cannot be empty")
+    if ":" in raw and not _SELECTOR_PATTERN.match(raw):
+        prefix = raw.split(":", 1)[0].strip()
+        if prefix and prefix not in {"section", "outline", "item"}:
+            raise ValueError(f"unknown selection kind: {prefix}")
     include_descendants = False
     kind = "item"
     value = raw
@@ -126,7 +136,7 @@ def _strip_quotes(value: str) -> str:
     return value
 
 
-def _select_section(sections: List[OutlineSection], value: str) -> Tuple[int, OutlineSection]:
+def _select_section(sections: List[OutlineSection], value: str) -> Optional[Tuple[int, OutlineSection]]:
     if value.isdigit():
         index = int(value)
         if index < 1 or index > len(sections):
@@ -139,14 +149,14 @@ def _select_section(sections: List[OutlineSection], value: str) -> Tuple[int, Ou
         index, _ = matches[0]
         return index, sections[index - 1]
     if not matches:
-        raise ValueError(f"no section matches '{value}'")
+        return None
     options = ", ".join(str(idx) for idx, _ in matches)
     raise ValueError(f"ambiguous section label '{value}' (matches: {options})")
 
 
 def _select_item(
     sections: List[OutlineSection], value: str
-) -> Tuple[int, int, OutlineSection, OutlineItem]:
+) -> Optional[Tuple[int, int, OutlineSection, OutlineItem]]:
     flattened = _flatten_items(sections)
     if value.isdigit():
         index = int(value)
@@ -160,7 +170,7 @@ def _select_item(
             if entry[0] == index:
                 return entry
     if not matches:
-        raise ValueError(f"no outline item matches '{value}'")
+        return None
     options = ", ".join(str(idx) for idx, _ in matches)
     raise ValueError(f"ambiguous outline item label '{value}' (matches: {options})")
 
