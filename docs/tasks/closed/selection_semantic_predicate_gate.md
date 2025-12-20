@@ -38,3 +38,5 @@ only when explicitly requested, otherwise structural meaning drifts.
 
 - Response-outline now treats "example" as a label on code items, not a kind;
   semantic intent remains separate from structural selection.
+- Semantic predicate gate uses `?` in selectors (ex: `section?:tail`) to enable
+  contains-based matching; ungated selectors require exact matches.

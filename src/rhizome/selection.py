@@ -11,7 +11,9 @@ from typing import Iterable, List, Optional, Tuple
 from rhizome.projection.response_outline import OutlineItem, OutlineSection
 
 
-_SELECTOR_PATTERN = re.compile(r"^(?P<kind>section|outline|item)(?P<plus>\+)?:(?P<value>.+)$")
+_SELECTOR_PATTERN = re.compile(
+    r"^(?P<kind>section|outline|item)(?P<predicate>\?)?(?P<plus>\+)?:(?P<value>.+)$"
+)
 
 
 @dataclass(frozen=True)
@@ -72,12 +74,12 @@ def load_selection(workspace_root: Path) -> Optional[dict]:
 def build_outline_selection(
     response_id: str, sections: Iterable[OutlineSection], selector: str
 ) -> Selection:
-    kind, value, include_descendants = _parse_selector(selector)
+    kind, value, include_descendants, semantic = _parse_selector(selector)
     section_list = list(sections)
     if not section_list:
         raise ValueError("no outline sections available")
     if kind == "section":
-        selection = _select_section(section_list, value)
+        selection = _select_section(section_list, value, semantic)
         if selection is None:
             return Selection(selector=selector, response_id=response_id, entries=[])
         section_index, section = selection
@@ -85,7 +87,7 @@ def build_outline_selection(
         if include_descendants:
             entries.extend(_section_items(section_index, section))
         return Selection(selector=selector, response_id=response_id, entries=entries)
-    selection = _select_item(section_list, value)
+    selection = _select_item(section_list, value, semantic)
     if selection is None:
         return Selection(selector=selector, response_id=response_id, entries=[])
     item_index, section_index, section, item = selection
@@ -103,15 +105,17 @@ def build_outline_selection(
     return Selection(selector=selector, response_id=response_id, entries=entries)
 
 
-def _parse_selector(selector: str) -> Tuple[str, str, bool]:
+def _parse_selector(selector: str) -> Tuple[str, str, bool, bool]:
     raw = selector.strip()
     if not raw:
         raise ValueError("selection cannot be empty")
     if ":" in raw and not _SELECTOR_PATTERN.match(raw):
         prefix = raw.split(":", 1)[0].strip()
+        prefix = prefix.rstrip("+").rstrip("?")
         if prefix and prefix not in {"section", "outline", "item"}:
             raise ValueError(f"unknown selection kind: {prefix}")
     include_descendants = False
+    semantic = False
     kind = "item"
     value = raw
     match = _SELECTOR_PATTERN.match(raw)
@@ -119,6 +123,7 @@ def _parse_selector(selector: str) -> Tuple[str, str, bool]:
         kind = match.group("kind")
         value = match.group("value").strip()
         include_descendants = bool(match.group("plus"))
+        semantic = bool(match.group("predicate"))
     if kind == "outline":
         kind = "item"
     if kind == "section" and value.endswith("+"):
@@ -127,7 +132,7 @@ def _parse_selector(selector: str) -> Tuple[str, str, bool]:
     value = _strip_quotes(value)
     if not value:
         raise ValueError("selection value cannot be empty")
-    return kind, value, include_descendants
+    return kind, value, include_descendants, semantic
 
 
 def _strip_quotes(value: str) -> str:
@@ -136,14 +141,16 @@ def _strip_quotes(value: str) -> str:
     return value
 
 
-def _select_section(sections: List[OutlineSection], value: str) -> Optional[Tuple[int, OutlineSection]]:
+def _select_section(
+    sections: List[OutlineSection], value: str, semantic: bool
+) -> Optional[Tuple[int, OutlineSection]]:
     if value.isdigit():
         index = int(value)
         if index < 1 or index > len(sections):
             raise ValueError(f"section index out of range: {value}")
         return index, sections[index - 1]
     matches = _match_by_label(
-        [(idx + 1, section.title) for idx, section in enumerate(sections)], value
+        [(idx + 1, section.title) for idx, section in enumerate(sections)], value, semantic
     )
     if len(matches) == 1:
         index, _ = matches[0]
@@ -155,7 +162,7 @@ def _select_section(sections: List[OutlineSection], value: str) -> Optional[Tupl
 
 
 def _select_item(
-    sections: List[OutlineSection], value: str
+    sections: List[OutlineSection], value: str, semantic: bool
 ) -> Optional[Tuple[int, int, OutlineSection, OutlineItem]]:
     flattened = _flatten_items(sections)
     if value.isdigit():
@@ -163,7 +170,9 @@ def _select_item(
         if index < 1 or index > len(flattened):
             raise ValueError(f"outline item index out of range: {value}")
         return flattened[index - 1]
-    matches = _match_by_label([(entry[0], entry[3].content) for entry in flattened], value)
+    matches = _match_by_label(
+        [(entry[0], entry[3].content) for entry in flattened], value, semantic
+    )
     if len(matches) == 1:
         index, _ = matches[0]
         for entry in flattened:
@@ -175,11 +184,14 @@ def _select_item(
     raise ValueError(f"ambiguous outline item label '{value}' (matches: {options})")
 
 
-def _match_by_label(candidates: Iterable[Tuple[int, str]], value: str) -> List[Tuple[int, str]]:
+def _match_by_label(
+    candidates: Iterable[Tuple[int, str]], value: str, semantic: bool
+) -> List[Tuple[int, str]]:
     needle = value.strip().lower()
     matches = []
     for index, label in candidates:
-        if needle in (label or "").lower():
+        haystack = (label or "").lower()
+        if (needle in haystack) if semantic else (needle == haystack):
             matches.append((index, label))
     return matches
 
