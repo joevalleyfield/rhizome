@@ -30,7 +30,7 @@ from rhizome.ids import random_uuid
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticEdge, SemanticSection, dump_node, load_node, node_from_dict
 from rhizome.projection.resolve import resolve_node_any
 from rhizome.projection.source_tree import CONTENT_MARKER, META_SUFFIX, ORIGIN, plan_source_tree_changes
-from rhizome.projection.response_outline import build_response_outline
+from rhizome.projection.response_outline import build_response_outline, build_response_outline_frames
 from rhizome.projection.response_split import build_response_parts
 from rhizome.selection import build_outline_selection, load_selection, save_selection
 from rhizome_tui.app import run as run_tui
@@ -1240,7 +1240,86 @@ def _render_selection_prompt(selection: dict, question: str) -> str:
     return "\n".join(lines)
 
 
-def _cmd_prompt(question: Optional[str]) -> int:
+def _frame_section_prose(section) -> str:
+    parts = [item.content.strip() for item in section.items if item.item_type == "prose" and item.content.strip()]
+    return "\n\n".join(parts)
+
+
+def _find_prompt_and_response(log_path: Path, response_id: str) -> tuple[EventLogEntry, EventLogEntry]:
+    events = list(replay_events(log_path))
+    response = None
+    for entry in events:
+        if entry.id == response_id:
+            response = entry
+            break
+    if response is None:
+        raise SystemExit("response event not found for selection")
+    prompt = None
+    for entry in reversed(events[: events.index(response)]):
+        if entry.type == "prompt_captured":
+            prompt = entry
+            break
+    if prompt is None:
+        raise SystemExit("no prompt_captured events found")
+    return prompt, response
+
+
+def _render_framed_prompt(selection: dict, question: str, *, log_path: Path) -> str:
+    entries = selection.get("entries", [])
+    if not entries:
+        raise SystemExit("selection is empty")
+    response_id = selection.get("response_id")
+    if not response_id:
+        raise SystemExit("selection missing response id")
+    prompt_entry, response_entry = _find_prompt_and_response(log_path, response_id)
+    response_text = _event_content(response_entry)
+    prompt_text = _event_content(prompt_entry)
+    sections = build_response_outline_frames(response_id, response_text)
+    flattened: list[tuple[int, int, int, object, object]] = []
+    index = 1
+    for section_index, section in enumerate(sections, start=1):
+        for item_index, item in enumerate(section.items, start=1):
+            flattened.append((index, section_index, item_index, section, item))
+            index += 1
+
+    lines = ["Original question:", prompt_text.rstrip()]
+    selector = str(selection.get("selector") or "")
+    section_scoped_items = selector.strip().startswith("section")
+
+    for entry in entries:
+        kind = entry.get("kind")
+        if kind not in {"section", "item"}:
+            continue
+        section_index = entry.get("section_index")
+        if not isinstance(section_index, int) or section_index < 1 or section_index > len(sections):
+            raise SystemExit("selection section index out of range")
+        section = sections[section_index - 1]
+        lines.extend(["", "Relevant response section:", section.title])
+        section_prose = _frame_section_prose(section)
+        if section_prose:
+            lines.append(section_prose)
+        if kind == "item":
+            item_index = entry.get("item_index")
+            item = None
+            if isinstance(item_index, int):
+                if section_scoped_items:
+                    for _, s_idx, local_idx, _, item_candidate in flattened:
+                        if s_idx == section_index and local_idx == item_index:
+                            item = item_candidate
+                            break
+                else:
+                    for global_idx, _, _, _, item_candidate in flattened:
+                        if global_idx == item_index:
+                            item = item_candidate
+                            break
+            if item is not None and item.item_type == "code":
+                lines.extend(["", "Code:", item.content.rstrip()])
+
+    lines.extend(["", "Question:", question])
+    return "\n".join(lines)
+
+
+def _cmd_prompt(question: Optional[str], *, framed: bool = False) -> int:
     context = resolve_workspace_context(Path.cwd())
     if not context.in_jurisdiction:
         raise SystemExit(f"refused: {context.reason.value}")
@@ -1253,7 +1332,11 @@ def _cmd_prompt(question: Optional[str]) -> int:
         question = input("Question: ").strip()
     if not question:
         raise SystemExit("question cannot be empty")
-    print(_render_selection_prompt(selection, question))
+    if framed:
+        log_path = context.root_path / "events.jsonl"
+        print(_render_framed_prompt(selection, question, log_path=log_path))
+    else:
+        print(_render_selection_prompt(selection, question))
     return 0
 
 
@@ -1486,6 +1569,11 @@ def _add_select(subparsers: argparse._SubParsersAction[argparse.ArgumentParser])
 def _add_prompt(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     prompt = subparsers.add_parser("prompt", help="render a prompt from selection")
     prompt.add_argument("question", nargs="*", help="question to include in the prompt")
+    prompt.add_argument(
+        "--framed",
+        action="store_true",
+        help="include minimal ancestor context for the current selection",
+    )
 
 
 def _add_tui(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -1580,7 +1668,7 @@ def main(argv: list[str] | None = None) -> int:
         return _cmd_select_outline(args.log, args.selector)
     if args.command == "prompt":
         question = " ".join(args.question).strip() if args.question else None
-        return _cmd_prompt(question)
+        return _cmd_prompt(question, framed=args.framed)
     if args.command == "tui":
         return _handle_tui(args)
     parser.error(f"unknown command: {args.command}")

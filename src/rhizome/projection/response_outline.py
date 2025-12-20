@@ -26,6 +26,18 @@ class OutlineSection:
     items: List[OutlineItem] = field(default_factory=list)
 
 
+@dataclass
+class OutlineFrameItem:
+    item_type: str
+    content: str
+
+
+@dataclass
+class OutlineFrameSection:
+    title: str
+    items: List[OutlineFrameItem] = field(default_factory=list)
+
+
 def _first_non_empty_line(lines: Iterable[str]) -> Optional[str]:
     for line in lines:
         stripped = line.strip()
@@ -104,6 +116,15 @@ def _append_part_to_section(section: OutlineSection, part_type: str, content: st
     _append_item(section, "prose", _summarize_prose(content))
 
 
+def _append_frame_item(section: OutlineFrameSection, part_type: str, content: str) -> None:
+    if not content:
+        return
+    if part_type == "prose" and section.items and section.items[-1].item_type == "prose":
+        section.items[-1].content = f"{section.items[-1].content}\n\n{content}".strip()
+        return
+    section.items.append(OutlineFrameItem(item_type=part_type, content=content))
+
+
 def build_response_outline(response_id: str, text: str) -> List[OutlineSection]:
     sections: List[OutlineSection] = [OutlineSection(title="Overview")]
     current = sections[0]
@@ -125,5 +146,30 @@ def build_response_outline(response_id: str, text: str) -> List[OutlineSection]:
             continue
 
         _append_part_to_section(current, part.part_type, part.content)
+
+    return [section for section in sections if section.title or section.items]
+
+
+def build_response_outline_frames(response_id: str, text: str) -> List[OutlineFrameSection]:
+    sections: List[OutlineFrameSection] = [OutlineFrameSection(title="Overview")]
+    current = sections[0]
+
+    for part in build_response_parts(response_id, text):
+        if part.part_type == "prose":
+            title, remainder = _split_heading(part.content)
+            if title:
+                if current.items or current.title != "Overview":
+                    current = OutlineFrameSection(title=title)
+                    sections.append(current)
+                else:
+                    current.title = title
+                if remainder.strip():
+                    for remainder_part in build_response_parts(response_id, remainder):
+                        _append_frame_item(current, remainder_part.part_type, remainder_part.content)
+                continue
+            _append_frame_item(current, part.part_type, part.content)
+            continue
+
+        _append_frame_item(current, part.part_type, part.content)
 
     return [section for section in sections if section.title or section.items]

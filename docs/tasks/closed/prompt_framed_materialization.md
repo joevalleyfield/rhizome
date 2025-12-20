@@ -12,11 +12,11 @@ semantics.
 
 ## Motivation
 
-The existing prompt output references selection content but omits the surrounding
-context needed to understand a slice of response. Framing each selection with
-its ancestor chain (item -> section -> response -> originating prompt) enables
-focused follow-up questions without reintroducing full-thread context or
-heuristics.
+The existing prompt output references selection content but omits the
+surrounding context needed to understand a slice of response. Framing each
+selection with its ancestor chain (item -> section -> response -> originating
+prompt) enables focused follow-up questions without reintroducing full-thread
+context or heuristics.
 
 ## Deliverables
 
@@ -47,5 +47,4 @@ heuristics.
 - Tests cover:
   - Section-only selection.
   - Section+item selection.
-  - Empty selection (graceful refusal).
-*** End Patch}"}%
+  - Empty selection (graceful refusal). \*\*\* End Patch}"}%

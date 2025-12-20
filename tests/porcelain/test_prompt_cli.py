@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import io
+import sys
 from pathlib import Path
 
 import pytest
@@ -26,6 +28,14 @@ def _write_selection(tmp_path: Path) -> None:
         ],
     )
     save_selection(tmp_path, selection)
+
+
+def _seed_conversation(tmp_path: Path, monkeypatch, *, prompt: str, response: str) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "stdin", io.StringIO(prompt))
+    assert main(["ingest", "prompt"]) == 0
+    monkeypatch.setattr(sys, "stdin", io.StringIO(response))
+    assert main(["ingest", "response"]) == 0
 
 
 def test_prompt_renders_selection_and_question(tmp_path: Path, monkeypatch, capsys) -> None:
@@ -75,3 +85,55 @@ def test_prompt_refuses_without_root(tmp_path: Path, monkeypatch) -> None:
 
     with pytest.raises(SystemExit, match="refused"):
         main(["prompt", "Anything"])
+
+
+def test_prompt_framed_section_only(tmp_path: Path, monkeypatch, capsys) -> None:
+    response_text = (
+        "# Setup\n"
+        "Use the steps.\n\n"
+        "```bash\n"
+        "$ echo hi\n"
+        "```\n"
+    )
+    _seed_conversation(tmp_path, monkeypatch, prompt="How do I echo?\n", response=response_text)
+
+    assert main(["select", "section:Setup"]) == 0
+    assert main(["prompt", "--framed", "What next?"]) == 0
+    output = capsys.readouterr().out
+
+    assert "Original question:" in output
+    assert "How do I echo?" in output
+    assert "Relevant response section:" in output
+    assert "Setup" in output
+    assert "Use the steps." in output
+    assert "Code:" not in output
+
+
+def test_prompt_framed_section_and_item(tmp_path: Path, monkeypatch, capsys) -> None:
+    response_text = (
+        "# Setup\n"
+        "Use the steps.\n\n"
+        "```bash\n"
+        "$ echo hi\n"
+        "```\n"
+    )
+    _seed_conversation(tmp_path, monkeypatch, prompt="How do I echo?\n", response=response_text)
+
+    assert main(["select", "outline:2"]) == 0
+    assert main(["prompt", "--framed", "What next?"]) == 0
+    output = capsys.readouterr().out
+
+    assert "Relevant response section:" in output
+    assert "Setup" in output
+    assert "Code:" in output
+    assert "```bash" in output
+    assert "$ echo hi" in output
+
+
+def test_prompt_framed_refuses_empty_selection(tmp_path: Path, monkeypatch) -> None:
+    selection = Selection(selector="outline:1", response_id="resp-1", entries=[])
+    save_selection(tmp_path, selection)
+    monkeypatch.chdir(tmp_path)
+
+    with pytest.raises(SystemExit, match="selection is empty"):
+        main(["prompt", "--framed", "Anything"])
