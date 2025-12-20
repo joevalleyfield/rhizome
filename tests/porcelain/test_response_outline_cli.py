@@ -31,7 +31,7 @@ def test_projection_response_outline_last(tmp_path: Path, monkeypatch, capsys) -
     assert main(["projection", "response-outline", "--last"]) == 0
     output = capsys.readouterr().out.strip().splitlines()
 
-    assert output[0] == "## Setup"
+    assert output[0] == "# Setup"
     assert output[1] == "- note: First line. Second paragraph."
     assert output[2] == "- code (example): bash: $ echo hi"
     assert output[4] == "## Details"

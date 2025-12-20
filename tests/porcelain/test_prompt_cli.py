@@ -106,7 +106,7 @@ def test_prompt_framed_section_only(tmp_path: Path, monkeypatch, capsys) -> None
     assert "Relevant response section:" in output
     assert "Setup" in output
     assert "Use the steps." in output
-    assert "Code:" not in output
+    assert "Code:" in output
 
 
 def test_prompt_framed_section_and_item(tmp_path: Path, monkeypatch, capsys) -> None:

@@ -8,10 +8,12 @@ def _sections() -> list[OutlineSection]:
     return [
         OutlineSection(
             title="Setup",
+            level=1,
             items=[OutlineItem("prose", "Intro line"), OutlineItem("code", "Run it")],
         ),
         OutlineSection(
             title="Details",
+            level=1,
             items=[OutlineItem("list", "Item one"), OutlineItem("prose", "Follow up")],
         ),
     ]
@@ -22,8 +24,8 @@ def test_semantic_gate_allows_contains_for_sections() -> None:
     assert selection.entries == []
 
     selection = build_outline_selection("resp", _sections(), "section?:tail")
-    assert len(selection.entries) == 1
     assert selection.entries[0].section_title == "Details"
+    assert any(entry.kind == "item" for entry in selection.entries)
 
 
 def test_semantic_gate_allows_contains_for_items() -> None:

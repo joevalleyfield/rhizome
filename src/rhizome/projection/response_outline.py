@@ -9,7 +9,7 @@ from typing import Iterable, List, Optional, Tuple
 from rhizome.projection.response_split import build_response_parts
 
 
-_HEADER_PATTERN = re.compile(r"^\s{0,3}#{1,6}\s+(?P<title>.+?)\s*$")
+_HEADER_PATTERN = re.compile(r"^\s{0,3}(?P<hashes>#{1,6})\s+(?P<title>.+?)\s*$")
 _LIST_PATTERN = re.compile(r"^\s*(?:[-*+]|\d+\.)\s+")
 
 
@@ -23,7 +23,9 @@ class OutlineItem:
 @dataclass
 class OutlineSection:
     title: str
+    level: int
     items: List[OutlineItem] = field(default_factory=list)
+    children: List["OutlineSection"] = field(default_factory=list)
 
 
 @dataclass
@@ -35,7 +37,9 @@ class OutlineFrameItem:
 @dataclass
 class OutlineFrameSection:
     title: str
+    level: int
     items: List[OutlineFrameItem] = field(default_factory=list)
+    children: List["OutlineFrameSection"] = field(default_factory=list)
 
 
 def _first_non_empty_line(lines: Iterable[str]) -> Optional[str]:
@@ -78,17 +82,18 @@ def _summarize_code(text: str) -> Tuple[Optional[str], bool]:
     return "code block", is_example
 
 
-def _split_heading(text: str) -> Tuple[Optional[str], str]:
+def _split_heading(text: str) -> Tuple[Optional[int], Optional[str], str]:
     lines = text.splitlines()
     for idx, line in enumerate(lines):
         match = _HEADER_PATTERN.match(line)
         if match:
             title = match.group("title").strip()
+            level = len(match.group("hashes"))
             remainder = "\n".join(lines[idx + 1 :]).strip("\n")
-            return title or None, remainder
+            return level, title or None, remainder
         if line.strip():
             break
-    return None, text
+    return None, None, text
 
 
 def _append_item(
@@ -126,50 +131,107 @@ def _append_frame_item(section: OutlineFrameSection, part_type: str, content: st
 
 
 def build_response_outline(response_id: str, text: str) -> List[OutlineSection]:
-    sections: List[OutlineSection] = [OutlineSection(title="Overview")]
-    current = sections[0]
+    root = OutlineSection(title="", level=0)
+    stack: List[OutlineSection] = [root]
 
     for part in build_response_parts(response_id, text):
         if part.part_type == "prose":
-            title, remainder = _split_heading(part.content)
-            if title:
-                if current.items or current.title != "Overview":
-                    current = OutlineSection(title=title)
-                    sections.append(current)
-                else:
-                    current.title = title
+            level, title, remainder = _split_heading(part.content)
+            if title and level is not None:
+                while stack and stack[-1].level >= level:
+                    stack.pop()
+                parent = stack[-1] if stack else root
+                current = OutlineSection(title=title, level=level)
+                parent.children.append(current)
+                stack.append(current)
                 if remainder.strip():
                     for remainder_part in build_response_parts(response_id, remainder):
                         _append_part_to_section(current, remainder_part.part_type, remainder_part.content)
                 continue
+            current = stack[-1]
+            if current is root:
+                overview = OutlineSection(title="Overview", level=1)
+                root.children.append(overview)
+                stack.append(overview)
+                current = overview
             _append_part_to_section(current, part.part_type, part.content)
             continue
 
+        current = stack[-1]
+        if current is root:
+            overview = OutlineSection(title="Overview", level=1)
+            root.children.append(overview)
+            stack.append(overview)
+            current = overview
         _append_part_to_section(current, part.part_type, part.content)
 
-    return [section for section in sections if section.title or section.items]
+    return [section for section in root.children if section.title or section.items or section.children]
 
 
 def build_response_outline_frames(response_id: str, text: str) -> List[OutlineFrameSection]:
-    sections: List[OutlineFrameSection] = [OutlineFrameSection(title="Overview")]
-    current = sections[0]
+    root = OutlineFrameSection(title="", level=0)
+    stack: List[OutlineFrameSection] = [root]
 
     for part in build_response_parts(response_id, text):
         if part.part_type == "prose":
-            title, remainder = _split_heading(part.content)
-            if title:
-                if current.items or current.title != "Overview":
-                    current = OutlineFrameSection(title=title)
-                    sections.append(current)
-                else:
-                    current.title = title
+            level, title, remainder = _split_heading(part.content)
+            if title and level is not None:
+                while stack and stack[-1].level >= level:
+                    stack.pop()
+                parent = stack[-1] if stack else root
+                current = OutlineFrameSection(title=title, level=level)
+                parent.children.append(current)
+                stack.append(current)
                 if remainder.strip():
                     for remainder_part in build_response_parts(response_id, remainder):
                         _append_frame_item(current, remainder_part.part_type, remainder_part.content)
                 continue
+            current = stack[-1]
+            if current is root:
+                overview = OutlineFrameSection(title="Overview", level=1)
+                root.children.append(overview)
+                stack.append(overview)
+                current = overview
             _append_frame_item(current, part.part_type, part.content)
             continue
 
+        current = stack[-1]
+        if current is root:
+            overview = OutlineFrameSection(title="Overview", level=1)
+            root.children.append(overview)
+            stack.append(overview)
+            current = overview
         _append_frame_item(current, part.part_type, part.content)
 
-    return [section for section in sections if section.title or section.items]
+    return [section for section in root.children if section.title or section.items or section.children]
+
+
+def iter_outline_sections(sections: Iterable[OutlineSection]) -> List[Tuple[int, OutlineSection]]:
+    ordered: List[Tuple[int, OutlineSection]] = []
+    index = 1
+
+    def _walk(nodes: Iterable[OutlineSection]) -> None:
+        nonlocal index
+        for node in nodes:
+            ordered.append((index, node))
+            index += 1
+            if node.children:
+                _walk(node.children)
+
+    _walk(sections)
+    return ordered
+
+
+def iter_outline_items(
+    sections: Iterable[OutlineSection],
+) -> List[Tuple[int, int, int, OutlineSection, OutlineItem]]:
+    ordered_sections = iter_outline_sections(sections)
+    items: List[Tuple[int, int, int, OutlineSection, OutlineItem]] = []
+    global_index = 1
+
+    for section_index, section in ordered_sections:
+        for local_index, item in enumerate(section.items, start=1):
+            items.append((global_index, section_index, local_index, section, item))
+            global_index += 1
+
+    return items

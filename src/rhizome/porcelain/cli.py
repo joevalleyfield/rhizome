@@ -30,7 +30,12 @@ from rhizome.ids import random_uuid
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticEdge, SemanticSection, dump_node, load_node, node_from_dict
 from rhizome.projection.resolve import resolve_node_any
 from rhizome.projection.source_tree import CONTENT_MARKER, META_SUFFIX, ORIGIN, plan_source_tree_changes
-from rhizome.projection.response_outline import build_response_outline, build_response_outline_frames
+from rhizome.projection.response_outline import (
+    build_response_outline,
+    build_response_outline_frames,
+    iter_outline_items,
+    iter_outline_sections,
+)
 from rhizome.projection.response_split import build_response_parts
 from rhizome.selection import build_outline_selection, load_selection, save_selection
 from rhizome_tui.app import run as run_tui
@@ -1164,10 +1169,12 @@ def _cmd_projection_response_outline(log_path: Path, *, use_last: bool) -> int:
         return 1
     response_text = _event_content(response)
     sections = build_response_outline(response.id, response_text)
+    ordered_sections = iter_outline_sections(sections)
     lines = []
-    for section in sections:
+    for _, section in ordered_sections:
         if section.title:
-            lines.append(f"## {section.title}")
+            level = max(section.level, 1)
+            lines.append(f"{'#' * level} {section.title}")
         for item in section.items:
             label = {
                 "prose": "note",
@@ -1275,12 +1282,8 @@ def _render_framed_prompt(selection: dict, question: str, *, log_path: Path) -> 
     response_text = _event_content(response_entry)
     prompt_text = _event_content(prompt_entry)
     sections = build_response_outline_frames(response_id, response_text)
-    flattened: list[tuple[int, int, int, object, object]] = []
-    index = 1
-    for section_index, section in enumerate(sections, start=1):
-        for item_index, item in enumerate(section.items, start=1):
-            flattened.append((index, section_index, item_index, section, item))
-            index += 1
+    ordered_sections = iter_outline_sections(sections)
+    flattened = iter_outline_items(sections)
 
     lines = ["Original question:", prompt_text.rstrip()]
     selector = str(selection.get("selector") or "")
@@ -1291,9 +1294,9 @@ def _render_framed_prompt(selection: dict, question: str, *, log_path: Path) -> 
         if kind not in {"section", "item"}:
             continue
         section_index = entry.get("section_index")
-        if not isinstance(section_index, int) or section_index < 1 or section_index > len(sections):
+        if not isinstance(section_index, int) or section_index < 1 or section_index > len(ordered_sections):
             raise SystemExit("selection section index out of range")
-        section = sections[section_index - 1]
+        section = ordered_sections[section_index - 1][1]
         lines.extend(["", "Relevant response section:", section.title])
         section_prose = _frame_section_prose(section)
         if section_prose:

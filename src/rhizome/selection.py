@@ -8,7 +8,12 @@ from pathlib import Path
 import re
 from typing import Iterable, List, Optional, Tuple
 
-from rhizome.projection.response_outline import OutlineItem, OutlineSection
+from rhizome.projection.response_outline import (
+    OutlineItem,
+    OutlineSection,
+    iter_outline_items,
+    iter_outline_sections,
+)
 
 
 _SELECTOR_PATTERN = re.compile(
@@ -84,8 +89,9 @@ def build_outline_selection(
             return Selection(selector=selector, response_id=response_id, entries=[])
         section_index, section = selection
         entries = [SelectionEntry(kind="section", section_index=section_index, section_title=section.title)]
+        entries.extend(_section_items(section_index, section))
         if include_descendants:
-            entries.extend(_section_items(section_index, section))
+            entries.extend(_descendant_items(section_list, section))
         return Selection(selector=selector, response_id=response_id, entries=entries)
     selection = _select_item(section_list, value, semantic)
     if selection is None:
@@ -144,17 +150,20 @@ def _strip_quotes(value: str) -> str:
 def _select_section(
     sections: List[OutlineSection], value: str, semantic: bool
 ) -> Optional[Tuple[int, OutlineSection]]:
+    ordered_sections = iter_outline_sections(sections)
     if value.isdigit():
         index = int(value)
-        if index < 1 or index > len(sections):
+        if index < 1 or index > len(ordered_sections):
             raise ValueError(f"section index out of range: {value}")
-        return index, sections[index - 1]
+        return ordered_sections[index - 1]
     matches = _match_by_label(
-        [(idx + 1, section.title) for idx, section in enumerate(sections)], value, semantic
+        [(idx, section.title) for idx, section in ordered_sections], value, semantic
     )
     if len(matches) == 1:
         index, _ = matches[0]
-        return index, sections[index - 1]
+        for candidate_index, section in ordered_sections:
+            if candidate_index == index:
+                return candidate_index, section
     if not matches:
         return None
     options = ", ".join(str(idx) for idx, _ in matches)
@@ -164,20 +173,22 @@ def _select_section(
 def _select_item(
     sections: List[OutlineSection], value: str, semantic: bool
 ) -> Optional[Tuple[int, int, OutlineSection, OutlineItem]]:
-    flattened = _flatten_items(sections)
+    flattened = iter_outline_items(sections)
     if value.isdigit():
         index = int(value)
         if index < 1 or index > len(flattened):
             raise ValueError(f"outline item index out of range: {value}")
-        return flattened[index - 1]
+        _, section_index, _, section, item = flattened[index - 1]
+        return index, section_index, section, item
     matches = _match_by_label(
-        [(entry[0], entry[3].content) for entry in flattened], value, semantic
+        [(entry[0], entry[4].content) for entry in flattened], value, semantic
     )
     if len(matches) == 1:
         index, _ = matches[0]
         for entry in flattened:
             if entry[0] == index:
-                return entry
+                _, section_index, _, section, item = entry
+                return index, section_index, section, item
     if not matches:
         return None
     options = ", ".join(str(idx) for idx, _ in matches)
@@ -198,14 +209,8 @@ def _match_by_label(
 
 def _flatten_items(
     sections: List[OutlineSection],
-) -> List[Tuple[int, int, OutlineSection, OutlineItem]]:
-    flattened: List[Tuple[int, int, OutlineSection, OutlineItem]] = []
-    idx = 1
-    for section_index, section in enumerate(sections, start=1):
-        for item in section.items:
-            flattened.append((idx, section_index, section, item))
-            idx += 1
-    return flattened
+) -> List[Tuple[int, int, int, OutlineSection, OutlineItem]]:
+    return iter_outline_items(sections)
 
 
 def _section_items(section_index: int, section: OutlineSection) -> List[SelectionEntry]:
@@ -223,3 +228,34 @@ def _section_items(section_index: int, section: OutlineSection) -> List[Selectio
             )
         )
     return entries
+
+
+def _descendant_items(sections: List[OutlineSection], target: OutlineSection) -> List[SelectionEntry]:
+    entries: List[SelectionEntry] = []
+    flattened = iter_outline_items(sections)
+    for _, section_index, local_index, section, item in flattened:
+        if section is target:
+            continue
+        if _is_descendant_section(section, target):
+            entries.append(
+                SelectionEntry(
+                    kind="item",
+                    section_index=section_index,
+                    section_title=section.title,
+                    item_index=local_index,
+                    item_type=item.item_type,
+                    item_content=item.content,
+                    item_labels=list(item.labels) if item.labels else None,
+                )
+            )
+    return entries
+
+
+def _is_descendant_section(section: OutlineSection, ancestor: OutlineSection) -> bool:
+    nodes = list(ancestor.children)
+    while nodes:
+        node = nodes.pop()
+        if node is section:
+            return True
+        nodes.extend(node.children)
+    return False

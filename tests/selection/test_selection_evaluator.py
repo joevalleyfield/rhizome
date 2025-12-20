@@ -10,10 +10,12 @@ def _sections() -> list[OutlineSection]:
     return [
         OutlineSection(
             title="Setup",
+            level=1,
             items=[OutlineItem("prose", "Intro"), OutlineItem("code", "Run it")],
         ),
         OutlineSection(
             title="Details",
+            level=1,
             items=[OutlineItem("list", "Item one"), OutlineItem("prose", "1")],
         ),
     ]
@@ -37,7 +39,16 @@ def test_unknown_kind_errors() -> None:
 
 
 def test_index_precedence_over_label_match() -> None:
-    sections = [OutlineSection(title="Only", items=[OutlineItem("prose", "first"), OutlineItem("prose", "1")])]
+    sections = [
+        OutlineSection(title="Only", level=1, items=[OutlineItem("prose", "first"), OutlineItem("prose", "1")])
+    ]
     selection = build_outline_selection("resp", sections, "1")
 
     assert selection.entries[0].item_content == "first"
+
+
+def test_section_selection_includes_items() -> None:
+    selection = build_outline_selection("resp", _sections(), "section:Setup")
+
+    assert selection.entries[0].kind == "section"
+    assert any(entry.kind == "item" for entry in selection.entries)
