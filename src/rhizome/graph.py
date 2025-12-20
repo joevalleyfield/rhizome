@@ -245,6 +245,8 @@ def apply_event(graph: BackboneGraph, event: EventLogEntry) -> None:
         graph.delete_edge(edge_id)
     elif etype == "append_message":
         _apply_append_message_event(graph, event)
+    elif etype in {"prompt_captured", "response_captured"}:
+        return
     elif etype in {"cell_created", "cell_updated", "cell_deleted", "cell_executed"}:
         _apply_cell_event(graph, event)
     elif etype == "annotation_created":

@@ -1,0 +1,66 @@
+from __future__ import annotations
+
+import io
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+from rhizome.graph import BackboneGraph, reduce_events
+from rhizome.porcelain.cli import main
+from rhizome.snapshot import snapshot_dict
+from rhizome.canonical_snapshot import snapshot_identity
+from rhizome.event_log import replay_events
+from rhizome.workspace import RHIZOME_ROOT_MARKER
+
+
+def _read_log(log_path: Path) -> list[dict]:
+    return [json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines()]
+
+
+def test_ingest_prompt_captures_stdin(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+    content = "hello\nworld\n"
+    monkeypatch.setattr(sys, "stdin", io.StringIO(content))
+
+    rc = main(["ingest", "prompt"])
+    assert rc == 0
+
+    events = _read_log(tmp_path / "events.jsonl")
+    assert len(events) == 1
+    event = events[0]
+    assert event["type"] == "prompt_captured"
+    assert event["payload"]["content"] == content
+    assert event["metadata"]["tool"] == "ChatGPT"
+
+
+def test_ingest_advances_head_and_rewind_is_noop(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+
+    monkeypatch.setattr(sys, "stdin", io.StringIO("prompt text"))
+    assert main(["ingest", "prompt"]) == 0
+
+    monkeypatch.setattr(sys, "stdin", io.StringIO("response text"))
+    assert main(["ingest", "response"]) == 0
+
+    events = _read_log(tmp_path / "events.jsonl")
+    assert len(events) == 2
+    assert events[0]["prev"] is None
+    assert events[1]["prev"] == events[0]["hash"]
+
+    log_path = tmp_path / "events.jsonl"
+    all_entries = list(replay_events(log_path))
+    full_graph = reduce_events(BackboneGraph(), all_entries)
+    rewind_graph = reduce_events(BackboneGraph(), all_entries[:-1])
+
+    assert snapshot_identity(snapshot_dict(full_graph)) == snapshot_identity(snapshot_dict(rewind_graph))
+
+
+def test_ingest_refuses_without_root(tmp_path: Path, monkeypatch) -> None:
+    (tmp_path / RHIZOME_ROOT_MARKER).unlink()
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "stdin", io.StringIO("prompt text"))
+
+    with pytest.raises(SystemExit, match="refused"):
+        main(["ingest", "prompt"])

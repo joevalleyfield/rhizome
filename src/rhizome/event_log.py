@@ -110,6 +110,8 @@ ALLOWED_EVENT_TYPES: List[str] = [
     "cell_deleted",
     "cell_executed",
     "append_message",
+    "prompt_captured",
+    "response_captured",
     # Projection/chunk events (draft)
     "chunk_created",
     "chunk_replaced",

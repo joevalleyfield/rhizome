@@ -45,3 +45,11 @@ Rhizome as a canonical log for conversational provenance.
   - HEAD advances on append.
   - rewind restores prior state.
 - Running the commands outside a workspace root refuses with the existing gate.
+
+## Outcome
+
+- Added `rhizome ingest prompt|response` CLI commands to capture stdin as
+  `prompt_captured`/`response_captured` events with `tool = "ChatGPT"`.
+- Allowed the new event types in the event log and reducer as no-ops.
+- Added CLI tests for verbatim capture, hash-chain advancement, and rewind
+  equivalence, plus refusal without a workspace root.

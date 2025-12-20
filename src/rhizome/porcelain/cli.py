@@ -42,6 +42,7 @@ from rhizome.tools.recompute import apply_batch
 
 TOOL_NAME = "porcelain_cli"
 TOOL_VERSION = "0.1.0"
+INGEST_TOOL = "ChatGPT"
 
 
 def _now_iso() -> str:
@@ -1073,6 +1074,22 @@ def _handle_log(args: argparse.Namespace) -> int:
     raise SystemExit(f"unknown log subcommand: {args.log_command}")
 
 
+def _handle_ingest(args: argparse.Namespace) -> int:
+    raw = sys.stdin.read()
+    etype = "prompt_captured" if args.ingest_command == "prompt" else "response_captured"
+    event = {
+        "id": random_uuid(),
+        "ts": _now_iso(),
+        "type": etype,
+        "actor": args.actor or TOOL_NAME,
+        "context": None,
+        "payload": {"content": raw},
+        "metadata": {"tool": INGEST_TOOL},
+    }
+    _apply_events(args.log, [event], actor=event["actor"], tool=INGEST_TOOL, version=TOOL_VERSION)
+    return 0
+
+
 def _add_common_workspace(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--nodes-dir", type=Path, default=Path("nodes"), help="directory to store nodes")
     parser.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log path")
@@ -1173,6 +1190,19 @@ def _add_log(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     replay.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log file")
 
 
+def _add_ingest(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    ingest = subparsers.add_parser("ingest", help="ingest prompt/response from stdin")
+    ingest_sub = ingest.add_subparsers(dest="ingest_command", required=True)
+
+    prompt = ingest_sub.add_parser("prompt", help="capture a prompt from stdin")
+    prompt.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log path")
+    prompt.add_argument("--actor", help="actor string for emitted events")
+
+    response = ingest_sub.add_parser("response", help="capture a response from stdin")
+    response.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log path")
+    response.add_argument("--actor", help="actor string for emitted events")
+
+
 def _add_bundle(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     bundle = subparsers.add_parser("bundle", help="bundle operations")
     bundle_sub = bundle.add_subparsers(dest="bundle_command", required=True)
@@ -1255,6 +1285,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_graph(subparsers)
     _add_snapshot(subparsers)
     _add_log(subparsers)
+    _add_ingest(subparsers)
     _add_bundle(subparsers)
     _add_flow(subparsers)
     _add_projection(subparsers)
@@ -1291,6 +1322,8 @@ def main(argv: list[str] | None = None) -> int:
             return _handle_snapshot_save(args)
     if args.command == "log":
         return _handle_log(args)
+    if args.command == "ingest":
+        return _handle_ingest(args)
     if args.command == "bundle":
         if args.bundle_command == "accept":
             return _handle_bundle_accept(args)
