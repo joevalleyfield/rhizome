@@ -22,6 +22,9 @@ kinds, which undermines determinism.
   - Exposed properties.
   - Supported traversals.
   - Disallowed cross-surface inference.
+- A short inventory of known surfaces with pointers to their canonical docs
+  (ex: `schema/`, `docs/design/`, or projection-specific files), so the schema
+  contracts remain anchored to existing definitions.
 
 ## Constraints
 
@@ -32,3 +35,5 @@ kinds, which undermines determinism.
 
 - For each existing projection surface, a reader can determine which selection
   kinds and properties are valid and which are invalid.
+- Each surface entry names its canonical reference document or module so
+  downstream tasks can validate changes against the same source.
