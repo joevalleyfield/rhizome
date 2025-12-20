@@ -11,7 +11,7 @@ import shutil
 import tempfile
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, Iterable, Tuple
+from typing import Dict, Iterable, Optional, Tuple
 
 
 import json
@@ -32,6 +32,7 @@ from rhizome.projection.resolve import resolve_node_any
 from rhizome.projection.source_tree import CONTENT_MARKER, META_SUFFIX, ORIGIN, plan_source_tree_changes
 from rhizome.projection.response_outline import build_response_outline
 from rhizome.projection.response_split import build_response_parts
+from rhizome.selection import build_outline_selection, save_selection
 from rhizome_tui.app import run as run_tui
 from rhizome.provenance import PROVENANCE_EDGE_ROLES, ProvenanceEdgeInput, build_provenance_edge_mapping
 from rhizome.snapshot import load_snapshot, save_snapshot, snapshot_dict
@@ -1180,6 +1181,35 @@ def _cmd_projection_response_outline(log_path: Path, *, use_last: bool) -> int:
     return 0
 
 
+def _latest_response_entry(log_path: Path) -> Optional[EventLogEntry]:
+    events = list(replay_events(log_path))
+    for entry in reversed(events):
+        if entry.type == "response_captured":
+            return entry
+    return None
+
+
+def _cmd_select_outline(log_path: Path, selector: str) -> int:
+    context = resolve_workspace_context(log_path)
+    if not context.in_jurisdiction:
+        raise SystemExit(f"refused: {context.reason.value}")
+    response = _latest_response_entry(log_path)
+    if response is None:
+        print("no response_captured events found", file=sys.stderr)
+        return 1
+    response_text = _event_content(response)
+    sections = build_response_outline(response.id, response_text)
+    try:
+        selection = build_outline_selection(response.id, sections, selector)
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
+    if context.root_path is None:
+        raise SystemExit("workspace root missing")
+    save_selection(context.root_path, selection)
+    print(json.dumps(selection.to_dict(), ensure_ascii=False))
+    return 0
+
+
 def _resolve_snapshot_id_if_manifest(snapshot_id: str, manifest_paths: list[Path]) -> str:
     if not manifest_paths:
         return snapshot_id
@@ -1400,6 +1430,12 @@ def _add_projection(subparsers: argparse._SubParsersAction[argparse.ArgumentPars
     response_outline.add_argument("--last", action="store_true", help="use the most recent response")
 
 
+def _add_select(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    select = subparsers.add_parser("select", help="select response outline elements")
+    select.add_argument("selector", help="outline selector (index or label)")
+    select.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log path")
+
+
 def _add_tui(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     tui = subparsers.add_parser("tui", help="interactive projection viewer")
     tui.add_argument("--log", type=Path, default=None, help="event log path")
@@ -1431,6 +1467,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_bundle(subparsers)
     _add_flow(subparsers)
     _add_projection(subparsers)
+    _add_select(subparsers)
     _add_tui(subparsers)
 
     return parser
@@ -1486,6 +1523,8 @@ def main(argv: list[str] | None = None) -> int:
             return _cmd_projection_response_split(args.log, use_last=args.last)
         if args.projection_command == "response-outline":
             return _cmd_projection_response_outline(args.log, use_last=args.last)
+    if args.command == "select":
+        return _cmd_select_outline(args.log, args.selector)
     if args.command == "tui":
         return _handle_tui(args)
     parser.error(f"unknown command: {args.command}")

@@ -1,0 +1,64 @@
+from __future__ import annotations
+
+import io
+import json
+import sys
+from pathlib import Path
+
+import pytest
+
+from rhizome.porcelain.cli import main
+from rhizome.selection import selection_path
+from rhizome.workspace import RHIZOME_ROOT_MARKER
+
+
+def _seed_response(tmp_path: Path, monkeypatch, text: str) -> None:
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "stdin", io.StringIO(text))
+    assert main(["ingest", "response"]) == 0
+
+
+def test_select_outline_by_index(tmp_path: Path, monkeypatch, capsys) -> None:
+    response_text = (
+        "# Setup\n"
+        "First line.\n\n"
+        "```bash\n"
+        "$ echo hi\n"
+        "```\n\n"
+        "## Details\n"
+        "- item one\n\n"
+        "Paragraph.\n"
+    )
+    _seed_response(tmp_path, monkeypatch, response_text)
+
+    assert main(["select", "outline:2"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+
+    assert payload["entries"][0]["item_type"] == "example"
+    assert selection_path(tmp_path).exists()
+
+
+def test_select_outline_section_with_descendants(tmp_path: Path, monkeypatch, capsys) -> None:
+    response_text = (
+        "# Setup\n"
+        "Intro.\n\n"
+        "## Details\n"
+        "- item one\n"
+        "- item two\n\n"
+        "Paragraph.\n"
+    )
+    _seed_response(tmp_path, monkeypatch, response_text)
+
+    assert main(["select", "section+:Details"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+
+    assert payload["entries"][0]["kind"] == "section"
+    assert len(payload["entries"]) > 1
+
+
+def test_select_refuses_without_root(tmp_path: Path, monkeypatch) -> None:
+    (tmp_path / RHIZOME_ROOT_MARKER).unlink()
+    monkeypatch.chdir(tmp_path)
+
+    with pytest.raises(SystemExit, match="refused"):
+        main(["select", "outline:1"])

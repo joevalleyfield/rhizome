@@ -1,0 +1,199 @@
+"""Ephemeral selection over response outline projections."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+import json
+from pathlib import Path
+import re
+from typing import Iterable, List, Optional, Tuple
+
+from rhizome.projection.response_outline import OutlineItem, OutlineSection
+
+
+_SELECTOR_PATTERN = re.compile(r"^(?P<kind>section|outline|item)(?P<plus>\+)?:(?P<value>.+)$")
+
+
+@dataclass(frozen=True)
+class SelectionEntry:
+    kind: str
+    section_index: int
+    section_title: str
+    item_index: Optional[int] = None
+    item_type: Optional[str] = None
+    item_content: Optional[str] = None
+
+    def to_dict(self) -> dict:
+        return {
+            "kind": self.kind,
+            "section_index": self.section_index,
+            "section_title": self.section_title,
+            "item_index": self.item_index,
+            "item_type": self.item_type,
+            "item_content": self.item_content,
+        }
+
+
+@dataclass(frozen=True)
+class Selection:
+    selector: str
+    response_id: str
+    entries: List[SelectionEntry]
+
+    def to_dict(self) -> dict:
+        return {
+            "selection_type": "response_outline",
+            "selector": self.selector,
+            "response_id": self.response_id,
+            "entries": [entry.to_dict() for entry in self.entries],
+        }
+
+
+def selection_path(workspace_root: Path) -> Path:
+    return workspace_root / "tmp" / "selection.json"
+
+
+def save_selection(workspace_root: Path, selection: Selection) -> Path:
+    path = selection_path(workspace_root)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(selection.to_dict(), indent=2), encoding="utf-8")
+    return path
+
+
+def load_selection(workspace_root: Path) -> Optional[dict]:
+    path = selection_path(workspace_root)
+    if not path.exists():
+        return None
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def build_outline_selection(
+    response_id: str, sections: Iterable[OutlineSection], selector: str
+) -> Selection:
+    kind, value, include_descendants = _parse_selector(selector)
+    section_list = list(sections)
+    if not section_list:
+        raise ValueError("no outline sections available")
+    if kind == "section":
+        section_index, section = _select_section(section_list, value)
+        entries = [SelectionEntry(kind="section", section_index=section_index, section_title=section.title)]
+        if include_descendants:
+            entries.extend(_section_items(section_index, section))
+        return Selection(selector=selector, response_id=response_id, entries=entries)
+    item_index, section_index, section, item = _select_item(section_list, value)
+    entries = [
+        SelectionEntry(
+            kind="item",
+            section_index=section_index,
+            section_title=section.title,
+            item_index=item_index,
+            item_type=item.item_type,
+            item_content=item.content,
+        )
+    ]
+    return Selection(selector=selector, response_id=response_id, entries=entries)
+
+
+def _parse_selector(selector: str) -> Tuple[str, str, bool]:
+    raw = selector.strip()
+    if not raw:
+        raise ValueError("selection cannot be empty")
+    include_descendants = False
+    kind = "item"
+    value = raw
+    match = _SELECTOR_PATTERN.match(raw)
+    if match:
+        kind = match.group("kind")
+        value = match.group("value").strip()
+        include_descendants = bool(match.group("plus"))
+    if kind == "outline":
+        kind = "item"
+    if kind == "section" and value.endswith("+"):
+        value = value[:-1].strip()
+        include_descendants = True
+    value = _strip_quotes(value)
+    if not value:
+        raise ValueError("selection value cannot be empty")
+    return kind, value, include_descendants
+
+
+def _strip_quotes(value: str) -> str:
+    if len(value) >= 2 and value[0] == value[-1] and value[0] in ("\"", "'"):
+        return value[1:-1]
+    return value
+
+
+def _select_section(sections: List[OutlineSection], value: str) -> Tuple[int, OutlineSection]:
+    if value.isdigit():
+        index = int(value)
+        if index < 1 or index > len(sections):
+            raise ValueError(f"section index out of range: {value}")
+        return index, sections[index - 1]
+    matches = _match_by_label(
+        [(idx + 1, section.title) for idx, section in enumerate(sections)], value
+    )
+    if len(matches) == 1:
+        index, _ = matches[0]
+        return index, sections[index - 1]
+    if not matches:
+        raise ValueError(f"no section matches '{value}'")
+    options = ", ".join(str(idx) for idx, _ in matches)
+    raise ValueError(f"ambiguous section label '{value}' (matches: {options})")
+
+
+def _select_item(
+    sections: List[OutlineSection], value: str
+) -> Tuple[int, int, OutlineSection, OutlineItem]:
+    flattened = _flatten_items(sections)
+    if value.isdigit():
+        index = int(value)
+        if index < 1 or index > len(flattened):
+            raise ValueError(f"outline item index out of range: {value}")
+        return flattened[index - 1]
+    matches = _match_by_label([(entry[0], entry[3].content) for entry in flattened], value)
+    if len(matches) == 1:
+        index, _ = matches[0]
+        for entry in flattened:
+            if entry[0] == index:
+                return entry
+    if not matches:
+        raise ValueError(f"no outline item matches '{value}'")
+    options = ", ".join(str(idx) for idx, _ in matches)
+    raise ValueError(f"ambiguous outline item label '{value}' (matches: {options})")
+
+
+def _match_by_label(candidates: Iterable[Tuple[int, str]], value: str) -> List[Tuple[int, str]]:
+    needle = value.strip().lower()
+    matches = []
+    for index, label in candidates:
+        if needle in (label or "").lower():
+            matches.append((index, label))
+    return matches
+
+
+def _flatten_items(
+    sections: List[OutlineSection],
+) -> List[Tuple[int, int, OutlineSection, OutlineItem]]:
+    flattened: List[Tuple[int, int, OutlineSection, OutlineItem]] = []
+    idx = 1
+    for section_index, section in enumerate(sections, start=1):
+        for item in section.items:
+            flattened.append((idx, section_index, section, item))
+            idx += 1
+    return flattened
+
+
+def _section_items(section_index: int, section: OutlineSection) -> List[SelectionEntry]:
+    entries: List[SelectionEntry] = []
+    for item_index, item in enumerate(section.items, start=1):
+        entries.append(
+            SelectionEntry(
+                kind="item",
+                section_index=section_index,
+                section_title=section.title,
+                item_index=item_index,
+                item_type=item.item_type,
+                item_content=item.content,
+            )
+        )
+    return entries
