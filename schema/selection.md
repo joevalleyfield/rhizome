@@ -31,6 +31,9 @@ within that surface schema.
 Cross-surface inference is not implicit and must be expressed as composed
 selections rather than a single selector.
 
+If a surface marks a node as opaque (payload only), selection treats it as a
+hard traversal boundary. Opaque payloads are not parsed or descended into.
+
 ### Structural selection is first-class
 
 Structural concerns have highest precedence and lowest friction, including:

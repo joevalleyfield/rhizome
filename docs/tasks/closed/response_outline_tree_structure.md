@@ -12,9 +12,9 @@ adjacency.
 
 ## Motivation
 
-Flat sections force downstream selection and framing to infer scope heuristically.
-A tree-structured outline aligns with common document outline behavior and makes
-section ownership explicit for selection and prompts.
+Flat sections force downstream selection and framing to infer scope
+heuristically. A tree-structured outline aligns with common document outline
+behavior and makes section ownership explicit for selection and prompts.
 
 ## Deliverables
 

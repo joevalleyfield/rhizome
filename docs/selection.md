@@ -16,63 +16,71 @@ meaning unless you explicitly request semantic matching.
 ## Surface: response outline
 
 Selections operate on the most recent `response_captured` event and its
-response-outline projection. The outline is a hierarchy of:
+response-outline projection. The outline is a rooted, ordered tree of:
 
 - sections
-- items (prose, list, code)
+- headings
+- paragraphs
+- lists and list items
+- code blocks
+- blockquotes
+
+Each node is either expanded (children) or opaque (payload), never both. Opaque
+nodes are traversal boundaries.
 
 ## Selector shapes
 
-Selectors are strings passed to `rhizome select`.
+Selectors are strings passed to `rhizome select`. The shape is path-first and
+structural (XPath-shaped, but not XPath):
 
-- `outline:<value>` selects a single outline item.
-- `item:<value>` is an alias for `outline:<value>`.
-- `section:<value>` selects a section heading.
-- `section+:<value>` selects a section and its items.
+- Ordered child traversal is the default axis.
+- Positional filters select a sibling by index (1-based).
+- Kind filters select by node kind.
+- Descendant traversal (`//`) is allowed.
 
-`<value>` can be a 1-based index or a label string.
+Selection never descends into opaque payloads.
 
 ### Examples
 
-Select the second outline item by index:
+Select the second section by position:
 
 ```bash
-rhizome select outline:2
+rhizome select section[2]
 ```
 
-Select a section by title:
+Select the heading within the second section:
 
 ```bash
-rhizome select section:Details
+rhizome select section[2]/heading
 ```
 
-Select a section and its items:
+Select the first code block anywhere in the outline:
 
 ```bash
-rhizome select section+:Details
+rhizome select //codeblock[1]
 ```
 
 ## Exact vs semantic matching
 
-By default, label matching is exact (case-insensitive). If you want contains
+By default, payload matching is exact (case-insensitive). If you want contains
 matching, you must opt in with a semantic predicate gate using `?`:
 
-- `section:tail` requires an exact label match (case-insensitive).
-- `section?:tail` matches any section label containing `tail`.
-- `outline?:line` matches any item label containing `line`.
+- `heading:tail` requires an exact payload match (case-insensitive).
+- `heading?:tail` matches any heading payload containing `tail`.
+- `paragraph?:line` matches any paragraph payload containing `line`.
 
 ### Semantic match examples
 
 Exact match (fails if the label is only a substring):
 
 ```bash
-rhizome select section:tail
+rhizome select heading:tail
 ```
 
 Contains match (semantic gate enabled):
 
 ```bash
-rhizome select section?:tail
+rhizome select heading?:tail
 ```
 
 ## Empty selections
@@ -93,10 +101,9 @@ Fields include:
 
 Each entry includes:
 
-- `kind`: `section` or `item`
-- `section_index`, `section_title`
-- `item_index`, `item_type`, `item_content` (for item entries)
-- `item_labels` (optional list of labels, e.g. `example`)
+- `kind`: the outline node kind
+- `path`: ordered child indices from the root
+- `payload`: present only for opaque nodes
 
 ## Notes
 

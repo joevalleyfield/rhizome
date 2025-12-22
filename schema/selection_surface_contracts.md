@@ -19,19 +19,37 @@ or schema beyond documenting current contracts.
   - src/rhizome/selection.py
 - Structural kinds:
   - section
-  - item
+  - heading
+  - paragraph
+  - list
+  - list_item
+  - codeblock
+  - blockquote
 - Properties:
-  - section: title, index (1-based in selection)
-  - item: item_type (prose | list | code), content summary, index
-  - item labels: optional labels attached to items (ex: `example`)
+  - section: ordered children, optional provenance metadata (e.g., source
+    heading level)
+  - heading: payload (inline text/markup)
+  - paragraph: payload (verbatim text)
+  - list: ordered children (list_item)
+  - list_item: payload (verbatim text)
+  - codeblock: payload (verbatim text, optional language hint)
+  - blockquote: payload (verbatim text)
 - Traversals:
-  - section -> ordered items
-  - outline order is deterministic by projection output sequence
+  - ordered child traversal is the default axis
+  - descendant traversal is allowed
+  - selection never descends into opaque payloads
 - Notes:
+  - The response outline is a rooted, ordered tree; section is the only
+    node that introduces outline hierarchy (list and list_item introduce
+    local containment only).
+  - Each node is either expanded (children) or opaque (payload), never both.
+  - Headings are content nodes, not containers; section nesting is derived from
+    heading depth. An implicit root section contains content before the first
+    heading.
   - Node kinds represent traversable structural units; semantic intent belongs
     in annotations or predicate-gated selection, not kinds.
-  - Selection operates on outline sections/items only; it does not reach back
-    into the response-split parts directly.
+  - Selection operates on outline nodes only; it does not reach into the
+    response-split parts directly.
 
 ## Response split surface
 
