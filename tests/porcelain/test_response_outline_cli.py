@@ -32,11 +32,14 @@ def test_projection_response_outline_last(tmp_path: Path, monkeypatch, capsys) -
     output = capsys.readouterr().out.strip().splitlines()
 
     assert output[0] == "# Setup"
-    assert output[1] == "- note: First line. Second paragraph."
-    assert output[2] == "- code (example): bash: $ echo hi"
+    assert output[1] == "- paragraph: First line."
+    assert output[2] == "- paragraph: Second paragraph."
+    assert output[3] == "- codeblock: bash: $ echo hi"
     assert output[4] == "## Details"
-    assert output[5] == "- list: item one"
-    assert output[6] == "- note: Paragraph."
+    assert output[5] == "- list:"
+    assert output[6] == "  - item: item one"
+    assert output[7] == "  - item: item two"
+    assert output[8] == "- paragraph: Paragraph."
 
 
 def test_projection_response_outline_refuses_without_root(tmp_path: Path, monkeypatch) -> None:

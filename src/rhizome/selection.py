@@ -8,38 +8,34 @@ from pathlib import Path
 import re
 from typing import Iterable, List, Optional, Tuple
 
-from rhizome.projection.response_outline import (
-    OutlineItem,
-    OutlineSection,
-    iter_outline_items,
-    iter_outline_sections,
-)
+from rhizome.projection.response_outline import OutlineNode, iter_outline_nodes
 
 
-_SELECTOR_PATTERN = re.compile(
-    r"^(?P<kind>section|outline|item)(?P<predicate>\?)?(?P<plus>\+)?:(?P<value>.+)$"
-)
+_KIND_PATTERN = re.compile(r"^(?P<kind>[a-z_]+)(?P<predicate>\?)?:(?P<value>.+)$")
+
+
+_VALID_KINDS = {
+    "section",
+    "heading",
+    "paragraph",
+    "list",
+    "list_item",
+    "codeblock",
+    "blockquote",
+}
 
 
 @dataclass(frozen=True)
 class SelectionEntry:
     kind: str
-    section_index: int
-    section_title: str
-    item_index: Optional[int] = None
-    item_type: Optional[str] = None
-    item_content: Optional[str] = None
-    item_labels: Optional[List[str]] = None
+    path: List[int]
+    payload: Optional[str] = None
 
     def to_dict(self) -> dict:
         return {
             "kind": self.kind,
-            "section_index": self.section_index,
-            "section_title": self.section_title,
-            "item_index": self.item_index,
-            "item_type": self.item_type,
-            "item_content": self.item_content,
-            "item_labels": self.item_labels,
+            "path": self.path,
+            "payload": self.payload,
         }
 
 
@@ -76,69 +72,37 @@ def load_selection(workspace_root: Path) -> Optional[dict]:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def build_outline_selection(
-    response_id: str, sections: Iterable[OutlineSection], selector: str
-) -> Selection:
-    kind, value, include_descendants, semantic = _parse_selector(selector)
-    section_list = list(sections)
-    if not section_list:
-        raise ValueError("no outline sections available")
-    if kind == "section":
-        selection = _select_section(section_list, value, semantic)
-        if selection is None:
-            return Selection(selector=selector, response_id=response_id, entries=[])
-        section_index, section = selection
-        entries = [SelectionEntry(kind="section", section_index=section_index, section_title=section.title)]
-        entries.extend(_section_items(section_index, section))
-        if include_descendants:
-            entries.extend(_descendant_items(section_list, section))
+def build_outline_selection(response_id: str, root: OutlineNode, selector: str) -> Selection:
+    selector = selector.strip()
+    if not selector:
+        raise ValueError("selection cannot be empty")
+    kind_query = _parse_kind_query(selector)
+    if kind_query is not None:
+        kind, value, semantic = kind_query
+        entries = _select_by_kind(root, kind, value, semantic)
         return Selection(selector=selector, response_id=response_id, entries=entries)
-    selection = _select_item(section_list, value, semantic)
-    if selection is None:
-        return Selection(selector=selector, response_id=response_id, entries=[])
-    item_index, section_index, section, item = selection
-    entries = [
-        SelectionEntry(
-            kind="item",
-            section_index=section_index,
-            section_title=section.title,
-            item_index=item_index,
-            item_type=item.item_type,
-            item_content=item.content,
-            item_labels=list(item.labels) if item.labels else None,
-        )
-    ]
+    entries = _select_by_path(root, selector)
     return Selection(selector=selector, response_id=response_id, entries=entries)
 
 
-def _parse_selector(selector: str) -> Tuple[str, str, bool, bool]:
-    raw = selector.strip()
-    if not raw:
-        raise ValueError("selection cannot be empty")
-    if ":" in raw and not _SELECTOR_PATTERN.match(raw):
-        prefix = raw.split(":", 1)[0].strip()
-        prefix = prefix.rstrip("+").rstrip("?")
-        if prefix and prefix not in {"section", "outline", "item"}:
+def _parse_kind_query(selector: str) -> Optional[Tuple[str, str, bool]]:
+    if ":" not in selector:
+        return None
+    match = _KIND_PATTERN.match(selector)
+    if not match:
+        prefix = selector.split(":", 1)[0].strip().rstrip("?")
+        if prefix and prefix not in _VALID_KINDS:
             raise ValueError(f"unknown selection kind: {prefix}")
-    include_descendants = False
-    semantic = False
-    kind = "item"
-    value = raw
-    match = _SELECTOR_PATTERN.match(raw)
-    if match:
-        kind = match.group("kind")
-        value = match.group("value").strip()
-        include_descendants = bool(match.group("plus"))
-        semantic = bool(match.group("predicate"))
-    if kind == "outline":
-        kind = "item"
-    if kind == "section" and value.endswith("+"):
-        value = value[:-1].strip()
-        include_descendants = True
+        return None
+    kind = match.group("kind")
+    value = match.group("value").strip()
+    semantic = bool(match.group("predicate"))
+    if kind not in _VALID_KINDS:
+        raise ValueError(f"unknown selection kind: {kind}")
     value = _strip_quotes(value)
     if not value:
         raise ValueError("selection value cannot be empty")
-    return kind, value, include_descendants, semantic
+    return kind, value, semantic
 
 
 def _strip_quotes(value: str) -> str:
@@ -147,115 +111,116 @@ def _strip_quotes(value: str) -> str:
     return value
 
 
-def _select_section(
-    sections: List[OutlineSection], value: str, semantic: bool
-) -> Optional[Tuple[int, OutlineSection]]:
-    ordered_sections = iter_outline_sections(sections)
-    if value.isdigit():
-        index = int(value)
-        if index < 1 or index > len(ordered_sections):
-            raise ValueError(f"section index out of range: {value}")
-        return ordered_sections[index - 1]
-    matches = _match_by_label(
-        [(idx, section.title) for idx, section in ordered_sections], value, semantic
-    )
-    if len(matches) == 1:
-        index, _ = matches[0]
-        for candidate_index, section in ordered_sections:
-            if candidate_index == index:
-                return candidate_index, section
-    if not matches:
-        return None
-    options = ", ".join(str(idx) for idx, _ in matches)
-    raise ValueError(f"ambiguous section label '{value}' (matches: {options})")
+def _select_by_kind(root: OutlineNode, kind: str, value: str, semantic: bool) -> List[SelectionEntry]:
+    matches = _match_by_payload(_iter_nodes(root), kind, value, semantic)
+    return [SelectionEntry(kind=node.kind, path=path, payload=node.payload) for path, node in matches]
 
 
-def _select_item(
-    sections: List[OutlineSection], value: str, semantic: bool
-) -> Optional[Tuple[int, int, OutlineSection, OutlineItem]]:
-    flattened = iter_outline_items(sections)
-    if value.isdigit():
-        index = int(value)
-        if index < 1 or index > len(flattened):
-            raise ValueError(f"outline item index out of range: {value}")
-        _, section_index, _, section, item = flattened[index - 1]
-        return index, section_index, section, item
-    matches = _match_by_label(
-        [(entry[0], entry[4].content) for entry in flattened], value, semantic
-    )
-    if len(matches) == 1:
-        index, _ = matches[0]
-        for entry in flattened:
-            if entry[0] == index:
-                _, section_index, _, section, item = entry
-                return index, section_index, section, item
-    if not matches:
-        return None
-    options = ", ".join(str(idx) for idx, _ in matches)
-    raise ValueError(f"ambiguous outline item label '{value}' (matches: {options})")
-
-
-def _match_by_label(
-    candidates: Iterable[Tuple[int, str]], value: str, semantic: bool
-) -> List[Tuple[int, str]]:
+def _match_by_payload(
+    candidates: Iterable[Tuple[List[int], OutlineNode]], kind: str, value: str, semantic: bool
+) -> List[Tuple[List[int], OutlineNode]]:
     needle = value.strip().lower()
-    matches = []
-    for index, label in candidates:
-        haystack = (label or "").lower()
+    matches: List[Tuple[List[int], OutlineNode]] = []
+    for path, node in candidates:
+        if node.kind != kind:
+            continue
+        if node.payload is None:
+            continue
+        haystack = node.payload.lower()
         if (needle in haystack) if semantic else (needle == haystack):
-            matches.append((index, label))
+            matches.append((path, node))
     return matches
 
 
-def _flatten_items(
-    sections: List[OutlineSection],
-) -> List[Tuple[int, int, int, OutlineSection, OutlineItem]]:
-    return iter_outline_items(sections)
+def _select_by_path(root: OutlineNode, selector: str) -> List[SelectionEntry]:
+    steps = _parse_path(selector)
+    nodes = [(root, [])]
+    for axis, kind, index in steps:
+        nodes = _apply_step(nodes, axis, kind, index)
+        if not nodes:
+            return []
+    return [SelectionEntry(kind=node.kind, path=path, payload=node.payload) for node, path in nodes]
 
 
-def _section_items(section_index: int, section: OutlineSection) -> List[SelectionEntry]:
-    entries: List[SelectionEntry] = []
-    for item_index, item in enumerate(section.items, start=1):
-        entries.append(
-            SelectionEntry(
-                kind="item",
-                section_index=section_index,
-                section_title=section.title,
-                item_index=item_index,
-                item_type=item.item_type,
-                item_content=item.content,
-                item_labels=list(item.labels) if item.labels else None,
-            )
-        )
-    return entries
-
-
-def _descendant_items(sections: List[OutlineSection], target: OutlineSection) -> List[SelectionEntry]:
-    entries: List[SelectionEntry] = []
-    flattened = iter_outline_items(sections)
-    for _, section_index, local_index, section, item in flattened:
-        if section is target:
+def _parse_path(selector: str) -> List[Tuple[str, str, Optional[int]]]:
+    steps: List[Tuple[str, str, Optional[int]]] = []
+    idx = 0
+    axis = "child"
+    if selector.startswith("//"):
+        axis = "descendant"
+        idx = 2
+    elif selector.startswith("/"):
+        idx = 1
+    while idx < len(selector):
+        if selector.startswith("//", idx):
+            axis = "descendant"
+            idx += 2
             continue
-        if _is_descendant_section(section, target):
-            entries.append(
-                SelectionEntry(
-                    kind="item",
-                    section_index=section_index,
-                    section_title=section.title,
-                    item_index=local_index,
-                    item_type=item.item_type,
-                    item_content=item.content,
-                    item_labels=list(item.labels) if item.labels else None,
-                )
-            )
-    return entries
+        if selector[idx] == "/":
+            axis = "child"
+            idx += 1
+            continue
+        kind_match = re.match(r"[a-z_]+", selector[idx:])
+        if not kind_match:
+            raise ValueError(f"invalid selector syntax: {selector}")
+        kind = kind_match.group(0)
+        if kind not in _VALID_KINDS:
+            raise ValueError(f"unknown selection kind: {kind}")
+        idx += len(kind)
+        index = None
+        if idx < len(selector) and selector[idx] == "[":
+            end = selector.find("]", idx)
+            if end == -1:
+                raise ValueError(f"invalid selector syntax: {selector}")
+            raw_index = selector[idx + 1 : end].strip()
+            if not raw_index.isdigit():
+                raise ValueError(f"invalid selector index: {raw_index}")
+            index = int(raw_index)
+            idx = end + 1
+        steps.append((axis, kind, index))
+        axis = "child"
+    if not steps:
+        raise ValueError("selection cannot be empty")
+    return steps
 
 
-def _is_descendant_section(section: OutlineSection, ancestor: OutlineSection) -> bool:
-    nodes = list(ancestor.children)
-    while nodes:
-        node = nodes.pop()
-        if node is section:
-            return True
-        nodes.extend(node.children)
-    return False
+def _apply_step(
+    nodes: List[Tuple[OutlineNode, List[int]]], axis: str, kind: str, index: Optional[int]
+) -> List[Tuple[OutlineNode, List[int]]]:
+    candidates: List[Tuple[OutlineNode, List[int]]] = []
+    if axis == "child":
+        for node, path in nodes:
+            if node.payload is not None:
+                continue
+            for child_index, child in enumerate(node.children, start=1):
+                if child.kind == kind:
+                    candidates.append((child, path + [child_index]))
+    else:
+        for node, path in nodes:
+            for descendant, descendant_path in _descendants(node, path):
+                if descendant.kind == kind:
+                    candidates.append((descendant, descendant_path))
+    if index is None:
+        return candidates
+    if index < 1 or index > len(candidates):
+        raise ValueError(f"selection index out of range: {index}")
+    return [candidates[index - 1]]
+
+
+def _descendants(node: OutlineNode, path: List[int]) -> Iterable[Tuple[OutlineNode, List[int]]]:
+    if node.payload is not None:
+        return []
+    nodes: List[Tuple[OutlineNode, List[int]]] = []
+    for idx, child in enumerate(node.children, start=1):
+        child_path = path + [idx]
+        nodes.append((child, child_path))
+        if child.payload is None:
+            nodes.extend(_descendants(child, child_path))
+    return nodes
+
+
+def _iter_nodes(root: OutlineNode) -> Iterable[Tuple[List[int], OutlineNode]]:
+    for path, node in iter_outline_nodes(root):
+        if not path:
+            continue
+        yield path, node

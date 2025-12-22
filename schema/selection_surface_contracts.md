@@ -39,9 +39,9 @@ or schema beyond documenting current contracts.
   - descendant traversal is allowed
   - selection never descends into opaque payloads
 - Notes:
-  - The response outline is a rooted, ordered tree; section is the only
-    node that introduces outline hierarchy (list and list_item introduce
-    local containment only).
+  - The response outline is a rooted, ordered tree; section is the only node
+    that introduces outline hierarchy (list and list_item introduce local
+    containment only).
   - Each node is either expanded (children) or opaque (payload), never both.
   - Headings are content nodes, not containers; section nesting is derived from
     heading depth. An implicit root section contains content before the first

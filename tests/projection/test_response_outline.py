@@ -16,19 +16,25 @@ def test_response_outline_groups_and_highlights() -> None:
         "- item two\n\n"
         "Paragraph.\n"
     )
-    sections = build_response_outline("resp-1", text)
+    root = build_response_outline("resp-1", text)
 
-    assert [section.title for section in sections] == ["Setup"]
-    assert [child.title for child in sections[0].children] == ["Details"]
-    assert [(item.item_type, item.content) for item in sections[0].items] == [
-        ("prose", "First line. Second paragraph."),
-        ("code", "bash: $ echo hi"),
-    ]
-    assert sections[0].items[1].labels == ["example"]
-    assert [(item.item_type, item.content) for item in sections[0].children[0].items] == [
-        ("list", "item one"),
-        ("prose", "Paragraph."),
-    ]
+    assert root.children[0].kind == "section"
+    setup = root.children[0]
+    assert setup.children[0].kind == "heading"
+    assert setup.children[0].payload == "Setup"
+    assert setup.children[1].kind == "paragraph"
+    assert setup.children[1].payload == "First line."
+    assert setup.children[2].kind == "paragraph"
+    assert setup.children[2].payload == "Second paragraph."
+    assert setup.children[3].kind == "codeblock"
+    assert setup.children[3].payload == "bash: $ echo hi"
+    details = setup.children[4]
+    assert details.kind == "section"
+    assert details.children[0].payload == "Details"
+    assert details.children[1].kind == "list"
+    assert [item.payload for item in details.children[1].children] == ["item one", "item two"]
+    assert details.children[2].kind == "paragraph"
+    assert details.children[2].payload == "Paragraph."
 
 
 def test_response_outline_nests_sections_by_heading_level() -> None:
@@ -41,8 +47,10 @@ def test_response_outline_nests_sections_by_heading_level() -> None:
         "More.\n"
     )
 
-    sections = build_response_outline("resp-1", text)
+    root = build_response_outline("resp-1", text)
 
-    assert [section.title for section in sections] == ["One"]
-    assert [child.title for child in sections[0].children] == ["Two"]
-    assert [child.title for child in sections[0].children[0].children] == ["Three"]
+    assert root.children[0].children[0].payload == "One"
+    assert root.children[0].children[1].kind == "paragraph"
+    assert root.children[0].children[2].children[0].payload == "Two"
+    assert root.children[0].children[2].children[1].kind == "paragraph"
+    assert root.children[0].children[2].children[2].children[0].payload == "Three"

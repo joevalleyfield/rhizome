@@ -8,6 +8,7 @@ from typing import Iterable, List, Tuple
 
 
 _LIST_PATTERN = re.compile(r"^\s*(?:[-*+]|\d+\.)\s+")
+_BLOCKQUOTE_PATTERN = re.compile(r"^\s*>\s?")
 
 
 @dataclass(frozen=True)
@@ -32,6 +33,17 @@ def _is_list_block(lines: Iterable[str]) -> bool:
             continue
         saw_content = True
         if not _LIST_PATTERN.match(line):
+            return False
+    return saw_content
+
+
+def _is_blockquote_block(lines: Iterable[str]) -> bool:
+    saw_content = False
+    for line in lines:
+        if not line.strip():
+            continue
+        saw_content = True
+        if not _BLOCKQUOTE_PATTERN.match(line):
             return False
     return saw_content
 
@@ -66,7 +78,12 @@ def _split_blocks(text: str) -> List[Tuple[str, str]]:
             idx += 1
         content = "".join(lines[start:idx])
         if content.strip():
-            part_type = "list" if _is_list_block(lines[start:idx]) else "prose"
+            if _is_list_block(lines[start:idx]):
+                part_type = "list"
+            elif _is_blockquote_block(lines[start:idx]):
+                part_type = "blockquote"
+            else:
+                part_type = "prose"
             blocks.append((part_type, content))
 
     return blocks

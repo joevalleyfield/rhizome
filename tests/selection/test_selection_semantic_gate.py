@@ -1,37 +1,43 @@
 from __future__ import annotations
 
-from rhizome.projection.response_outline import OutlineItem, OutlineSection
+from rhizome.projection.response_outline import OutlineNode
 from rhizome.selection import build_outline_selection
 
 
-def _sections() -> list[OutlineSection]:
-    return [
-        OutlineSection(
-            title="Setup",
-            level=1,
-            items=[OutlineItem("prose", "Intro line"), OutlineItem("code", "Run it")],
-        ),
-        OutlineSection(
-            title="Details",
-            level=1,
-            items=[OutlineItem("list", "Item one"), OutlineItem("prose", "Follow up")],
-        ),
-    ]
+def _root() -> OutlineNode:
+    setup = OutlineNode(
+        kind="section",
+        level=1,
+        children=[
+            OutlineNode(kind="heading", payload="Setup"),
+            OutlineNode(kind="paragraph", payload="Intro line"),
+            OutlineNode(kind="codeblock", payload="Run it"),
+        ],
+    )
+    details = OutlineNode(
+        kind="section",
+        level=1,
+        children=[
+            OutlineNode(kind="heading", payload="Details"),
+            OutlineNode(kind="list", children=[OutlineNode(kind="list_item", payload="Item one")]),
+            OutlineNode(kind="paragraph", payload="Follow up"),
+        ],
+    )
+    return OutlineNode(kind="section", level=0, children=[setup, details])
 
 
 def test_semantic_gate_allows_contains_for_sections() -> None:
-    selection = build_outline_selection("resp", _sections(), "section:tail")
+    selection = build_outline_selection("resp", _root(), "heading:tail")
     assert selection.entries == []
 
-    selection = build_outline_selection("resp", _sections(), "section?:tail")
-    assert selection.entries[0].section_title == "Details"
-    assert any(entry.kind == "item" for entry in selection.entries)
+    selection = build_outline_selection("resp", _root(), "heading?:tail")
+    assert selection.entries[0].payload == "Details"
 
 
 def test_semantic_gate_allows_contains_for_items() -> None:
-    selection = build_outline_selection("resp", _sections(), "outline:line")
+    selection = build_outline_selection("resp", _root(), "paragraph:line")
     assert selection.entries == []
 
-    selection = build_outline_selection("resp", _sections(), "outline?:line")
+    selection = build_outline_selection("resp", _root(), "paragraph?:line")
     assert len(selection.entries) == 1
-    assert selection.entries[0].item_content == "Intro line"
+    assert selection.entries[0].payload == "Intro line"

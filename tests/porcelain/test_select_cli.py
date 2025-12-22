@@ -31,11 +31,11 @@ def test_select_outline_by_index(tmp_path: Path, monkeypatch, capsys) -> None:
     )
     _seed_response(tmp_path, monkeypatch, response_text)
 
-    assert main(["select", "outline:2"]) == 0
+    assert main(["select", "//codeblock[1]"]) == 0
     payload = json.loads(capsys.readouterr().out)
 
-    assert payload["entries"][0]["item_type"] == "code"
-    assert payload["entries"][0]["item_labels"] == ["example"]
+    assert payload["entries"][0]["kind"] == "codeblock"
+    assert payload["entries"][0]["payload"] == "bash: $ echo hi"
     assert selection_path(tmp_path).exists()
 
 
@@ -50,10 +50,10 @@ def test_select_outline_section_with_descendants(tmp_path: Path, monkeypatch, ca
     )
     _seed_response(tmp_path, monkeypatch, response_text)
 
-    assert main(["select", "section+:Details"]) == 0
+    assert main(["select", "section[1]//paragraph"]) == 0
     payload = json.loads(capsys.readouterr().out)
 
-    assert payload["entries"][0]["kind"] == "section"
+    assert payload["entries"][0]["kind"] == "paragraph"
     assert len(payload["entries"]) > 1
 
 
@@ -62,4 +62,4 @@ def test_select_refuses_without_root(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.chdir(tmp_path)
 
     with pytest.raises(SystemExit, match="refused"):
-        main(["select", "outline:1"])
+        main(["select", "//paragraph[1]"])

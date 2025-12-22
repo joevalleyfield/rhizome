@@ -13,17 +13,13 @@ from rhizome.workspace import RHIZOME_ROOT_MARKER, WorkspaceContext, WorkspaceRe
 
 def _write_selection(tmp_path: Path) -> None:
     selection = Selection(
-        selector="outline:1",
+        selector="//codeblock[1]",
         response_id="resp-1",
         entries=[
             SelectionEntry(
-                kind="item",
-                section_index=1,
-                section_title="Setup",
-                item_index=1,
-                item_type="code",
-                item_content="echo hi",
-                item_labels=["example"],
+                kind="codeblock",
+                path=[1, 3],
+                payload="bash: $ echo hi",
             )
         ],
     )
@@ -46,8 +42,8 @@ def test_prompt_renders_selection_and_question(tmp_path: Path, monkeypatch, caps
     output = capsys.readouterr().out
 
     assert "Selected content:" in output
-    assert "- item 1 (code [example]):" in output
-    assert "echo hi" in output
+    assert "- codeblock [1/3]:" in output
+    assert "bash: $ echo hi" in output
     assert "Question:\nWhat next?" in output
 
 
@@ -101,7 +97,7 @@ def test_prompt_framed_section_only(tmp_path: Path, monkeypatch, capsys) -> None
     )
     _seed_conversation(tmp_path, monkeypatch, prompt="How do I echo?\n", response=response_text)
 
-    assert main(["select", "section:Setup"]) == 0
+    assert main(["select", "section[1]"]) == 0
     assert main(["prompt", "--framed", "What next?"]) == 0
     output = capsys.readouterr().out
 
@@ -129,7 +125,7 @@ def test_prompt_framed_section_and_item(tmp_path: Path, monkeypatch, capsys) -> 
     )
     _seed_conversation(tmp_path, monkeypatch, prompt="How do I echo?\n", response=response_text)
 
-    assert main(["select", "outline:2"]) == 0
+    assert main(["select", "//codeblock[1]"]) == 0
     assert main(["prompt", "--framed", "What next?"]) == 0
     output = capsys.readouterr().out
 
@@ -142,7 +138,7 @@ def test_prompt_framed_section_and_item(tmp_path: Path, monkeypatch, capsys) -> 
 
 
 def test_prompt_framed_refuses_empty_selection(tmp_path: Path, monkeypatch) -> None:
-    selection = Selection(selector="outline:1", response_id="resp-1", entries=[])
+    selection = Selection(selector="//paragraph[1]", response_id="resp-1", entries=[])
     save_selection(tmp_path, selection)
     monkeypatch.chdir(tmp_path)
 

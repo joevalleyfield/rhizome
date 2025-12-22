@@ -1,9 +1,12 @@
 # Response Outline Contract Alignment
 
 - Category: refactor / alignment
-- Scope: response-outline projection, selection surface outputs, prompt framing tests
-- Invariants: tree pathing; node is expanded or opaque (never both); opacity is a hard traversal boundary
-- Risks: drift between documented contracts and behavior; selection outputs mismatch expected shapes
+- Scope: response-outline projection, selection surface outputs, prompt framing
+  tests
+- Invariants: tree pathing; node is expanded or opaque (never both); opacity is
+  a hard traversal boundary
+- Risks: drift between documented contracts and behavior; selection outputs
+  mismatch expected shapes
 - Success signal: implementation and tests match the tree/opacity contract
 
 ## Goal
@@ -13,8 +16,8 @@ surface contracts and opacity invariant.
 
 ## Deliverables
 
-- Implementation updates for response-outline projection and selection outputs to
-  match the tree node contract.
+- Implementation updates for response-outline projection and selection outputs
+  to match the tree node contract.
 - Tests updated or added to validate tree pathing, node kinds, and opacity
   traversal boundaries.
 - Prompt framing fixtures reflect section-scoped subtrees without item/item_type
@@ -46,5 +49,7 @@ surface contracts and opacity invariant.
 
 ## Lifecycle
 
-- state: active
+- state: closed
 - progress: 2025-12-22 - task opened
+- progress: 2025-12-22 - aligned projection, selection output, and tests to
+  tree/opacity contract

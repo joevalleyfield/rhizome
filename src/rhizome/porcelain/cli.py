@@ -31,10 +31,10 @@ from rhizome.nodes import BodySection, MetaSection, Node, SemanticEdge, Semantic
 from rhizome.projection.resolve import resolve_node_any
 from rhizome.projection.source_tree import CONTENT_MARKER, META_SUFFIX, ORIGIN, plan_source_tree_changes
 from rhizome.projection.response_outline import (
+    OutlineFrameNode,
+    OutlineNode,
     build_response_outline,
     build_response_outline_frames,
-    iter_outline_items,
-    iter_outline_sections,
 )
 from rhizome.projection.response_split import build_response_parts
 from rhizome.selection import build_outline_selection, load_selection, save_selection
@@ -1168,25 +1168,51 @@ def _cmd_projection_response_outline(log_path: Path, *, use_last: bool) -> int:
         print("no response_captured events found", file=sys.stderr)
         return 1
     response_text = _event_content(response)
-    sections = build_response_outline(response.id, response_text)
-    ordered_sections = iter_outline_sections(sections)
-    lines = []
-    for _, section in ordered_sections:
-        if section.title:
-            level = max(section.level, 1)
-            lines.append(f"{'#' * level} {section.title}")
-        for item in section.items:
-            label = {
-                "prose": "note",
-                "list": "list",
-                "code": "code",
-            }.get(item.item_type, item.item_type)
-            if item.labels:
-                label = f"{label} ({', '.join(item.labels)})"
-            lines.append(f"- {label}: {item.content}")
-        lines.append("")
+    root = build_response_outline(response.id, response_text)
+    lines = _outline_lines_from_root(root)
     print("\n".join(line for line in lines).rstrip())
     return 0
+
+
+def _outline_lines_from_root(root: OutlineNode) -> list[str]:
+    lines: list[str] = []
+
+    def section_heading(section: OutlineNode) -> Optional[str]:
+        for child in section.children:
+            if child.kind == "heading" and child.payload:
+                return child.payload
+        return None
+
+    def walk(node: OutlineNode) -> None:
+        if node.kind == "section":
+            if node.level and node.level > 0:
+                title = section_heading(node)
+                if title:
+                    lines.append(f"{'#' * node.level} {title}")
+            for child in node.children:
+                if child.kind == "heading":
+                    continue
+                walk(child)
+            if node.level and node.level > 0:
+                lines.append("")
+            return
+        if node.kind == "list":
+            lines.append("- list:")
+            for child in node.children:
+                if child.payload:
+                    lines.append(f"  - item: {child.payload}")
+            return
+        if node.payload is not None:
+            lines.append(f"- {node.kind}: {node.payload}")
+            return
+        lines.append(f"- {node.kind}:")
+        for child in node.children:
+            walk(child)
+
+    for child in root.children:
+        walk(child)
+
+    return lines
 
 
 def _latest_response_entry(log_path: Path) -> Optional[EventLogEntry]:
@@ -1206,9 +1232,9 @@ def _cmd_select_outline(log_path: Path, selector: str) -> int:
         print("no response_captured events found", file=sys.stderr)
         return 1
     response_text = _event_content(response)
-    sections = build_response_outline(response.id, response_text)
+    root = build_response_outline(response.id, response_text)
     try:
-        selection = build_outline_selection(response.id, sections, selector)
+        selection = build_outline_selection(response.id, root, selector)
     except ValueError as exc:
         raise SystemExit(str(exc)) from exc
     if context.root_path is None:
@@ -1225,47 +1251,80 @@ def _render_selection_prompt(selection: dict, question: str) -> str:
         lines.append("- (empty selection)")
     for entry in entries:
         kind = entry.get("kind")
-        if kind == "section":
-            section_index = entry.get("section_index")
-            section_title = entry.get("section_title")
-            lines.append(f"- section {section_index}: {section_title}")
-            continue
-        if kind == "item":
-            item_index = entry.get("item_index")
-            item_type = entry.get("item_type") or "item"
-            item_labels = entry.get("item_labels") or []
-            label = item_type
-            if item_labels:
-                label = f"{label} [{', '.join(item_labels)}]"
-            lines.append(f"- item {item_index} ({label}):")
-            lines.append(entry.get("item_content") or "")
-            continue
-        lines.append(f"- {kind}: {entry}")
+        path = entry.get("path") or []
+        payload = entry.get("payload")
+        path_label = "/".join(str(idx) for idx in path) if path else "root"
+        lines.append(f"- {kind} [{path_label}]:")
+        if payload is None:
+            lines.append("(expanded)")
+        else:
+            lines.append(payload)
     lines.append("")
     lines.append("Question:")
     lines.append(question)
     return "\n".join(lines)
 
 
-def _frame_section_prose(section) -> str:
-    parts = [item.content.strip() for item in section.items if item.item_type == "prose" and item.content.strip()]
-    return "\n\n".join(parts)
+def _section_heading(section: OutlineFrameNode) -> Optional[str]:
+    for child in section.children:
+        if child.kind == "heading" and child.payload:
+            return child.payload
+    return None
 
 
-def _append_section_items(lines: list[str], section, *, only_item: Optional[object] = None) -> None:
-    for item in section.items:
-        if item.item_type == "prose":
-            continue
-        if only_item is not None and item is not only_item:
-            continue
+def _append_frame_node(lines: list[str], node: OutlineFrameNode) -> None:
+    if node.kind == "section":
+        title = _section_heading(node)
+        if title:
+            lines.extend(["", "Relevant response section:", title])
+        for child in node.children:
+            if child.kind == "heading":
+                continue
+            _append_frame_node(lines, child)
+        return
+    if node.kind == "paragraph" and node.payload:
+        lines.append(node.payload)
+        return
+    if node.kind == "codeblock" and node.payload:
+        lines.extend(["", "Code:", node.payload])
+        return
+    if node.kind == "list":
         lines.append("")
-        if item.item_type == "code":
-            lines.append("Code:")
-        elif item.item_type == "list":
-            lines.append("List:")
-        else:
-            lines.append(f"{item.item_type.title()}:")
-        lines.append(item.content.rstrip())
+        lines.append("List:")
+        for child in node.children:
+            if child.payload:
+                lines.append(f"- {child.payload}")
+        return
+    if node.kind == "blockquote" and node.payload:
+        lines.extend(["", "Blockquote:", node.payload])
+        return
+    if node.payload:
+        lines.append(node.payload)
+
+
+def _find_frame_node(root: OutlineFrameNode, path: list[int]) -> Optional[OutlineFrameNode]:
+    node = root
+    for idx in path:
+        if node.payload is not None:
+            return None
+        if idx < 1 or idx > len(node.children):
+            return None
+        node = node.children[idx - 1]
+    return node
+
+
+def _ancestor_section(root: OutlineFrameNode, path: list[int]) -> Optional[OutlineFrameNode]:
+    node = root
+    section = node if node.kind == "section" else None
+    for idx in path:
+        if node.payload is not None:
+            return section
+        if idx < 1 or idx > len(node.children):
+            return section
+        node = node.children[idx - 1]
+        if node.kind == "section":
+            section = node
+    return section
 
 
 def _find_prompt_and_response(log_path: Path, response_id: str) -> tuple[EventLogEntry, EventLogEntry]:
@@ -1297,44 +1356,32 @@ def _render_framed_prompt(selection: dict, question: str, *, log_path: Path) -> 
     prompt_entry, response_entry = _find_prompt_and_response(log_path, response_id)
     response_text = _event_content(response_entry)
     prompt_text = _event_content(prompt_entry)
-    sections = build_response_outline_frames(response_id, response_text)
-    ordered_sections = iter_outline_sections(sections)
-    flattened = iter_outline_items(sections)
-
     lines = ["Original question:", prompt_text.rstrip()]
+    root = build_response_outline_frames(response_id, response_text)
+
     section_entries = [entry for entry in entries if entry.get("kind") == "section"]
     if section_entries:
         for entry in section_entries:
-            section_index = entry.get("section_index")
-            if not isinstance(section_index, int) or section_index < 1 or section_index > len(ordered_sections):
-                raise SystemExit("selection section index out of range")
-            section = ordered_sections[section_index - 1][1]
-            lines.extend(["", "Relevant response section:", section.title])
-            section_prose = _frame_section_prose(section)
-            if section_prose:
-                lines.append(section_prose)
-            _append_section_items(lines, section)
+            path = entry.get("path") or []
+            node = _find_frame_node(root, path)
+            if node is None or node.kind != "section":
+                raise SystemExit("selection section path out of range")
+            _append_frame_node(lines, node)
     else:
         for entry in entries:
-            if entry.get("kind") != "item":
-                continue
-            section_index = entry.get("section_index")
-            if not isinstance(section_index, int) or section_index < 1 or section_index > len(ordered_sections):
-                raise SystemExit("selection section index out of range")
-            section = ordered_sections[section_index - 1][1]
-            lines.extend(["", "Relevant response section:", section.title])
-            section_prose = _frame_section_prose(section)
-            if section_prose:
-                lines.append(section_prose)
-            item_index = entry.get("item_index")
-            item = None
-            if isinstance(item_index, int):
-                for global_idx, _, _, _, item_candidate in flattened:
-                    if global_idx == item_index:
-                        item = item_candidate
-                        break
-            if item is not None:
-                _append_section_items(lines, section, only_item=item)
+            path = entry.get("path") or []
+            node = _find_frame_node(root, path)
+            if node is None:
+                raise SystemExit("selection path out of range")
+            section = _ancestor_section(root, path)
+            if section is not None:
+                title = _section_heading(section)
+                if title:
+                    lines.extend(["", "Relevant response section:", title])
+            if node.kind == "section":
+                _append_frame_node(lines, node)
+            else:
+                _append_frame_node(lines, node)
 
     lines.extend(["", "Question:", question])
     return "\n".join(lines)
@@ -1583,7 +1630,7 @@ def _add_projection(subparsers: argparse._SubParsersAction[argparse.ArgumentPars
 
 def _add_select(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     select = subparsers.add_parser("select", help="select response outline elements")
-    select.add_argument("selector", help="outline selector (index or label, ? for contains)")
+    select.add_argument("selector", help="outline selector (path or kind:payload, ? for contains)")
     select.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log path")
 
 
