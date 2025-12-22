@@ -45,5 +45,11 @@ diagnostics that identify the missing marker and the path checked.
 
 ## Lifecycle
 
-- state: active
+- state: closed
 - progress: 2025-12-22 - task opened
+- progress: 2025-12-22 - ordering and diagnostics implemented
+
+## Outcome
+
+- Workspace refusal now happens before ingest reads stdin, with missing marker
+  and anchor path included in the error message.

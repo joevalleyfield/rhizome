@@ -45,7 +45,7 @@ from rhizome.canonical_snapshot import snapshot_identity
 from rhizome.snapshot_resolver import apply_manifest, resolve_snapshot_id
 from rhizome.view import view_graph, view_graph_dot
 from rhizome.porcelain.gate import RecomputeGate
-from rhizome.workspace import resolve_workspace_context
+from rhizome.workspace import RHIZOME_ROOT_MARKER, resolve_workspace_context
 from rhizome.tools.recompute import apply_batch
 
 TOOL_NAME = "porcelain_cli"
@@ -114,7 +114,8 @@ def _apply_events(
 ) -> None:
     context = resolve_workspace_context(log_path)
     if not context.in_jurisdiction:
-        raise SystemExit(f"refused: {context.reason.value}")
+        anchor = (log_path if log_path.is_dir() else log_path.parent).resolve()
+        raise SystemExit(f"refused: missing {RHIZOME_ROOT_MARKER} under {anchor}")
     stamped: list[dict] = []
     for raw in events:
         event = dict(raw)
@@ -1428,6 +1429,10 @@ def _handle_log(args: argparse.Namespace) -> int:
 
 
 def _handle_ingest(args: argparse.Namespace) -> int:
+    context = resolve_workspace_context(args.log)
+    if not context.in_jurisdiction:
+        anchor = (args.log if args.log.is_dir() else args.log.parent).resolve()
+        raise SystemExit(f"refused: missing {RHIZOME_ROOT_MARKER} under {anchor}")
     raw = sys.stdin.read()
     etype = "prompt_captured" if args.ingest_command == "prompt" else "response_captured"
     event = {

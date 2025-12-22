@@ -60,7 +60,13 @@ def test_ingest_advances_head_and_rewind_is_noop(tmp_path: Path, monkeypatch) ->
 def test_ingest_refuses_without_root(tmp_path: Path, monkeypatch) -> None:
     (tmp_path / RHIZOME_ROOT_MARKER).unlink()
     monkeypatch.chdir(tmp_path)
-    monkeypatch.setattr(sys, "stdin", io.StringIO("prompt text"))
+    sentinel = io.StringIO("prompt text")
 
-    with pytest.raises(SystemExit, match="refused"):
+    def _read_fail(*_args: object, **_kwargs: object) -> str:
+        raise AssertionError("stdin read should not happen before workspace refusal")
+
+    sentinel.read = _read_fail  # type: ignore[assignment]
+    monkeypatch.setattr(sys, "stdin", sentinel)
+
+    with pytest.raises(SystemExit, match=RHIZOME_ROOT_MARKER):
         main(["ingest", "prompt"])
