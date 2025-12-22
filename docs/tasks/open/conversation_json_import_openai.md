@@ -33,6 +33,14 @@ variant while acknowledging other variants will follow.
 
 - Only one JSON variant is supported initially.
 - Do not treat the OpenAI variant as the only long-term option.
+- Preserve raw JSON as an artifact so richer events can be derived later.
+
+## Notes / Discovery
+
+- Exported JSON includes metadata (timestamps, branching, tool calls, system
+  messages) that the initial import may flatten.
+- Capture and store the raw JSON alongside the derived conversation so later
+  enrichment can recover provenance details.
 
 ## Anchors
 
