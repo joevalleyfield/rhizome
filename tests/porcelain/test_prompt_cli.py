@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import shutil
 import sys
 from pathlib import Path
 
@@ -68,7 +69,7 @@ def test_prompt_refuses_without_selection(tmp_path: Path, monkeypatch) -> None:
 def test_prompt_refuses_without_root(tmp_path: Path, monkeypatch) -> None:
     marker = tmp_path / RHIZOME_ROOT_MARKER
     if marker.exists():
-        marker.unlink()
+        shutil.rmtree(marker, ignore_errors=True)
     assert not marker.exists()
     monkeypatch.setattr(
         "rhizome.porcelain.cli.resolve_workspace_context",

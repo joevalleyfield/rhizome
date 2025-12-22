@@ -11,7 +11,7 @@ from behave import given, then, when
 from features.steps.projection_helpers import normalize_event_sequence
 from rhizome.notebook.bridge import session_to_events
 from rhizome.tools.notebook_bridge import _load_session
-from rhizome.workspace import RHIZOME_ROOT_MARKER
+from features.steps.workspace_helpers import ensure_workspace_root
 
 
 @given('the notebook fixture "{path}"')
@@ -25,7 +25,7 @@ def step_bridge_notebook_cli(context) -> None:
     fixture = getattr(context, "notebook_fixture")
     with tempfile.NamedTemporaryFile(suffix=".jsonl", delete=False) as tmp:
         log_path = Path(tmp.name)
-    (log_path.parent / RHIZOME_ROOT_MARKER).touch()
+    ensure_workspace_root(log_path.parent)
     cmd = [
         sys.executable,
         "-m",

@@ -5,7 +5,7 @@ import tempfile
 from pathlib import Path
 
 from behave import given, then, when
-from rhizome.workspace import RHIZOME_ROOT_MARKER
+from features.steps.workspace_helpers import ensure_workspace_root
 
 
 def _run_snapshot_view(log_path: Path) -> str:
@@ -24,7 +24,7 @@ def _prepare_combined_log(context) -> Path:
         with tempfile.NamedTemporaryFile(suffix=".jsonl", delete=False) as tmp:
             log_path = Path(tmp.name)
         context.combined_log = log_path
-    (log_path.parent / RHIZOME_ROOT_MARKER).touch()
+    ensure_workspace_root(log_path.parent)
     return log_path
 
 
@@ -35,7 +35,7 @@ def _prepare_nodes_dir(nodes_dir: str, root: Path | None = None) -> Path:
     else:
         temp_dir = root
         temp_dir.mkdir(parents=True, exist_ok=True)
-    (temp_dir / RHIZOME_ROOT_MARKER).touch()
+    ensure_workspace_root(temp_dir)
     dest = temp_dir / "nodes"
     if dest.exists():
         shutil.rmtree(dest)
@@ -115,7 +115,7 @@ def step_view_combined_log(context) -> None:
 def step_project_events_and_view_snapshot(context) -> None:
     with tempfile.NamedTemporaryFile(suffix=".jsonl", delete=False) as tmp:
         log_path = Path(tmp.name)
-    (log_path.parent / RHIZOME_ROOT_MARKER).touch()
+    ensure_workspace_root(log_path.parent)
 
     subprocess.run(
         [
@@ -141,7 +141,7 @@ def step_bridge_notebook_and_view_snapshot(context, path: str) -> None:
     notebook_path = Path(path)
     with tempfile.NamedTemporaryFile(suffix=".jsonl", delete=False) as tmp:
         log_path = Path(tmp.name)
-    (log_path.parent / RHIZOME_ROOT_MARKER).touch()
+    ensure_workspace_root(log_path.parent)
     subprocess.run(
         [
             sys.executable,
@@ -162,7 +162,7 @@ def step_bridge_notebook_and_view_snapshot(context, path: str) -> None:
 @when("I apply the source-tree projection from \"{nodes_dir}\" and view snapshot view")
 def step_source_tree_projection(context, nodes_dir: str) -> None:
     workspace_dir = Path(tempfile.mkdtemp(prefix="rhizome-source-tree-"))
-    (workspace_dir / RHIZOME_ROOT_MARKER).touch()
+    ensure_workspace_root(workspace_dir)
     log_path = workspace_dir / "events.jsonl"
     nodes_path = _prepare_nodes_dir(nodes_dir, root=workspace_dir)
     subprocess.run(
@@ -187,7 +187,7 @@ def step_source_tree_projection(context, nodes_dir: str) -> None:
 def step_combine_conversation_and_notebook(context) -> None:
     with tempfile.NamedTemporaryFile(suffix=".jsonl", delete=False) as tmp:
         log_path = Path(tmp.name)
-    (log_path.parent / RHIZOME_ROOT_MARKER).touch()
+    ensure_workspace_root(log_path.parent)
     shutil.copy(Path("tests/data/conversation/valid_events.jsonl"), log_path)
     subprocess.run(
         [
@@ -209,7 +209,7 @@ def step_combine_conversation_and_notebook(context) -> None:
 @when("I combine the conversation fixture with the source-tree projection from \"{nodes_dir}\" and view the snapshot")
 def step_combine_conversation_and_source_tree(context, nodes_dir: str) -> None:
     workspace_dir = Path(tempfile.mkdtemp(prefix="rhizome-source-tree-"))
-    (workspace_dir / RHIZOME_ROOT_MARKER).touch()
+    ensure_workspace_root(workspace_dir)
     log_path = workspace_dir / "events.jsonl"
     shutil.copy(Path("tests/data/conversation/valid_events.jsonl"), log_path)
     nodes_path = _prepare_nodes_dir(nodes_dir, root=workspace_dir)

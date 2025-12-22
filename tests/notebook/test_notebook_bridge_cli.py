@@ -1,4 +1,5 @@
 from pathlib import Path
+import shutil
 
 from rhizome.tools import notebook_bridge
 from rhizome.workspace import RHIZOME_ROOT_MARKER
@@ -25,7 +26,8 @@ def test_load_session_builds_cells(tmp_path: Path):
 
 
 def test_bridge_sessions_appends_events(tmp_path: Path):
-    (tmp_path / RHIZOME_ROOT_MARKER).touch()
+    (tmp_path / RHIZOME_ROOT_MARKER).mkdir(exist_ok=True)
+    ((tmp_path / RHIZOME_ROOT_MARKER) / "manifest.json").write_text('{"format": "rhizome-workspace", "version": 1}\n', encoding="utf-8")
     in_path = tmp_path / "nb.json"
     in_path.write_text(
         __import__("json").dumps({"cells": [{"id": "c1", "cell_type": "code", "source": "x=1"}, {"id": "c3", "cell_type": "markdown", "source": "note"}]}),

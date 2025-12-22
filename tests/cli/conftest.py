@@ -1,4 +1,5 @@
 from pathlib import Path
+import shutil
 
 import pytest
 
@@ -7,4 +8,5 @@ from rhizome.workspace import RHIZOME_ROOT_MARKER
 
 @pytest.fixture(autouse=True)
 def _cli_workspace_root(tmp_path: Path) -> None:
-    (tmp_path / RHIZOME_ROOT_MARKER).touch()
+    (tmp_path / RHIZOME_ROOT_MARKER).mkdir(exist_ok=True)
+    ((tmp_path / RHIZOME_ROOT_MARKER) / "manifest.json").write_text('{"format": "rhizome-workspace", "version": 1}\n', encoding="utf-8")

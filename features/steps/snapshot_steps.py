@@ -7,14 +7,14 @@ from pathlib import Path
 
 from behave import then, when
 from tests.flow_constants import FLOW_NODE_IDS
-from rhizome.workspace import RHIZOME_ROOT_MARKER
+from features.steps.workspace_helpers import ensure_workspace_root
 
 
 @when("I build the flow into a temp directory")
 def step_when_build_flow_tmp(context):  # type: ignore[no-untyped-def]
     tmp_dir = Path(tempfile.mkdtemp(prefix="rhizome-flow-"))
     context.output_dir = tmp_dir
-    (tmp_dir / RHIZOME_ROOT_MARKER).touch()
+    ensure_workspace_root(tmp_dir)
     # Reuse existing step by calling build_flow directly via Python module CLI
     subprocess.run(
         [

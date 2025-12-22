@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import shutil
 import sys
 from pathlib import Path
 
@@ -35,7 +36,7 @@ def test_conversation_last_pairs_prompt_and_response(tmp_path: Path, monkeypatch
 
 
 def test_conversation_refuses_without_root(tmp_path: Path, monkeypatch) -> None:
-    (tmp_path / RHIZOME_ROOT_MARKER).unlink()
+    shutil.rmtree(tmp_path / RHIZOME_ROOT_MARKER, ignore_errors=True)
     monkeypatch.chdir(tmp_path)
 
     with pytest.raises(SystemExit, match="refused"):

@@ -1,13 +1,15 @@
 from __future__ import annotations
 
 from pathlib import Path
+import shutil
 
 from rhizome.tools import notebook_bridge
 from rhizome.workspace import RHIZOME_ROOT_MARKER
 
 
 def test_notebook_bridge_applies_with_provenance(monkeypatch, tmp_path: Path) -> None:
-    (tmp_path / RHIZOME_ROOT_MARKER).touch()
+    (tmp_path / RHIZOME_ROOT_MARKER).mkdir(exist_ok=True)
+    ((tmp_path / RHIZOME_ROOT_MARKER) / "manifest.json").write_text('{"format": "rhizome-workspace", "version": 1}\n', encoding="utf-8")
     log_path = tmp_path / "events.jsonl"
     events_seen: list[dict] = []
 

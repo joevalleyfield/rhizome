@@ -19,7 +19,8 @@ diagnostics that identify the missing marker and the path checked.
 
 ## Exit Criteria
 
-- Missing `.rhizome-root` triggers refusal before parse errors.
+- Missing `.rhizome/` (or legacy `.rhizome-root`) triggers refusal before parse
+  errors.
 - Error message includes the marker name and search root.
 - No change to parsing semantics beyond ordering.
 

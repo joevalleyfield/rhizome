@@ -45,7 +45,7 @@ from rhizome.canonical_snapshot import snapshot_identity
 from rhizome.snapshot_resolver import apply_manifest, resolve_snapshot_id
 from rhizome.view import view_graph, view_graph_dot
 from rhizome.porcelain.gate import RecomputeGate
-from rhizome.workspace import RHIZOME_ROOT_MARKER, resolve_workspace_context
+from rhizome.workspace import RHIZOME_ROOT_MARKER, LEGACY_ROOT_MARKER, resolve_workspace_context
 from rhizome.tools.recompute import apply_batch
 
 TOOL_NAME = "porcelain_cli"
@@ -115,7 +115,9 @@ def _apply_events(
     context = resolve_workspace_context(log_path)
     if not context.in_jurisdiction:
         anchor = (log_path if log_path.is_dir() else log_path.parent).resolve()
-        raise SystemExit(f"refused: missing {RHIZOME_ROOT_MARKER} under {anchor}")
+        raise SystemExit(
+            f"refused: missing {RHIZOME_ROOT_MARKER} (or {LEGACY_ROOT_MARKER}) under {anchor}"
+        )
     stamped: list[dict] = []
     for raw in events:
         event = dict(raw)
@@ -1432,7 +1434,9 @@ def _handle_ingest(args: argparse.Namespace) -> int:
     context = resolve_workspace_context(args.log)
     if not context.in_jurisdiction:
         anchor = (args.log if args.log.is_dir() else args.log.parent).resolve()
-        raise SystemExit(f"refused: missing {RHIZOME_ROOT_MARKER} under {anchor}")
+        raise SystemExit(
+            f"refused: missing {RHIZOME_ROOT_MARKER} (or {LEGACY_ROOT_MARKER}) under {anchor}"
+        )
     raw = sys.stdin.read()
     etype = "prompt_captured" if args.ingest_command == "prompt" else "response_captured"
     event = {
@@ -1448,6 +1452,31 @@ def _handle_ingest(args: argparse.Namespace) -> int:
     return 0
 
 
+def _handle_init(args: argparse.Namespace) -> int:
+    root = args.path.resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    marker = root / RHIZOME_ROOT_MARKER
+    marker.mkdir(parents=True, exist_ok=True)
+    readme = marker / "README.md"
+    if not readme.exists():
+        readme.write_text(
+            ".rhizome/\n\n"
+            "Rhizome workspace boundary and internal state.\n\n"
+            "- Canonical workspace marker\n"
+            "- Contents are internal and may evolve\n"
+            "- Canon must never depend on contents here\n",
+            encoding="utf-8",
+        )
+    manifest = marker / "manifest.json"
+    if not manifest.exists():
+        manifest.write_text(
+            json.dumps({"format": "rhizome-workspace", "version": 1}, indent=2) + "\n",
+            encoding="utf-8",
+        )
+    print(f"initialized Rhizome workspace at {root}")
+    return 0
+
+
 def _add_common_workspace(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--nodes-dir", type=Path, default=Path("nodes"), help="directory to store nodes")
     parser.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log path")
@@ -1457,6 +1486,31 @@ def _add_common_workspace(parser: argparse.ArgumentParser) -> None:
         default=True,
         help="prompt to resolve ambiguous names when interactive",
     )
+
+
+def _handle_init(args: argparse.Namespace) -> int:
+    root = args.path.resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    marker = root / RHIZOME_ROOT_MARKER
+    marker.mkdir(parents=True, exist_ok=True)
+    readme = marker / "README.md"
+    if not readme.exists():
+        readme.write_text(
+            ".rhizome/\n\n"
+            "Rhizome workspace boundary and internal state.\n\n"
+            "- Canonical workspace marker\n"
+            "- Contents are internal and may evolve\n"
+            "- Canon must never depend on contents here\n",
+            encoding="utf-8",
+        )
+    manifest = marker / "manifest.json"
+    if not manifest.exists():
+        manifest.write_text(
+            json.dumps({"format": "rhizome-workspace", "version": 1}, indent=2) + "\n",
+            encoding="utf-8",
+        )
+    print(f"initialized Rhizome workspace at {root}")
+    return 0
 
 
 
@@ -1558,6 +1612,11 @@ def _add_ingest(subparsers: argparse._SubParsersAction[argparse.ArgumentParser])
     response = ingest_sub.add_parser("response", help="capture a response from stdin")
     response.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log path")
     response.add_argument("--actor", help="actor string for emitted events")
+
+
+def _add_init(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    init = subparsers.add_parser("init", help="initialize a Rhizome workspace")
+    init.add_argument("path", nargs="?", default=Path("."), type=Path, help="workspace root path")
 
 
 def _add_conversation(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -1676,6 +1735,7 @@ def build_parser() -> argparse.ArgumentParser:
     _add_snapshot(subparsers)
     _add_log(subparsers)
     _add_ingest(subparsers)
+    _add_init(subparsers)
     _add_conversation(subparsers)
     _add_bundle(subparsers)
     _add_flow(subparsers)
@@ -1717,6 +1777,8 @@ def main(argv: list[str] | None = None) -> int:
         return _handle_log(args)
     if args.command == "ingest":
         return _handle_ingest(args)
+    if args.command == "init":
+        return _handle_init(args)
     if args.command == "conversation":
         if args.conversation_command == "last":
             return _cmd_conversation_last(args.log)

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import shutil
 import json
 import sys
 from pathlib import Path
@@ -58,7 +59,7 @@ def test_select_outline_section_with_descendants(tmp_path: Path, monkeypatch, ca
 
 
 def test_select_refuses_without_root(tmp_path: Path, monkeypatch) -> None:
-    (tmp_path / RHIZOME_ROOT_MARKER).unlink()
+    shutil.rmtree(tmp_path / RHIZOME_ROOT_MARKER, ignore_errors=True)
     monkeypatch.chdir(tmp_path)
 
     with pytest.raises(SystemExit, match="refused"):

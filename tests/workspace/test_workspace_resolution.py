@@ -1,9 +1,12 @@
 from pathlib import Path
+import os
+import shutil
 import tempfile
 
 import pytest
 
 from rhizome.workspace import (
+    LEGACY_ROOT_MARKER,
     RHIZOME_ROOT_MARKER,
     WorkspaceResolutionReason,
     resolve_workspace_context,
@@ -12,7 +15,8 @@ from rhizome.workspace import (
 
 def _touch_marker(path: Path) -> None:
     path.mkdir(parents=True, exist_ok=True)
-    (path / RHIZOME_ROOT_MARKER).touch()
+    (path / RHIZOME_ROOT_MARKER).mkdir(exist_ok=True)
+    ((path / RHIZOME_ROOT_MARKER) / "manifest.json").write_text('{"format": "rhizome-workspace", "version": 1}\n', encoding="utf-8")
 
 
 def _clear_temp_markers(path: Path) -> None:
@@ -23,9 +27,25 @@ def _clear_temp_markers(path: Path) -> None:
         except FileNotFoundError:
             resolved = parent
         if resolved == base or base in resolved.parents:
-            marker = resolved / RHIZOME_ROOT_MARKER
-            if marker.exists():
-                marker.unlink()
+            for marker_name in (RHIZOME_ROOT_MARKER, LEGACY_ROOT_MARKER):
+                marker = resolved / marker_name
+                if not marker.exists():
+                    continue
+                if marker.is_file():
+                    try:
+                        os.chmod(marker, 0o600)
+                        marker.unlink()
+                    except OSError:
+                        pass
+                    continue
+                def _onerror(func, target, _exc):
+                    try:
+                        os.chmod(target, 0o700)
+                        func(target)
+                    except OSError:
+                        pass
+
+                shutil.rmtree(marker, onerror=_onerror)
         if resolved == base:
             break
 

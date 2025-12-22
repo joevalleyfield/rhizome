@@ -1,4 +1,5 @@
 from pathlib import Path
+import shutil
 
 import pytest
 
@@ -9,7 +10,8 @@ from tests.flow_constants import FLOW_PROJECTION_PATH
 
 
 def test_flow_nodes_carry_projection_hints(tmp_path: Path) -> None:
-    (tmp_path / RHIZOME_ROOT_MARKER).touch()
+    (tmp_path / RHIZOME_ROOT_MARKER).mkdir(exist_ok=True)
+    ((tmp_path / RHIZOME_ROOT_MARKER) / "manifest.json").write_text('{"format": "rhizome-workspace", "version": 1}\n', encoding="utf-8")
     spec_path = Path("tests/data/flows/simple_flow_spec.yaml")
     output_dir = tmp_path / "out"
     events = build_flow(spec_path, output_dir)

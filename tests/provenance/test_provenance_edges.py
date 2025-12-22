@@ -111,7 +111,8 @@ def test_build_provenance_edge_event_includes_payload() -> None:
 
 
 def test_append_provenance_edge_event_writes_log(tmp_path: Path) -> None:
-    (tmp_path / RHIZOME_ROOT_MARKER).touch()
+    (tmp_path / RHIZOME_ROOT_MARKER).mkdir(exist_ok=True)
+    ((tmp_path / RHIZOME_ROOT_MARKER) / "manifest.json").write_text('{"format": "rhizome-workspace", "version": 1}\n', encoding="utf-8")
     log_path = tmp_path / "events.jsonl"
     fixture_log = Path("tests/data/events/simple_flow.jsonl")
     shutil.copy(fixture_log, log_path)

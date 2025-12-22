@@ -31,6 +31,7 @@ These commands perform mechanical operations without expressing author intent.
 
 - `rhizome graph view [--log LOG | --snapshot SNAPSHOT] [--format text|dot]`
 - `rhizome snapshot save --log LOG --out SNAPSHOT`
+- `rhizome init [PATH]` (initialize a workspace marker and stub metadata)
 - `rhizome log append --log LOG` (stdin JSON event)
 - `rhizome log replay --log LOG`
 - `rhizome bundle provenance --bundle BUNDLE --log LOG --out OUT`

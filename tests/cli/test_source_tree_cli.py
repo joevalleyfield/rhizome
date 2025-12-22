@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -161,7 +162,8 @@ def test_source_tree_refuses_cross_root(tmp_path: Path) -> None:
 
     external = tmp_path.parent / "external_nodes"
     external.mkdir(exist_ok=True)
-    (external / RHIZOME_ROOT_MARKER).touch()
+    (external / RHIZOME_ROOT_MARKER).mkdir(exist_ok=True)
+    ((external / RHIZOME_ROOT_MARKER) / "manifest.json").write_text('{"format": "rhizome-workspace", "version": 1}\n', encoding="utf-8")
     external_nodes = external / "nodes"
     external_nodes.mkdir(parents=True, exist_ok=True)
 

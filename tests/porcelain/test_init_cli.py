@@ -1,0 +1,18 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+from rhizome.porcelain.cli import main
+from rhizome.workspace import RHIZOME_ROOT_MARKER
+
+
+def test_init_creates_marker_and_artifacts(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+
+    assert main(["init"]) == 0
+
+    marker = tmp_path / RHIZOME_ROOT_MARKER
+    assert marker.is_dir()
+    assert (marker / "README.md").is_file()
+    assert (marker / "manifest.json").is_file()
+    assert not (tmp_path / "events.jsonl").exists()

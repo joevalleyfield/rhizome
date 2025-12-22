@@ -1,8 +1,8 @@
 """Resolve Rhizome jurisdiction for filesystem paths.
 
-Presence of a `.rhizome-root` marker asserts Rhizome ownership over a directory
-subtree. All canonical meaning and event emission must occur within such a
-subtree.
+Presence of a `.rhizome/` marker asserts Rhizome ownership over a directory
+subtree (legacy `.rhizome-root` remains recognized during migration). All
+canonical meaning and event emission must occur within such a subtree.
 """
 
 from __future__ import annotations
@@ -12,7 +12,8 @@ from enum import Enum
 from pathlib import Path
 from typing import Optional, Union
 
-RHIZOME_ROOT_MARKER = ".rhizome-root"
+RHIZOME_ROOT_MARKER = ".rhizome"
+LEGACY_ROOT_MARKER = ".rhizome-root"
 
 
 class WorkspaceResolutionReason(str, Enum):
@@ -49,8 +50,13 @@ def _find_workspace_root(start: Path) -> Optional[Path]:
     current = start
     while True:
         marker = current / RHIZOME_ROOT_MARKER
-        if marker.exists():
+        legacy_marker = current / LEGACY_ROOT_MARKER
+        if legacy_marker.exists():
             return current
+        if marker.exists():
+            manifest = marker / "manifest.json"
+            if manifest.exists():
+                return current
         if current.parent == current:
             return None
         current = current.parent

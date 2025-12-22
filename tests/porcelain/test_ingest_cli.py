@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import shutil
 import json
 import sys
 from pathlib import Path
@@ -58,7 +59,7 @@ def test_ingest_advances_head_and_rewind_is_noop(tmp_path: Path, monkeypatch) ->
 
 
 def test_ingest_refuses_without_root(tmp_path: Path, monkeypatch) -> None:
-    (tmp_path / RHIZOME_ROOT_MARKER).unlink()
+    shutil.rmtree(tmp_path / RHIZOME_ROOT_MARKER, ignore_errors=True)
     monkeypatch.chdir(tmp_path)
     sentinel = io.StringIO("prompt text")
 

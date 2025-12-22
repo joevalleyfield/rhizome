@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -31,7 +32,8 @@ def _write_sample_node(nodes_dir: Path) -> None:
 
 
 def test_source_tree_snapshot_outputs_ids(tmp_path: Path) -> None:
-    (tmp_path / RHIZOME_ROOT_MARKER).touch()
+    (tmp_path / RHIZOME_ROOT_MARKER).mkdir(exist_ok=True)
+    ((tmp_path / RHIZOME_ROOT_MARKER) / "manifest.json").write_text('{"format": "rhizome-workspace", "version": 1}\n', encoding="utf-8")
     nodes_dir = tmp_path / "nodes"
     log_path = tmp_path / "events.jsonl"
     snapshot_path = tmp_path / "snapshot.json"

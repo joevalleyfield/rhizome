@@ -8,8 +8,8 @@
 
 ## Goal
 
-Define how `rhizome init` establishes a workspace, including the canonical
-root marker, and document the interim detection rules needed during rollout.
+Define how `rhizome init` establishes a workspace, including the canonical root
+marker, and document the interim detection rules needed during rollout.
 
 ## Deliverables
 
@@ -31,7 +31,8 @@ root marker, and document the interim detection rules needed during rollout.
 ## Constraints / Invariants
 
 - Workspace root marker must be unambiguous.
-- `.rhizome/` detection is temporary and explicitly phased.
+- `.rhizome/` detection is the canonical path; legacy `.rhizome-root` remains
+  temporarily recognized.
 
 ## Anchors
 
@@ -45,5 +46,11 @@ root marker, and document the interim detection rules needed during rollout.
 
 ## Lifecycle
 
-- state: active
+- state: closed
 - progress: 2025-12-22 - task opened
+- progress: 2025-12-22 - init added; root marker moved to .rhizome/
+
+## Outcome
+
+- `rhizome init` now creates `.rhizome/` with README and manifest stubs.
+- Root detection accepts `.rhizome/` with legacy `.rhizome-root` compatibility.

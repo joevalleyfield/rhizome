@@ -1,4 +1,5 @@
 from pathlib import Path
+import shutil
 from typing import Dict, List
 import time
 
@@ -37,7 +38,8 @@ def _chunk_event(chunk_id: str, start: int, end: int) -> Dict[str, object]:
 
 
 def _touch_root(path: Path) -> None:
-    (path / RHIZOME_ROOT_MARKER).touch()
+    (path / RHIZOME_ROOT_MARKER).mkdir(exist_ok=True)
+    ((path / RHIZOME_ROOT_MARKER) / "manifest.json").write_text('{"format": "rhizome-workspace", "version": 1}\n', encoding="utf-8")
 
 
 def test_preview_then_apply_single_recompute(tmp_path: Path) -> None:
