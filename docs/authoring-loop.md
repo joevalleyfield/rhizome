@@ -7,7 +7,8 @@ CLI. It assumes a fresh workspace and no prior graph state.
 
 ```bash
 mkdir -p nodes artifacts/md            # canonical nodes + demo outputs
-touch events.jsonl                     # event log
+mkdir -p .rhizome/events               # event log
+touch .rhizome/events/events.jsonl
 ```
 
 ## Run the loop
@@ -23,19 +24,19 @@ python -m rhizome.tools.markdown_bundle \
 
 python -m rhizome.porcelain.cli bundle accept \
   --proposal artifacts/md/proposal.json \
-  --log events.jsonl \
+  --log .rhizome/events/events.jsonl \
   --snapshot artifacts/md/snapshot.json
 
 # 2) Apply for real (append events + snapshot)
 python -m rhizome.porcelain.cli bundle accept \
   --proposal artifacts/md/proposal.json \
-  --log events.jsonl \
+  --log .rhizome/events/events.jsonl \
   --apply \
   --snapshot artifacts/md/snapshot.json
 
 # 3) View the resulting graph (text or DOT)
 python -m rhizome.tools.snapshot view \
-  --log events.jsonl \
+  --log .rhizome/events/events.jsonl \
   --format text
 
 # 4) Export back to Markdown
@@ -57,7 +58,7 @@ What happens:
 
 ```bash
 # View log entries
-python -m rhizome.tools.event_log replay --log events.jsonl | head
+python -m rhizome.tools.event_log replay --log .rhizome/events/events.jsonl | head
 
 # Inspect the snapshot (simple text view)
 python -m rhizome.tools.snapshot view --snapshot artifacts/md/snapshot.json

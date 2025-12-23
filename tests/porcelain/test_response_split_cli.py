@@ -10,7 +10,7 @@ import pytest
 
 from rhizome.event_log import replay_events
 from rhizome.porcelain.cli import main
-from rhizome.workspace import RHIZOME_ROOT_MARKER
+from rhizome.workspace import RHIZOME_ROOT_MARKER, default_event_log_path
 
 
 def test_projection_response_split_last(tmp_path: Path, monkeypatch, capsys) -> None:
@@ -24,7 +24,7 @@ def test_projection_response_split_last(tmp_path: Path, monkeypatch, capsys) -> 
     output = capsys.readouterr().out
     parts = json.loads(output)
 
-    response_id = list(replay_events(tmp_path / "events.jsonl"))[-1].id
+    response_id = list(replay_events(default_event_log_path(tmp_path)))[-1].id
     assert [part["part_type"] for part in parts] == ["prose", "list", "code"]
     assert parts[0]["content"] == "Intro line.\n"
     assert parts[1]["content"] == "- item one\n- item two\n"

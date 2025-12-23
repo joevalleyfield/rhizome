@@ -7,6 +7,7 @@ from behave import then
 from rhizome.event_log import replay_events
 from rhizome.graph import BackboneGraph, reduce_events
 from rhizome.projection.source_tree import plan_source_tree_changes
+from rhizome.workspace import default_event_log_path
 
 from features.steps.projection_helpers import normalize_event_sequence
 
@@ -20,7 +21,7 @@ def step_source_tree_plan_matches_api(context) -> None:
     cli_events = json.loads(output)
 
     canonical = BackboneGraph()
-    log_path = workdir / "events.jsonl"
+    log_path = default_event_log_path(workdir)
     if log_path.exists():
         reduce_events(canonical, replay_events(log_path))
 

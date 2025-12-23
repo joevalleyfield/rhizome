@@ -45,7 +45,14 @@ from rhizome.canonical_snapshot import snapshot_identity
 from rhizome.snapshot_resolver import apply_manifest, resolve_snapshot_id
 from rhizome.view import view_graph, view_graph_dot
 from rhizome.porcelain.gate import RecomputeGate
-from rhizome.workspace import RHIZOME_ROOT_MARKER, LEGACY_ROOT_MARKER, resolve_workspace_context
+from rhizome.workspace import (
+    LEGACY_ROOT_MARKER,
+    RHIZOME_EVENT_LOG_NAME,
+    RHIZOME_EVENTS_DIR,
+    RHIZOME_ROOT_MARKER,
+    default_event_log_path,
+    resolve_workspace_context,
+)
 from rhizome.tools.recompute import apply_batch
 
 TOOL_NAME = "porcelain_cli"
@@ -182,6 +189,15 @@ def _node_path(nodes_dir: Path, name: str) -> Path:
 
 def _ensure_dirs(nodes_dir: Path) -> None:
     nodes_dir.mkdir(parents=True, exist_ok=True)
+
+
+def _resolve_log_path(log_path: Path | None, *, anchor: Path | None = None) -> Path:
+    if log_path is not None:
+        return log_path
+    context = resolve_workspace_context(anchor or Path.cwd())
+    if context.root_path is None:
+        raise SystemExit("workspace root missing")
+    return default_event_log_path(context.root_path)
 
 def _add_actor_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--actor", help="actor string for emitted events")
@@ -425,7 +441,7 @@ def _order_from_args(args: argparse.Namespace) -> Dict[str, object]:
 
 def _handle_append_annotation(args: argparse.Namespace) -> int:
     nodes_dir: Path = args.nodes_dir
-    log_path: Path = args.log
+    log_path: Path = _resolve_log_path(args.log)
     _ensure_dirs(nodes_dir)
 
     target = _resolve_node(args.target, nodes_dir, allow_prefix=args.allow_prefix, allow_prompt=args.prompt)
@@ -469,7 +485,7 @@ def _handle_append_annotation(args: argparse.Namespace) -> int:
 
 def _handle_link(args: argparse.Namespace) -> int:
     nodes_dir: Path = args.nodes_dir
-    log_path: Path = args.log
+    log_path: Path = _resolve_log_path(args.log)
     _ensure_dirs(nodes_dir)
     source = _resolve_node(args.source, nodes_dir, allow_prefix=args.allow_prefix, allow_prompt=args.prompt)
     target = _resolve_node(args.target, nodes_dir, allow_prefix=args.allow_prefix, allow_prompt=args.prompt)
@@ -560,7 +576,8 @@ def _handle_bundle_export(args: argparse.Namespace) -> int:
 
     bundle = load_bundle(args.bundle)
 
-    graph = _graph_from_log(args.log)
+    log_path = _resolve_log_path(args.log)
+    graph = _graph_from_log(log_path)
 
     # Load all nodes in the bundle, prefer on-disk nodes and fall back to graph state (projection uuid-aware).
     nodes: Dict[str, Node] = {}
@@ -701,7 +718,7 @@ def _load_proposal_data(path: Path) -> Dict[str, object]:
 
 def _handle_bundle_accept(args: argparse.Namespace) -> int:
     nodes_dir: Path = args.nodes_dir.resolve()
-    log_path: Path = args.log.resolve()
+    log_path: Path = _resolve_log_path(args.log, anchor=nodes_dir).resolve()
     if args.from_md:
         if not args.from_md.exists():
             raise SystemExit(f"markdown file not found: {args.from_md}")
@@ -773,9 +790,9 @@ def _handle_bundle_accept(args: argparse.Namespace) -> int:
             _write_paired_node(node, nodes_dir=nodes_dir)
 
         wrote_nodes = len(proposal_payload.get("nodes", []))
-        print(f"appended {len(result.events)} event(s) to {args.log} and wrote {wrote_nodes} node(s)")
+        print(f"appended {len(result.events)} event(s) to {log_path} and wrote {wrote_nodes} node(s)")
         if args.snapshot:
-            graph = _graph_from_log(args.log)
+            graph = _graph_from_log(log_path)
             save_snapshot(graph, args.snapshot)
             print(f"wrote snapshot to {args.snapshot}")
     else:
@@ -803,7 +820,8 @@ def _handle_bundle_sublog(args: argparse.Namespace) -> int:
             # If resolution fails, keep the original identifier to allow pure-ID bundles.
             resolved_nodes.append(identifier)
     bundle.nodes = resolved_nodes
-    sublog = bundle_to_event_sublog(bundle, args.log)
+    log_path = _resolve_log_path(args.log)
+    sublog = bundle_to_event_sublog(bundle, log_path)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     with args.out.open("w", encoding="utf-8") as f:
         for event in sublog:
@@ -823,7 +841,7 @@ def _handle_flow_build(args: argparse.Namespace) -> int:
 
 def _handle_edit(args: argparse.Namespace) -> int:
     nodes_dir: Path = args.nodes_dir.resolve()
-    log_path: Path = args.log.resolve()
+    log_path: Path = _resolve_log_path(args.log, anchor=nodes_dir).resolve()
     node = _resolve_node(args.name, nodes_dir, allow_prefix=args.allow_prefix, allow_prompt=args.prompt)
     path = _node_path(nodes_dir, node.name or node.id)
     _ensure_node_present(log_path, node, actor=getattr(args, "actor", None))
@@ -895,7 +913,7 @@ def _handle_edit(args: argparse.Namespace) -> int:
 
 def _handle_rename(args: argparse.Namespace) -> int:
     nodes_dir: Path = args.nodes_dir
-    log_path: Path = args.log
+    log_path: Path = _resolve_log_path(args.log)
     _ensure_dirs(nodes_dir)
 
     node = _resolve_node(args.name, nodes_dir, allow_prefix=args.allow_prefix, allow_prompt=args.prompt)
@@ -931,7 +949,7 @@ def _handle_rename(args: argparse.Namespace) -> int:
 
 def _handle_delete(args: argparse.Namespace) -> int:
     nodes_dir: Path = args.nodes_dir
-    log_path: Path = args.log
+    log_path: Path = _resolve_log_path(args.log)
     _ensure_dirs(nodes_dir)
 
     node = _resolve_node(args.name, nodes_dir, allow_prefix=args.allow_prefix, allow_prompt=args.prompt)
@@ -983,7 +1001,8 @@ def _handle_graph_view(args: argparse.Namespace) -> int:
     if args.snapshot is not None:
         graph = load_snapshot(args.snapshot)
     else:
-        graph = _graph_from_log(args.log)
+        log_path = _resolve_log_path(args.log)
+        graph = _graph_from_log(log_path)
 
     output = view_graph_dot(graph) if args.format == "dot" else view_graph(graph)
     print(output)
@@ -991,7 +1010,8 @@ def _handle_graph_view(args: argparse.Namespace) -> int:
 
 
 def _handle_snapshot_save(args: argparse.Namespace) -> int:
-    graph = _graph_from_log(args.log)
+    log_path = _resolve_log_path(args.log)
+    graph = _graph_from_log(log_path)
     save_snapshot(graph, args.out)
     ident = snapshot_identity(snapshot_dict(graph))
     resolved_id = _resolve_snapshot_id_if_manifest(ident["snapshot_id"], args.rewrite_manifest)
@@ -1004,7 +1024,7 @@ def _handle_snapshot_save(args: argparse.Namespace) -> int:
 
 def _handle_projection_source_tree(args: argparse.Namespace) -> int:
     nodes_dir: Path = args.nodes_dir
-    log_path: Path = args.log
+    log_path: Path = _resolve_log_path(args.log)
     nodes_dir.mkdir(parents=True, exist_ok=True)
 
     canonical = _load_canonical(log_path)
@@ -1040,7 +1060,8 @@ def _handle_projection_source_tree(args: argparse.Namespace) -> int:
 def _handle_tui(args: argparse.Namespace) -> int:
     if args.bundle and not (args.log or args.snapshot):
         raise SystemExit("tui --bundle requires --log or --snapshot to provide the base graph")
-    run_tui(args.log, args.snapshot, args.bundle)
+    log_path = _resolve_log_path(args.log) if args.log is None and args.snapshot is None else args.log
+    run_tui(log_path, args.snapshot, args.bundle)
     return 0
 
 
@@ -1611,7 +1632,7 @@ def _cmd_prompt(question: Optional[str], *, framed: bool = False) -> int:
     if not question:
         raise SystemExit("question cannot be empty")
     if framed:
-        log_path = context.root_path / "events.jsonl"
+        log_path = default_event_log_path(context.root_path)
         print(_render_framed_prompt(selection, question, log_path=log_path))
     else:
         print(_render_selection_prompt(selection, question))
@@ -1628,19 +1649,21 @@ def _resolve_snapshot_id_if_manifest(snapshot_id: str, manifest_paths: list[Path
 
 
 def _handle_log(args: argparse.Namespace) -> int:
+    log_path = _resolve_log_path(args.log)
     if args.log_command is None:
-        return _cmd_log_recent(args.log)
+        return _cmd_log_recent(log_path)
     if args.log_command == "append":
-        return _cmd_log_append(args.log)
+        return _cmd_log_append(log_path)
     if args.log_command == "replay":
-        return _cmd_log_replay(args.log)
+        return _cmd_log_replay(log_path)
     raise SystemExit(f"unknown log subcommand: {args.log_command}")
 
 
 def _handle_ingest(args: argparse.Namespace) -> int:
-    context = resolve_workspace_context(args.log)
+    log_path = _resolve_log_path(args.log)
+    context = resolve_workspace_context(log_path)
     if not context.in_jurisdiction:
-        anchor = (args.log if args.log.is_dir() else args.log.parent).resolve()
+        anchor = (log_path if log_path.is_dir() else log_path.parent).resolve()
         raise SystemExit(
             f"refused: missing {RHIZOME_ROOT_MARKER} (or {LEGACY_ROOT_MARKER}) under {anchor}"
         )
@@ -1655,7 +1678,7 @@ def _handle_ingest(args: argparse.Namespace) -> int:
         "payload": {"content": raw},
         "metadata": {"tool": INGEST_TOOL},
     }
-    _apply_events(args.log, [event], actor=event["actor"], tool=INGEST_TOOL, version=TOOL_VERSION)
+    _apply_events(log_path, [event], actor=event["actor"], tool=INGEST_TOOL, version=TOOL_VERSION)
     return 0
 
 
@@ -1680,13 +1703,19 @@ def _handle_init(args: argparse.Namespace) -> int:
             json.dumps({"format": "rhizome-workspace", "version": 1}, indent=2) + "\n",
             encoding="utf-8",
         )
+    (marker / RHIZOME_EVENTS_DIR).mkdir(parents=True, exist_ok=True)
     print(f"initialized Rhizome workspace at {root}")
     return 0
 
 
 def _add_common_workspace(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--nodes-dir", type=Path, default=Path("nodes"), help="directory to store nodes")
-    parser.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log path")
+    parser.add_argument(
+        "--log",
+        type=Path,
+        default=None,
+        help="event log path (default: .rhizome/events/events.jsonl)",
+    )
     parser.add_argument(
         "--prompt",
         action=argparse.BooleanOptionalAction,
@@ -1716,6 +1745,7 @@ def _handle_init(args: argparse.Namespace) -> int:
             json.dumps({"format": "rhizome-workspace", "version": 1}, indent=2) + "\n",
             encoding="utf-8",
         )
+    (marker / RHIZOME_EVENTS_DIR).mkdir(parents=True, exist_ok=True)
     print(f"initialized Rhizome workspace at {root}")
     return 0
 
@@ -1787,7 +1817,7 @@ def _add_snapshot(subparsers: argparse._SubParsersAction[argparse.ArgumentParser
     snapshot_sub = snapshot.add_subparsers(dest="snapshot_command", required=True)
 
     save = snapshot_sub.add_parser("save", help="persist a snapshot from a log")
-    save.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log to replay")
+    save.add_argument("--log", type=Path, default=None, help="event log to replay")
     save.add_argument("--out", type=Path, required=True, help="where to write the snapshot JSON")
     save.add_argument(
         "--rewrite-manifest",
@@ -1800,7 +1830,7 @@ def _add_snapshot(subparsers: argparse._SubParsersAction[argparse.ArgumentParser
 
 def _add_log(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     log = subparsers.add_parser("log", help="event log helpers")
-    log.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log file")
+    log.add_argument("--log", type=Path, default=None, help="event log file")
     log_sub = log.add_subparsers(dest="log_command", required=False)
 
     append = log_sub.add_parser("append", help="append a JSON event from stdin")
@@ -1813,11 +1843,11 @@ def _add_ingest(subparsers: argparse._SubParsersAction[argparse.ArgumentParser])
     ingest_sub = ingest.add_subparsers(dest="ingest_command", required=True)
 
     prompt = ingest_sub.add_parser("prompt", help="capture a prompt from stdin")
-    prompt.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log path")
+    prompt.add_argument("--log", type=Path, default=None, help="event log path")
     prompt.add_argument("--actor", help="actor string for emitted events")
 
     response = ingest_sub.add_parser("response", help="capture a response from stdin")
-    response.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log path")
+    response.add_argument("--log", type=Path, default=None, help="event log path")
     response.add_argument("--actor", help="actor string for emitted events")
 
 
@@ -1831,7 +1861,7 @@ def _add_conversation(subparsers: argparse._SubParsersAction[argparse.ArgumentPa
     conversation_sub = conversation.add_subparsers(dest="conversation_command", required=True)
 
     last = conversation_sub.add_parser("last", help="show the most recent prompt/response pair")
-    last.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log path")
+    last.add_argument("--log", type=Path, default=None, help="event log path")
 
 
 def _add_bundle(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -1890,12 +1920,12 @@ def _add_projection(subparsers: argparse._SubParsersAction[argparse.ArgumentPars
     source_tree.add_argument("--timestamp", help="optional ISO timestamp override for emitted events")
 
     response_split = projection_sub.add_parser("response-split", help="split the most recent response into parts")
-    response_split.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log path")
+    response_split.add_argument("--log", type=Path, default=None, help="event log path")
     response_split.add_argument("--last", action="store_true", help="use the most recent response")
     response_outline = projection_sub.add_parser(
         "response-outline", help="outline the most recent response for human reading"
     )
-    response_outline.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log path")
+    response_outline.add_argument("--log", type=Path, default=None, help="event log path")
     response_outline.add_argument("--last", action="store_true", help="use the most recent response")
     response_outline.add_argument(
         "--with-paths",
@@ -1911,7 +1941,7 @@ def _add_select(subparsers: argparse._SubParsersAction[argparse.ArgumentParser])
         nargs="?",
         help="outline selector (path with optional content predicates, optional outline: prefix)",
     )
-    select.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log path")
+    select.add_argument("--log", type=Path, default=None, help="event log path")
     select.add_argument(
         "--show",
         action="store_true",
@@ -2012,7 +2042,8 @@ def main(argv: list[str] | None = None) -> int:
         return _handle_init(args)
     if args.command == "conversation":
         if args.conversation_command == "last":
-            return _cmd_conversation_last(args.log)
+            log_path = _resolve_log_path(args.log)
+            return _cmd_conversation_last(log_path)
     if args.command == "bundle":
         if args.bundle_command == "accept":
             return _handle_bundle_accept(args)
@@ -2027,12 +2058,15 @@ def main(argv: list[str] | None = None) -> int:
         if args.projection_command == "source-tree":
             return _handle_projection_source_tree(args)
         if args.projection_command == "response-split":
-            return _cmd_projection_response_split(args.log, use_last=args.last)
+            log_path = _resolve_log_path(args.log)
+            return _cmd_projection_response_split(log_path, use_last=args.last)
         if args.projection_command == "response-outline":
-            return _cmd_projection_response_outline(args.log, use_last=args.last, with_paths=args.with_paths)
+            log_path = _resolve_log_path(args.log)
+            return _cmd_projection_response_outline(log_path, use_last=args.last, with_paths=args.with_paths)
     if args.command == "select":
+        log_path = _resolve_log_path(args.log)
         return _cmd_select_outline(
-            args.log,
+            log_path,
             args.selector,
             tree=args.tree,
             preview=args.preview,

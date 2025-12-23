@@ -104,7 +104,7 @@ Append a single event (JSON) to a log:
 
 ```bash
 cat <<'EOF' \
-  | python -m rhizome.tools.event_log append --log events.jsonl
+  | python -m rhizome.tools.event_log append --log .rhizome/events/events.jsonl
 {"id":"00000000-0000-0000-0000-000000000001",\
 "ts":"2025-11-17T17:24:00Z",\
 "type":"meta_attached",\
@@ -115,7 +115,7 @@ EOF
 Replay the log as JSONL and verify the hash chain:
 
 ```bash
-python -m rhizome.tools.event_log replay --log events.jsonl
+python -m rhizome.tools.event_log replay --log .rhizome/events/events.jsonl
 ```
 
 Under the hood, this uses the same `append_events` and `replay_events` functions

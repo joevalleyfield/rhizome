@@ -107,8 +107,9 @@ All code lives under `src/` and is importable as the `rhizome` package.
   - Module: `rhizome.ids`
     - `stable_uuid(namespace, name)` and `random_uuid()` helpers for ID policy.
   - CLI: `python -m rhizome.tools.snapshot`
-    - `save --log events.jsonl --out snapshot.json`
-    - `view --log events.jsonl` or `view --snapshot snapshot.json`
+    - `save --log .rhizome/events/events.jsonl --out snapshot.json`
+    - `view --log .rhizome/events/events.jsonl` or
+      `view --snapshot snapshot.json`
 
 ---
 
@@ -118,9 +119,9 @@ All code lives under `src/` and is importable as the `rhizome` package.
   - Package: `rhizome.tools`
   - Module: `rhizome.tools.event_log`
   - Exposed via:
-    - `python -m rhizome.tools.event_log append --log events.jsonl`
+    - `python -m rhizome.tools.event_log append --log .rhizome/events/events.jsonl`
       - Reads a single JSON event from stdin and appends it to the log.
-    - `python -m rhizome.tools.event_log replay --log events.jsonl`
+    - `python -m rhizome.tools.event_log replay --log .rhizome/events/events.jsonl`
       - Replays the log and prints each event as JSON on stdout.
   - Documented in `README.md` under **Event Log CLI (Early)**.
 
@@ -131,22 +132,22 @@ All code lives under `src/` and is importable as the `rhizome` package.
 
 - **Snapshot/Viewer CLI**
   - Module: `rhizome.tools.snapshot`
-  - `save --log events.jsonl --out snapshot.json`
+  - `save --log .rhizome/events/events.jsonl --out snapshot.json`
   - `view --log ...` or `--snapshot ...` with `--format text|dot|json`.
 
 - **Viewer CLI (read-only)**
   - Module: `rhizome.tools.viewer`
-  - `graph --log events.jsonl --format text|dot|json` or
+  - `graph --log .rhizome/events/events.jsonl --format text|dot|json` or
     `--snapshot snapshot.json`.
-  - `events --log events.jsonl --format text|json`.
-- `bundle --bundle bundle.yaml [--log events.jsonl|--snapshot snapshot.json]`
+  - `events --log .rhizome/events/events.jsonl --format text|json`.
+- `bundle --bundle bundle.yaml [--log .rhizome/events/events.jsonl|--snapshot snapshot.json]`
   `--format text|dot|json`.
   - Enforces required inputs for bundle DOT/JSON; stable ordering shared with
     reducer-facing helpers.
 
 - **Bundle CLI**
   - Module: `rhizome.tools.bundle`
-  - `provenance --bundle bundle.yaml --log events.jsonl --out sublog.jsonl`
+  - `provenance --bundle bundle.yaml --log .rhizome/events/events.jsonl --out sublog.jsonl`
     (alias: `sublog`).
 - **Source-Tree Projection CLI**
   - Module: `rhizome.tools.source_tree`
@@ -185,7 +186,7 @@ All code lives under `src/` and is importable as the `rhizome` package.
     tags, projection metadata, and `order` hints; it also emits updates,
     deletions, and annotation `next` edges for sequencing. Behave/pytest cover
     sequential links and metadata. CLI wiring:
-    `python -m rhizome.tools.notebook_bridge --in notebook.ipynb --log events.jsonl`
+    `python -m rhizome.tools.notebook_bridge --in notebook.ipynb --log .rhizome/events/events.jsonl`
     `[--prev prev.ipynb]`.
 
 ---

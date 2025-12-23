@@ -16,8 +16,8 @@ them, and the viewer treats them as an authoritative read-only source.
 ## Lifecycle
 
 - **Emission:** Porcelain and CLIs may write snapshots when directed (e.g.
-  `snapshot save --log events.jsonl --out snapshot.json`). Snapshots are never
-  emitted implicitly.
+  `snapshot save --log .rhizome/events/events.jsonl --out snapshot.json`).
+  Snapshots are never emitted implicitly.
 - **Consumption:** Viewer and tools may load snapshots as an authoritative graph
   source (`--snapshot snapshot.json`). They must not mutate snapshots.
 - **Immutability:** Once written, a snapshot is read-only; updates require a new

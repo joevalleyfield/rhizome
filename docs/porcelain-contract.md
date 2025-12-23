@@ -48,7 +48,8 @@ These commands perform mechanical operations without expressing author intent.
 
 ## Events & IO
 
-- Porcelain commands emit Schema v0 events to `events.jsonl` (or `--log`).
+- Porcelain commands emit Schema v0 events to `.rhizome/events/events.jsonl` (or
+  `--log`).
 - Node YAML is stored under `nodes/` (or `--nodes-dir`).
 - `bundle accept` validates a full proposal, then atomically appends all
   required creation/deletion events. If validation fails, no events are appended
@@ -89,8 +90,8 @@ These commands perform mechanical operations without expressing author intent.
 ## Stability commitments
 
 - CLI verbs and required options are stable; new flags will be additive.
-- Default file locations (`nodes/`, `events.jsonl`) remain unless overridden by
-  flags.
+- Default file locations (`nodes/`, `.rhizome/events/events.jsonl`) remain
+  unless overridden by flags.
 - Event shapes follow `schema/event.md`; node shapes follow `schema/node.md`.
 
 ## Porcelain Truth Table

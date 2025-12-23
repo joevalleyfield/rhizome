@@ -15,7 +15,7 @@ Feature: Porcelain CLI drives graph operations
       # mechanic
       """
     When I run "rhizome bundle accept --from-md story.md --apply"
-    And I run "rhizome snapshot save --log events.jsonl --out snapshot.json"
+    And I run "rhizome snapshot save --log .rhizome/events/events.jsonl --out snapshot.json"
     And I run "rhizome graph view --snapshot snapshot.json --format dot"
     Then the event log should record node and edge creation for "story" and "mechanic"
     And the snapshot should contain nodes named "story" and "mechanic" linked by "uses"

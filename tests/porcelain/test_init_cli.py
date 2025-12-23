@@ -15,4 +15,5 @@ def test_init_creates_marker_and_artifacts(tmp_path: Path, monkeypatch) -> None:
     assert marker.is_dir()
     assert (marker / "README.md").is_file()
     assert (marker / "manifest.json").is_file()
-    assert not (tmp_path / "events.jsonl").exists()
+    assert (marker / "events").is_dir()
+    assert not (marker / "events" / "events.jsonl").exists()

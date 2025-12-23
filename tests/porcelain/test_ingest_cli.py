@@ -13,7 +13,7 @@ from rhizome.porcelain.cli import main
 from rhizome.snapshot import snapshot_dict
 from rhizome.canonical_snapshot import snapshot_identity
 from rhizome.event_log import replay_events
-from rhizome.workspace import RHIZOME_ROOT_MARKER
+from rhizome.workspace import RHIZOME_ROOT_MARKER, default_event_log_path
 
 
 def _read_log(log_path: Path) -> list[dict]:
@@ -28,7 +28,7 @@ def test_ingest_prompt_captures_stdin(tmp_path: Path, monkeypatch) -> None:
     rc = main(["ingest", "prompt"])
     assert rc == 0
 
-    events = _read_log(tmp_path / "events.jsonl")
+    events = _read_log(default_event_log_path(tmp_path))
     assert len(events) == 1
     event = events[0]
     assert event["type"] == "prompt_captured"
@@ -45,12 +45,12 @@ def test_ingest_advances_head_and_rewind_is_noop(tmp_path: Path, monkeypatch) ->
     monkeypatch.setattr(sys, "stdin", io.StringIO("response text"))
     assert main(["ingest", "response"]) == 0
 
-    events = _read_log(tmp_path / "events.jsonl")
+    events = _read_log(default_event_log_path(tmp_path))
     assert len(events) == 2
     assert events[0]["prev"] is None
     assert events[1]["prev"] == events[0]["hash"]
 
-    log_path = tmp_path / "events.jsonl"
+    log_path = default_event_log_path(tmp_path)
     all_entries = list(replay_events(log_path))
     full_graph = reduce_events(BackboneGraph(), all_entries)
     rewind_graph = reduce_events(BackboneGraph(), all_entries[:-1])

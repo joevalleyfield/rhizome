@@ -9,6 +9,7 @@ from pathlib import Path
 from behave import given, then, when
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection, dump_node
 from rhizome.projection.identity import anchor_uuid
+from rhizome.workspace import default_event_log_path
 from features.steps.workspace_helpers import ensure_workspace_root
 
 
@@ -68,8 +69,8 @@ def step_run_cli_command(context, command: str) -> None:  # type: ignore[no-unty
 @then('the event log should record node and edge creation for "{a}" and "{b}"')
 def step_assert_event_log(context, a: str, b: str) -> None:  # type: ignore[no-untyped-def]
     workdir: Path = getattr(context, "working_dir", Path("."))
-    log_path = workdir / "events.jsonl"
-    assert log_path.exists(), "expected events.jsonl to exist"
+    log_path = default_event_log_path(workdir)
+    assert log_path.exists(), "expected event log to exist"
     events = [json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
     nodes_by_name = {}
@@ -168,8 +169,8 @@ def step_node_file_not_exists(context, path: str) -> None:  # type: ignore[no-un
 @then('the event log should contain a "{etype}" for "{name}"')
 def step_event_log_contains_named(context, etype: str, name: str) -> None:  # type: ignore[no-untyped-def]
     workdir: Path = getattr(context, "working_dir", Path("."))
-    log_path = workdir / "events.jsonl"
-    assert log_path.exists(), "expected events.jsonl to exist"
+    log_path = default_event_log_path(workdir)
+    assert log_path.exists(), "expected event log to exist"
     lines = [json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines() if line.strip()]
     name_to_id = {}
     for event in lines:
@@ -196,8 +197,8 @@ def step_event_log_contains_named(context, etype: str, name: str) -> None:  # ty
 @then('the event log should contain at least one "{etype}"')
 def step_event_log_contains_type(context, etype: str) -> None:  # type: ignore[no-untyped-def]
     workdir: Path = getattr(context, "working_dir", Path("."))
-    log_path = workdir / "events.jsonl"
-    assert log_path.exists(), "expected events.jsonl to exist"
+    log_path = default_event_log_path(workdir)
+    assert log_path.exists(), "expected event log to exist"
     lines = [json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines() if line.strip()]
     assert any(ev.get("type") == etype for ev in lines), f"expected at least one {etype} in log"
 
@@ -307,8 +308,8 @@ def step_delete_file(context, path: str) -> None:  # type: ignore[no-untyped-def
 @then('the event log should contain exactly {count:d} lines')
 def step_event_log_line_count(context, count: int) -> None:  # type: ignore[no-untyped-def]
     workdir: Path = getattr(context, "working_dir", Path("."))
-    log_path = workdir / "events.jsonl"
-    assert log_path.exists(), "expected events.jsonl to exist"
+    log_path = default_event_log_path(workdir)
+    assert log_path.exists(), "expected event log to exist"
     lines = [ln for ln in log_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
     assert len(lines) == count, f"expected {count} lines, got {len(lines)}"
 
@@ -323,8 +324,8 @@ def step_file_exists(context, path: str) -> None:  # type: ignore[no-untyped-def
 @then('the event log should include an annotation attached to "{target_name}"')
 def step_event_log_annotation_attached(context, target_name: str) -> None:  # type: ignore[no-untyped-def]
     workdir: Path = getattr(context, "working_dir", Path("."))
-    log_path = workdir / "events.jsonl"
-    assert log_path.exists(), "expected events.jsonl to exist"
+    log_path = default_event_log_path(workdir)
+    assert log_path.exists(), "expected event log to exist"
     events = [json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
     name_to_id = {}

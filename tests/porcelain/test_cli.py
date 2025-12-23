@@ -8,6 +8,7 @@ import pytest
 import yaml
 
 from rhizome.porcelain.cli import main
+from rhizome.workspace import default_event_log_path
 
 
 def run_cli(tmp_path: Path, argv: list[str], capsys, monkeypatch) -> int:
@@ -25,7 +26,7 @@ def test_happy_path_cli(tmp_path: Path, capsys, monkeypatch, format_flag: str) -
     assert run_cli(tmp_path, ["bundle", "accept", "--from-md", str(md_path), "--apply"], capsys, monkeypatch) == 0
     assert run_cli(
         tmp_path,
-        ["snapshot", "save", "--log", "events.jsonl", "--out", "snapshot.json"],
+        ["snapshot", "save", "--log", ".rhizome/events/events.jsonl", "--out", "snapshot.json"],
         capsys,
         monkeypatch,
     ) == 0
@@ -37,7 +38,7 @@ def test_happy_path_cli(tmp_path: Path, capsys, monkeypatch, format_flag: str) -
     ) 
     assert rc == 0
 
-    log_path = tmp_path / "events.jsonl"
+    log_path = default_event_log_path(tmp_path)
     assert log_path.exists()
     events = [json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines()]
     assert any(ev.get("type") == "node_created" and ev["payload"]["node"].get("name") == "story" for ev in events)
@@ -108,7 +109,7 @@ def test_edit_from_body_emits_update(tmp_path: Path, capsys, monkeypatch) -> Non
     rc = run_cli(tmp_path, ["edit", "story", "--from-body", str(body_path)], capsys, monkeypatch)
     assert rc == 0
 
-    log_path = tmp_path / "events.jsonl"
+    log_path = default_event_log_path(tmp_path)
     events = [json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines()]
     assert any(ev.get("type") == "node_updated" for ev in events)
 
@@ -166,7 +167,7 @@ def test_link_provenance_role_uses_canonical_metadata(tmp_path: Path, capsys, mo
     assert run_cli(tmp_path, ["bundle", "accept", "--from-md", str(md_path), "--apply"], capsys, monkeypatch) == 0
 
     assert run_cli(tmp_path, ["link", "source", "derived_from", "target"], capsys, monkeypatch) == 0
-    log_path = tmp_path / "events.jsonl"
+    log_path = default_event_log_path(tmp_path)
     events = [json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines()]
     provenance_edges = [
         ev for ev in events if ev.get("type") == "edge_created" and ev["payload"]["edge"].get("role") == "derived_from"

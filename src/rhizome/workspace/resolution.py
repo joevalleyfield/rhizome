@@ -14,6 +14,8 @@ from typing import Optional, Union
 
 RHIZOME_ROOT_MARKER = ".rhizome"
 LEGACY_ROOT_MARKER = ".rhizome-root"
+RHIZOME_EVENTS_DIR = "events"
+RHIZOME_EVENT_LOG_NAME = "events.jsonl"
 
 
 class WorkspaceResolutionReason(str, Enum):
@@ -26,6 +28,10 @@ class WorkspaceContext:
     root_path: Optional[Path]
     in_jurisdiction: bool
     reason: WorkspaceResolutionReason
+
+
+def default_event_log_path(root: Path) -> Path:
+    return root / RHIZOME_ROOT_MARKER / RHIZOME_EVENTS_DIR / RHIZOME_EVENT_LOG_NAME
 
 
 def resolve_workspace_context(path: Union[str, Path]) -> WorkspaceContext:

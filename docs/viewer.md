@@ -18,17 +18,18 @@ on this surface.
 ## Verbs (contract)
 
 - **graph** — Materialize a full graph from a log or snapshot.
-  - Required: `--log events.jsonl` **or** `--snapshot snapshot.json`
+  - Required: `--log .rhizome/events/events.jsonl` **or**
+    `--snapshot snapshot.json`
   - Formats: `--format text|dot|json`
   - Filters: `--cells-only` limits to notebook cells; `--show-cell-outputs`
     surfaces output types inline in text mode.
 - **events** — Emit canonical events in deterministic order.
-  - Required: `--log events.jsonl`
+  - Required: `--log .rhizome/events/events.jsonl`
   - Formats: `--format text|json` (text is default)
 - **bundle** — Render bundle contents; optionally materialize as a subgraph.
   - Required: `--bundle bundle.yaml`
-  - Optional: `--log events.jsonl` **or** `--snapshot snapshot.json` to render
-    bundle nodes/edges as DOT/text/JSON
+  - Optional: `--log .rhizome/events/events.jsonl` **or**
+    `--snapshot snapshot.json` to render bundle nodes/edges as DOT/text/JSON
   - Formats: `--format text|dot|json`
 - **snapshot** (scoped for v0.8) — Dump snapshot structure via
   `graph --snapshot` for now; dedicated diffing lands in v0.9.
@@ -63,12 +64,18 @@ time-sliced graphs, bundle provenance, annotation lenses.
 
 ## Canonical usage (v0.8)
 
-- Graph from log:  
-  `python -m rhizome.tools.viewer graph --log events.jsonl --format text`
+- Graph from log:
+
+  ```bash
+  python -m rhizome.tools.viewer graph \
+    --log .rhizome/events/events.jsonl \
+    --format text
+  ```
+
 - Graph from snapshot:  
   `python -m rhizome.tools.viewer graph --snapshot snapshot.json --format dot`
 - Events:  
-  `python -m rhizome.tools.viewer events --log events.jsonl`
+  `python -m rhizome.tools.viewer events --log .rhizome/events/events.jsonl`
 - Bundle (structure only):  
   `python -m rhizome.tools.viewer bundle --bundle bundle.yaml`
 - Bundle as subgraph (requires source state):  

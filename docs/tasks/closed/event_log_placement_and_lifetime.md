@@ -8,12 +8,12 @@
 
 ## Goal
 
-Clarify where event logs are stored, whether they are versioned, and how
-retention/compaction should work as usage grows.
+Make `.rhizome/` the canonical home for workspace event logs, document the
+default placement, and state baseline retention expectations.
 
 ## Deliverables
 
-- Documented event log location rules (current and target).
+- Documented event log location rules (default + explicit overrides).
 - Guidance on versioned vs ephemeral event logs.
 - Notes on whether multiple logs are supported (per source/session).
 
@@ -25,13 +25,17 @@ retention/compaction should work as usage grows.
 
 ## Scope
 
-- Event logs currently written to `project_root/events.jsonl`.
-- Potential move to `.rhizome/events/` and related policy.
+- Workspace default log path: `.rhizome/events/events.jsonl`.
+- `--log` can target other locations but does not imply multi-log semantics.
+- Legacy `project_root/events.jsonl` is a historical location; do not rely on
+  it.
 
 ## Constraints / Invariants
 
-- Must acknowledge the current placement in the project root.
-- Do not assume multiple logs until specified.
+- Log placement defaults to `.rhizome/events/events.jsonl` once a workspace root
+  is present.
+- Do not assume multiple logs until specified; explicit `--log` is still
+  supported.
 
 ## Anchors
 
@@ -40,10 +44,12 @@ retention/compaction should work as usage grows.
 
 ## Dependencies / Enables
 
-- depends_on: docs/tasks/open/workspace_init_and_root_semantics.md
 - enables: docs/tasks/follow-on/event_log_compaction.md
 
 ## Lifecycle
 
-- state: active
-- progress: 2025-12-22 - task opened
+- state: closed
+- progress:
+  - 2025-12-22 - task opened
+  - 2025-12-22 - moved default event log to `.rhizome/events/events.jsonl` and
+    documented baseline retention

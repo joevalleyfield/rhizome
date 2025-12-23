@@ -41,7 +41,19 @@ def test_bundle_sublog(tmp_path: Path) -> None:
     )
 
     sublog_path = tmp_path / "sublog.jsonl"
-    run_cli(tmp_path, ["bundle", "sublog", "--bundle", str(bundle_path), "--log", "events.jsonl", "--out", str(sublog_path)])
+    run_cli(
+        tmp_path,
+        [
+            "bundle",
+            "sublog",
+            "--bundle",
+            str(bundle_path),
+            "--log",
+            ".rhizome/events/events.jsonl",
+            "--out",
+            str(sublog_path),
+        ],
+    )
 
     lines = sublog_path.read_text(encoding="utf-8").splitlines()
     assert lines

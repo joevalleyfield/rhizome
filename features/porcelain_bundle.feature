@@ -14,5 +14,5 @@ Feature: Porcelain bundle provenance
       """
     When I run "rhizome bundle accept --from-md nodes.md --apply"
     And a bundle file selecting "story" and "mechanic"
-    And I run "rhizome bundle provenance --bundle bundle.yaml --log events.jsonl --out sublog.jsonl"
+    And I run "rhizome bundle provenance --bundle bundle.yaml --log .rhizome/events/events.jsonl --out sublog.jsonl"
     Then the file "sublog.jsonl" should contain 4 events
