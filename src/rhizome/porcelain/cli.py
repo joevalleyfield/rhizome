@@ -17,7 +17,12 @@ from typing import Dict, Iterable, Optional, Tuple
 import json
 
 from rhizome.bundle_acceptance import plan_bundle_acceptance, proposal_from_dict
-from rhizome.conversation.projection import ConversationParseError, project_openai_json, project_transcript
+from rhizome.conversation.projection import (
+    ConversationParseError,
+    openai_bundle_events,
+    parse_openai_json_bundle,
+    project_transcript,
+)
 from rhizome.cli.annotation import (
     AnnotationAttachmentError,
     AnnotationInput,
@@ -1726,7 +1731,14 @@ def _cmd_import_conversation(args: argparse.Namespace) -> int:
             if args.raw_out:
                 args.raw_out.parent.mkdir(parents=True, exist_ok=True)
                 args.raw_out.write_text(source_path.read_text(encoding="utf-8"), encoding="utf-8")
-            events = project_openai_json(source_path, mode="events")
+            conversations = parse_openai_json_bundle(source_path)
+            if len(conversations) > 1:
+                print(
+                    "diagnostic: detected OpenAI export with "
+                    f"{len(conversations)} conversations; importing individually",
+                    file=sys.stderr,
+                )
+            events = openai_bundle_events(conversations)
         else:
             events = project_transcript(source_path, mode="events")
     except ConversationParseError as exc:

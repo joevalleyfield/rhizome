@@ -46,6 +46,9 @@ import detects a well-formed artifact that is not fully supported.
 
 - Diagnostics should frame limits as "not yet" opportunities rather than
   failure.
+- Preferred diagnostics should lead with what was detected and the intended
+  action (e.g., "Detected OpenAI export with N conversations; importing
+  individually.").
 
 ## Anchors
 
@@ -59,5 +62,7 @@ import detects a well-formed artifact that is not fully supported.
 
 ## Lifecycle
 
-- state: open
+- state: closed
 - progress: 2025-01-10 - task opened
+- progress: 2025-01-10 - added import diagnostics for OpenAI bundles and
+  documented tone notes

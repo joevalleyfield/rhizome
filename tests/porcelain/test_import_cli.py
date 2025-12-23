@@ -33,9 +33,12 @@ def test_import_conversation_json(tmp_path: Path, monkeypatch) -> None:
     assert any(event.get("type") == "append_message" for event in events)
 
 
-def test_import_conversation_openai_bundle(tmp_path: Path, monkeypatch) -> None:
+def test_import_conversation_openai_bundle(tmp_path: Path, monkeypatch, capsys) -> None:
     data_path = Path(__file__).resolve().parents[1] / "data" / "conversation" / "openai_bundle.json"
     assert _run_cli(tmp_path, ["import", "conversation", str(data_path)], monkeypatch) == 0
+
+    captured = capsys.readouterr()
+    assert "diagnostic: detected OpenAI export with 2 conversations; importing individually" in captured.err
 
     events = _events_from_log(tmp_path)
     assert len(events) == 4

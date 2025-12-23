@@ -411,15 +411,10 @@ def project_openai_json(
     """Project an OpenAI JSON transcript into deterministic events or a structural bundle."""
 
     conversations = parse_openai_json_bundle(path)
-    ts = _now_iso()
     path_str = path.as_posix()
 
     if mode == "events":
-        events: List[dict] = []
-        for conversation_path, messages in conversations:
-            ns = _conversation_namespace(conversation_path)
-            events.extend(_append_message_event(msg, conversation_path, ts, ns) for msg in messages)
-        return events
+        return openai_bundle_events(conversations)
 
     nodes: List[dict] = []
     edges: List[dict] = []
@@ -437,6 +432,17 @@ def project_openai_json(
             "projection_source": path_str,
         },
     }
+
+
+def openai_bundle_events(conversations: Sequence[tuple[str, Sequence[Message]]]) -> List[dict]:
+    """Convert parsed OpenAI conversations into deterministic append_message events."""
+
+    ts = _now_iso()
+    events: List[dict] = []
+    for conversation_path, messages in conversations:
+        ns = _conversation_namespace(conversation_path)
+        events.extend(_append_message_event(msg, conversation_path, ts, ns) for msg in messages)
+    return events
 
 
 def deterministic_events(messages: Sequence[Message], path: str, mode: Literal["events", "structural"]) -> Iterable[dict]:

@@ -57,7 +57,7 @@ bundle vs singleton) without requiring user flags when the input is unambiguous.
 ## Dependencies / Enables
 
 - depends_on: docs/tasks/closed/conversation_import_bundle_contract.md
-- enables: docs/tasks/open/conversation_import_diagnostics_tone.md
+- enables: docs/tasks/closed/conversation_import_diagnostics_tone.md
 
 ## Lifecycle
 

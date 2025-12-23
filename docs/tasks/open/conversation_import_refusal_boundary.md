@@ -50,7 +50,7 @@ with actionable context, while well-formed inputs proceed with diagnostics.
 
 ## Dependencies / Enables
 
-- depends_on: docs/tasks/open/conversation_import_diagnostics_tone.md
+- depends_on: docs/tasks/closed/conversation_import_diagnostics_tone.md
 - enables:
 
 ## Lifecycle

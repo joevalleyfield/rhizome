@@ -1,8 +1,8 @@
 # Conversation Import OpenAI Bundle Support
 
 - Category: ingestion / contracts
-- Purpose: allow OpenAI exports that contain multiple conversations to import via
-  the standard conversation path
+- Purpose: allow OpenAI exports that contain multiple conversations to import
+  via the standard conversation path
 - Horizon: conversation import behavior
 - Outputs: bundle-aware OpenAI parsing, deterministic events per conversation,
   tests covering bundle imports
@@ -62,7 +62,7 @@ identity or breaking single-conversation behavior.
 ## Dependencies / Enables
 
 - depends_on:
-- enables: docs/tasks/open/conversation_import_diagnostics_tone.md
+- enables: docs/tasks/closed/conversation_import_diagnostics_tone.md
 
 ## Lifecycle
 
