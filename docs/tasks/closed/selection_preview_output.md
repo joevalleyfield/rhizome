@@ -4,7 +4,8 @@
 - Purpose: provide bounded preview output for selected entries
 - Horizon: near-term UX improvement
 - Outputs: preview mode for selection output
-- Success signal: container selections can show a concise snippet without full subtree rendering
+- Success signal: container selections can show a concise snippet without full
+  subtree rendering
 
 ## Goal
 
@@ -37,7 +38,7 @@ child sample) without dumping a full tree.
 ## Threading (registry and graph fields)
 
 - Identity:
-  - file_id: docs/tasks/open/selection_preview_output.md
+  - file_id: docs/tasks/closed/selection_preview_output.md
   - human_title: Selection preview output
 - Anchors:
   - origin: docs/selection.md
@@ -45,5 +46,6 @@ child sample) without dumping a full tree.
 
 ## Lifecycle
 
-- state: active
+- state: closed
 - progress: 2025-12-22 - task opened
+- progress: 2025-12-22 - added `rhizome select --preview` output mode

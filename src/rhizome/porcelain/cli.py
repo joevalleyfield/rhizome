@@ -1248,13 +1248,20 @@ def _response_entry_by_id(log_path: Path, response_id: str) -> Optional[EventLog
 
 
 def _cmd_select_outline(
-    log_path: Path, selector: Optional[str], *, tree: bool = False, show: bool = False
+    log_path: Path,
+    selector: Optional[str],
+    *,
+    tree: bool = False,
+    preview: bool = False,
+    show: bool = False,
 ) -> int:
     context = resolve_workspace_context(log_path)
     if not context.in_jurisdiction:
         raise SystemExit(f"refused: {context.reason.value}")
     if context.root_path is None:
         raise SystemExit("workspace root missing")
+    if tree and preview:
+        raise SystemExit("choose either --tree or --preview")
     if show:
         if selector:
             raise SystemExit("selector not allowed with --show")
@@ -1262,14 +1269,17 @@ def _cmd_select_outline(
         if selection_dict is None:
             raise SystemExit("selection not found")
         selection = _selection_from_dict(selection_dict)
-        if tree:
+        if tree or preview:
             response_id = selection.response_id
             response = _response_entry_by_id(log_path, response_id)
             if response is None:
                 raise SystemExit("response event not found for selection")
             response_text = _event_content(response)
             root = build_response_outline(response.id, response_text)
-            print(_render_selection_tree(selection, root))
+            if tree:
+                print(_render_selection_tree(selection, root))
+            else:
+                print(_render_selection_preview(selection, root))
         else:
             print(json.dumps(selection_dict, ensure_ascii=False))
         return 0
@@ -1288,6 +1298,8 @@ def _cmd_select_outline(
     save_selection(context.root_path, selection)
     if tree:
         print(_render_selection_tree(selection, root))
+    elif preview:
+        print(_render_selection_preview(selection, root))
     else:
         print(json.dumps(selection.to_dict(), ensure_ascii=False))
     return 0
@@ -1310,6 +1322,68 @@ def _render_selection_tree(selection: Selection, root: OutlineNode) -> str:
             lines.extend(subtree)
         lines.append("")
     return "\n".join(lines).rstrip()
+
+
+def _render_selection_preview(selection: Selection, root: OutlineNode) -> str:
+    entries = selection.entries
+    if not entries:
+        return "(empty selection)"
+    lines: list[str] = []
+    for idx, entry in enumerate(entries, start=1):
+        path = entry.path
+        node = _find_outline_node(root, path)
+        if node is None:
+            raise SystemExit("selection path out of range")
+        path_label = "/".join(str(step) for step in path) if path else "root"
+        lines.append(f"selection[{idx}] {entry.kind} [{path_label}]")
+        lines.extend(_preview_lines_for_node(node, indent="  "))
+        lines.append("")
+    return "\n".join(lines).rstrip()
+
+
+def _preview_lines_for_node(node: OutlineNode, *, indent: str) -> list[str]:
+    lines: list[str] = []
+    preview_limit = 3
+    max_len = 120
+
+    def clip(text: str) -> str:
+        if len(text) <= max_len:
+            return text
+        return f"{text[:max_len - 1]}…"
+
+    def section_heading(section: OutlineNode) -> Optional[str]:
+        for child in section.children:
+            if child.kind == "heading" and child.payload:
+                return child.payload
+        return None
+
+    if node.payload is not None:
+        lines.append(f"{indent}{clip(node.payload)}")
+        return lines
+    if node.kind == "section":
+        title = section_heading(node)
+        if title:
+            lines.append(f"{indent}# {clip(title)}")
+        children = [child for child in node.children if child.kind != "heading"]
+    else:
+        children = node.children
+    if not children:
+        lines.append(f"{indent}(empty)")
+        return lines
+    for child in children[:preview_limit]:
+        if child.payload is not None:
+            lines.append(f"{indent}- {child.kind}: {clip(child.payload)}")
+        elif child.kind == "section":
+            title = section_heading(child)
+            if title:
+                lines.append(f"{indent}- section: {clip(title)}")
+            else:
+                lines.append(f"{indent}- section")
+        else:
+            lines.append(f"{indent}- {child.kind}")
+    if len(children) > preview_limit:
+        lines.append(f"{indent}… (+{len(children) - preview_limit} more)")
+    return lines
 
 
 def _outline_lines_for_node(node: OutlineNode, *, indent: str) -> list[str]:
@@ -1848,6 +1922,11 @@ def _add_select(subparsers: argparse._SubParsersAction[argparse.ArgumentParser])
         action="store_true",
         help="render selected entries as outline subtrees",
     )
+    select.add_argument(
+        "--preview",
+        action="store_true",
+        help="render selected entries as bounded previews",
+    )
 
 
 def _add_prompt(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -1952,7 +2031,13 @@ def main(argv: list[str] | None = None) -> int:
         if args.projection_command == "response-outline":
             return _cmd_projection_response_outline(args.log, use_last=args.last, with_paths=args.with_paths)
     if args.command == "select":
-        return _cmd_select_outline(args.log, args.selector, tree=args.tree, show=args.show)
+        return _cmd_select_outline(
+            args.log,
+            args.selector,
+            tree=args.tree,
+            preview=args.preview,
+            show=args.show,
+        )
     if args.command == "prompt":
         question = " ".join(args.question).strip() if args.question else None
         return _cmd_prompt(question, framed=args.framed)

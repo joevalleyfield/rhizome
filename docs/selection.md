@@ -41,7 +41,8 @@ with a surface name:
 - Positional filters select a sibling by index (1-based).
 - Kind filters select by node kind.
 - Descendant traversal (`//`) is allowed.
-- Any-child selection is available via `[N]` (or `*[N]`) when the kind is unknown.
+- Any-child selection is available via `[N]` (or `*[N]`) when the kind is
+  unknown.
 
 Selection never descends into opaque payloads.
 
@@ -157,6 +158,12 @@ rhizome select --tree section[1]
 Tree output is textual feedback only; it does not change the selection saved to
 `tmp/selection.json`.
 
+Use `--preview` for a compact summary of each selection entry:
+
+```bash
+rhizome select --preview section[1]
+```
+
 To show the saved selection without re-running a selector:
 
 ```bash
@@ -164,6 +171,7 @@ rhizome select --show
 ```
 
 You can combine this with `--tree` to render the saved selection as a subtree.
+Use `--preview` to show the saved selection in compact form.
 
 ## Notes
 
