@@ -157,6 +157,14 @@ rhizome select --tree section[1]
 Tree output is textual feedback only; it does not change the selection saved to
 `tmp/selection.json`.
 
+To show the saved selection without re-running a selector:
+
+```bash
+rhizome select --show
+```
+
+You can combine this with `--tree` to render the saved selection as a subtree.
+
 ## Notes
 
 - Selection is surface-scoped. Response-outline selectors do not reach into

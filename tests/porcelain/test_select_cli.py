@@ -120,6 +120,22 @@ def test_select_outline_tree_output(tmp_path: Path, monkeypatch, capsys) -> None
     assert "item one" in output
 
 
+def test_select_outline_show(tmp_path: Path, monkeypatch, capsys) -> None:
+    response_text = (
+        "# Setup\n"
+        "Intro.\n"
+    )
+    _seed_response(tmp_path, monkeypatch, response_text)
+    assert main(["select", "section[1]"]) == 0
+    capsys.readouterr()
+
+    assert main(["select", "--show"]) == 0
+    output = capsys.readouterr().out
+
+    payload = json.loads(output)
+    assert payload["entries"][0]["kind"] == "section"
+
+
 def test_select_refuses_without_root(tmp_path: Path, monkeypatch) -> None:
     shutil.rmtree(tmp_path / RHIZOME_ROOT_MARKER, ignore_errors=True)
     monkeypatch.chdir(tmp_path)

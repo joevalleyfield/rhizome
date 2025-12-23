@@ -37,7 +37,7 @@ from rhizome.projection.response_outline import (
     build_response_outline_frames,
 )
 from rhizome.projection.response_split import build_response_parts
-from rhizome.selection import Selection, build_outline_selection, load_selection, save_selection
+from rhizome.selection import Selection, SelectionEntry, build_outline_selection, load_selection, save_selection
 from rhizome_tui.app import run as run_tui
 from rhizome.provenance import PROVENANCE_EDGE_ROLES, ProvenanceEdgeInput, build_provenance_edge_mapping
 from rhizome.snapshot import load_snapshot, save_snapshot, snapshot_dict
@@ -1240,10 +1240,41 @@ def _latest_response_entry(log_path: Path) -> Optional[EventLogEntry]:
     return None
 
 
-def _cmd_select_outline(log_path: Path, selector: str, *, tree: bool = False) -> int:
+def _response_entry_by_id(log_path: Path, response_id: str) -> Optional[EventLogEntry]:
+    for entry in replay_events(log_path):
+        if entry.id == response_id:
+            return entry
+    return None
+
+
+def _cmd_select_outline(
+    log_path: Path, selector: Optional[str], *, tree: bool = False, show: bool = False
+) -> int:
     context = resolve_workspace_context(log_path)
     if not context.in_jurisdiction:
         raise SystemExit(f"refused: {context.reason.value}")
+    if context.root_path is None:
+        raise SystemExit("workspace root missing")
+    if show:
+        if selector:
+            raise SystemExit("selector not allowed with --show")
+        selection_dict = load_selection(context.root_path)
+        if selection_dict is None:
+            raise SystemExit("selection not found")
+        selection = _selection_from_dict(selection_dict)
+        if tree:
+            response_id = selection.response_id
+            response = _response_entry_by_id(log_path, response_id)
+            if response is None:
+                raise SystemExit("response event not found for selection")
+            response_text = _event_content(response)
+            root = build_response_outline(response.id, response_text)
+            print(_render_selection_tree(selection, root))
+        else:
+            print(json.dumps(selection_dict, ensure_ascii=False))
+        return 0
+    if not selector:
+        raise SystemExit("selection cannot be empty")
     response = _latest_response_entry(log_path)
     if response is None:
         print("no response_captured events found", file=sys.stderr)
@@ -1254,8 +1285,6 @@ def _cmd_select_outline(log_path: Path, selector: str, *, tree: bool = False) ->
         selection = build_outline_selection(response.id, root, selector)
     except ValueError as exc:
         raise SystemExit(str(exc)) from exc
-    if context.root_path is None:
-        raise SystemExit("workspace root missing")
     save_selection(context.root_path, selection)
     if tree:
         print(_render_selection_tree(selection, root))
@@ -1332,6 +1361,23 @@ def _find_outline_node(root: OutlineNode, path: list[int]) -> Optional[OutlineNo
             return None
         node = node.children[idx - 1]
     return node
+
+
+def _selection_from_dict(selection: dict) -> Selection:
+    entries = []
+    for entry in selection.get("entries", []):
+        entries.append(
+            SelectionEntry(
+                kind=entry.get("kind"),
+                path=entry.get("path") or [],
+                payload=entry.get("payload"),
+            )
+        )
+    return Selection(
+        selector=selection.get("selector") or "",
+        response_id=selection.get("response_id") or "",
+        entries=entries,
+    )
 
 
 def _render_selection_prompt(selection: dict, question: str) -> str:
@@ -1788,9 +1834,15 @@ def _add_select(subparsers: argparse._SubParsersAction[argparse.ArgumentParser])
     select = subparsers.add_parser("select", help="select response outline elements")
     select.add_argument(
         "selector",
+        nargs="?",
         help="outline selector (path with optional content predicates, optional outline: prefix)",
     )
     select.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log path")
+    select.add_argument(
+        "--show",
+        action="store_true",
+        help="render the saved selection instead of evaluating a new selector",
+    )
     select.add_argument(
         "--tree",
         action="store_true",
@@ -1900,7 +1952,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.projection_command == "response-outline":
             return _cmd_projection_response_outline(args.log, use_last=args.last, with_paths=args.with_paths)
     if args.command == "select":
-        return _cmd_select_outline(args.log, args.selector, tree=args.tree)
+        return _cmd_select_outline(args.log, args.selector, tree=args.tree, show=args.show)
     if args.command == "prompt":
         question = " ".join(args.question).strip() if args.question else None
         return _cmd_prompt(question, framed=args.framed)
