@@ -45,10 +45,10 @@ def test_conversation_bundle_events_apply_with_provenance(monkeypatch, tmp_path:
     assert "status" in captured.out
 
 
-def test_conversation_bundle_reports_parse_diagnostics(tmp_path: Path, capsys) -> None:
+def test_conversation_bundle_reports_empty_markdown(tmp_path: Path, capsys) -> None:
     log_path = tmp_path / "events.jsonl"
-    md_path = tmp_path / "bad.md"
-    md_path.write_text("Hello\n#### Unknown:\n", encoding="utf-8")
+    md_path = tmp_path / "empty.md"
+    md_path.write_text("Just prose.\nStill prose.\n", encoding="utf-8")
 
     exit_code = conversation_bundle.main(
         [
@@ -63,9 +63,7 @@ def test_conversation_bundle_reports_parse_diagnostics(tmp_path: Path, capsys) -
 
     captured = capsys.readouterr()
     assert exit_code == 1
-    assert f"error: {md_path.as_posix()}:2:" in captured.err
-    assert "| Hello" in captured.err
-    assert "| #### Unknown:" in captured.err
+    assert f"error: {md_path.as_posix()}:" in captured.err
 
 
 def test_conversation_bundle_structural_json_import(tmp_path: Path, capsys) -> None:

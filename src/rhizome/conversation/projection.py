@@ -15,7 +15,7 @@ from typing import Iterable, List, Literal, Sequence
 from rhizome.identity import UUID, namespace_from_url, stable_uuid
 from rhizome.projection.identity import anchor_uuid, tag_for_origin
 
-Role = Literal["user", "assistant", "system"]
+Role = Literal["user", "assistant", "system", "tool"]
 
 
 @dataclass(frozen=True)
@@ -67,12 +67,17 @@ def _now_iso() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
 
-_ROLE_PATTERN = re.compile(r"^(####\s+)?(?P<label>You|ChatGPT|Assistant|System):\s*$", re.IGNORECASE)
+_ROLE_PATTERN = re.compile(
+    r"^(####\s+)?(?P<label>You|User|ChatGPT|Assistant|System|Tool):\s*$",
+    re.IGNORECASE,
+)
 _ROLE_MAP = {
     "you": "user",
+    "user": "user",
     "chatgpt": "assistant",
     "assistant": "assistant",
     "system": "system",
+    "tool": "tool",
 }
 
 
@@ -108,25 +113,11 @@ def parse_transcript(path: Path) -> List[Message]:
         match = _ROLE_PATTERN.match(line)
         if match:
             label = match.group("label")
-            mapped = _ROLE_MAP.get(label.lower())
-            if mapped is None:
-                raise UnknownRoleError(
-                    path=path_str,
-                    line=line_number,
-                    message=f"Unknown role heading: {label}",
-                    context=_context_lines(lines, line_number),
-                )
+            mapped = _ROLE_MAP[label.lower()]
             flush()
             current_role = mapped  # type: ignore[assignment]
             current_lines = []
             continue
-        if re.match(r"^(####\s+)?[A-Za-z]+:\s*$", line):
-            raise UnknownRoleError(
-                path=path_str,
-                line=line_number,
-                message=f"Unknown role heading: {line}",
-                context=_context_lines(lines, line_number),
-            )
         current_lines.append(line)
 
     flush()

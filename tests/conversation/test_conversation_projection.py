@@ -5,7 +5,6 @@ import pytest
 
 from rhizome.conversation.projection import (
     ConversationParseError,
-    UnknownRoleError,
     parse_openai_json,
     parse_transcript,
     project_transcript,
@@ -71,19 +70,15 @@ def test_structural_mode_emits_nodes_and_edges() -> None:
 
 
 
-def test_rejects_unknown_roles(tmp_path: Path) -> None:
-    bad = tmp_path / "bad.md"
-    bad.write_text("Hello\n#### Unknown:\n", encoding="utf-8")
+def test_preserves_non_role_headings(tmp_path: Path) -> None:
+    sample = tmp_path / "sample.md"
+    sample.write_text("#### You:\nHello\nConcretely:\nUse a plan.\n", encoding="utf-8")
 
-    with pytest.raises(UnknownRoleError) as excinfo:
-        parse_transcript(bad)
+    messages = parse_transcript(sample)
 
-    exc = excinfo.value
-    assert exc.path == bad.as_posix()
-    assert exc.line == 2
-    assert f"{bad.as_posix()}:2" in str(exc)
-    assert "Unknown role heading" in str(exc)
-    assert exc.format_context().splitlines()[0].endswith("| Hello")
+    assert len(messages) == 1
+    assert messages[0].role == "user"
+    assert "Concretely:" in messages[0].content
 
 
 def test_parses_openai_json_export() -> None:

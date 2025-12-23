@@ -49,5 +49,7 @@ headings at column 0 and treating all other `Word:` lines as prose.
 
 ## Lifecycle
 
-- state: active
+- state: closed
 - progress: 2025-12-22 - task opened
+- progress: 2025-12-28 - Whitelisted role headings only; non-role `Word:` lines
+  remain content, tests/docs updated.

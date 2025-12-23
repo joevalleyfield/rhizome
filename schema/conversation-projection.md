@@ -32,11 +32,12 @@ minimal heuristics. The only rules guaranteed by the projection contract are:
 
 1. **Message boundaries** must be discoverable from the input.  
    In the Tampermonkey sample, messages appear as `#### You:` / `#### ChatGPT:`
-   headings, followed by content until the next heading or EOF.
+   headings, followed by content until the next heading or EOF. Only whitelisted
+   role headings are treated as boundaries; other `Word:` lines remain content.
 
 2. **Role names** must be deterministically extractable.  
-   Typical values: `"user"`, `"assistant"`, `"system"`, or custom roles present
-   in the transcript.
+   Whitelisted roles: `"user"`, `"assistant"`, `"system"`, `"tool"`. Synonyms
+   like `You`/`ChatGPT` map to the canonical role set.
 
 3. Content is preserved _verbatim_.
 
