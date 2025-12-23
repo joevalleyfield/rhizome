@@ -131,8 +131,8 @@ def parse_transcript(path: Path) -> List[Message]:
     return messages
 
 
-def parse_openai_json(path: Path) -> List[Message]:
-    """Parse an OpenAI-style JSON export into ordered messages."""
+def _load_openai_json(path: Path) -> object:
+    """Load an OpenAI-style JSON export with error context."""
 
     try:
         raw_text = path.read_text(encoding="utf-8")
@@ -149,38 +149,57 @@ def parse_openai_json(path: Path) -> List[Message]:
             message=f"invalid JSON: {exc.msg}",
             context=context_lines,
         ) from exc
+    return payload
+
+
+def _raise_pointer(path: Path, message: str, pointer: str | None = None) -> None:
+    prefix = f"{pointer}: " if pointer else ""
+    raise ConversationParseError(
+        path=path.as_posix(),
+        line=None,
+        message=f"{prefix}{message}",
+        context=(),
+    )
+
+
+def _conversation_path(base_path: str, conversation: dict, index: int) -> str:
+    conv_id = conversation.get("id")
+    if isinstance(conv_id, str) and conv_id:
+        return f"{base_path}::conversation={conv_id}"
+    return f"{base_path}::conversation_index={index}"
+
+
+def _parse_openai_conversation(
+    conversation: object,
+    *,
+    path: Path,
+    pointer_prefix: str,
+    conversation_path: str,
+) -> List[Message]:
+    def pointer_for(field: str | None) -> str:
+        if not field:
+            return pointer_prefix
+        return f"{pointer_prefix}.{field}"
 
     def raise_pointer(message: str, pointer: str | None = None) -> None:
-        prefix = f"{pointer}: " if pointer else ""
-        raise ConversationParseError(
-            path=path.as_posix(),
-            line=None,
-            message=f"{prefix}{message}",
-            context=(),
-        )
+        _raise_pointer(path, message, pointer_for(pointer))
 
-    if not isinstance(payload, list) or not payload:
-        raise_pointer("OpenAI export must be a non-empty list of conversations")
-    if len(payload) != 1:
-        raise_pointer("OpenAI export must include exactly one conversation")
-
-    conversation = payload[0]
     if not isinstance(conversation, dict):
-        raise_pointer("conversation entry must be a mapping", "conversation")
+        raise_pointer("conversation entry must be a mapping", None)
 
     mapping = conversation.get("mapping")
     current_node = conversation.get("current_node")
     if not isinstance(mapping, dict):
-        raise_pointer("must be a mapping", "conversation.mapping")
+        raise_pointer("must be a mapping", "mapping")
     if not isinstance(current_node, str):
-        raise_pointer("must be a string", "conversation.current_node")
+        raise_pointer("must be a string", "current_node")
 
     path_nodes: List[str] = []
     cursor = current_node
     while cursor is not None:
         node = mapping.get(cursor)
         if not isinstance(node, dict):
-            raise_pointer(f"missing node '{cursor}'", "conversation.mapping")
+            raise_pointer(f"missing node '{cursor}'", "mapping")
         path_nodes.append(cursor)
         parent = node.get("parent")
         if parent is None:
@@ -188,14 +207,14 @@ def parse_openai_json(path: Path) -> List[Message]:
         if not isinstance(parent, str):
             raise_pointer(
                 f"node '{cursor}' parent must be string or null",
-                "conversation.mapping",
+                "mapping",
             )
         cursor = parent
     path_nodes.reverse()
 
     messages: List[Message] = []
     turn_index = 0
-    path_str = path.as_posix()
+    path_str = conversation_path
     for node_id in path_nodes:
         node = mapping[node_id]
         message = node.get("message")
@@ -204,7 +223,7 @@ def parse_openai_json(path: Path) -> List[Message]:
         if not isinstance(message, dict):
             raise_pointer(
                 f"node '{node_id}' message must be a mapping",
-                "conversation.mapping",
+                "mapping",
             )
         author = message.get("author")
         if not isinstance(author, dict):
@@ -216,7 +235,7 @@ def parse_openai_json(path: Path) -> List[Message]:
         if not isinstance(content, dict):
             raise_pointer(
                 f"node '{node_id}' content must be a mapping",
-                "conversation.mapping",
+                "mapping",
             )
         parts = content.get("parts")
         if isinstance(parts, list) and parts:
@@ -241,8 +260,57 @@ def parse_openai_json(path: Path) -> List[Message]:
         turn_index += 1
 
     if not messages:
-        raise_pointer("no messages found in OpenAI export")
+        raise_pointer("no messages found in OpenAI export", None)
     return messages
+
+
+def parse_openai_json(path: Path) -> List[Message]:
+    """Parse an OpenAI-style JSON export into ordered messages."""
+
+    payload = _load_openai_json(path)
+
+    if not isinstance(payload, list) or not payload:
+        _raise_pointer(path, "OpenAI export must be a non-empty list of conversations")
+    if len(payload) != 1:
+        _raise_pointer(path, "OpenAI export must include exactly one conversation")
+
+    base_path = path.as_posix()
+    conversation = payload[0]
+    conversation_path = base_path
+    return _parse_openai_conversation(
+        conversation,
+        path=path,
+        pointer_prefix="conversation[0]",
+        conversation_path=conversation_path,
+    )
+
+
+def parse_openai_json_bundle(path: Path) -> List[tuple[str, List[Message]]]:
+    """Parse an OpenAI-style JSON export into per-conversation message lists."""
+
+    payload = _load_openai_json(path)
+
+    if not isinstance(payload, list) or not payload:
+        _raise_pointer(path, "OpenAI export must be a non-empty list of conversations")
+
+    base_path = path.as_posix()
+    conversations: List[tuple[str, List[Message]]] = []
+    use_base_path = len(payload) == 1
+    for index, conversation in enumerate(payload):
+        if not isinstance(conversation, dict):
+            _raise_pointer(path, "conversation entry must be a mapping", f"conversation[{index}]")
+        if use_base_path:
+            conversation_path = base_path
+        else:
+            conversation_path = _conversation_path(base_path, conversation, index)
+        messages = _parse_openai_conversation(
+            conversation,
+            path=path,
+            pointer_prefix=f"conversation[{index}]",
+            conversation_path=conversation_path,
+        )
+        conversations.append((conversation_path, messages))
+    return conversations
 
 
 def _conversation_namespace(path: str) -> UUID:
@@ -342,16 +410,25 @@ def project_openai_json(
 ) -> dict | List[dict]:
     """Project an OpenAI JSON transcript into deterministic events or a structural bundle."""
 
-    messages = parse_openai_json(path)
+    conversations = parse_openai_json_bundle(path)
     ts = _now_iso()
     path_str = path.as_posix()
-    ns = _conversation_namespace(path_str)
 
     if mode == "events":
-        return [_append_message_event(msg, path_str, ts, ns) for msg in messages]
+        events: List[dict] = []
+        for conversation_path, messages in conversations:
+            ns = _conversation_namespace(conversation_path)
+            events.extend(_append_message_event(msg, conversation_path, ts, ns) for msg in messages)
+        return events
 
-    nodes = [_structural_node(msg, path_str) for msg in messages]
-    edges = [_structural_edge(prev, curr, path_str) for prev, curr in zip(messages, messages[1:])]
+    nodes: List[dict] = []
+    edges: List[dict] = []
+    for conversation_path, messages in conversations:
+        nodes.extend(_structural_node(msg, conversation_path) for msg in messages)
+        edges.extend(
+            _structural_edge(prev, curr, conversation_path)
+            for prev, curr in zip(messages, messages[1:])
+        )
     return {
         "nodes": nodes,
         "edges": edges,

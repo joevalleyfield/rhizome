@@ -7,6 +7,7 @@ from rhizome.conversation.projection import (
     ConversationParseError,
     parse_openai_json,
     parse_transcript,
+    project_openai_json,
     project_transcript,
 )
 from rhizome.projection.identity import anchor_uuid
@@ -14,6 +15,7 @@ from rhizome.projection.identity import anchor_uuid
 
 FIXTURE = Path("tests/data/transcript/cliptools_sample.md")
 OPENAI_FIXTURE = Path("tests/data/conversation/openai_minimal.json")
+OPENAI_BUNDLE_FIXTURE = Path("tests/data/conversation/openai_bundle.json")
 
 
 def test_parses_roles_and_preserves_content() -> None:
@@ -106,4 +108,12 @@ def test_openai_json_reports_pointer_on_shape_error(tmp_path: Path) -> None:
     with pytest.raises(ConversationParseError) as excinfo:
         parse_openai_json(bad)
 
-    assert "conversation.mapping" in str(excinfo.value)
+    assert "conversation[0].mapping" in str(excinfo.value)
+
+
+def test_openai_json_bundle_emits_events_per_conversation() -> None:
+    events = project_openai_json(OPENAI_BUNDLE_FIXTURE, mode="events")
+
+    assert len(events) == 4
+    contexts = {event["context"] for event in events}
+    assert len(contexts) == 2
