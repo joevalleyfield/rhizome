@@ -11,8 +11,7 @@
 
 Define a single conversation import entry point that accepts whatever the user
 hands it and determines how to import it (format, schema, and whether it is a
-bundle vs singleton) without requiring user flags when the input is
-unambiguous.
+bundle vs singleton) without requiring user flags when the input is unambiguous.
 
 ## Deliverables
 
@@ -57,10 +56,12 @@ unambiguous.
 
 ## Dependencies / Enables
 
-- depends_on: docs/tasks/open/conversation_import_bundle_contract.md
+- depends_on: docs/tasks/closed/conversation_import_bundle_contract.md
 - enables: docs/tasks/open/conversation_import_diagnostics_tone.md
 
 ## Lifecycle
 
-- state: open
+- state: closed
 - progress: 2025-01-10 - task opened
+- progress: 2025-01-10 - added auto-detect import entry point and flagless CLI
+  path

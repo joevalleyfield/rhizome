@@ -54,7 +54,7 @@ import detects a well-formed artifact that is not fully supported.
 
 ## Dependencies / Enables
 
-- depends_on: docs/tasks/open/conversation_import_adapter_stage.md
+- depends_on: docs/tasks/closed/conversation_import_adapter_stage.md
 - enables: docs/tasks/open/conversation_import_refusal_boundary.md
 
 ## Lifecycle

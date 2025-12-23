@@ -201,6 +201,22 @@ def _resolve_log_path(log_path: Path | None, *, anchor: Path | None = None) -> P
         return (anchor or Path.cwd()) / RHIZOME_ROOT_MARKER / RHIZOME_EVENTS_DIR / RHIZOME_EVENT_LOG_NAME
     return default_event_log_path(context.root_path)
 
+
+def _infer_conversation_source(path: Path) -> str:
+    suffix = path.suffix.lower()
+    if suffix in {".json"}:
+        return "json"
+    if suffix in {".md", ".markdown", ".txt"}:
+        return "md"
+    try:
+        text = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise SystemExit(str(exc)) from exc
+    stripped = text.lstrip()
+    if stripped.startswith("{") or stripped.startswith("["):
+        return "json"
+    return "md"
+
 def _add_actor_options(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--actor", help="actor string for emitted events")
     parser.add_argument("--context", help="context string for emitted events")
@@ -1686,17 +1702,33 @@ def _handle_ingest(args: argparse.Namespace) -> int:
 
 def _cmd_import_conversation(args: argparse.Namespace) -> int:
     log_path = _resolve_log_path(args.log)
-    if args.raw_out and not args.json:
-        raise SystemExit("--raw-out requires --json")
+
+    source_path: Path | None = None
+    source_kind: str | None = None
+    if args.json is not None:
+        source_path = args.json
+        source_kind = "json"
+    elif args.md is not None:
+        source_path = args.md
+        source_kind = "md"
+    elif args.path is not None:
+        source_path = args.path
+        source_kind = _infer_conversation_source(source_path)
+
+    if source_path is None or source_kind is None:
+        raise SystemExit("missing conversation import path")
+
+    if args.raw_out and source_kind != "json":
+        raise SystemExit("--raw-out requires JSON input")
 
     try:
-        if args.json:
+        if source_kind == "json":
             if args.raw_out:
                 args.raw_out.parent.mkdir(parents=True, exist_ok=True)
-                args.raw_out.write_text(args.json.read_text(encoding="utf-8"), encoding="utf-8")
-            events = project_openai_json(args.json, mode="events")
+                args.raw_out.write_text(source_path.read_text(encoding="utf-8"), encoding="utf-8")
+            events = project_openai_json(source_path, mode="events")
         else:
-            events = project_transcript(args.md, mode="events")
+            events = project_transcript(source_path, mode="events")
     except ConversationParseError as exc:
         print(f"error: {exc}", file=sys.stderr)
         context = exc.format_context()
@@ -1748,11 +1780,12 @@ def _help_import_text() -> str:
         "Import workflows\n"
         "\n"
         "Conversation transcripts\n"
-        "  rhizome import conversation --md path/to/transcript.md\n"
-        "  rhizome import conversation --json path/to/openai_export.json\n"
+        "  rhizome import conversation path/to/transcript.md\n"
+        "  rhizome import conversation path/to/openai_export.json\n"
         "\n"
         "Notes\n"
         "  - Imports append_message events into the workspace log.\n"
+        "  - Format is inferred when the input is unambiguous.\n"
         "  - Use --log to target a specific events.jsonl file.\n"
         "  - For structural bundle output, use python -m rhizome.tools.conversation_bundle.\n"
     )
@@ -1968,9 +2001,10 @@ def _add_import(subparsers: argparse._SubParsersAction[argparse.ArgumentParser])
     import_sub = import_p.add_subparsers(dest="import_command", required=True)
 
     conversation = import_sub.add_parser("conversation", help="import a conversation transcript")
-    source = conversation.add_mutually_exclusive_group(required=True)
+    source = conversation.add_mutually_exclusive_group(required=False)
     source.add_argument("--md", type=Path, help="path to transcript markdown")
     source.add_argument("--json", type=Path, help="path to OpenAI transcript JSON")
+    conversation.add_argument("path", nargs="?", type=Path, help="path to transcript (markdown or JSON)")
     conversation.add_argument("--log", type=Path, default=None, help="event log path")
     conversation.add_argument("--actor", help="actor string for emitted events")
     conversation.add_argument("--raw-out", type=Path, help="optional path to store the raw JSON export")
