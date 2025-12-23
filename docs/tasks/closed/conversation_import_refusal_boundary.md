@@ -43,6 +43,25 @@ with actionable context, while well-formed inputs proceed with diagnostics.
 - This task tightens the line between "can't parse" and "can parse but not yet
   supported."
 
+## Refusal Boundary Contract
+
+- Refuse when the input cannot be parsed or is ambiguous about its format.
+- Proceed with diagnostics when the input parses and the artifact type can be
+  inferred, even if some content is unsupported.
+- Refuse early, before event emission or deep projection work.
+
+### Examples
+
+- Refuse: file is not readable, or JSON is malformed.
+- Refuse: input has no structural markers and cannot be classified.
+- Diagnose: input parses as a known schema but includes unsupported message
+  content.
+
+## Acceptance Criteria
+
+- Error messages state what was inferred and why the import stopped.
+- Error messages avoid internal invariants or adapter-stage terminology.
+
 ## Anchors
 
 - path: src/rhizome/conversation/projection.py
@@ -55,5 +74,6 @@ with actionable context, while well-formed inputs proceed with diagnostics.
 
 ## Lifecycle
 
-- state: open
+- state: closed
 - progress: 2025-01-10 - task opened
+- progress: 2025-01-10 - documented refusal boundary contract and examples

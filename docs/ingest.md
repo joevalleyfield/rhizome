@@ -38,6 +38,13 @@ Notes:
   `python -m rhizome.tools.conversation_bundle --mode structural`
   `--md path/to/transcript.md --out bundle.json`
 
+## Refusal Boundary
+
+- Refuse when the input cannot be parsed or is ambiguous about its format.
+- Proceed with diagnostics when inference succeeds, even if some content is not
+  supported yet.
+- Refusals should describe what was inferred and why import stopped.
+
 ## Shell completion
 
 Source the completion script to expose import commands:
