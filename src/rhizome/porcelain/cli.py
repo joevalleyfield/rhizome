@@ -37,7 +37,7 @@ from rhizome.projection.response_outline import (
     build_response_outline_frames,
 )
 from rhizome.projection.response_split import build_response_parts
-from rhizome.selection import build_outline_selection, load_selection, save_selection
+from rhizome.selection import Selection, build_outline_selection, load_selection, save_selection
 from rhizome_tui.app import run as run_tui
 from rhizome.provenance import PROVENANCE_EDGE_ROLES, ProvenanceEdgeInput, build_provenance_edge_mapping
 from rhizome.snapshot import load_snapshot, save_snapshot, snapshot_dict
@@ -1240,7 +1240,7 @@ def _latest_response_entry(log_path: Path) -> Optional[EventLogEntry]:
     return None
 
 
-def _cmd_select_outline(log_path: Path, selector: str) -> int:
+def _cmd_select_outline(log_path: Path, selector: str, *, tree: bool = False) -> int:
     context = resolve_workspace_context(log_path)
     if not context.in_jurisdiction:
         raise SystemExit(f"refused: {context.reason.value}")
@@ -1257,8 +1257,81 @@ def _cmd_select_outline(log_path: Path, selector: str) -> int:
     if context.root_path is None:
         raise SystemExit("workspace root missing")
     save_selection(context.root_path, selection)
-    print(json.dumps(selection.to_dict(), ensure_ascii=False))
+    if tree:
+        print(_render_selection_tree(selection, root))
+    else:
+        print(json.dumps(selection.to_dict(), ensure_ascii=False))
     return 0
+
+
+def _render_selection_tree(selection: Selection, root: OutlineNode) -> str:
+    entries = selection.entries
+    if not entries:
+        return "(empty selection)"
+    lines: list[str] = []
+    for idx, entry in enumerate(entries, start=1):
+        path = entry.path
+        node = _find_outline_node(root, path)
+        if node is None:
+            raise SystemExit("selection path out of range")
+        path_label = "/".join(str(step) for step in path) if path else "root"
+        lines.append(f"selection[{idx}] {entry.kind} [{path_label}]")
+        subtree = _outline_lines_for_node(node, indent="  ")
+        if subtree:
+            lines.extend(subtree)
+        lines.append("")
+    return "\n".join(lines).rstrip()
+
+
+def _outline_lines_for_node(node: OutlineNode, *, indent: str) -> list[str]:
+    lines: list[str] = []
+
+    def section_heading(section: OutlineNode) -> Optional[str]:
+        for child in section.children:
+            if child.kind == "heading" and child.payload:
+                return child.payload
+        return None
+
+    def walk(current: OutlineNode, depth: int) -> None:
+        pad = indent * depth
+        if current.kind == "section":
+            if current.level and current.level > 0:
+                title = section_heading(current)
+                if title:
+                    lines.append(f"{pad}{'#' * current.level} {title}")
+            for child in current.children:
+                if child.kind == "heading":
+                    continue
+                walk(child, depth)
+            return
+        if current.kind == "list":
+            lines.append(f"{pad}- list:")
+            for child in current.children:
+                if child.payload:
+                    lines.append(f"{pad}  - item: {child.payload}")
+                else:
+                    walk(child, depth + 1)
+            return
+        if current.payload is not None:
+            lines.append(f"{pad}- {current.kind}: {current.payload}")
+            return
+        lines.append(f"{pad}- {current.kind}:")
+        for child in current.children:
+            walk(child, depth + 1)
+
+    walk(node, 0)
+    return lines
+
+
+def _find_outline_node(root: OutlineNode, path: list[int]) -> Optional[OutlineNode]:
+    node = root
+    for idx in path:
+        if node.payload is not None:
+            return None
+        if idx < 1 or idx > len(node.children):
+            return None
+        node = node.children[idx - 1]
+    return node
 
 
 def _render_selection_prompt(selection: dict, question: str) -> str:
@@ -1718,6 +1791,11 @@ def _add_select(subparsers: argparse._SubParsersAction[argparse.ArgumentParser])
         help="outline selector (path with optional content predicates, optional outline: prefix)",
     )
     select.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log path")
+    select.add_argument(
+        "--tree",
+        action="store_true",
+        help="render selected entries as outline subtrees",
+    )
 
 
 def _add_prompt(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -1822,7 +1900,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.projection_command == "response-outline":
             return _cmd_projection_response_outline(args.log, use_last=args.last, with_paths=args.with_paths)
     if args.command == "select":
-        return _cmd_select_outline(args.log, args.selector)
+        return _cmd_select_outline(args.log, args.selector, tree=args.tree)
     if args.command == "prompt":
         question = " ".join(args.question).strip() if args.question else None
         return _cmd_prompt(question, framed=args.framed)

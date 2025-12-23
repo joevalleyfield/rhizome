@@ -4,7 +4,8 @@
 - Purpose: provide better visibility into what a selection matched
 - Horizon: near-term UX improvement
 - Outputs: selection feedback options for container nodes
-- Success signal: users can inspect a selection subtree without re-deriving paths
+- Success signal: users can inspect a selection subtree without re-deriving
+  paths
 
 ## Goal
 
@@ -40,7 +41,7 @@ container nodes that otherwise show no payload.
 ## Threading (registry and graph fields)
 
 - Identity:
-  - file_id: docs/tasks/open/selection_feedback_affordances.md
+  - file_id: docs/tasks/closed/selection_feedback_affordances.md
   - human_title: Selection feedback affordances
 - Anchors:
   - origin: docs/selection.md
@@ -48,5 +49,6 @@ container nodes that otherwise show no payload.
 
 ## Lifecycle
 
-- state: active
+- state: closed
 - progress: 2025-12-22 - task opened
+- progress: 2025-12-22 - added `rhizome select --tree` output, docs, and tests

@@ -74,6 +74,24 @@ def test_select_outline_with_surface_prefix(tmp_path: Path, monkeypatch, capsys)
     assert payload["entries"][0]["kind"] == "codeblock"
 
 
+def test_select_outline_tree_output(tmp_path: Path, monkeypatch, capsys) -> None:
+    response_text = (
+        "# Setup\n"
+        "Intro.\n\n"
+        "## Details\n"
+        "- item one\n"
+    )
+    _seed_response(tmp_path, monkeypatch, response_text)
+
+    assert main(["select", "section[1]", "--tree"]) == 0
+    output = capsys.readouterr().out
+
+    assert "selection[1] section [1]" in output
+    assert "# Setup" in output
+    assert "## Details" in output
+    assert "item one" in output
+
+
 def test_select_refuses_without_root(tmp_path: Path, monkeypatch) -> None:
     shutil.rmtree(tmp_path / RHIZOME_ROOT_MARKER, ignore_errors=True)
     monkeypatch.chdir(tmp_path)

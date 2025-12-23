@@ -132,6 +132,18 @@ Each entry includes:
 - `path`: ordered child indices from the root
 - `payload`: present only for opaque nodes
 
+## Selection feedback
+
+Use `--tree` when you want a readable outline for the selection entries instead
+of raw JSON:
+
+```bash
+rhizome select --tree section[1]
+```
+
+Tree output is textual feedback only; it does not change the selection saved to
+`tmp/selection.json`.
+
 ## Notes
 
 - Selection is surface-scoped. Response-outline selectors do not reach into
