@@ -45,7 +45,18 @@ def test_empty_item_selection_is_success() -> None:
 
 def test_unknown_kind_errors() -> None:
     with pytest.raises(ValueError, match="unknown selection kind"):
-        build_outline_selection("resp", _root(), "surface:1")
+        build_outline_selection("resp", _root(), "widget")
+
+
+def test_unknown_surface_errors() -> None:
+    with pytest.raises(ValueError, match="unknown selection surface"):
+        build_outline_selection("resp", _root(), "widget:section[1]")
+
+
+def test_outline_surface_prefix_is_accepted() -> None:
+    selection = build_outline_selection("resp", _root(), "outline://heading[1]")
+
+    assert selection.entries[0].payload == "Setup"
 
 
 def test_index_precedence_over_label_match() -> None:

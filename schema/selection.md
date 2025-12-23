@@ -14,7 +14,8 @@ successful outcome.
 ### Surface x kind is a well-formed question
 
 A selector that specifies a surface (projection or view) and a kind (structural
-node type) is always a valid query. Outcomes are:
+node type) is always a valid query. Surfaces may be explicit or supplied by the
+caller. Outcomes are:
 
 - Zero matches: success (empty result).
 - One or more matches: success.

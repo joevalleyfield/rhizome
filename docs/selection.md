@@ -31,7 +31,11 @@ nodes are traversal boundaries.
 ## Selector shapes
 
 Selectors are strings passed to `rhizome select`. The shape is path-first and
-structural (XPath-shaped, but not XPath):
+structural (XPath-shaped, but not XPath). You may optionally prefix a selector
+with a surface name:
+
+- `outline:` (alias for the response-outline surface)
+- `response-outline:` (canonical surface name)
 
 - Ordered child traversal is the default axis.
 - Positional filters select a sibling by index (1-based).
@@ -46,6 +50,12 @@ Select the second section by position:
 
 ```bash
 rhizome select section[2]
+```
+
+Select the same section with an explicit surface prefix:
+
+```bash
+rhizome select outline:section[2]
 ```
 
 Select the heading within the second section:
@@ -120,5 +130,7 @@ Each entry includes:
 
 - Selection is surface-scoped. Response-outline selectors do not reach into
   response-split parts or other projections directly.
+- If no surface prefix is supplied, `rhizome select` defaults to the
+  response-outline surface today.
 - Semantic intent is not encoded in kinds; it is represented via labels or
   predicate-gated selection.

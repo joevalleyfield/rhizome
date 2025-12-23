@@ -8,6 +8,8 @@ or schema beyond documenting current contracts.
 
 - Selection is surface-scoped; kinds and properties are valid only within the
   surface that defines them.
+- Surface selection may be explicit (surface-prefixed) or resolved by the
+  caller; unknown surfaces are rejected.
 - Structural ordering and traversals are projection-defined and deterministic.
 - Cross-surface inference is disallowed; composition is explicit.
 

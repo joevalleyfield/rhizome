@@ -13,6 +13,12 @@ from rhizome.projection.response_outline import OutlineNode
 
 _PREDICATE_PATTERN = re.compile(r"^content\s*~=\s*(?P<value>.+)$")
 
+_SURFACE_ALIASES = {
+    "outline": "response-outline",
+    "response-outline": "response-outline",
+    "response_outline": "response-outline",
+}
+
 
 _VALID_KINDS = {
     "section",
@@ -76,7 +82,15 @@ def build_outline_selection(response_id: str, root: OutlineNode, selector: str) 
     selector = selector.strip()
     if not selector:
         raise ValueError("selection cannot be empty")
-    entries = _select_by_path(root, selector)
+    surface, path = _strip_surface_prefix(selector)
+    if surface is not None:
+        canonical = _SURFACE_ALIASES.get(surface)
+        if canonical != "response-outline":
+            raise ValueError(f"unknown selection surface: {surface}")
+        selector_path = path.strip()
+    else:
+        selector_path = selector
+    entries = _select_by_path(root, selector_path)
     return Selection(selector=selector, response_id=response_id, entries=entries)
 
 
@@ -153,6 +167,17 @@ def _parse_path(selector: str) -> List[Tuple[str, str, Optional[int], Optional[_
     if not steps:
         raise ValueError("selection cannot be empty")
     return steps
+
+
+def _strip_surface_prefix(selector: str) -> Tuple[Optional[str], str]:
+    match = re.match(r"^(?P<surface>[a-z_][a-z0-9_-]*):(.*)$", selector)
+    if not match:
+        return None, selector
+    surface = match.group("surface")
+    path = match.group(2).strip()
+    if not path:
+        raise ValueError("selection cannot be empty")
+    return surface, path
 
 
 def _apply_step(

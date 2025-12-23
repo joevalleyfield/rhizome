@@ -58,6 +58,22 @@ def test_select_outline_section_with_descendants(tmp_path: Path, monkeypatch, ca
     assert len(payload["entries"]) > 1
 
 
+def test_select_outline_with_surface_prefix(tmp_path: Path, monkeypatch, capsys) -> None:
+    response_text = (
+        "# Setup\n"
+        "Intro.\n\n"
+        "```bash\n"
+        "$ echo hi\n"
+        "```\n"
+    )
+    _seed_response(tmp_path, monkeypatch, response_text)
+
+    assert main(["select", "outline://codeblock[1]"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+
+    assert payload["entries"][0]["kind"] == "codeblock"
+
+
 def test_select_refuses_without_root(tmp_path: Path, monkeypatch) -> None:
     shutil.rmtree(tmp_path / RHIZOME_ROOT_MARKER, ignore_errors=True)
     monkeypatch.chdir(tmp_path)
