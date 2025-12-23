@@ -32,13 +32,13 @@ def _root() -> OutlineNode:
 
 
 def test_empty_section_selection_is_success() -> None:
-    selection = build_outline_selection("resp", _root(), "heading:Missing")
+    selection = build_outline_selection("resp", _root(), "//heading[content ~= \"Missing\"]")
 
     assert selection.entries == []
 
 
 def test_empty_item_selection_is_success() -> None:
-    selection = build_outline_selection("resp", _root(), "paragraph:Missing")
+    selection = build_outline_selection("resp", _root(), "//paragraph[content ~= \"Missing\"]")
 
     assert selection.entries == []
 

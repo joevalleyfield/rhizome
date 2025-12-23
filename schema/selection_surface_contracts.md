@@ -43,6 +43,8 @@ or schema beyond documenting current contracts.
     that introduces outline hierarchy (list and list_item introduce local
     containment only).
   - Each node is either expanded (children) or opaque (payload), never both.
+  - Payload predicates may match a node's payload atomically but never expose
+    payload structure or allow traversal.
   - Headings are content nodes, not containers; section nesting is derived from
     heading depth. An implicit root section contains content before the first
     heading.

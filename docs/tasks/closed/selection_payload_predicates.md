@@ -51,5 +51,6 @@ invariants.
 
 ## Lifecycle
 
-- state: active
+- state: closed
 - progress: 2025-12-22 - task opened
+  - 2025-12-22 - implemented content predicate syntax, docs, and tests

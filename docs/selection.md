@@ -60,27 +60,38 @@ Select the first code block anywhere in the outline:
 rhizome select //codeblock[1]
 ```
 
-## Exact vs semantic matching
+## Payload predicates
 
-By default, payload matching is exact (case-insensitive). If you want contains
-matching, you must opt in with a semantic predicate gate using `?`:
+Payload predicates let you match a node's payload without traversing it. The
+predicate gate is explicit and always attached to a path step:
 
-- `heading:tail` requires an exact payload match (case-insensitive).
-- `heading?:tail` matches any heading payload containing `tail`.
-- `paragraph?:line` matches any paragraph payload containing `line`.
+- Substring (case-insensitive):
+  - `[content ~= "phrase"]`
+- Regex (case-sensitive by default):
+  - `[content ~= /phrase.*/]`
+  - Optional flags: `i` (ignore case), `m` (multiline), `s` (dotall)
 
-### Semantic match examples
+Regex predicates use search semantics. Use anchors for exact matches:
+`[content ~= /^exact$/]`.
 
-Exact match (fails if the label is only a substring):
+### Payload predicate examples
+
+Find headings that mention a phrase (case-insensitive):
 
 ```bash
-rhizome select heading:tail
+rhizome select //heading[content ~= "details"]
 ```
 
-Contains match (semantic gate enabled):
+Find code blocks matching a regex:
 
 ```bash
-rhizome select heading?:tail
+rhizome select //codeblock[content ~= /UnknownRoleError:/]
+```
+
+Find headings with a case-insensitive regex:
+
+```bash
+rhizome select //heading[content ~= /^details$/i]
 ```
 
 ## Empty selections

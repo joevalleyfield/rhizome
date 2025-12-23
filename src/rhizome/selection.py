@@ -8,10 +8,10 @@ from pathlib import Path
 import re
 from typing import Iterable, List, Optional, Tuple
 
-from rhizome.projection.response_outline import OutlineNode, iter_outline_nodes
+from rhizome.projection.response_outline import OutlineNode
 
 
-_KIND_PATTERN = re.compile(r"^(?P<kind>[a-z_]+)(?P<predicate>\?)?:(?P<value>.+)$")
+_PREDICATE_PATTERN = re.compile(r"^content\s*~=\s*(?P<value>.+)$")
 
 
 _VALID_KINDS = {
@@ -76,33 +76,23 @@ def build_outline_selection(response_id: str, root: OutlineNode, selector: str) 
     selector = selector.strip()
     if not selector:
         raise ValueError("selection cannot be empty")
-    kind_query = _parse_kind_query(selector)
-    if kind_query is not None:
-        kind, value, semantic = kind_query
-        entries = _select_by_kind(root, kind, value, semantic)
-        return Selection(selector=selector, response_id=response_id, entries=entries)
     entries = _select_by_path(root, selector)
     return Selection(selector=selector, response_id=response_id, entries=entries)
 
 
-def _parse_kind_query(selector: str) -> Optional[Tuple[str, str, bool]]:
-    if ":" not in selector:
-        return None
-    match = _KIND_PATTERN.match(selector)
-    if not match:
-        prefix = selector.split(":", 1)[0].strip().rstrip("?")
-        if prefix and prefix not in _VALID_KINDS:
-            raise ValueError(f"unknown selection kind: {prefix}")
-        return None
-    kind = match.group("kind")
-    value = match.group("value").strip()
-    semantic = bool(match.group("predicate"))
-    if kind not in _VALID_KINDS:
-        raise ValueError(f"unknown selection kind: {kind}")
-    value = _strip_quotes(value)
-    if not value:
-        raise ValueError("selection value cannot be empty")
-    return kind, value, semantic
+class _PayloadPredicate:
+    def __init__(self, kind: str, value: str, regex_flags: int = 0) -> None:
+        self.kind = kind
+        self.value = value
+        self.regex_flags = regex_flags
+        self._compiled: Optional[re.Pattern[str]] = None
+
+    def matches(self, payload: str) -> bool:
+        if self.kind == "substring":
+            return self.value.lower() in payload.lower()
+        if self._compiled is None:
+            self._compiled = re.compile(self.value, self.regex_flags)
+        return bool(self._compiled.search(payload))
 
 
 def _strip_quotes(value: str) -> str:
@@ -111,39 +101,18 @@ def _strip_quotes(value: str) -> str:
     return value
 
 
-def _select_by_kind(root: OutlineNode, kind: str, value: str, semantic: bool) -> List[SelectionEntry]:
-    matches = _match_by_payload(_iter_nodes(root), kind, value, semantic)
-    return [SelectionEntry(kind=node.kind, path=path, payload=node.payload) for path, node in matches]
-
-
-def _match_by_payload(
-    candidates: Iterable[Tuple[List[int], OutlineNode]], kind: str, value: str, semantic: bool
-) -> List[Tuple[List[int], OutlineNode]]:
-    needle = value.strip().lower()
-    matches: List[Tuple[List[int], OutlineNode]] = []
-    for path, node in candidates:
-        if node.kind != kind:
-            continue
-        if node.payload is None:
-            continue
-        haystack = node.payload.lower()
-        if (needle in haystack) if semantic else (needle == haystack):
-            matches.append((path, node))
-    return matches
-
-
 def _select_by_path(root: OutlineNode, selector: str) -> List[SelectionEntry]:
     steps = _parse_path(selector)
     nodes = [(root, [])]
-    for axis, kind, index in steps:
-        nodes = _apply_step(nodes, axis, kind, index)
+    for axis, kind, index, predicate in steps:
+        nodes = _apply_step(nodes, axis, kind, index, predicate)
         if not nodes:
             return []
     return [SelectionEntry(kind=node.kind, path=path, payload=node.payload) for node, path in nodes]
 
 
-def _parse_path(selector: str) -> List[Tuple[str, str, Optional[int]]]:
-    steps: List[Tuple[str, str, Optional[int]]] = []
+def _parse_path(selector: str) -> List[Tuple[str, str, Optional[int], Optional[_PayloadPredicate]]]:
+    steps: List[Tuple[str, str, Optional[int], Optional[_PayloadPredicate]]] = []
     idx = 0
     axis = "child"
     if selector.startswith("//"):
@@ -168,16 +137,18 @@ def _parse_path(selector: str) -> List[Tuple[str, str, Optional[int]]]:
             raise ValueError(f"unknown selection kind: {kind}")
         idx += len(kind)
         index = None
+        predicate = None
         if idx < len(selector) and selector[idx] == "[":
             end = selector.find("]", idx)
             if end == -1:
                 raise ValueError(f"invalid selector syntax: {selector}")
             raw_index = selector[idx + 1 : end].strip()
-            if not raw_index.isdigit():
-                raise ValueError(f"invalid selector index: {raw_index}")
-            index = int(raw_index)
+            if raw_index.isdigit():
+                index = int(raw_index)
+            else:
+                predicate = _parse_payload_predicate(raw_index)
             idx = end + 1
-        steps.append((axis, kind, index))
+        steps.append((axis, kind, index, predicate))
         axis = "child"
     if not steps:
         raise ValueError("selection cannot be empty")
@@ -185,7 +156,11 @@ def _parse_path(selector: str) -> List[Tuple[str, str, Optional[int]]]:
 
 
 def _apply_step(
-    nodes: List[Tuple[OutlineNode, List[int]]], axis: str, kind: str, index: Optional[int]
+    nodes: List[Tuple[OutlineNode, List[int]]],
+    axis: str,
+    kind: str,
+    index: Optional[int],
+    predicate: Optional[_PayloadPredicate],
 ) -> List[Tuple[OutlineNode, List[int]]]:
     candidates: List[Tuple[OutlineNode, List[int]]] = []
     if axis == "child":
@@ -200,6 +175,12 @@ def _apply_step(
             for descendant, descendant_path in _descendants(node, path):
                 if descendant.kind == kind:
                     candidates.append((descendant, descendant_path))
+    if predicate is not None:
+        candidates = [
+            (node, path)
+            for node, path in candidates
+            if node.payload is not None and predicate.matches(node.payload)
+        ]
     if index is None:
         return candidates
     if index < 1 or index > len(candidates):
@@ -219,8 +200,33 @@ def _descendants(node: OutlineNode, path: List[int]) -> Iterable[Tuple[OutlineNo
     return nodes
 
 
-def _iter_nodes(root: OutlineNode) -> Iterable[Tuple[List[int], OutlineNode]]:
-    for path, node in iter_outline_nodes(root):
-        if not path:
-            continue
-        yield path, node
+def _parse_payload_predicate(raw_predicate: str) -> _PayloadPredicate:
+    match = _PREDICATE_PATTERN.match(raw_predicate)
+    if not match:
+        raise ValueError(f"invalid selector predicate: {raw_predicate}")
+    raw_value = match.group("value").strip()
+    if raw_value.startswith("/"):
+        if raw_value == "/":
+            raise ValueError(f"invalid selector predicate: {raw_predicate}")
+        last = raw_value.rfind("/")
+        if last == 0:
+            raise ValueError(f"invalid selector predicate: {raw_predicate}")
+        pattern = raw_value[1:last]
+        flags_text = raw_value[last + 1 :]
+        if not pattern:
+            raise ValueError(f"invalid selector predicate: {raw_predicate}")
+        flags = 0
+        for flag in flags_text:
+            if flag == "i":
+                flags |= re.IGNORECASE
+            elif flag == "m":
+                flags |= re.MULTILINE
+            elif flag == "s":
+                flags |= re.DOTALL
+            elif flag:
+                raise ValueError(f"invalid selector predicate flag: {flag}")
+        return _PayloadPredicate("regex", pattern, flags)
+    value = _strip_quotes(raw_value)
+    if not value:
+        raise ValueError(f"invalid selector predicate: {raw_predicate}")
+    return _PayloadPredicate("substring", value)

@@ -1694,7 +1694,7 @@ def _add_projection(subparsers: argparse._SubParsersAction[argparse.ArgumentPars
 
 def _add_select(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     select = subparsers.add_parser("select", help="select response outline elements")
-    select.add_argument("selector", help="outline selector (path or kind:payload, ? for contains)")
+    select.add_argument("selector", help="outline selector (path with optional content predicates)")
     select.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log path")
 
 

@@ -55,6 +55,10 @@ predicate boundary. Semantic defaults are acceptable inside that boundary.
 If semantics are in play, there must be a visible predicate gate. Structural
 syntax must never silently activate semantic behavior.
 
+Payload predicates may test a node's literal content but do not expose internal
+structure. Selection never descends into payloads; payloads are matched
+atomically.
+
 ### Precedence model (intent ladder)
 
 Selection intent follows a strict precedence hierarchy:
