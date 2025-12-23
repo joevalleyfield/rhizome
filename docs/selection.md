@@ -41,6 +41,7 @@ with a surface name:
 - Positional filters select a sibling by index (1-based).
 - Kind filters select by node kind.
 - Descendant traversal (`//`) is allowed.
+- Any-child selection is available via `[N]` (or `*[N]`) when the kind is unknown.
 
 Selection never descends into opaque payloads.
 
@@ -74,6 +75,18 @@ Select the first code block anywhere in the outline:
 
 ```bash
 rhizome select //codeblock[1]
+```
+
+Select the second child of the root regardless of kind:
+
+```bash
+rhizome select [2]
+```
+
+Select the second child of the first section without naming its kind:
+
+```bash
+rhizome select section[1]/[2]
 ```
 
 ## Payload predicates

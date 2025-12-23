@@ -125,8 +125,8 @@ def _select_by_path(root: OutlineNode, selector: str) -> List[SelectionEntry]:
     return [SelectionEntry(kind=node.kind, path=path, payload=node.payload) for node, path in nodes]
 
 
-def _parse_path(selector: str) -> List[Tuple[str, str, Optional[int], Optional[_PayloadPredicate]]]:
-    steps: List[Tuple[str, str, Optional[int], Optional[_PayloadPredicate]]] = []
+def _parse_path(selector: str) -> List[Tuple[str, Optional[str], Optional[int], Optional[_PayloadPredicate]]]:
+    steps: List[Tuple[str, Optional[str], Optional[int], Optional[_PayloadPredicate]]] = []
     idx = 0
     axis = "child"
     if selector.startswith("//"):
@@ -143,13 +143,20 @@ def _parse_path(selector: str) -> List[Tuple[str, str, Optional[int], Optional[_
             axis = "child"
             idx += 1
             continue
-        kind_match = re.match(r"[a-z_]+", selector[idx:])
-        if not kind_match:
-            raise ValueError(f"invalid selector syntax: {selector}")
-        kind = kind_match.group(0)
-        if kind not in _VALID_KINDS:
-            raise ValueError(f"unknown selection kind: {kind}")
-        idx += len(kind)
+        kind: Optional[str] = None
+        if selector[idx] == "*":
+            kind = "*"
+            idx += 1
+        elif selector[idx] == "[":
+            kind = "*"
+        else:
+            kind_match = re.match(r"[a-z_]+", selector[idx:])
+            if not kind_match:
+                raise ValueError(f"invalid selector syntax: {selector}")
+            kind = kind_match.group(0)
+            if kind not in _VALID_KINDS:
+                raise ValueError(f"unknown selection kind: {kind}")
+            idx += len(kind)
         index = None
         predicate = None
         if idx < len(selector) and selector[idx] == "[":
@@ -183,7 +190,7 @@ def _strip_surface_prefix(selector: str) -> Tuple[Optional[str], str]:
 def _apply_step(
     nodes: List[Tuple[OutlineNode, List[int]]],
     axis: str,
-    kind: str,
+    kind: Optional[str],
     index: Optional[int],
     predicate: Optional[_PayloadPredicate],
 ) -> List[Tuple[OutlineNode, List[int]]]:
@@ -193,12 +200,12 @@ def _apply_step(
             if node.payload is not None:
                 continue
             for child_index, child in enumerate(node.children, start=1):
-                if child.kind == kind:
+                if kind in (None, "*") or child.kind == kind:
                     candidates.append((child, path + [child_index]))
     else:
         for node, path in nodes:
             for descendant, descendant_path in _descendants(node, path):
-                if descendant.kind == kind:
+                if kind in (None, "*") or descendant.kind == kind:
                     candidates.append((descendant, descendant_path))
     if predicate is not None:
         candidates = [

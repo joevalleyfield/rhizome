@@ -42,7 +42,7 @@ unknown.
 ## Threading (registry and graph fields)
 
 - Identity:
-  - file_id: docs/tasks/open/selection_anychild_indexing.md
+  - file_id: docs/tasks/closed/selection_anychild_indexing.md
   - human_title: Any-child indexing in selectors
 - Anchors:
   - origin: docs/selection.md
@@ -50,5 +50,6 @@ unknown.
 
 ## Lifecycle
 
-- state: active
+- state: closed
 - progress: 2025-12-22 - task opened
+- progress: 2025-12-22 - added any-child indexing syntax and tests

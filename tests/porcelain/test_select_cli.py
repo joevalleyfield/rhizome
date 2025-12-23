@@ -74,6 +74,34 @@ def test_select_outline_with_surface_prefix(tmp_path: Path, monkeypatch, capsys)
     assert payload["entries"][0]["kind"] == "codeblock"
 
 
+def test_select_outline_any_child_index(tmp_path: Path, monkeypatch, capsys) -> None:
+    response_text = (
+        "Intro line.\n\n"
+        "# Setup\n"
+        "First line.\n"
+    )
+    _seed_response(tmp_path, monkeypatch, response_text)
+
+    assert main(["select", "[2]"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+
+    assert payload["entries"][0]["kind"] == "section"
+
+
+def test_select_outline_any_child_within_section(tmp_path: Path, monkeypatch, capsys) -> None:
+    response_text = (
+        "# Setup\n"
+        "First line.\n\n"
+        "Second line.\n"
+    )
+    _seed_response(tmp_path, monkeypatch, response_text)
+
+    assert main(["select", "section[1]/[2]"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+
+    assert payload["entries"][0]["kind"] == "paragraph"
+
+
 def test_select_outline_tree_output(tmp_path: Path, monkeypatch, capsys) -> None:
     response_text = (
         "# Setup\n"
