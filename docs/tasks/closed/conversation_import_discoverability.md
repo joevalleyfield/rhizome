@@ -47,5 +47,7 @@ porcelain command path, better docs, and tab completion hints.
 
 ## Lifecycle
 
-- state: active
+- state: closed
 - progress: 2025-12-22 - task opened
+- progress: 2025-12-28 - Documented import path, added porcelain import entry,
+  help topic, and completion script for discovery.

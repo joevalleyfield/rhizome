@@ -17,6 +17,7 @@ from typing import Dict, Iterable, Optional, Tuple
 import json
 
 from rhizome.bundle_acceptance import plan_bundle_acceptance, proposal_from_dict
+from rhizome.conversation.projection import ConversationParseError, project_openai_json, project_transcript
 from rhizome.cli.annotation import (
     AnnotationAttachmentError,
     AnnotationInput,
@@ -57,6 +58,7 @@ from rhizome.tools.recompute import apply_batch
 
 TOOL_NAME = "porcelain_cli"
 TOOL_VERSION = "0.1.0"
+CONVERSATION_IMPORT_TOOL = "conversation_import"
 INGEST_TOOL = "ChatGPT"
 
 
@@ -1682,6 +1684,39 @@ def _handle_ingest(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_import_conversation(args: argparse.Namespace) -> int:
+    log_path = _resolve_log_path(args.log)
+    if args.raw_out and not args.json:
+        raise SystemExit("--raw-out requires --json")
+
+    try:
+        if args.json:
+            if args.raw_out:
+                args.raw_out.parent.mkdir(parents=True, exist_ok=True)
+                args.raw_out.write_text(args.json.read_text(encoding="utf-8"), encoding="utf-8")
+            events = project_openai_json(args.json, mode="events")
+        else:
+            events = project_transcript(args.md, mode="events")
+    except ConversationParseError as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        context = exc.format_context()
+        if context:
+            print(context, file=sys.stderr)
+        return 1
+
+    if args.actor:
+        for event in events:
+            event["actor"] = args.actor
+    _apply_events(log_path, events, actor=args.actor, tool=CONVERSATION_IMPORT_TOOL, version=TOOL_VERSION)
+    return 0
+
+
+def _handle_import(args: argparse.Namespace) -> int:
+    if args.import_command == "conversation":
+        return _cmd_import_conversation(args)
+    raise SystemExit(f"unknown import subcommand: {args.import_command}")
+
+
 def _handle_init(args: argparse.Namespace) -> int:
     root = args.path.resolve()
     root.mkdir(parents=True, exist_ok=True)
@@ -1706,6 +1741,32 @@ def _handle_init(args: argparse.Namespace) -> int:
     (marker / RHIZOME_EVENTS_DIR).mkdir(parents=True, exist_ok=True)
     print(f"initialized Rhizome workspace at {root}")
     return 0
+
+
+def _help_import_text() -> str:
+    return (
+        "Import workflows\n"
+        "\n"
+        "Conversation transcripts\n"
+        "  rhizome import conversation --md path/to/transcript.md\n"
+        "  rhizome import conversation --json path/to/openai_export.json\n"
+        "\n"
+        "Notes\n"
+        "  - Imports append_message events into the workspace log.\n"
+        "  - Use --log to target a specific events.jsonl file.\n"
+        "  - For structural bundle output, use python -m rhizome.tools.conversation_bundle.\n"
+    )
+
+
+def _handle_help(args: argparse.Namespace, parser: argparse.ArgumentParser) -> int:
+    if args.topic is None:
+        parser.print_help()
+        return 0
+    if args.topic == "import":
+        print(_help_import_text())
+        return 0
+    parser.error(f"unknown help topic: {args.topic}")
+    return 1
 
 
 def _add_common_workspace(parser: argparse.ArgumentParser) -> None:
@@ -1856,6 +1917,11 @@ def _add_init(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -
     init.add_argument("path", nargs="?", default=Path("."), type=Path, help="workspace root path")
 
 
+def _add_help(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    help_p = subparsers.add_parser("help", help="show help for a specific topic")
+    help_p.add_argument("topic", nargs="?", choices=["import"], help="topic to describe")
+
+
 def _add_conversation(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     conversation = subparsers.add_parser("conversation", help="conversation helpers")
     conversation_sub = conversation.add_subparsers(dest="conversation_command", required=True)
@@ -1895,6 +1961,19 @@ def _add_bundle(subparsers: argparse._SubParsersAction[argparse.ArgumentParser])
     _add_common_workspace(export)
     export.add_argument("--bundle", type=Path, required=True, help="bundle YAML to load")
     export.add_argument("--out", type=Path, required=True, help="output markdown file")
+
+
+def _add_import(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    import_p = subparsers.add_parser("import", help="import external data into the workspace")
+    import_sub = import_p.add_subparsers(dest="import_command", required=True)
+
+    conversation = import_sub.add_parser("conversation", help="import a conversation transcript")
+    source = conversation.add_mutually_exclusive_group(required=True)
+    source.add_argument("--md", type=Path, help="path to transcript markdown")
+    source.add_argument("--json", type=Path, help="path to OpenAI transcript JSON")
+    conversation.add_argument("--log", type=Path, default=None, help="event log path")
+    conversation.add_argument("--actor", help="actor string for emitted events")
+    conversation.add_argument("--raw-out", type=Path, help="optional path to store the raw JSON export")
 
 
 def _add_flow(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -1997,8 +2076,10 @@ def build_parser() -> argparse.ArgumentParser:
     _add_log(subparsers)
     _add_ingest(subparsers)
     _add_init(subparsers)
+    _add_help(subparsers)
     _add_conversation(subparsers)
     _add_bundle(subparsers)
+    _add_import(subparsers)
     _add_flow(subparsers)
     _add_projection(subparsers)
     _add_select(subparsers)
@@ -2040,6 +2121,8 @@ def main(argv: list[str] | None = None) -> int:
         return _handle_ingest(args)
     if args.command == "init":
         return _handle_init(args)
+    if args.command == "help":
+        return _handle_help(args, parser)
     if args.command == "conversation":
         if args.conversation_command == "last":
             log_path = _resolve_log_path(args.log)
@@ -2051,6 +2134,8 @@ def main(argv: list[str] | None = None) -> int:
             return _handle_bundle_sublog(args)
         if args.bundle_command == "export":
             return _handle_bundle_export(args)
+    if args.command == "import":
+        return _handle_import(args)
     if args.command == "flow":
         if args.flow_command == "build":
             return _handle_flow_build(args)

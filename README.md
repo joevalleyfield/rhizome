@@ -107,6 +107,15 @@ python -m rhizome.tools.notebook_bridge \
 
 ### **Conversation transcripts → projection events**
 
+Prefer the porcelain import path when you want append_message events in the workspace log:
+
+```bash
+rhizome import conversation --md tests/data/transcript/cliptools_sample.md
+rhizome import conversation --json tests/data/conversation/openai_minimal.json
+```
+
+See `docs/ingest.md` for the full import notes and help entry points.
+
 Project a ChatGPT transcript (e.g., Tampermonkey export) to either append-only message events or structural nodes/edges:
 
 ```bash
