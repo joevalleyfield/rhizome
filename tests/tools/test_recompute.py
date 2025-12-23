@@ -1,14 +1,8 @@
 import json
-import os
-import shutil
-import tempfile
 from pathlib import Path
-
-import pytest
 
 from rhizome.tools import recompute
 from rhizome.event_log import replay_events
-from rhizome.workspace import LEGACY_ROOT_MARKER, RHIZOME_ROOT_MARKER
 
 
 def _chunk_event(chunk_id: str, start: int, end: int, role_kind: str = "section") -> dict[str, object]:
@@ -40,44 +34,8 @@ def _chunk_event(chunk_id: str, start: int, end: int, role_kind: str = "section"
     }
 
 
-def _touch_root(tmp_path: Path) -> None:
-    (tmp_path / RHIZOME_ROOT_MARKER).mkdir(exist_ok=True)
-    ((tmp_path / RHIZOME_ROOT_MARKER) / "manifest.json").write_text('{"format": "rhizome-workspace", "version": 1}\n', encoding="utf-8")
-
-
-def _clear_temp_markers(path: Path) -> None:
-    base = Path(tempfile.gettempdir()).resolve()
-    for parent in [path, *path.parents]:
-        try:
-            resolved = parent.resolve()
-        except FileNotFoundError:
-            resolved = parent
-        if resolved == base or base in resolved.parents:
-            for marker_name in (RHIZOME_ROOT_MARKER, LEGACY_ROOT_MARKER):
-                marker = resolved / marker_name
-                if not marker.exists():
-                    continue
-                if marker.is_file():
-                    try:
-                        os.chmod(marker, 0o600)
-                        marker.unlink()
-                    except OSError:
-                        pass
-                    continue
-                def _onerror(func, target, _exc):
-                    try:
-                        os.chmod(target, 0o700)
-                        func(target)
-                    except OSError:
-                        pass
-
-                shutil.rmtree(marker, onerror=_onerror)
-        if resolved == base:
-            break
-
-
-def test_recompute_preview_valid_batch(tmp_path: Path):
-    _touch_root(tmp_path)
+def test_recompute_preview_valid_batch(tmp_path: Path, workspace_marker):
+    workspace_marker(tmp_path)
     log_path = tmp_path / "events.jsonl"
     batch = [_chunk_event("a", 0, 5)]
 
@@ -90,8 +48,8 @@ def test_recompute_preview_valid_batch(tmp_path: Path):
     assert not log_path.exists()
 
 
-def test_recompute_rejects_invalid_overlap(tmp_path: Path):
-    _touch_root(tmp_path)
+def test_recompute_rejects_invalid_overlap(tmp_path: Path, workspace_marker):
+    workspace_marker(tmp_path)
     log_path = tmp_path / "events.jsonl"
     batch = [
         _chunk_event("a", 0, 5, role_kind="section"),
@@ -106,8 +64,8 @@ def test_recompute_rejects_invalid_overlap(tmp_path: Path):
     assert not log_path.exists()
 
 
-def test_recompute_persists_on_success(tmp_path: Path):
-    _touch_root(tmp_path)
+def test_recompute_persists_on_success(tmp_path: Path, workspace_marker):
+    workspace_marker(tmp_path)
     log_path = tmp_path / "events.jsonl"
     batch = [
         _chunk_event("a", 0, 5, role_kind="section"),
@@ -124,8 +82,8 @@ def test_recompute_persists_on_success(tmp_path: Path):
     assert all(evt.hash for evt in events)
 
 
-def test_recompute_requires_provenance(tmp_path: Path):
-    _touch_root(tmp_path)
+def test_recompute_requires_provenance(tmp_path: Path, workspace_marker):
+    workspace_marker(tmp_path)
     log_path = tmp_path / "events.jsonl"
     missing_prov = _chunk_event("a", 0, 5)
     missing_prov.pop("actor")
@@ -142,8 +100,8 @@ def test_recompute_requires_provenance(tmp_path: Path):
     assert data and data[0]["event"]["id"] == "evt-a"
 
 
-def test_recompute_refuses_without_root(tmp_path: Path):
-    _clear_temp_markers(tmp_path)
+def test_recompute_refuses_without_root(tmp_path: Path, temp_marker_cleaner):
+    temp_marker_cleaner(tmp_path)
     log_path = tmp_path / "events.jsonl"
     batch = [_chunk_event("a", 0, 5)]
 

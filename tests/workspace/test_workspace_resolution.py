@@ -1,54 +1,11 @@
 from pathlib import Path
-import os
-import shutil
-import tempfile
 
 import pytest
 
 from rhizome.workspace import (
-    LEGACY_ROOT_MARKER,
-    RHIZOME_ROOT_MARKER,
     WorkspaceResolutionReason,
     resolve_workspace_context,
 )
-
-
-def _touch_marker(path: Path) -> None:
-    path.mkdir(parents=True, exist_ok=True)
-    (path / RHIZOME_ROOT_MARKER).mkdir(exist_ok=True)
-    ((path / RHIZOME_ROOT_MARKER) / "manifest.json").write_text('{"format": "rhizome-workspace", "version": 1}\n', encoding="utf-8")
-
-
-def _clear_temp_markers(path: Path) -> None:
-    base = Path(tempfile.gettempdir()).resolve()
-    for parent in [path, *path.parents]:
-        try:
-            resolved = parent.resolve()
-        except FileNotFoundError:
-            resolved = parent
-        if resolved == base or base in resolved.parents:
-            for marker_name in (RHIZOME_ROOT_MARKER, LEGACY_ROOT_MARKER):
-                marker = resolved / marker_name
-                if not marker.exists():
-                    continue
-                if marker.is_file():
-                    try:
-                        os.chmod(marker, 0o600)
-                        marker.unlink()
-                    except OSError:
-                        pass
-                    continue
-                def _onerror(func, target, _exc):
-                    try:
-                        os.chmod(target, 0o700)
-                        func(target)
-                    except OSError:
-                        pass
-
-                shutil.rmtree(marker, onerror=_onerror)
-        if resolved == base:
-            break
-
 
 @pytest.mark.parametrize(
     "setup, target_rel, expected_root_rel, expected_reason",
@@ -62,19 +19,27 @@ def _clear_temp_markers(path: Path) -> None:
     ],
 )
 
-def test_workspace_resolution_examples(tmp_path, setup, target_rel, expected_root_rel, expected_reason):
+def test_workspace_resolution_examples(
+    tmp_path,
+    setup,
+    target_rel,
+    expected_root_rel,
+    expected_reason,
+    workspace_marker,
+    temp_marker_cleaner,
+):
     if expected_root_rel is None:
-        _clear_temp_markers(tmp_path)
+        temp_marker_cleaner(tmp_path)
     if setup == "single_root":
-        _touch_marker(tmp_path / "project")
+        workspace_marker(tmp_path / "project")
     elif setup == "nested_root_parent":
-        _touch_marker(tmp_path / "workspace")
-        _touch_marker(tmp_path / "workspace" / "subspace")
+        workspace_marker(tmp_path / "workspace")
+        workspace_marker(tmp_path / "workspace" / "subspace")
     elif setup == "nested_root_child":
-        _touch_marker(tmp_path / "workspace")
-        _touch_marker(tmp_path / "workspace" / "subspace")
+        workspace_marker(tmp_path / "workspace")
+        workspace_marker(tmp_path / "workspace" / "subspace")
     elif setup == "external":
-        _touch_marker(tmp_path / "workspace")
+        workspace_marker(tmp_path / "workspace")
     target = tmp_path / target_rel
     target.parent.mkdir(parents=True, exist_ok=True)
     target.touch()
