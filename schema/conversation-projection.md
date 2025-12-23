@@ -27,8 +27,8 @@ This document defines the authoritative mapping, invariants, and CLI boundary.
 
 ## Input Characteristics
 
-Conversation transcript inputs are treated as plain text with minimal
-heuristics. The only rules guaranteed by the projection contract are:
+Conversation transcript inputs are treated as plain text or JSON exports with
+minimal heuristics. The only rules guaranteed by the projection contract are:
 
 1. **Message boundaries** must be discoverable from the input.  
    In the Tampermonkey sample, messages appear as `#### You:` / `#### ChatGPT:`
@@ -42,6 +42,19 @@ heuristics. The only rules guaranteed by the projection contract are:
 
 4. No timestamp inference is performed. Ordering comes purely from transcript
    order.
+
+### OpenAI JSON Export (Supported Variant)
+
+OpenAI exports are JSON arrays containing a single conversation entry. The
+supported variant must include:
+
+- `mapping`: a mapping of node IDs to message nodes.
+- `current_node`: the leaf node ID representing the active branch.
+
+The importer walks the ancestor chain from `current_node` to the root and emits
+messages in that linear order, skipping nodes without messages. Message content
+is derived from `message.content.parts` when present; otherwise, the full
+`message.content` mapping is serialized as JSON for preservation.
 
 ---
 
@@ -158,6 +171,12 @@ python -m rhizome.tools.conversation_bundle \
     --md <transcript.md> \
     --out <bundle.json> \
     [--mode events|structural]
+
+python -m rhizome.tools.conversation_bundle \
+    --json <openai-export.json> \
+    --out <bundle.json> \
+    [--mode events|structural] \
+    [--raw-out <raw.json>]
 ```
 
 - **events** → JSONL event sublog.

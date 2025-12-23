@@ -41,10 +41,15 @@ exact location in the source input.
 ## Dependencies / Enables
 
 - depends_on: docs/tasks/open/conversation_markdown_role_whitelist.md
-- depends_on: docs/tasks/open/conversation_json_import_openai.md
+- depends_on: docs/tasks/closed/conversation_json_import_openai.md
 - enables:
 
 ## Lifecycle
 
-- state: active
+- state: closed
 - progress: 2025-12-22 - task opened
+- progress: 2025-12-28 - Added markdown transcript diagnostics
+  (path/line/context) and CLI rendering; JSON ingest localization pending on
+  JSON import task.
+- progress: 2025-12-28 - Added JSON diagnostic output (line/context) and
+  pointer-style shape errors; task complete.

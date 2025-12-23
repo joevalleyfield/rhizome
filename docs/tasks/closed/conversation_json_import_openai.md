@@ -54,5 +54,9 @@ variant while acknowledging other variants will follow.
 
 ## Lifecycle
 
-- state: active
+- state: closed
 - progress: 2025-12-22 - task opened
+- progress: 2025-12-28 - Added OpenAI JSON parsing, CLI support, and tests;
+  documented JSON shape in schema.
+- progress: 2025-12-28 - Added JSON diagnostics and pointer-style shape errors;
+  task complete.

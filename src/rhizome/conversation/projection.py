@@ -5,6 +5,7 @@ Parses exported conversation transcripts into deterministic Rhizome events.
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -27,8 +28,39 @@ class Message:
     projection_uuid: str
 
 
-class UnknownRoleError(ValueError):
+@dataclass(frozen=True)
+class ConversationParseError(ValueError):
+    """Parse error that tracks source location for diagnostics."""
+
+    path: str
+    line: int | None
+    message: str
+    context: Sequence[tuple[int, str]]
+
+    def __str__(self) -> str:
+        if self.line is None:
+            return f"{self.path}: {self.message}"
+        return f"{self.path}:{self.line}: {self.message}"
+
+    def format_context(self) -> str:
+        if not self.context or self.line is None:
+            return ""
+        width = max(len(str(num)) for num, _ in self.context)
+        lines = []
+        for num, text in self.context:
+            marker = ">" if num == self.line else " "
+            lines.append(f"{marker} {str(num).rjust(width)} | {text}")
+        return "\n".join(lines)
+
+
+class UnknownRoleError(ConversationParseError):
     """Raised when a heading cannot be mapped to a known role."""
+
+
+def _context_lines(lines: Sequence[str], line_number: int, radius: int = 1) -> List[tuple[int, str]]:
+    start = max(1, line_number - radius)
+    end = min(len(lines), line_number + radius)
+    return [(idx, lines[idx - 1]) for idx in range(start, end + 1)]
 
 
 def _now_iso() -> str:
@@ -72,24 +104,153 @@ def parse_transcript(path: Path) -> List[Message]:
         )
         turn_index += 1
 
-    for line in lines:
+    for line_number, line in enumerate(lines, start=1):
         match = _ROLE_PATTERN.match(line)
         if match:
             label = match.group("label")
             mapped = _ROLE_MAP.get(label.lower())
             if mapped is None:
-                raise UnknownRoleError(f"Unknown role heading: {label}")
+                raise UnknownRoleError(
+                    path=path_str,
+                    line=line_number,
+                    message=f"Unknown role heading: {label}",
+                    context=_context_lines(lines, line_number),
+                )
             flush()
             current_role = mapped  # type: ignore[assignment]
             current_lines = []
             continue
         if re.match(r"^(####\s+)?[A-Za-z]+:\s*$", line):
-            raise UnknownRoleError(f"Unknown role heading: {line}")
+            raise UnknownRoleError(
+                path=path_str,
+                line=line_number,
+                message=f"Unknown role heading: {line}",
+                context=_context_lines(lines, line_number),
+            )
         current_lines.append(line)
 
     flush()
     if not messages:
-        raise ValueError("no messages found in transcript")
+        raise ConversationParseError(
+            path=path_str,
+            line=None,
+            message="no messages found in transcript",
+            context=(),
+        )
+    return messages
+
+
+def parse_openai_json(path: Path) -> List[Message]:
+    """Parse an OpenAI-style JSON export into ordered messages."""
+
+    try:
+        raw_text = path.read_text(encoding="utf-8")
+    except OSError as exc:
+        raise ConversationParseError(path=path.as_posix(), line=None, message=str(exc), context=()) from exc
+
+    try:
+        payload = json.loads(raw_text)
+    except json.JSONDecodeError as exc:
+        context_lines = _context_lines(raw_text.splitlines(), exc.lineno)
+        raise ConversationParseError(
+            path=path.as_posix(),
+            line=exc.lineno,
+            message=f"invalid JSON: {exc.msg}",
+            context=context_lines,
+        ) from exc
+
+    def raise_pointer(message: str, pointer: str | None = None) -> None:
+        prefix = f"{pointer}: " if pointer else ""
+        raise ConversationParseError(
+            path=path.as_posix(),
+            line=None,
+            message=f"{prefix}{message}",
+            context=(),
+        )
+
+    if not isinstance(payload, list) or not payload:
+        raise_pointer("OpenAI export must be a non-empty list of conversations")
+    if len(payload) != 1:
+        raise_pointer("OpenAI export must include exactly one conversation")
+
+    conversation = payload[0]
+    if not isinstance(conversation, dict):
+        raise_pointer("conversation entry must be a mapping", "conversation")
+
+    mapping = conversation.get("mapping")
+    current_node = conversation.get("current_node")
+    if not isinstance(mapping, dict):
+        raise_pointer("must be a mapping", "conversation.mapping")
+    if not isinstance(current_node, str):
+        raise_pointer("must be a string", "conversation.current_node")
+
+    path_nodes: List[str] = []
+    cursor = current_node
+    while cursor is not None:
+        node = mapping.get(cursor)
+        if not isinstance(node, dict):
+            raise_pointer(f"missing node '{cursor}'", "conversation.mapping")
+        path_nodes.append(cursor)
+        parent = node.get("parent")
+        if parent is None:
+            break
+        if not isinstance(parent, str):
+            raise_pointer(
+                f"node '{cursor}' parent must be string or null",
+                "conversation.mapping",
+            )
+        cursor = parent
+    path_nodes.reverse()
+
+    messages: List[Message] = []
+    turn_index = 0
+    path_str = path.as_posix()
+    for node_id in path_nodes:
+        node = mapping[node_id]
+        message = node.get("message")
+        if message is None:
+            continue
+        if not isinstance(message, dict):
+            raise_pointer(
+                f"node '{node_id}' message must be a mapping",
+                "conversation.mapping",
+            )
+        author = message.get("author")
+        if not isinstance(author, dict):
+            continue
+        role = author.get("role")
+        if role not in _ROLE_MAP.values():
+            continue
+        content = message.get("content")
+        if not isinstance(content, dict):
+            raise_pointer(
+                f"node '{node_id}' content must be a mapping",
+                "conversation.mapping",
+            )
+        parts = content.get("parts")
+        if isinstance(parts, list) and parts:
+            normalized_parts: List[str] = []
+            for part in parts:
+                if isinstance(part, str):
+                    normalized_parts.append(part)
+                else:
+                    normalized_parts.append(json.dumps(part, ensure_ascii=False, sort_keys=True))
+            text = "\n".join(normalized_parts)
+        else:
+            text = json.dumps(content, ensure_ascii=False, sort_keys=True)
+        projection_uuid = anchor_uuid("conversation", path_str, str(turn_index))
+        messages.append(
+            Message(
+                role=role,
+                content=text,
+                turn_index=turn_index,
+                projection_uuid=projection_uuid,
+            )
+        )
+        turn_index += 1
+
+    if not messages:
+        raise_pointer("no messages found in OpenAI export")
     return messages
 
 
@@ -161,9 +322,36 @@ def project_transcript(
     *,
     mode: Literal["events", "structural"] = "events",
 ) -> dict | List[dict]:
-    """Project a transcript into deterministic events or a structural bundle."""
+    """Project a markdown transcript into deterministic events or a structural bundle."""
 
     messages = parse_transcript(path)
+    ts = _now_iso()
+    path_str = path.as_posix()
+    ns = _conversation_namespace(path_str)
+
+    if mode == "events":
+        return [_append_message_event(msg, path_str, ts, ns) for msg in messages]
+
+    nodes = [_structural_node(msg, path_str) for msg in messages]
+    edges = [_structural_edge(prev, curr, path_str) for prev, curr in zip(messages, messages[1:])]
+    return {
+        "nodes": nodes,
+        "edges": edges,
+        "metadata": {
+            "projection_type": "conversation",
+            "projection_source": path_str,
+        },
+    }
+
+
+def project_openai_json(
+    path: Path,
+    *,
+    mode: Literal["events", "structural"] = "events",
+) -> dict | List[dict]:
+    """Project an OpenAI JSON transcript into deterministic events or a structural bundle."""
+
+    messages = parse_openai_json(path)
     ts = _now_iso()
     path_str = path.as_posix()
     ns = _conversation_namespace(path_str)

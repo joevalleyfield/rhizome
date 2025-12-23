@@ -1,0 +1,51 @@
+[
+  {
+    "id": "conv-1",
+    "title": "Minimal",
+    "mapping": {
+      "root": {
+        "id": "root",
+        "message": null,
+        "parent": null,
+        "children": [
+          "user-1"
+        ]
+      },
+      "user-1": {
+        "id": "user-1",
+        "message": {
+          "author": {
+            "role": "user"
+          },
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "Hello"
+            ]
+          }
+        },
+        "parent": "root",
+        "children": [
+          "assistant-1"
+        ]
+      },
+      "assistant-1": {
+        "id": "assistant-1",
+        "message": {
+          "author": {
+            "role": "assistant"
+          },
+          "content": {
+            "content_type": "text",
+            "parts": [
+              "Hi there"
+            ]
+          }
+        },
+        "parent": "user-1",
+        "children": []
+      }
+    },
+    "current_node": "assistant-1"
+  }
+]

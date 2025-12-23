@@ -3,11 +3,18 @@ from pathlib import Path
 
 import pytest
 
-from rhizome.conversation.projection import UnknownRoleError, parse_transcript, project_transcript
+from rhizome.conversation.projection import (
+    ConversationParseError,
+    UnknownRoleError,
+    parse_openai_json,
+    parse_transcript,
+    project_transcript,
+)
 from rhizome.projection.identity import anchor_uuid
 
 
 FIXTURE = Path("tests/data/transcript/cliptools_sample.md")
+OPENAI_FIXTURE = Path("tests/data/conversation/openai_minimal.json")
 
 
 def test_parses_roles_and_preserves_content() -> None:
@@ -66,7 +73,42 @@ def test_structural_mode_emits_nodes_and_edges() -> None:
 
 def test_rejects_unknown_roles(tmp_path: Path) -> None:
     bad = tmp_path / "bad.md"
-    bad.write_text("#### Unknown:\nHello", encoding="utf-8")
+    bad.write_text("Hello\n#### Unknown:\n", encoding="utf-8")
 
-    with pytest.raises(UnknownRoleError):
+    with pytest.raises(UnknownRoleError) as excinfo:
         parse_transcript(bad)
+
+    exc = excinfo.value
+    assert exc.path == bad.as_posix()
+    assert exc.line == 2
+    assert f"{bad.as_posix()}:2" in str(exc)
+    assert "Unknown role heading" in str(exc)
+    assert exc.format_context().splitlines()[0].endswith("| Hello")
+
+
+def test_parses_openai_json_export() -> None:
+    messages = parse_openai_json(OPENAI_FIXTURE)
+
+    assert [m.role for m in messages] == ["user", "assistant"]
+    assert messages[0].content == "Hello"
+    assert messages[1].content == "Hi there"
+
+
+def test_openai_json_invalid_payload(tmp_path: Path) -> None:
+    bad = tmp_path / "bad.json"
+    bad.write_text("{", encoding="utf-8")
+
+    with pytest.raises(ConversationParseError) as excinfo:
+        parse_openai_json(bad)
+
+    assert bad.as_posix() in str(excinfo.value)
+
+
+def test_openai_json_reports_pointer_on_shape_error(tmp_path: Path) -> None:
+    bad = tmp_path / "bad.json"
+    bad.write_text('[{"id":"conv","current_node":"x"}]', encoding="utf-8")
+
+    with pytest.raises(ConversationParseError) as excinfo:
+        parse_openai_json(bad)
+
+    assert "conversation.mapping" in str(excinfo.value)
