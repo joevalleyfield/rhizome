@@ -53,3 +53,4 @@ default placement, and state baseline retention expectations.
   - 2025-12-22 - task opened
   - 2025-12-22 - moved default event log to `.rhizome/events/events.jsonl` and
     documented baseline retention
+  - 2025-12-22 - aligned tests with default log placement

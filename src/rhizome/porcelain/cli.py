@@ -196,7 +196,7 @@ def _resolve_log_path(log_path: Path | None, *, anchor: Path | None = None) -> P
         return log_path
     context = resolve_workspace_context(anchor or Path.cwd())
     if context.root_path is None:
-        raise SystemExit("workspace root missing")
+        return (anchor or Path.cwd()) / RHIZOME_ROOT_MARKER / RHIZOME_EVENTS_DIR / RHIZOME_EVENT_LOG_NAME
     return default_event_log_path(context.root_path)
 
 def _add_actor_options(parser: argparse.ArgumentParser) -> None:

@@ -8,6 +8,7 @@ import pytest
 from rhizome.ids import random_uuid
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection, dump_node
 from rhizome.porcelain.cli import main
+from rhizome.workspace import RHIZOME_ROOT_MARKER, default_event_log_path
 
 
 def _write_target(tmp_path: Path, *, node_type: str = "definition", name: str = "target") -> Node:
@@ -27,6 +28,12 @@ def _write_target(tmp_path: Path, *, node_type: str = "definition", name: str = 
 
 def test_append_annotation_happy_path(tmp_path: Path, monkeypatch) -> None:
     target = _write_target(tmp_path, name="alpha")
+    marker = tmp_path / RHIZOME_ROOT_MARKER
+    marker.mkdir(parents=True, exist_ok=True)
+    (marker / "manifest.json").write_text(
+        '{"format": "rhizome-workspace", "version": 1}\n',
+        encoding="utf-8",
+    )
     monkeypatch.chdir(tmp_path)
 
     rc = main(
@@ -63,7 +70,7 @@ def test_append_annotation_happy_path(tmp_path: Path, monkeypatch) -> None:
     )
     assert rc == 0
 
-    log_path = tmp_path / "events.jsonl"
+    log_path = default_event_log_path(tmp_path)
     events = [json.loads(line) for line in log_path.read_text(encoding="utf-8").splitlines()]
     annotation_events = [ev for ev in events if ev.get("type") == "annotation_created"]
     assert len(annotation_events) == 1
