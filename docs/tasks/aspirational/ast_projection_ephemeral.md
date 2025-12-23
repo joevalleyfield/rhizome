@@ -47,3 +47,11 @@ allow selecting and editing that node without persisting AST state.
 
 - How to reconcile AST spans with LSP document symbols when they conflict?
 - Which languages are in initial scope for AST-backed projections?
+
+## Status
+
+This task defines a visionary invariant rather than an immediately actionable
+capability. It exists to reserve architectural space for structural editing,
+prevent accidental canonization of AST state, and guide future implementations
+when structural intent becomes necessary. No implementation is expected until a
+motivating refactor, agent failure, or editor affordance demands it.
