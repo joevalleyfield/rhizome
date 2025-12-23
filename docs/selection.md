@@ -44,6 +44,12 @@ with a surface name:
 
 Selection never descends into opaque payloads.
 
+To discover paths, run:
+
+```bash
+rhizome projection response-outline --last --with-paths
+```
+
 ### Examples
 
 Select the second section by position:

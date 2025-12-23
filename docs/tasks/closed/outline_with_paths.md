@@ -4,7 +4,8 @@
 - Purpose: expose explicit selector paths in response-outline output
 - Horizon: near-term CLI affordance
 - Outputs: outline output with paths + docs/tests updates
-- Success signal: users can copy a path from outline output and reuse in `rhizome select`
+- Success signal: users can copy a path from outline output and reuse in
+  `rhizome select`
 
 ## Goal
 
@@ -54,5 +55,6 @@ items, so new users can see what to select and reuse those paths directly.
 
 ## Lifecycle
 
-- state: active
+- state: closed
 - progress: 2025-12-22 - task opened
+- progress: 2025-12-22 - added response-outline path output and tests

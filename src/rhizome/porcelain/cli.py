@@ -1155,7 +1155,7 @@ def _cmd_projection_response_split(log_path: Path, *, use_last: bool) -> int:
     return 0
 
 
-def _cmd_projection_response_outline(log_path: Path, *, use_last: bool) -> int:
+def _cmd_projection_response_outline(log_path: Path, *, use_last: bool, with_paths: bool) -> int:
     if not use_last:
         raise SystemExit("response-outline requires --last")
     context = resolve_workspace_context(log_path)
@@ -1172,13 +1172,27 @@ def _cmd_projection_response_outline(log_path: Path, *, use_last: bool) -> int:
         return 1
     response_text = _event_content(response)
     root = build_response_outline(response.id, response_text)
-    lines = _outline_lines_from_root(root)
+    lines = _outline_lines_from_root(root, with_paths=with_paths)
     print("\n".join(line for line in lines).rstrip())
     return 0
 
 
-def _outline_lines_from_root(root: OutlineNode) -> list[str]:
+def _outline_lines_from_root(root: OutlineNode, *, with_paths: bool) -> list[str]:
     lines: list[str] = []
+
+    def selector_path(path: list[tuple[str, int]]) -> str:
+        return "/".join(f"{kind}[{index}]" for kind, index in path)
+
+    def with_path(text: str, path: list[tuple[str, int]]) -> str:
+        if not with_paths:
+            return text
+        return f"{selector_path(path)} {text.lstrip()}"
+
+    def iter_children(node: OutlineNode, path: list[tuple[str, int]]) -> Iterable[tuple[OutlineNode, list[tuple[str, int]]]]:
+        counts: dict[str, int] = {}
+        for child in node.children:
+            counts[child.kind] = counts.get(child.kind, 0) + 1
+            yield child, path + [(child.kind, counts[child.kind])]
 
     def section_heading(section: OutlineNode) -> Optional[str]:
         for child in section.children:
@@ -1186,34 +1200,34 @@ def _outline_lines_from_root(root: OutlineNode) -> list[str]:
                 return child.payload
         return None
 
-    def walk(node: OutlineNode) -> None:
+    def walk(node: OutlineNode, path: list[tuple[str, int]]) -> None:
         if node.kind == "section":
             if node.level and node.level > 0:
                 title = section_heading(node)
                 if title:
-                    lines.append(f"{'#' * node.level} {title}")
-            for child in node.children:
+                    lines.append(with_path(f"{'#' * node.level} {title}", path))
+            for child, child_path in iter_children(node, path):
                 if child.kind == "heading":
                     continue
-                walk(child)
+                walk(child, child_path)
             if node.level and node.level > 0:
                 lines.append("")
             return
         if node.kind == "list":
-            lines.append("- list:")
-            for child in node.children:
+            lines.append(with_path("- list:", path))
+            for child, child_path in iter_children(node, path):
                 if child.payload:
-                    lines.append(f"  - item: {child.payload}")
+                    lines.append(with_path(f"  - item: {child.payload}", child_path))
             return
         if node.payload is not None:
-            lines.append(f"- {node.kind}: {node.payload}")
+            lines.append(with_path(f"- {node.kind}: {node.payload}", path))
             return
-        lines.append(f"- {node.kind}:")
-        for child in node.children:
-            walk(child)
+        lines.append(with_path(f"- {node.kind}:", path))
+        for child, child_path in iter_children(node, path):
+            walk(child, child_path)
 
-    for child in root.children:
-        walk(child)
+    for child, child_path in iter_children(root, []):
+        walk(child, child_path)
 
     return lines
 
@@ -1690,6 +1704,11 @@ def _add_projection(subparsers: argparse._SubParsersAction[argparse.ArgumentPars
     )
     response_outline.add_argument("--log", type=Path, default=Path("events.jsonl"), help="event log path")
     response_outline.add_argument("--last", action="store_true", help="use the most recent response")
+    response_outline.add_argument(
+        "--with-paths",
+        action="store_true",
+        help="include selector paths for each outline entry",
+    )
 
 
 def _add_select(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
@@ -1801,7 +1820,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.projection_command == "response-split":
             return _cmd_projection_response_split(args.log, use_last=args.last)
         if args.projection_command == "response-outline":
-            return _cmd_projection_response_outline(args.log, use_last=args.last)
+            return _cmd_projection_response_outline(args.log, use_last=args.last, with_paths=args.with_paths)
     if args.command == "select":
         return _cmd_select_outline(args.log, args.selector)
     if args.command == "prompt":
