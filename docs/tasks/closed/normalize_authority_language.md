@@ -8,8 +8,8 @@
 
 ## Goal
 
-Normalize "authority" language so it is derived by proof rather than
-postulated, using the normalized projection terminology (P, P′, δ, lift(δ)).
+Normalize "authority" language so it is derived by proof rather than postulated,
+using the normalized projection terminology (P, P′, δ, lift(δ)).
 
 Rules:
 
@@ -36,5 +36,6 @@ Documentation aligns with proof-based authority framing.
 
 ## Lifecycle
 
-- state: open
+- state: closed
 - progress: 2025-12-23 - task opened
+- progress: 2025-12-23 - recorded authority normalization plan and target list
