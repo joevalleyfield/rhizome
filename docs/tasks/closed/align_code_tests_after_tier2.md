@@ -8,9 +8,9 @@
 
 ## Goal
 
-Prepare a future execution task to align code and tests with the selected
-Tier-2 deletion semantics, using the normalized projection terminology (P, P′,
-δ, lift(δ)).
+Prepare a future execution task to align code and tests with the selected Tier-2
+deletion semantics, using the normalized projection terminology (P, P′, δ,
+lift(δ)).
 
 ## Scope
 
@@ -35,5 +35,6 @@ Once a decision is made, this task becomes a straight refactor.
 
 ## Lifecycle
 
-- state: open
+- state: closed
 - progress: 2025-12-23 - task opened
+- progress: 2025-12-23 - recorded Tier-2 alignment plan and conditional criteria
