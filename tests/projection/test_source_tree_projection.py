@@ -5,6 +5,8 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Iterable, List
 
+import pytest
+
 from rhizome.event_log import EventLogEntry
 from rhizome.graph import BackboneGraph, GraphEdge, reduce_events
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection, dump_node, load_node
@@ -16,11 +18,11 @@ TS = "2024-01-01T00:00:00Z"
 
 
 def _write_node(workspace: Path, rel_path: str, *, body: str, order: dict | None = None) -> Path:
-    """Materialize a node YAML at workspace/rel_path."""
+    """Materialize paired metadata + content files for a node."""
 
     path = workspace / rel_path
     path.parent.mkdir(parents=True, exist_ok=True)
-    anchor = Path(rel_path).stem
+    anchor = path.name[: -len(".meta.yaml")]
     node_id = anchor_uuid("source_tree", rel_path.replace("\\", "/"), anchor)
     projection_hints = {
         "source": "source_tree",
@@ -33,10 +35,12 @@ def _write_node(workspace: Path, rel_path: str, *, body: str, order: dict | None
         id=node_id,
         name=anchor,
         semantic=SemanticSection(inputs=[], outputs=[], edges=[]),
-        body=BodySection(format="markdown", content=body),
+        body=BodySection(format="markdown", content=""),
         meta=MetaSection(tags=["projection:source_tree"], projection_hints=projection_hints, order=order),
     )
     dump_node(node, path)
+    content_path = path.with_name(f"{anchor}.content.md")
+    content_path.write_text(body, encoding="utf-8")
     return path
 
 
@@ -85,11 +89,22 @@ def _edge_lookup(graph: BackboneGraph, *, role: str | None = None) -> List[Graph
     return edges
 
 
+def test_legacy_single_file_yaml_refuses(tmp_path: Path) -> None:
+    workspace = tmp_path
+    nodes_dir = workspace / "nodes"
+    nodes_dir.mkdir(parents=True, exist_ok=True)
+    legacy_path = nodes_dir / "alpha.yaml"
+    legacy_path.write_text("type: annotation\nbody:\n  format: markdown\n  content: Legacy\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="legacy single-file YAML nodes are unsupported"):
+        plan_source_tree_changes(nodes_dir, canonical=BackboneGraph(), timestamp=TS)
+
+
 def test_source_tree_creation_emits_nodes_and_structural_edges(tmp_path: Path) -> None:
     workspace = tmp_path
     nodes_dir = workspace / "nodes"
-    _write_node(workspace, "nodes/alpha.yaml", body="Alpha")
-    _write_node(workspace, "nodes/beta.yaml", body="Beta")
+    _write_node(workspace, "nodes/alpha.meta.yaml", body="Alpha")
+    _write_node(workspace, "nodes/beta.meta.yaml", body="Beta")
 
     events = plan_source_tree_changes(nodes_dir, canonical=BackboneGraph(), timestamp=TS)
     graph = _reduce(events)
@@ -97,8 +112,8 @@ def test_source_tree_creation_emits_nodes_and_structural_edges(tmp_path: Path) -
     root_id = anchor_uuid("source_tree", ".", "root")
     assert root_id in graph.nodes
 
-    alpha_path = "nodes/alpha.yaml"
-    beta_path = "nodes/beta.yaml"
+    alpha_path = "nodes/alpha.meta.yaml"
+    beta_path = "nodes/beta.meta.yaml"
     alpha_id = anchor_uuid("source_tree", alpha_path, "alpha")
     beta_id = anchor_uuid("source_tree", beta_path, "beta")
     nodes_dir_id = anchor_uuid("source_tree", "nodes", "nodes")
@@ -109,7 +124,7 @@ def test_source_tree_creation_emits_nodes_and_structural_edges(tmp_path: Path) -
         hints = node.meta.projection_hints or {}
         assert hints["source"] == "source_tree"
         assert hints["path"] == path
-        assert hints["anchor"] == Path(path).stem
+        assert hints["anchor"] == Path(path).name[: -len(".meta.yaml")]
         assert hints["uuid"] == node_id
 
     section_edges = _edge_lookup(graph, role="section")
@@ -125,20 +140,21 @@ def test_source_tree_creation_emits_nodes_and_structural_edges(tmp_path: Path) -
 def test_source_tree_updates_emit_node_updated(tmp_path: Path) -> None:
     workspace = tmp_path
     nodes_dir = workspace / "nodes"
-    alpha_path = _write_node(workspace, "nodes/alpha.yaml", body="Alpha v1")
-    _write_node(workspace, "nodes/beta.yaml", body="Beta v1")
+    alpha_path = _write_node(workspace, "nodes/alpha.meta.yaml", body="Alpha v1")
+    _write_node(workspace, "nodes/beta.meta.yaml", body="Beta v1")
 
     initial_events = plan_source_tree_changes(nodes_dir, canonical=BackboneGraph(), timestamp=TS)
     canonical = _reduce(initial_events)
 
-    alpha_path.write_text(alpha_path.read_text().replace("v1", "v2"), encoding="utf-8")
+    content_path = alpha_path.with_name("alpha.content.md")
+    content_path.write_text(content_path.read_text().replace("v1", "v2"), encoding="utf-8")
 
     new_events = plan_source_tree_changes(nodes_dir, canonical=canonical, timestamp=TS)
     types = [evt["type"] for evt in new_events]
     assert types == ["node_updated"]
 
     updated_graph = _reduce(initial_events + new_events)
-    alpha_id = anchor_uuid("source_tree", "nodes/alpha.yaml", "alpha")
+    alpha_id = anchor_uuid("source_tree", "nodes/alpha.meta.yaml", "alpha")
     assert updated_graph.nodes[alpha_id].body.content == "Alpha v2"
 
 
@@ -189,20 +205,21 @@ def test_classify_source_tree_paths() -> None:
 def test_source_tree_delete_emits_edge_and_node_deletes(tmp_path: Path) -> None:
     workspace = tmp_path
     nodes_dir = workspace / "nodes"
-    alpha_path = _write_node(workspace, "nodes/alpha.yaml", body="Alpha")
-    beta_path = _write_node(workspace, "nodes/beta.yaml", body="Beta")
+    alpha_path = _write_node(workspace, "nodes/alpha.meta.yaml", body="Alpha")
+    beta_path = _write_node(workspace, "nodes/beta.meta.yaml", body="Beta")
 
     initial_events = plan_source_tree_changes(nodes_dir, canonical=BackboneGraph(), timestamp=TS)
     canonical = _reduce(initial_events)
 
     beta_path.unlink()
+    beta_path.with_name("beta.content.md").unlink()
 
     delete_events = plan_source_tree_changes(nodes_dir, canonical=canonical, timestamp=TS)
     types = [evt["type"] for evt in delete_events]
     assert types[0] == "node_deleted"
 
     final_graph = _reduce(initial_events + delete_events)
-    beta_id = anchor_uuid("source_tree", "nodes/beta.yaml", "beta")
+    beta_id = anchor_uuid("source_tree", "nodes/beta.meta.yaml", "beta")
     assert beta_id not in final_graph.nodes
     for edge in final_graph.edges.values():
         assert edge.from_id != beta_id and edge.to_id != beta_id
@@ -211,14 +228,14 @@ def test_source_tree_delete_emits_edge_and_node_deletes(tmp_path: Path) -> None:
 def test_nested_directories_respect_order_hints(tmp_path: Path) -> None:
     workspace = tmp_path
     nodes_dir = workspace / "nodes"
-    _write_node(workspace, "nodes/area/first.yaml", body="First", order={"position": 2})
-    _write_node(workspace, "nodes/area/second.yaml", body="Second", order={"position": 1})
+    _write_node(workspace, "nodes/area/first.meta.yaml", body="First", order={"position": 2})
+    _write_node(workspace, "nodes/area/second.meta.yaml", body="Second", order={"position": 1})
 
     events = plan_source_tree_changes(nodes_dir, canonical=BackboneGraph(), timestamp=TS)
     graph = _reduce(events)
 
-    first_id = anchor_uuid("source_tree", "nodes/area/first.yaml", "first")
-    second_id = anchor_uuid("source_tree", "nodes/area/second.yaml", "second")
+    first_id = anchor_uuid("source_tree", "nodes/area/first.meta.yaml", "first")
+    second_id = anchor_uuid("source_tree", "nodes/area/second.meta.yaml", "second")
     nodes_dir_id = anchor_uuid("source_tree", "nodes", "nodes")
     parent_id = anchor_uuid("source_tree", "nodes/area", "area")
 
@@ -232,7 +249,7 @@ def test_nested_directories_respect_order_hints(tmp_path: Path) -> None:
 def test_reference_edges_emit_valid_provenance_metadata(tmp_path: Path) -> None:
     workspace = tmp_path
     nodes_dir = workspace / "nodes"
-    _write_node(workspace, "nodes/alpha.yaml", body="Alpha")
+    _write_node(workspace, "nodes/alpha.meta.yaml", body="Alpha")
 
     events = plan_source_tree_changes(nodes_dir, canonical=BackboneGraph(), timestamp=TS)
     reference_events = [
@@ -245,33 +262,36 @@ def test_reference_edges_emit_valid_provenance_metadata(tmp_path: Path) -> None:
     alpha_event = next(
         ev
         for ev in reference_events
-        if ev["payload"]["edge"].get("meta", {}).get("path") == "nodes/alpha.yaml"
+        if ev["payload"]["edge"].get("meta", {}).get("path") == "nodes/alpha.meta.yaml"
     )
     edge_payload = alpha_event["payload"]["edge"]
     assert edge_payload["type"] == "annotation"
     assert edge_payload["projection"]["source"] == ORIGIN
-    assert edge_payload["projection"]["path"] == "nodes/alpha.yaml"
+    assert edge_payload["projection"]["path"] == "nodes/alpha.meta.yaml"
     assert edge_payload["projection"]["anchor"] == "alpha"
     assert edge_payload["projection"]["slug"] == "alpha"
-    assert edge_payload["meta"] == {"tags": ["provenance:source_tree"], "path": "nodes/alpha.yaml"}
+    assert edge_payload["meta"] == {"tags": ["provenance:source_tree"], "path": "nodes/alpha.meta.yaml"}
 
 
 def test_moves_preserve_uuid_and_emit_updates(tmp_path: Path) -> None:
     workspace = tmp_path
     nodes_dir = workspace / "nodes"
-    alpha_path = _write_node(workspace, "nodes/alpha.yaml", body="Alpha")
+    alpha_path = _write_node(workspace, "nodes/alpha.meta.yaml", body="Alpha")
+    alpha_content = workspace / "nodes/alpha.content.md"
     initial_events = plan_source_tree_changes(nodes_dir, canonical=BackboneGraph(), timestamp=TS)
     canonical = _reduce(initial_events)
 
-    moved_path = workspace / "nodes/archive/renamed.yaml"
+    moved_path = workspace / "nodes/archive/renamed.meta.yaml"
     moved_path.parent.mkdir(parents=True, exist_ok=True)
     alpha_path.rename(moved_path)
+    moved_content = workspace / "nodes/archive/renamed.content.md"
+    alpha_content.rename(moved_content)
     node = load_node(moved_path)
     uuid = node.id
     node.name = "renamed"
     node.meta.projection_hints = {
         "source": "source_tree",
-        "path": "nodes/archive/renamed.yaml",
+        "path": "nodes/archive/renamed.meta.yaml",
         "anchor": "renamed",
         "slug": "renamed",
         "uuid": uuid,

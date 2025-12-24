@@ -1051,13 +1051,16 @@ def _handle_projection_source_tree(args: argparse.Namespace) -> int:
     nodes_dir.mkdir(parents=True, exist_ok=True)
 
     canonical = _load_canonical(log_path)
-    events = plan_source_tree_changes(
-        nodes_dir,
-        canonical,
-        timestamp=args.timestamp,
-        actor=args.actor,
-        context=args.context,
-    )
+    try:
+        events = plan_source_tree_changes(
+            nodes_dir,
+            canonical,
+            timestamp=args.timestamp,
+            actor=args.actor,
+            context=args.context,
+        )
+    except ValueError as exc:
+        raise SystemExit(str(exc)) from exc
 
     if not args.apply:
         if args.format == "json":

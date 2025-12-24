@@ -82,7 +82,13 @@ def main(argv: list[str] | None = None) -> int:
         return _refuse("workspace_boundary")
 
     canonical = _load_canonical(args.log)
-    events = plan_source_tree_changes(args.nodes_dir, canonical, timestamp=args.timestamp, actor=args.actor, context=args.context)
+    try:
+        events = plan_source_tree_changes(
+            args.nodes_dir, canonical, timestamp=args.timestamp, actor=args.actor, context=args.context
+        )
+    except ValueError as exc:
+        print(str(exc), file=sys.stderr)
+        return 1
 
     if not args.apply:
         print(_render(events, args.format))

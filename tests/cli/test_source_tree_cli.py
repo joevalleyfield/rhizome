@@ -15,14 +15,14 @@ from rhizome.workspace import RHIZOME_ROOT_MARKER
 def _write_node(workspace: Path, rel_path: str, body: str) -> None:
     path = workspace / rel_path
     path.parent.mkdir(parents=True, exist_ok=True)
-    anchor = Path(rel_path).stem
+    anchor = path.name[: -len(".meta.yaml")]
     node_id = anchor_uuid("source_tree", rel_path.replace("\\", "/"), anchor)
     node = Node(
         type="annotation",
         id=node_id,
         name=anchor,
         semantic=SemanticSection(inputs=[], outputs=[], edges=[]),
-        body=BodySection(format="markdown", content=body),
+        body=BodySection(format="markdown", content=""),
         meta=MetaSection(
             tags=["projection:source_tree"],
             projection_hints={
@@ -34,13 +34,15 @@ def _write_node(workspace: Path, rel_path: str, body: str) -> None:
         ),
     )
     dump_node(node, path)
+    content_path = path.with_name(f"{anchor}.content.md")
+    content_path.write_text(body, encoding="utf-8")
 
 
 def test_source_tree_cli_apply(tmp_path: Path) -> None:
     workspace = tmp_path
     nodes_dir = workspace / "nodes"
-    _write_node(workspace, "nodes/alpha.yaml", "Alpha")
-    _write_node(workspace, "nodes/beta.yaml", "Beta")
+    _write_node(workspace, "nodes/alpha.meta.yaml", "Alpha")
+    _write_node(workspace, "nodes/beta.meta.yaml", "Beta")
 
     log_path = workspace / "events.jsonl"
     proc = subprocess.run(  # nosec: B603
@@ -61,8 +63,8 @@ def test_source_tree_cli_apply(tmp_path: Path) -> None:
     assert proc.returncode == 0, proc.stderr.decode("utf-8")
 
     graph = reduce_events(BackboneGraph(), replay_events(log_path))
-    alpha_id = anchor_uuid("source_tree", "nodes/alpha.yaml", "alpha")
-    beta_id = anchor_uuid("source_tree", "nodes/beta.yaml", "beta")
+    alpha_id = anchor_uuid("source_tree", "nodes/alpha.meta.yaml", "alpha")
+    beta_id = anchor_uuid("source_tree", "nodes/beta.meta.yaml", "beta")
     root_id = anchor_uuid("source_tree", ".", "root")
     nodes_dir_id = anchor_uuid("source_tree", "nodes", "nodes")
 
@@ -78,7 +80,7 @@ def test_source_tree_cli_apply(tmp_path: Path) -> None:
 def test_source_tree_cli_noop(tmp_path: Path) -> None:
     workspace = tmp_path
     nodes_dir = workspace / "nodes"
-    _write_node(workspace, "nodes/alpha.yaml", "Alpha")
+    _write_node(workspace, "nodes/alpha.meta.yaml", "Alpha")
 
     log_path = workspace / "events.jsonl"
     first = subprocess.run(  # nosec: B603
@@ -121,9 +123,9 @@ def test_source_tree_cli_noop(tmp_path: Path) -> None:
 def test_porcelain_rename_refreshes_projection_hints(tmp_path: Path) -> None:
     workspace = tmp_path
     nodes_dir = workspace / "nodes"
-    _write_node(workspace, "nodes/alpha.yaml", "Alpha")
+    _write_node(workspace, "nodes/alpha.meta.yaml", "Alpha")
 
-    original_uuid = anchor_uuid("source_tree", "nodes/alpha.yaml", "alpha")
+    original_uuid = anchor_uuid("source_tree", "nodes/alpha.meta.yaml", "alpha")
     proc = subprocess.run(  # nosec: B603
         [
             "python",
@@ -158,7 +160,7 @@ def test_porcelain_rename_refreshes_projection_hints(tmp_path: Path) -> None:
 def test_source_tree_refuses_cross_root(tmp_path: Path) -> None:
     workspace = tmp_path
     nodes_dir = workspace / "nodes"
-    _write_node(workspace, "nodes/alpha.yaml", "Alpha")
+    _write_node(workspace, "nodes/alpha.meta.yaml", "Alpha")
 
     external = tmp_path.parent / "external_nodes"
     external.mkdir(exist_ok=True)

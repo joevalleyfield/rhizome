@@ -189,7 +189,16 @@ def _load_workspace(nodes_dir: Path) -> Tuple[Dict[str, _PlannedNode], Dict[str,
     path_for_id: Dict[str, str] = {}
 
     meta_files = sorted(nodes_dir.rglob(f"*{META_SUFFIX}"))
-    file_iterable = meta_files if meta_files else sorted(nodes_dir.rglob("*.yaml"))
+    legacy_files = sorted(
+        path for path in nodes_dir.rglob("*.yaml") if path.is_file() and not path.name.endswith(META_SUFFIX)
+    )
+    if legacy_files:
+        example = _posix(legacy_files[0].relative_to(workspace))
+        raise ValueError(
+            "legacy single-file YAML nodes are unsupported; "
+            f"found {len(legacy_files)} file(s) (example: {example})"
+        )
+    file_iterable = meta_files
 
     # Gather real node files.
     for file_path in file_iterable:

@@ -296,6 +296,14 @@ def step_overwrite_node_file(context, path: str, body: str) -> None:  # type: ig
     step_write_node_file(context, path, body)
 
 
+@when('I overwrite file "{path}" with content "{content}"')
+def step_overwrite_file_content(context, path: str, content: str) -> None:  # type: ignore[no-untyped-def]
+    base_dir: Path = getattr(context, "working_dir", Path("."))
+    file_path = base_dir / path
+    file_path.parent.mkdir(parents=True, exist_ok=True)
+    file_path.write_text(content, encoding="utf-8")
+
+
 @when('I delete file "{path}"')
 def step_delete_file(context, path: str) -> None:  # type: ignore[no-untyped-def]
     base_dir: Path = getattr(context, "working_dir", Path("."))
