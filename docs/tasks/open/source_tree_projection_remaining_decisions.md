@@ -1,0 +1,54 @@
+# Source-Tree Projection Remaining Decisions
+
+- Category: projection / governance
+- Purpose: capture remaining policy decisions needed to reconcile source-tree
+  behavior with schema contracts
+- Horizon: source-tree projection alignment
+- Outputs: recorded decisions, decision matrix for remaining items, and scoped
+  follow-up actions
+- Success signal: remaining decisions are made and downstream tasks can be
+  executed without re-litigating resolved intent
+
+## Goal
+
+Record the decisions that are already settled by A1–A5, then isolate remaining
+policy choices for the source-tree projection and its conveyance contract.
+
+## Decisions Already Made
+
+- The source-tree projection is authoritative by construction (global
+  completeness + intent-bearing diffs), but it is not epistemically privileged
+  over other globally complete projections.
+- Omission in the source-tree asserts deletion intent (A5).
+
+## Decision Matrix
+
+| Decision | Options | Factors | Notes |
+| --- | --- | --- | --- |
+| Legacy node file support | A) Allow single-file `*.yaml` nodes<br>B) Require paired `*.meta.yaml` + content | Backward compatibility vs schema contract clarity | Independent of A1–A5. Code currently supports fallback; docs do not mention it. |
+| Orphan content handling | A) Ignore silently<br>B) Flag as orphan (diagnostic)<br>C) Represent as invalid-state objects or diagnostics in O | Observability vs strictness; consistency with A4 (invalid meaning is represented in O) | Tied to A4. Schema promises “flagged as orphans” but behavior is silent. |
+| Apply surface parity | A) Keep tool and porcelain apply semantics aligned<br>B) Allow divergence with explicit docs | Auditability, provenance metadata consistency | Independent of A1–A5. Two apply paths exist; metadata stamping differs. |
+
+## Deliverables
+
+- Record the selected option for each remaining decision and the date chosen.
+- Note any decision dependencies.
+- Enumerate follow-up actions that become valid once decisions are set.
+
+## Follow-up Actions (post-decision)
+
+- Align implementation with schema (projection planner + CLI surfaces).
+- Document or remove legacy `*.yaml` fallback behavior.
+- Implement orphan handling policy and tests.
+- Normalize apply path metadata stamping if required.
+
+## Non-Goals
+
+- No immediate code changes.
+- No schema rewrites before decisions are recorded.
+- No policy selection by this task alone.
+
+## Acceptance Criteria
+
+- Each decision has a recorded choice, rationale, and timestamp.
+- A concrete list of follow-up tasks exists and references the selected options.
