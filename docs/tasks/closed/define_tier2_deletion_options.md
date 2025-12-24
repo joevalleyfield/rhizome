@@ -38,5 +38,6 @@ Makes the blocking decision explicit and scoped.
 
 ## Lifecycle
 
-- state: open
+- state: closed
 - progress: 2025-12-23 - task opened
+- progress: 2025-12-23 - documented Tier-2 deletion semantics options
