@@ -33,5 +33,7 @@ A single, named semantic debt item instead of scattered assumptions.
 
 ## Lifecycle
 
-- state: open
+- state: closed
 - progress: 2025-12-23 - task opened
+- progress: 2025-12-23 - documented source-tree omission deletion as semantic
+  debt
