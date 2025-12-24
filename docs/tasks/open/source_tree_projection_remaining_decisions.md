@@ -26,7 +26,7 @@ policy choices for the source-tree projection and its conveyance contract.
 | Decision | Options | Factors | Notes |
 | --- | --- | --- | --- |
 | Legacy node file support | A) Allow single-file `*.yaml` nodes<br>B) Require paired `*.meta.yaml` + content | Backward compatibility vs schema contract clarity | **Decision: B** (2025-12-24). Independent of A1–A5. Code currently supports fallback; docs do not mention it. |
-| Orphan content handling | A) Ignore silently<br>B) Flag as orphan (diagnostic)<br>C) Represent as invalid-state objects or diagnostics in O | Observability vs strictness; consistency with A4 (invalid meaning is represented in O) | Tied to A4. Schema promises “flagged as orphans” but behavior is silent. |
+| Orphan content handling | A) Ignore silently<br>B) Flag as orphan (diagnostic)<br>C) Represent as invalid-state objects or diagnostics in O | Observability vs strictness; consistency with A4 (invalid meaning is represented in O) | **Decision: C** (2025-12-24). Tied to A4. Schema promises “flagged as orphans” but behavior is silent. |
 | Apply surface parity | A) Keep tool and porcelain apply semantics aligned<br>B) Allow divergence with explicit docs | Auditability, provenance metadata consistency | Independent of A1–A5. Two apply paths exist; metadata stamping differs. |
 
 ## Deliverables
@@ -46,6 +46,17 @@ policy choices for the source-tree projection and its conveyance contract.
   - Add/confirm a legacy conversion path.
   - Document removal (or deprecation) of fallback.
   - Add tests asserting rejection or conversion behavior.
+
+### Orphan content handling
+
+- Choice: C) Represent orphan content as invalid-state objects or diagnostics in
+  O.
+- Rationale: Consistent with A4; preserves signal without blocking projection;
+  avoids silent loss.
+- Follow-up actions:
+  - Implement diagnostic emission.
+  - Add tests.
+  - Update docs to reflect diagnostic behavior.
 
 ## Follow-up Actions (post-decision)
 
