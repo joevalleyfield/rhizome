@@ -23,11 +23,11 @@ policy choices for the source-tree projection and its conveyance contract.
 
 ## Decision Matrix
 
-| Decision | Options | Factors | Notes |
-| --- | --- | --- | --- |
-| Legacy node file support | A) Allow single-file `*.yaml` nodes<br>B) Require paired `*.meta.yaml` + content | Backward compatibility vs schema contract clarity | **Decision: B** (2025-12-24). Independent of A1–A5. Code currently supports fallback; docs do not mention it. |
-| Orphan content handling | A) Ignore silently<br>B) Flag as orphan (diagnostic)<br>C) Represent as invalid-state objects or diagnostics in O | Observability vs strictness; consistency with A4 (invalid meaning is represented in O) | **Decision: C** (2025-12-24). Tied to A4. Schema promises “flagged as orphans” but behavior is silent. |
-| Apply surface parity | A) Keep tool and porcelain apply semantics aligned<br>B) Allow divergence with explicit docs | Auditability, provenance metadata consistency | **Decision: single semantic apply engine** (2025-12-24). Independent of A1–A5. Two apply paths exist; metadata stamping differs. |
+| Decision                 | Options                                                                                                           | Factors                                                                                | Notes                                                                                                                            |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| Legacy node file support | A) Allow single-file `*.yaml` nodes<br>B) Require paired `*.meta.yaml` + content                                  | Backward compatibility vs schema contract clarity                                      | **Decision: B** (2025-12-24). Independent of A1–A5. Code currently supports fallback; docs do not mention it.                    |
+| Orphan content handling  | A) Ignore silently<br>B) Flag as orphan (diagnostic)<br>C) Represent as invalid-state objects or diagnostics in O | Observability vs strictness; consistency with A4 (invalid meaning is represented in O) | **Decision: C** (2025-12-24). Tied to A4. Schema promises “flagged as orphans” but behavior is silent.                           |
+| Apply surface parity     | A) Keep tool and porcelain apply semantics aligned<br>B) Allow divergence with explicit docs                      | Auditability, provenance metadata consistency                                          | **Decision: single semantic apply engine** (2025-12-24). Independent of A1–A5. Two apply paths exist; metadata stamping differs. |
 
 ## Deliverables
 
@@ -43,9 +43,9 @@ policy choices for the source-tree projection and its conveyance contract.
 - Rationale: Preserve a single canonical source-tree shape; keep identity and
   projection hints explicit; avoid permanent dual-format complexity.
 - Follow-up actions:
-  - Add/confirm a legacy conversion path.
-  - Document removal (or deprecation) of fallback.
-  - Add tests asserting rejection or conversion behavior.
+  - Remove legacy `*.yaml` fallback support entirely.
+  - Add tests asserting refusal when only single-file YAML nodes exist.
+  - Document that single-file YAML nodes are dropped without conversion.
 
 ### Orphan content handling
 
@@ -54,8 +54,8 @@ policy choices for the source-tree projection and its conveyance contract.
 - Rationale: Consistent with A4; preserves signal without blocking projection;
   avoids silent loss.
 - Follow-up actions:
-  - Implement diagnostic emission.
-  - Add tests.
+  - Implement diagnostic event emission attached to container/workspace context.
+  - Add tests for diagnostic emission.
   - Update docs to reflect diagnostic behavior.
 
 ### Apply surface parity
@@ -66,6 +66,20 @@ policy choices for the source-tree projection and its conveyance contract.
   justify tool existence only for bulk, headless, or privileged modes.
 - Constraint: Any divergence must be explicit (mode or flag) and semantically
   named; silent divergence is forbidden.
+
+## Additional Decisions
+
+### Apply semantics infrastructure
+
+- Choice: Prefer shared apply infrastructure, but defer projection-shared vs
+  projection-specific split until concrete needs emerge.
+- Rationale: Directionally aligns with parity while avoiding premature
+  structure.
+
+### Workspace boundary enforcement
+
+- Choice: Strict enforcement for all source-tree operations, not just apply.
+- Rationale: Outside the workspace root, source-tree semantics do not exist.
 
 ## Follow-up Actions (post-decision)
 
