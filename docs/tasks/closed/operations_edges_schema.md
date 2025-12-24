@@ -29,7 +29,8 @@ that edges are durable semantic consequences rather than authored actions.
 Target items in `tmp/crosswalk_v2.md`:
 
 - Missing Surfaces: A2.1/A2.2/A2.3 (no explicit operation layer)
-- Missing Surfaces: A7.1/A7.2 (operations-before-events and edges-as-consequences)
+- Missing Surfaces: A7.1/A7.2 (operations-before-events and
+  edges-as-consequences)
 - Tension: A2.1/A2.6 (portability implied but not described)
 
 ## Intended Output
@@ -38,5 +39,6 @@ Target items in `tmp/crosswalk_v2.md`:
 
 ## Lifecycle
 
-- state: open
+- state: closed
 - progress: 2025-01-10 - task opened
+- progress: 2025-01-10 - documented operations to events to edges relationship
