@@ -39,5 +39,6 @@ Target items in `tmp/crosswalk_v2.md`:
 
 ## Lifecycle
 
-- state: open
-- progress: 2025-01-10 - task opened
+- state: closed
+- progress: 2025-12-23 - task opened
+- progress: 2025-12-23 - documented conflicts concept
