@@ -25,7 +25,7 @@ policy choices for the source-tree projection and its conveyance contract.
 
 | Decision | Options | Factors | Notes |
 | --- | --- | --- | --- |
-| Legacy node file support | A) Allow single-file `*.yaml` nodes<br>B) Require paired `*.meta.yaml` + content | Backward compatibility vs schema contract clarity | Independent of A1–A5. Code currently supports fallback; docs do not mention it. |
+| Legacy node file support | A) Allow single-file `*.yaml` nodes<br>B) Require paired `*.meta.yaml` + content | Backward compatibility vs schema contract clarity | **Decision: B** (2025-12-24). Independent of A1–A5. Code currently supports fallback; docs do not mention it. |
 | Orphan content handling | A) Ignore silently<br>B) Flag as orphan (diagnostic)<br>C) Represent as invalid-state objects or diagnostics in O | Observability vs strictness; consistency with A4 (invalid meaning is represented in O) | Tied to A4. Schema promises “flagged as orphans” but behavior is silent. |
 | Apply surface parity | A) Keep tool and porcelain apply semantics aligned<br>B) Allow divergence with explicit docs | Auditability, provenance metadata consistency | Independent of A1–A5. Two apply paths exist; metadata stamping differs. |
 
@@ -34,6 +34,18 @@ policy choices for the source-tree projection and its conveyance contract.
 - Record the selected option for each remaining decision and the date chosen.
 - Note any decision dependencies.
 - Enumerate follow-up actions that become valid once decisions are set.
+
+## Recorded Decisions
+
+### Legacy node file support
+
+- Choice: B) Require paired `*.meta.yaml` + content.
+- Rationale: Preserve a single canonical source-tree shape; keep identity and
+  projection hints explicit; avoid permanent dual-format complexity.
+- Follow-up actions:
+  - Add/confirm a legacy conversion path.
+  - Document removal (or deprecation) of fallback.
+  - Add tests asserting rejection or conversion behavior.
 
 ## Follow-up Actions (post-decision)
 
