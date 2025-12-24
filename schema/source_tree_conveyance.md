@@ -8,12 +8,17 @@ round-trip expectations in terms of existing behavior.
 
 ## 1. Source-Tree as a Conveyance Surface
 
-The source-tree is a projection surface with conveyance guarantees. It is not a
-source of semantic authority or interpretation.
+The source-tree is a projection surface with conveyance guarantees. It is not
+epistemically privileged over other globally complete projections for
+interpretation.
 
 - It is structurally special because it can represent information emitted by
   multiple projections within a single retained surface.
-- It is not privileged for meaning; it is a persistence and conveyance surface.
+- It is not epistemically privileged for meaning; it is a persistence and
+  conveyance surface.
+
+Its authority derives from global completeness and intent-bearing diffs, not
+from special status.
 
 ---
 
@@ -36,7 +41,7 @@ This is a conveyance guarantee, not an interpretation guarantee.
 
 - properties representable in both projections remain intact,
 - incompatibilities are preserved as structure rather than flattened or dropped,
-- absence in one projection does not imply non-existence elsewhere.
+- absence in a partial projection does not imply non-existence elsewhere.
 
 Conveyance does not require a unified presentation; it only requires that
 information can be retained and re-expressed.
@@ -70,13 +75,3 @@ This aligns with existing projection round-trip expectations.
 - No persistence policy changes.
 - No projection equivalence escalation beyond A1/A2.
 - No new APIs, schemas, commands, or code changes.
-
----
-
-## 7. Cross-Check Targets (A1/A3)
-
-This document clarifies the crosswalk items in `tmp/crosswalk_v2.md` by:
-
-- defining the source-tree as conveyance-only rather than authoritative (A1.2),
-- introducing the superset conveyance framing (A3.1/A3.2/A3.3),
-- stating that absence in one projection is not non-existence (A1.3).

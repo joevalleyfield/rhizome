@@ -1,24 +1,37 @@
-# Tier-2 Semantic Invariant: Rendered Absence
+# Tier-2 Semantic Invariant: Rendered Absence (Surface-Scoped)
 
-This document freezes the Tier-2 semantic invariant using normalized projection
-terminology.
+This invariant applies only to projections that are **not intent-bearing and/or
+not globally complete**.
+
+## Scope
+
+This invariant **does not apply** to intent-bearing, globally complete surfaces
+(e.g. the source-tree projection Sₛ).
+
+It applies to projections where one or more of the following hold:
+
+- absence may be due to partial materialization,
+- identity is not explicitly preserved on the surface,
+- diffs are not intent-default,
+- or P′ cannot distinguish omission from non-representation.
 
 ## Terminology
 
 - O: object / semantic graph state.
-- S: surface state (projection instance).
-- P: O → S (rendering).
-- P′: S → ΔO (lift / interpretation).
-- δ: S → S′ (surface-local change).
-- lift(δ): O → O′ (semantic operation, partial).
+- Sₓ: surface state (projection instance).
+- Pₓ: O → Sₓ (rendering).
+- Pₓ′: Sₓ → ΔO (lift / interpretation).
+- δₓ: Sₓ → Sₓ′ (surface-local change).
 
 ## Invariant
 
-- Rendered absence in P has no semantic meaning.
-- Only asserted absence introduced by a liftable surface change (δ via P′) may
-  convey deletion.
+- **Rendered absence in Sₓ has no semantic meaning by default.**
+- Only absence introduced via an explicit, liftable surface operation (δₓ
+  interpreted by Pₓ′) may convey deletion intent.
 
 ## Notes
 
-- This invariant is a decision boundary, not a deletion policy.
-- It does not imply behavior changes; it exists to anchor future decisions.
+- This invariant prevents accidental deletion in partial or ambiguous surfaces.
+- It is a semantic safety rule, not a capability statement.
+- Intent-bearing, globally complete surfaces may override this invariant by
+  construction.

@@ -1,9 +1,11 @@
 # Source-Tree Projection (Authoritative Surface)
 
 The source-tree projection treats a workspace directory of node files as the
-authoritative editing surface. Each node is represented by paired files—metadata
-plus content—with stable projection identity so changes on disk translate into
-deterministic events and replayable graph state.
+authoritative editing surface. "Authoritative" here means globally complete and
+intent-bearing (see `docs/design/semantic_assumptions.md`, A1-A5). Each node is
+represented by paired files—metadata plus content—with stable projection
+identity so changes on disk translate into deterministic events and replayable
+graph state.
 
 ## Identity and Anchors
 
@@ -67,8 +69,9 @@ deterministic events and replayable graph state.
     validation via `rhizome.nodes` loader).
   - `node_updated` when metadata changes or when any associated content file
     changes the node body.
-  - `node_deleted` when the metadata file disappears; content files without
-    metadata are ignored until metadata returns or are flagged as orphans.
+  - `node_deleted` when the metadata file disappears, expressing deletion intent
+    via absence; content files without metadata are ignored until metadata
+    returns or are flagged as orphans.
   - Structural `edge_created` / `edge_deleted` for the derived section/next
     edges after node mutations so reducer ordering constraints stay satisfied.
 - Emission order is deterministic: create/update nodes → structural edges →

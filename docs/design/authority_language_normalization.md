@@ -4,6 +4,12 @@ This plan records where authority language appears in docs/schema and how it
 should be qualified to reflect proof-based authority. It does not change any
 behavior.
 
+## Relationship to Semantic Assumptions
+
+Claims of authority are derived, not axiomatic. This document normalizes
+language to align with the semantic assumptions defined in
+`docs/design/semantic_assumptions.md`.
+
 ## Framing
 
 Authority follows responsibility. Responsibility is borne by any surface that
@@ -14,6 +20,8 @@ assertion.
 
 "Authoritative" may remain only when tied to a derived condition:
 
+- global completeness + intent-bearing diffs (see A1, A3, A5 in
+  semantic_assumptions.md)
 - lift-domain completeness (P′ can reconstruct ΔO for all relevant changes),
 - lossless conveyance guarantees (superset projection coverage), or
 - construction constraints (explicit boundary/policy that defines jurisdiction).
