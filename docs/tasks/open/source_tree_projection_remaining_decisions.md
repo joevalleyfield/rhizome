@@ -27,7 +27,7 @@ policy choices for the source-tree projection and its conveyance contract.
 | --- | --- | --- | --- |
 | Legacy node file support | A) Allow single-file `*.yaml` nodes<br>B) Require paired `*.meta.yaml` + content | Backward compatibility vs schema contract clarity | **Decision: B** (2025-12-24). Independent of A1–A5. Code currently supports fallback; docs do not mention it. |
 | Orphan content handling | A) Ignore silently<br>B) Flag as orphan (diagnostic)<br>C) Represent as invalid-state objects or diagnostics in O | Observability vs strictness; consistency with A4 (invalid meaning is represented in O) | **Decision: C** (2025-12-24). Tied to A4. Schema promises “flagged as orphans” but behavior is silent. |
-| Apply surface parity | A) Keep tool and porcelain apply semantics aligned<br>B) Allow divergence with explicit docs | Auditability, provenance metadata consistency | Independent of A1–A5. Two apply paths exist; metadata stamping differs. |
+| Apply surface parity | A) Keep tool and porcelain apply semantics aligned<br>B) Allow divergence with explicit docs | Auditability, provenance metadata consistency | **Decision: single semantic apply engine** (2025-12-24). Independent of A1–A5. Two apply paths exist; metadata stamping differs. |
 
 ## Deliverables
 
@@ -57,6 +57,15 @@ policy choices for the source-tree projection and its conveyance contract.
   - Implement diagnostic emission.
   - Add tests.
   - Update docs to reflect diagnostic behavior.
+
+### Apply surface parity
+
+- Choice: Single semantic apply engine; tool and porcelain are front-ends with
+  identical semantics.
+- Rationale: Prevent multi-path meaning; preserve determinism and auditability;
+  justify tool existence only for bulk, headless, or privileged modes.
+- Constraint: Any divergence must be explicit (mode or flag) and semantically
+  named; silent divergence is forbidden.
 
 ## Follow-up Actions (post-decision)
 
