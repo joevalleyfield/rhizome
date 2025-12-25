@@ -14,7 +14,7 @@ from rhizome.graph import BackboneGraph, reduce_events
 from rhizome.projection.source_tree import plan_source_tree_changes
 from rhizome.snapshot import save_snapshot, snapshot_dict
 from rhizome.snapshot_resolver import apply_manifest, resolve_snapshot_id
-from rhizome.tools.recompute import apply_batch
+from rhizome.projection.source_tree_apply import apply_source_tree_events
 from rhizome.workspace import resolve_workspace_context
 
 TOOL_NAME = "source_tree"
@@ -98,23 +98,19 @@ def main(argv: list[str] | None = None) -> int:
         print("no source-tree changes detected")
         return 0
 
-    stamped: list[dict] = []
     actor = args.actor or TOOL_NAME
-    for raw in events:
-        event = dict(raw)
-        event["actor"] = actor
-        metadata = event.get("metadata") or {}
-        if not isinstance(metadata, dict):
-            print("event metadata must be an object", file=sys.stderr)
-            return 1
-        metadata.setdefault("tool", TOOL_NAME)
-        metadata.setdefault("version", TOOL_VERSION)
-        event["metadata"] = metadata
-        stamped.append(event)
-
-    result = apply_batch(args.log, stamped, preview=False, allowed_actors=[actor])
-    if result.get("status") != "ok":
-        print(json.dumps(result, ensure_ascii=False))
+    try:
+        result = apply_source_tree_events(
+            args.log,
+            events,
+            actor=actor,
+            default_actor=TOOL_NAME,
+            tool=TOOL_NAME,
+            version=TOOL_VERSION,
+            allowed_actors=[actor],
+        )
+    except SystemExit as exc:
+        print(str(exc), file=sys.stderr)
         return 1
 
     canonical = _load_canonical(args.log)

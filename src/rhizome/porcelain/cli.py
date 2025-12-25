@@ -36,6 +36,7 @@ from rhizome.ids import random_uuid
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticEdge, SemanticSection, dump_node, load_node, node_from_dict
 from rhizome.projection.resolve import resolve_node_any
 from rhizome.projection.source_tree import CONTENT_MARKER, META_SUFFIX, ORIGIN, plan_source_tree_changes
+from rhizome.projection.source_tree_apply import apply_source_tree_events
 from rhizome.projection.response_outline import (
     OutlineFrameNode,
     OutlineNode,
@@ -1073,7 +1074,14 @@ def _handle_projection_source_tree(args: argparse.Namespace) -> int:
         print("no source-tree changes detected")
         return 0
 
-    _apply_events(log_path, events, actor=args.actor, tool="source_tree")
+    apply_source_tree_events(
+        log_path,
+        events,
+        actor=args.actor,
+        default_actor=TOOL_NAME,
+        tool="source_tree",
+        version=TOOL_VERSION,
+    )
     canonical = _load_canonical(log_path)
     if args.snapshot:
         save_snapshot(canonical, args.snapshot)

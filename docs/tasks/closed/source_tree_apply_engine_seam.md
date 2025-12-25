@@ -35,3 +35,10 @@ No refactor beyond creating the seam is required.
 - Both apply paths call the same shared apply entry point.
 - Existing behaviors remain unchanged aside from shared plumbing.
 - Tests continue to pass without new behavioral assumptions.
+-
+
+## Lifecycle
+
+- state: closed
+- progress: 2025-12-24 - introduced shared apply entry point and wired tool +
+  porcelain
