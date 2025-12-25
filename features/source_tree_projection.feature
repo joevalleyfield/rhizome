@@ -37,7 +37,7 @@ Feature: Source-tree projection CLI
     And I overwrite file "nodes/alpha.content.md" with content "Alpha updated"
     And I delete file "nodes/beta.meta.yaml"
     And I delete file "nodes/beta.content.md"
-    And I run "projection source-tree --apply --snapshot snapshot.json"
+    And I run "projection source-tree --nodes-dir nodes --log .rhizome/events/events.jsonl --apply --snapshot snapshot.json"
     Then the event log should contain at least one "node_updated"
     And the event log should contain at least one "node_deleted"
     And the file "snapshot.json" should exist
