@@ -36,3 +36,9 @@ orphan content.
 - Orphan content yields diagnostics in O tied to container/workspace context.
 - No node objects are created for orphan content.
 - Tests verify diagnostics and non-creation of nodes.
+-
+
+## Lifecycle
+
+- state: closed
+- progress: 2025-12-24 - added orphan diagnostics events and tests

@@ -100,6 +100,26 @@ def test_legacy_single_file_yaml_refuses(tmp_path: Path) -> None:
         plan_source_tree_changes(nodes_dir, canonical=BackboneGraph(), timestamp=TS)
 
 
+def test_orphan_content_emits_diagnostic(tmp_path: Path) -> None:
+    workspace = tmp_path
+    nodes_dir = workspace / "nodes"
+    nodes_dir.mkdir(parents=True, exist_ok=True)
+    orphan_path = nodes_dir / "orphan.content.md"
+    orphan_path.write_text("orphan", encoding="utf-8")
+
+    events = plan_source_tree_changes(nodes_dir, canonical=BackboneGraph(), timestamp=TS)
+    graph = _reduce(events)
+
+    assert any(evt["type"] == "diagnostic_created" for evt in events)
+    assert len(graph.diagnostics) == 1
+    finding = graph.diagnostics[0]["finding"]
+    assert finding["rule_id"] == "SOURCE_TREE_ORPHAN_CONTENT"
+    assert finding["path"] == "nodes/orphan.content.md"
+
+    orphan_id = anchor_uuid("source_tree", "nodes/orphan.meta.yaml", "orphan")
+    assert orphan_id not in graph.nodes
+
+
 def test_source_tree_creation_emits_nodes_and_structural_edges(tmp_path: Path) -> None:
     workspace = tmp_path
     nodes_dir = workspace / "nodes"

@@ -143,6 +143,8 @@ cell_executed
 prompt_captured
 response_captured
 
+diagnostic_created
+
 # Projection/chunk events (schema drafts in chunk_reason.md)
 chunk_created
 chunk_replaced
@@ -429,6 +431,28 @@ Reducers MUST enforce:
 - Overlap allowed only when `semantic_role` differs; identical span + role must
   be joined or rejected. ?- `replaces` lineage preserved append-only;
   replacement rewrites supersede but do not delete history.
+
+### 2.16 `diagnostic_created`
+
+Records a diagnostic finding produced during projection or ingest.
+
+```yaml
+type: diagnostic_created
+payload:
+  projection_origin: <string>
+  finding:
+    rule_id: <string>
+    message: <string>
+    severity: info | warning | error
+    path: <string?>
+  location:
+    workspace: <string?>
+    container: <string?>
+```
+
+- `projection_origin` – REQUIRED. Origin of the projection or ingest surface.
+- `finding` – REQUIRED. Diagnostic details for the finding.
+- `location` – OPTIONAL. Context for surfacing the diagnostic.
 
 ## 3. Log Semantics
 

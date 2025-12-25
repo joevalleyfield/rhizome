@@ -56,6 +56,7 @@ class BackboneGraph:
     event_locations: Dict[str, Tuple[Optional[str], Optional[int]]] = field(default_factory=dict)
     chunks_by_doc: Dict[Tuple[str, str], List[Chunk]] = field(default_factory=dict)
     chunk_event_ids: Dict[str, str] = field(default_factory=dict)
+    diagnostics: List[Dict[str, object]] = field(default_factory=list)
 
     def add_node(self, node: Node) -> None:
         if node.id in self.nodes:
@@ -316,6 +317,12 @@ def apply_event(graph: BackboneGraph, event: EventLogEntry) -> None:
     elif etype in {"meta_attached", "meta_detached"}:
         from rhizome.reducer.annotations import apply_meta_event
         apply_meta_event(graph, event)
+    elif etype == "diagnostic_created":
+        graph.diagnostics.append(payload)
+        graph.event_locations[event.id] = (
+            str(event.source_path) if event.source_path else None,
+            event.line_number,
+        )
     elif etype in {"chunk_created", "chunk_replaced"}:
         _apply_chunk_event(graph, event)
     else:

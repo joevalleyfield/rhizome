@@ -112,6 +112,7 @@ ALLOWED_EVENT_TYPES: List[str] = [
     "append_message",
     "prompt_captured",
     "response_captured",
+    "diagnostic_created",
     # Projection/chunk events (draft)
     "chunk_created",
     "chunk_replaced",

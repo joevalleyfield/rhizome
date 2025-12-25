@@ -228,6 +228,35 @@ def _load_workspace(nodes_dir: Path) -> Tuple[Dict[str, _PlannedNode], Dict[str,
     return planned, path_for_id
 
 
+def _find_orphan_content(nodes_dir: Path) -> List[str]:
+    workspace = nodes_dir.parent
+    orphan_paths: List[str] = []
+    for path in sorted(nodes_dir.rglob(f"*{CONTENT_MARKER}*")):
+        if not path.is_file():
+            continue
+        name = path.name
+        if CONTENT_MARKER not in name:
+            continue
+        anchor = name.split(CONTENT_MARKER, 1)[0]
+        meta_path = path.with_name(f"{anchor}{META_SUFFIX}")
+        if not meta_path.exists():
+            orphan_paths.append(_posix(path.relative_to(workspace)))
+    return orphan_paths
+
+
+def _orphan_diagnostic_payload(path: str, workspace: Path) -> Dict[str, object]:
+    return {
+        "projection_origin": ORIGIN,
+        "finding": {
+            "rule_id": "SOURCE_TREE_ORPHAN_CONTENT",
+            "message": f"orphan content file without matching metadata: {path}",
+            "severity": "warning",
+            "path": path,
+        },
+        "location": {"workspace": _posix(workspace), "container": _posix(Path(path).parent)},
+    }
+
+
 def _sorted_node_ids(planned: Dict[str, _PlannedNode]) -> List[str]:
     return [node_id for node_id, _ in sorted(planned.items(), key=lambda item: item[1].path)]
 
@@ -416,8 +445,13 @@ def plan_source_tree_changes(
     planned_nodes, path_for_id = _load_workspace(nodes_dir)
     desired_edges = _derive_structural_edges(planned_nodes, path_for_id)
     ts = timestamp or _now_iso()
+    workspace = nodes_dir.parent
 
     events: List[EventDict] = []
+
+    for orphan_path in _find_orphan_content(nodes_dir):
+        payload = _orphan_diagnostic_payload(orphan_path, workspace)
+        events.append(_event("diagnostic_created", payload, ts, actor, context))
 
     # Creates/updates
     for node_id in _sorted_node_ids(planned_nodes):
