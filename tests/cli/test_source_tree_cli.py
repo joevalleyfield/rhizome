@@ -242,3 +242,41 @@ def test_source_tree_refuses_cross_root(tmp_path: Path) -> None:
     payload = json.loads(proc.stdout.strip())
     assert payload["status"] == "refused"
     assert payload["reason"] == "workspace_boundary"
+
+
+def test_porcelain_source_tree_refuses_cross_root(tmp_path: Path) -> None:
+    workspace = tmp_path
+    nodes_dir = workspace / "nodes"
+    _write_node(workspace, "nodes/alpha.meta.yaml", "Alpha")
+
+    external = tmp_path.parent / "external_nodes"
+    external.mkdir(exist_ok=True)
+    (external / RHIZOME_ROOT_MARKER).mkdir(exist_ok=True)
+    ((external / RHIZOME_ROOT_MARKER) / "manifest.json").write_text(
+        '{"format": "rhizome-workspace", "version": 1}\n', encoding="utf-8"
+    )
+    external_nodes = external / "nodes"
+    external_nodes.mkdir(parents=True, exist_ok=True)
+
+    log_path = workspace / "events.jsonl"
+    proc = subprocess.run(  # nosec: B603
+        [
+            "python",
+            "-m",
+            "rhizome.porcelain.cli",
+            "projection",
+            "source-tree",
+            "--nodes-dir",
+            str(external_nodes),
+            "--log",
+            str(log_path),
+            "--format",
+            "json",
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+        text=True,
+    )
+    assert proc.returncode == 1
+    assert "refused: workspace_boundary" in proc.stderr

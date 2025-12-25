@@ -32,3 +32,10 @@ including read-only operations, planning/diff paths, and apply paths.
 
 - All source-tree commands refuse out-of-workspace paths.
 - Tests cover read-only, plan/diff, and apply scenarios.
+-
+
+## Lifecycle
+
+- state: closed
+- progress: 2025-12-24 - enforced boundary checks and added porcelain refusal
+  test

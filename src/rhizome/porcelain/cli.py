@@ -1049,6 +1049,15 @@ def _handle_snapshot_save(args: argparse.Namespace) -> int:
 def _handle_projection_source_tree(args: argparse.Namespace) -> int:
     nodes_dir: Path = args.nodes_dir
     log_path: Path = _resolve_log_path(args.log)
+    nodes_context = resolve_workspace_context(nodes_dir)
+    if not nodes_context.in_jurisdiction:
+        raise SystemExit(f"refused: {nodes_context.reason.value}")
+    log_context = resolve_workspace_context(log_path)
+    if not log_context.in_jurisdiction:
+        raise SystemExit(f"refused: {log_context.reason.value}")
+    if nodes_context.root_path != log_context.root_path:
+        raise SystemExit("refused: workspace_boundary")
+
     nodes_dir.mkdir(parents=True, exist_ok=True)
 
     canonical = _load_canonical(log_path)
