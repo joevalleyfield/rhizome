@@ -33,3 +33,9 @@ metadata deltas.
 
 - A negative test fails if tool vs porcelain semantic output diverges.
 - Only explicitly permitted metadata differences are allowed.
+-
+
+## Lifecycle
+
+- state: closed
+- progress: 2025-12-24 - added parity test for tool vs porcelain apply output

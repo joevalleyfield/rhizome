@@ -6,7 +6,7 @@ import subprocess
 from pathlib import Path
 
 from rhizome.event_log import replay_events
-from rhizome.graph import BackboneGraph, reduce_events
+from rhizome.graph import BackboneGraph, deterministic_edges, deterministic_nodes, reduce_events
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection, dump_node, load_node
 from rhizome.projection.identity import anchor_uuid
 from rhizome.workspace import RHIZOME_ROOT_MARKER
@@ -36,6 +36,11 @@ def _write_node(workspace: Path, rel_path: str, body: str) -> None:
     dump_node(node, path)
     content_path = path.with_name(f"{anchor}.content.md")
     content_path.write_text(body, encoding="utf-8")
+
+
+def _graph_signature(log_path: Path) -> tuple[list[tuple[str, Node]], list[tuple[str, object]]]:
+    graph = reduce_events(BackboneGraph(), replay_events(log_path))
+    return deterministic_nodes(graph), deterministic_edges(graph)
 
 
 def test_source_tree_cli_apply(tmp_path: Path) -> None:
@@ -118,6 +123,53 @@ def test_source_tree_cli_noop(tmp_path: Path) -> None:
     )
     assert second.returncode == 0, second.stderr.decode("utf-8")
     assert log_path.read_text(encoding="utf-8") == initial_size
+
+
+def test_source_tree_apply_parity(tmp_path: Path) -> None:
+    workspace = tmp_path
+    nodes_dir = workspace / "nodes"
+    _write_node(workspace, "nodes/alpha.meta.yaml", "Alpha")
+    _write_node(workspace, "nodes/beta.meta.yaml", "Beta")
+
+    tool_log = workspace / "events_tool.jsonl"
+    tool_proc = subprocess.run(  # nosec: B603
+        [
+            "python",
+            "-m",
+            "rhizome.tools.source_tree",
+            "--nodes-dir",
+            str(nodes_dir),
+            "--log",
+            str(tool_log),
+            "--apply",
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+    )
+    assert tool_proc.returncode == 0, tool_proc.stderr.decode("utf-8")
+
+    porcelain_log = workspace / "events_porcelain.jsonl"
+    porcelain_proc = subprocess.run(  # nosec: B603
+        [
+            "python",
+            "-m",
+            "rhizome.porcelain.cli",
+            "projection",
+            "source-tree",
+            "--nodes-dir",
+            str(nodes_dir),
+            "--log",
+            str(porcelain_log),
+            "--apply",
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+    )
+    assert porcelain_proc.returncode == 0, porcelain_proc.stderr.decode("utf-8")
+
+    assert _graph_signature(tool_log) == _graph_signature(porcelain_log)
 
 
 def test_porcelain_rename_refreshes_projection_hints(tmp_path: Path) -> None:
