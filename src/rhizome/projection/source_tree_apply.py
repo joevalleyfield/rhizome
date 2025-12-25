@@ -15,6 +15,7 @@ def apply_source_tree_events(
     *,
     actor: Optional[str],
     default_actor: str,
+    privileged_mode: Optional[str],
     tool: str,
     version: str,
     allowed_actors: Optional[List[str]] = None,
@@ -36,6 +37,13 @@ def apply_source_tree_events(
             raise SystemExit("event metadata must be an object")
         if not isinstance(metadata, dict):
             metadata = {}
+        if "privileged_mode" in metadata and not privileged_mode:
+            raise SystemExit("refused: privileged_mode requires --repair or --import")
+        if privileged_mode:
+            existing = metadata.get("privileged_mode")
+            if existing and existing != privileged_mode:
+                raise SystemExit("refused: privileged_mode does not match flag")
+            metadata.setdefault("privileged_mode", privileged_mode)
         metadata.setdefault("tool", tool)
         metadata.setdefault("version", version)
         event["metadata"] = metadata

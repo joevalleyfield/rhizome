@@ -1074,11 +1074,18 @@ def _handle_projection_source_tree(args: argparse.Namespace) -> int:
         print("no source-tree changes detected")
         return 0
 
+    privileged_mode = None
+    if args.repair:
+        privileged_mode = "repair"
+    elif args.import_mode:
+        privileged_mode = "import"
+
     apply_source_tree_events(
         log_path,
         events,
         actor=args.actor,
         default_actor=TOOL_NAME,
+        privileged_mode=privileged_mode,
         tool="source_tree",
         version=TOOL_VERSION,
     )
@@ -2054,6 +2061,9 @@ def _add_projection(subparsers: argparse._SubParsersAction[argparse.ArgumentPars
     source_tree.add_argument("--actor", help="actor string for emitted events")
     source_tree.add_argument("--context", help="context string for emitted events")
     source_tree.add_argument("--timestamp", help="optional ISO timestamp override for emitted events")
+    privilege_group = source_tree.add_mutually_exclusive_group()
+    privilege_group.add_argument("--repair", action="store_true", help="reserved privileged mode (no behavior yet)")
+    privilege_group.add_argument("--import", dest="import_mode", action="store_true", help="reserved privileged mode (no behavior yet)")
 
     response_split = projection_sub.add_parser("response-split", help="split the most recent response into parts")
     response_split.add_argument("--log", type=Path, default=None, help="event log path")

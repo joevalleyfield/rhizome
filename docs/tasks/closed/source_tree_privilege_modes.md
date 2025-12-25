@@ -35,3 +35,9 @@ guardrails. No new behavior beyond the guardrail checks is required.
 - Flags exist and are visible in help output.
 - Guardrail bypass is possible only when an explicit flag is set.
 - Default behavior remains unchanged.
+-
+
+## Lifecycle
+
+- state: closed
+- progress: 2025-12-24 - added privilege-mode flags and guarded metadata

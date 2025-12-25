@@ -69,6 +69,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--actor", help="Actor to stamp on emitted events")
     parser.add_argument("--context", help="Context to stamp on emitted events")
     parser.add_argument("--timestamp", help="Optional ISO timestamp override for emitted events")
+    privilege_group = parser.add_mutually_exclusive_group()
+    privilege_group.add_argument("--repair", action="store_true", help="reserved privileged mode (no behavior yet)")
+    privilege_group.add_argument("--import", dest="import_mode", action="store_true", help="reserved privileged mode (no behavior yet)")
 
     args = parser.parse_args(argv)
 
@@ -99,12 +102,18 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     actor = args.actor or TOOL_NAME
+    privileged_mode = None
+    if args.repair:
+        privileged_mode = "repair"
+    elif args.import_mode:
+        privileged_mode = "import"
     try:
         result = apply_source_tree_events(
             args.log,
             events,
             actor=actor,
             default_actor=TOOL_NAME,
+            privileged_mode=privileged_mode,
             tool=TOOL_NAME,
             version=TOOL_VERSION,
             allowed_actors=[actor],
