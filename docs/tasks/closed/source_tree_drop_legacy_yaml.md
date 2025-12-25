@@ -37,3 +37,10 @@ present, with a clear error message.
 - Planning fails with a clear refusal when only single-file YAML nodes exist.
 - Paired `*.meta.yaml` + content workflows are unchanged.
 - Tests assert refusal behavior without adding new event types.
+-
+
+## Lifecycle
+
+- state: closed
+- progress: 2025-12-24 - legacy single-file YAML fallback removed; refusal
+  behavior and tests added
