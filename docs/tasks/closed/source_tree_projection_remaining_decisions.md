@@ -98,3 +98,10 @@ policy choices for the source-tree projection and its conveyance contract.
 
 - Each decision has a recorded choice, rationale, and timestamp.
 - A concrete list of follow-up tasks exists and references the selected options.
+-
+
+## Lifecycle
+
+- state: closed
+- progress: 2025-12-24 - decisions recorded; follow-up tasks created; task
+  closed
