@@ -31,6 +31,8 @@ graph state.
 - Each node owns one machine-written metadata file `*.meta.yaml` plus one or
   more human-editable content files (`*.content.md`, `.py`, `.ipynb`, etc.), all
   under the configured nodes directory.
+- Legacy single-file `*.yaml` nodes are unsupported; the projection refuses when
+  such files are present.
 - Projection hints live **only** in the metadata file:
 
   ```yaml
@@ -70,8 +72,8 @@ graph state.
   - `node_updated` when metadata changes or when any associated content file
     changes the node body.
   - `node_deleted` when the metadata file disappears, expressing deletion intent
-    via absence; content files without metadata are ignored until metadata
-    returns or are flagged as orphans.
+    via absence; content files without metadata emit diagnostics (no node
+    creation).
   - Structural `edge_created` / `edge_deleted` for the derived section/next
     edges after node mutations so reducer ordering constraints stay satisfied.
 - Emission order is deterministic: create/update nodes → structural edges →
@@ -79,6 +81,13 @@ graph state.
 - Round-trip: `filesystem → events → reducer → snapshot → exporter` rebuilds the
   same paired files (metadata with projection hints, content as written) modulo
   whitespace formatting; re-running the projection after replay MUST be a no-op.
+
+## Jurisdiction Boundaries
+
+- The projection only operates within a workspace root (`.rhizome/` or legacy
+  `.rhizome-root`); plan/apply refuse when outside jurisdiction.
+- Nodes and log paths must share the same workspace root; cross-root operations
+  are refused.
 
 ## Porcelain Integration
 

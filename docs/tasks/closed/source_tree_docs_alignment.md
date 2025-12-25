@@ -37,3 +37,9 @@ enforcement for all source-tree operations.
 - Docs describe no legacy fallback, diagnostics-only orphan handling, and strict
   jurisdiction enforcement.
 - Doc language is consistent with A1–A5 and current enforcement behavior.
+-
+
+## Lifecycle
+
+- state: closed
+- progress: 2025-12-24 - aligned source-tree schema with enforcement decisions
