@@ -14,16 +14,16 @@ Context:
 - "A workspace exists only if at least one projection is declared."
 - "A Rhizome workspace root is an explicit marker that declares jurisdiction
   over a filesystem tree."
-- This remains unresolved because the DPR ties existence to declaration, while
-  boundary policy treats a marker as sufficient for jurisdiction.
+- Resolved: boundary marker establishes jurisdiction only; workspace existence
+  requires at least one declared projection and is an environmental fact.
 
 ### How should tools behave when a boundary is present but no projections are declared (refuse, warn, or treat as read-only)?
 
 Context:
 - "Boundary policy assumes a workspace can exist via a marker alone."
 - "A workspace exists only if at least one projection is declared."
-- This remains unresolved because behavior is not defined for the marker-only
-  case without declared projections.
+- Resolved: a boundary-only context is not a workspace; tools should not act as a
+  workspace without at least one declared projection.
 
 ### Where should configuration facts live in the documentation tree (design note vs schema adjunct)?
 

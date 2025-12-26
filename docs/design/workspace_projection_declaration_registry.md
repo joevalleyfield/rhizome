@@ -53,6 +53,10 @@ It allows multiple workspace instances to steward the same identity while
 differing in declared projections without treating those differences as
 semantic divergence.
 
+Boundary markers establish jurisdiction only; they do not imply a workspace
+exists. A workspace exists only when at least one projection is declared, and
+that existence remains an environmental fact rather than a semantic one.
+
 ## Relationship to boundary semantics
 
 The workspace boundary defines jurisdiction; the registry defines which

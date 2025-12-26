@@ -48,6 +48,11 @@ Projection declaration is the act (or fact) of naming which projection surfaces
 are in scope for a workspace instance. A workspace instance exists when an event
 substrate is interpreted through at least one declared projection.
 
+Boundary markers establish jurisdiction only; they do not imply a workspace
+exists, interpretation legitimacy, or synchrony. Workspace existence remains an
+environmental fact and is the minimum condition for tools to act as a
+workspace.
+
 This framing allows multiple workspace instances to steward the same identity
 while differing in projection coverage or completeness, without treating those
 differences as semantic divergence by themselves.

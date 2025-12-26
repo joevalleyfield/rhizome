@@ -30,22 +30,14 @@ From `schema/workspace-root.md`:
 - Jurisdiction sets the permissible region for canonical projection, while
   projection declaration defines which surfaces are eligible within that region.
 
-## Tensions and gaps
+## Resolved position
 
-- Boundary policy assumes a workspace can exist via a marker alone, whereas the
-  DPR frames existence as requiring declared projections. The interaction
-  between "marker-only" and "projection-declared" workspace states is not
-  defined.
-- It is unclear whether a workspace without declared projections should be
-  treated as a boundary-only jurisdiction (no canonical meaning) or as a
-  misconfigured workspace instance.
-
-## Questions for follow-up
-
-- Should projection declaration be required to recognize a workspace instance,
-  or is the boundary marker sufficient for jurisdiction but not existence?
-- How should tools behave when a boundary is present but no projections are
-  declared (refuse, warn, or treat as read-only)?
+- The boundary marker establishes jurisdiction only; it is not a workspace and
+  does not imply interpretation, legitimacy, or synchrony.
+- Workspace existence requires at least one declared projection and remains an
+  environmental fact, not a semantic one.
+- Tools should not act as a workspace without at least one declared projection;
+  boundary-only contexts are not workspaces.
 
 ## Non-goals
 
