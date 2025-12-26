@@ -27,6 +27,13 @@ class WorkspaceResolutionReason(str, Enum):
     INVALID_WORKSPACE_DECLARATION = "invalid_workspace_declaration"
 
 
+class WorkspaceRefusal(RuntimeError):
+    def __init__(self, context: "WorkspaceContext") -> None:
+        super().__init__(context.reason.value)
+        self.context = context
+        self.reason = context.reason
+
+
 @dataclass(frozen=True)
 class WorkspaceContext:
     root_path: Optional[Path]
@@ -73,6 +80,13 @@ def resolve_workspace_context(path: Union[str, Path]) -> WorkspaceContext:
         reason=WorkspaceResolutionReason.RHIZOME_OWNED,
         configuration=configuration,
     )
+
+
+def require_workspace_context(path: Union[str, Path]) -> WorkspaceContext:
+    context = resolve_workspace_context(path)
+    if not context.in_jurisdiction:
+        raise WorkspaceRefusal(context)
+    return context
 
 
 def _find_workspace_root(start: Path) -> Optional[Path]:

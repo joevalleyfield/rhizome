@@ -6,7 +6,13 @@ from pathlib import Path
 from typing import Iterable, List, Optional
 
 from rhizome.tools.recompute import apply_batch
-from rhizome.workspace import LEGACY_ROOT_MARKER, RHIZOME_ROOT_MARKER, resolve_workspace_context
+from rhizome.workspace import (
+    LEGACY_ROOT_MARKER,
+    RHIZOME_ROOT_MARKER,
+    WorkspaceRefusal,
+    WorkspaceResolutionReason,
+    require_workspace_context,
+)
 
 
 def apply_source_tree_events(
@@ -21,12 +27,15 @@ def apply_source_tree_events(
     allowed_actors: Optional[List[str]] = None,
     allowed_tools: Optional[List[str]] = None,
 ) -> dict:
-    context = resolve_workspace_context(log_path)
-    if not context.in_jurisdiction:
-        anchor = (log_path if log_path.is_dir() else log_path.parent).resolve()
-        raise SystemExit(
-            f"refused: missing {RHIZOME_ROOT_MARKER} (or {LEGACY_ROOT_MARKER}) under {anchor}"
-        )
+    try:
+        require_workspace_context(log_path)
+    except WorkspaceRefusal as exc:
+        if exc.reason == WorkspaceResolutionReason.NO_RHIZOME_ROOT:
+            anchor = (log_path if log_path.is_dir() else log_path.parent).resolve()
+            raise SystemExit(
+                f"refused: missing {RHIZOME_ROOT_MARKER} (or {LEGACY_ROOT_MARKER}) under {anchor}"
+            )
+        raise SystemExit(f"refused: {exc.reason.value}")
 
     stamped: List[dict] = []
     for raw in events:

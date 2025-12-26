@@ -15,7 +15,7 @@ from typing import Iterable, List, Tuple
 from rhizome.identity import UUID, namespace_from_url, stable_uuid
 from rhizome.notebook.bridge import NotebookCell, NotebookSession, session_to_events
 from rhizome.tools.recompute import apply_batch
-from rhizome.workspace import resolve_workspace_context
+from rhizome.workspace import WorkspaceRefusal, require_workspace_context
 
 TOOL_NAME = "notebook_bridge"
 TOOL_VERSION = "0.1.0"
@@ -96,9 +96,10 @@ def _stamp_provenance(
 def _bridge_sessions(
     current: NotebookSession, previous: NotebookSession | None, *, actor: str | None, log: Path
 ) -> Tuple[dict, List[dict]]:
-    context = resolve_workspace_context(log)
-    if not context.in_jurisdiction:
-        return {"status": "refused", "reason": context.reason.value}, []
+    try:
+        require_workspace_context(log)
+    except WorkspaceRefusal as exc:
+        return {"status": "refused", "reason": exc.reason.value}, []
     events = _stamp_provenance(session_to_events(current, previous=previous), actor=actor)
     result = apply_batch(log, events, preview=False)
     return result, events

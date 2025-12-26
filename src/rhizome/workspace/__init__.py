@@ -22,8 +22,10 @@ from .resolution import (
     RHIZOME_EVENTS_DIR,
     RHIZOME_ROOT_MARKER,
     WorkspaceContext,
+    WorkspaceRefusal,
     WorkspaceResolutionReason,
     default_event_log_path,
+    require_workspace_context,
     resolve_workspace_context,
 )
 
@@ -36,10 +38,12 @@ __all__ = [
     "ProjectionRole",
     "WorkspaceConfiguration",
     "WorkspaceContext",
+    "WorkspaceRefusal",
     "WorkspaceResolutionReason",
     "default_event_log_path",
     "default_workspace_configuration",
     "load_workspace_configuration",
+    "require_workspace_context",
     "resolve_workspace_context",
     "write_default_workspace_configuration",
     "write_workspace_configuration",

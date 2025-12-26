@@ -16,7 +16,7 @@ from rhizome.event_log import EventLogEntry, append_events, replay_events
 from rhizome.graph import BackboneGraph, apply_event, reduce_events
 from rhizome.snapshot import snapshot_dict
 from rhizome.canonical_snapshot import snapshot_identity
-from rhizome.workspace import resolve_workspace_context
+from rhizome.workspace import WorkspaceRefusal, require_workspace_context
 
 
 def apply_batch(
@@ -33,9 +33,10 @@ def apply_batch(
     ``quarantine`` (JSONL) for audit.
     """
 
-    context = resolve_workspace_context(log_path)
-    if not context.in_jurisdiction:
-        return {"status": "refused", "reason": context.reason.value}
+    try:
+        require_workspace_context(log_path)
+    except WorkspaceRefusal as exc:
+        return {"status": "refused", "reason": exc.reason.value}
 
     base_graph = reduce_events(BackboneGraph(), replay_events(log_path))
 

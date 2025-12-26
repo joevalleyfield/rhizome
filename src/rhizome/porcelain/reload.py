@@ -6,7 +6,7 @@ from pathlib import Path
 from typing import Dict, List, Optional
 
 from rhizome.tools import recompute
-from rhizome.workspace import resolve_workspace_context
+from rhizome.workspace import WorkspaceRefusal, require_workspace_context
 
 
 def emit_and_recompute(
@@ -22,12 +22,14 @@ def emit_and_recompute(
 
     Returns the recompute result (status, snapshot_id on success).
     """
-    context = resolve_workspace_context(log_path)
-    if not context.in_jurisdiction:
+    try:
+        require_workspace_context(log_path)
+    except WorkspaceRefusal as exc:
+        root_path = exc.context.root_path
         return {
             "status": "refused",
-            "reason": context.reason.value,
-            "root_path": str(context.root_path) if context.root_path else None,
+            "reason": exc.reason.value,
+            "root_path": str(root_path) if root_path else None,
         }
 
     return recompute.apply_batch(
