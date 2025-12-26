@@ -13,6 +13,7 @@ against boundary enforcement and projection eligibility without introducing
 mechanics.
 
 Quoted anchors:
+
 - `docs/design/workspace_configuration_projection_declaration.md`: "Projection
   declaration is the act (or fact) of naming which projection surfaces are in
   scope for a workspace instance." and "Workspace configuration is the set of
