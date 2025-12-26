@@ -36,6 +36,13 @@ class WorkspaceConfiguration:
     projections: tuple[ProjectionDeclaration, ...]
 
 
+def projection_by_name(config: WorkspaceConfiguration, name: str) -> Optional[ProjectionDeclaration]:
+    for projection in config.projections:
+        if projection.name == name:
+            return projection
+    return None
+
+
 def has_complete_projection(config: WorkspaceConfiguration) -> bool:
     return any(projection.role == ProjectionRole.COMPLETE for projection in config.projections)
 

@@ -12,6 +12,7 @@ from rhizome.workspace import (
     WorkspaceRefusal,
     WorkspaceResolutionReason,
     require_complete_projection,
+    require_projection_scope,
     require_workspace_context,
 )
 
@@ -31,6 +32,7 @@ def apply_source_tree_events(
     try:
         context = require_workspace_context(log_path)
         require_complete_projection(context)
+        require_projection_scope(context, "source-tree")
     except WorkspaceRefusal as exc:
         if exc.reason == WorkspaceResolutionReason.NO_RHIZOME_ROOT:
             anchor = (log_path if log_path.is_dir() else log_path.parent).resolve()

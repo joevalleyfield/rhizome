@@ -12,7 +12,12 @@ from enum import Enum
 from pathlib import Path
 from typing import Optional, Union
 
-from .configuration import WorkspaceConfiguration, has_complete_projection, load_workspace_configuration
+from .configuration import (
+    WorkspaceConfiguration,
+    has_complete_projection,
+    load_workspace_configuration,
+    projection_by_name,
+)
 
 RHIZOME_ROOT_MARKER = ".rhizome"
 LEGACY_ROOT_MARKER = ".rhizome-root"
@@ -26,6 +31,9 @@ class WorkspaceResolutionReason(str, Enum):
     NO_WORKSPACE_DECLARATION = "no_workspace_declaration"
     INVALID_WORKSPACE_DECLARATION = "invalid_workspace_declaration"
     NO_COMPLETE_PROJECTION = "no_complete_projection"
+    PROJECTION_UNDECLARED = "projection_undeclared"
+    PROJECTION_SCOPE_MISSING = "projection_scope_missing"
+    PROJECTION_SCOPE_MISMATCH = "projection_scope_mismatch"
 
 
 class WorkspaceRefusal(RuntimeError):
@@ -106,6 +114,49 @@ def require_complete_projection(context: WorkspaceContext) -> WorkspaceContext:
                 root_path=context.root_path,
                 in_jurisdiction=False,
                 reason=WorkspaceResolutionReason.NO_COMPLETE_PROJECTION,
+                configuration=context.configuration,
+            )
+        )
+    return context
+
+
+def require_projection_scope(context: WorkspaceContext, projection_name: str) -> WorkspaceContext:
+    if context.configuration is None:
+        raise WorkspaceRefusal(
+            WorkspaceContext(
+                root_path=context.root_path,
+                in_jurisdiction=False,
+                reason=WorkspaceResolutionReason.NO_WORKSPACE_DECLARATION,
+                configuration=None,
+            )
+        )
+    projection = projection_by_name(context.configuration, projection_name)
+    if projection is None:
+        raise WorkspaceRefusal(
+            WorkspaceContext(
+                root_path=context.root_path,
+                in_jurisdiction=False,
+                reason=WorkspaceResolutionReason.PROJECTION_UNDECLARED,
+                configuration=context.configuration,
+            )
+        )
+    scope = projection.scope
+    if scope is None or not scope.strip():
+        raise WorkspaceRefusal(
+            WorkspaceContext(
+                root_path=context.root_path,
+                in_jurisdiction=False,
+                reason=WorkspaceResolutionReason.PROJECTION_SCOPE_MISSING,
+                configuration=context.configuration,
+            )
+        )
+    normalized = scope.strip()
+    if normalized not in {".", "./"}:
+        raise WorkspaceRefusal(
+            WorkspaceContext(
+                root_path=context.root_path,
+                in_jurisdiction=False,
+                reason=WorkspaceResolutionReason.PROJECTION_SCOPE_MISMATCH,
                 configuration=context.configuration,
             )
         )
