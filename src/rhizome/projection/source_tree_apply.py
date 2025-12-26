@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Iterable, List, Optional
 
+from rhizome.projection.frontier import refresh_projection_frontier
 from rhizome.tools.recompute import apply_batch
 from rhizome.workspace import (
     LEGACY_ROOT_MARKER,
@@ -78,4 +79,6 @@ def apply_source_tree_events(
     )
     if result.get("status") != "ok":  # pragma: no cover - guardrail
         raise SystemExit(f"failed to append event(s): {result}")
+    if context.root_path:
+        refresh_projection_frontier(context.root_path, "source-tree", log_path)
     return result

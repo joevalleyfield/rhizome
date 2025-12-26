@@ -8,6 +8,7 @@ from pathlib import Path
 from rhizome.event_log import replay_events
 from rhizome.graph import BackboneGraph, deterministic_edges, deterministic_nodes, reduce_events
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection, dump_node, load_node
+from rhizome.projection.frontier import ProjectionFrontier, write_projection_frontier
 from rhizome.projection.identity import anchor_uuid
 from rhizome.workspace import (
     ProjectionDeclaration,
@@ -356,6 +357,39 @@ def test_source_tree_refuses_when_projection_scope_mismatch(tmp_path: Path) -> N
     payload = json.loads(proc.stdout.strip())
     assert payload["status"] == "refused"
     assert payload["reason"] == "projection_scope_mismatch"
+
+
+def test_source_tree_refuses_when_frontier_mismatch(tmp_path: Path) -> None:
+    workspace = tmp_path
+    nodes_dir = workspace / "nodes"
+    _write_node(workspace, "nodes/alpha.meta.yaml", "Alpha")
+    write_default_workspace_configuration(workspace)
+    write_projection_frontier(
+        workspace,
+        ProjectionFrontier(projection="source-tree", log_hash="deadbeef", log_length=1),
+    )
+
+    log_path = workspace / "events.jsonl"
+    proc = subprocess.run(  # nosec: B603
+        [
+            "python",
+            "-m",
+            "rhizome.tools.source_tree",
+            "--nodes-dir",
+            str(nodes_dir),
+            "--log",
+            str(log_path),
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+        text=True,
+        cwd=workspace,
+    )
+    assert proc.returncode == 1
+    payload = json.loads(proc.stdout.strip())
+    assert payload["status"] == "refused"
+    assert payload["reason"] == "projection_frontier_mismatch"
 
 
 def test_porcelain_source_tree_refuses_cross_root(tmp_path: Path) -> None:

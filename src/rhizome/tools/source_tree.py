@@ -14,6 +14,7 @@ from rhizome.graph import BackboneGraph, reduce_events
 from rhizome.projection.source_tree import plan_source_tree_changes
 from rhizome.snapshot import save_snapshot, snapshot_dict
 from rhizome.snapshot_resolver import apply_manifest, resolve_snapshot_id
+from rhizome.projection.frontier import projection_frontier_matches
 from rhizome.projection.source_tree_apply import apply_source_tree_events
 from rhizome.workspace import (
     WorkspaceRefusal,
@@ -98,6 +99,8 @@ def main(argv: list[str] | None = None) -> int:
         require_projection_scope(nodes_context, "source-tree")
     except WorkspaceRefusal as exc:
         return _refuse(exc.reason.value)
+    if not projection_frontier_matches(nodes_context.root_path, "source-tree", args.log):
+        return _refuse("projection_frontier_mismatch")
 
     canonical = _load_canonical(args.log)
     try:
