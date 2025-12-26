@@ -13,11 +13,12 @@ prevents relative-vs-absolute mismatches without baking host paths into identity
 or provenance comparisons.
 
 Quoted anchors:
-- `docs/design/positions/workspace_identity_projections_fidelity.md`: "Path-stable
-  or host-stable identity." (listed under non-guarantees)
+
+- `docs/design/positions/workspace_identity_projections_fidelity.md`:
+  "Path-stable or host-stable identity." (listed under non-guarantees)
 - `docs/design/workspace_configuration_projection_declaration.md`: "Workspace
-  configuration is the set of environmental facts" and "Configuration can
-  change without implying a semantic change."
+  configuration is the set of environmental facts" and "Configuration can change
+  without implying a semantic change."
 
 ## Goal
 
@@ -35,7 +36,8 @@ relative/absolute mismatch while preserving portability and identity semantics.
 
 - Boundary comparisons succeed for equivalent roots regardless of path form.
 - No absolute-path coupling is introduced into identity or projection metadata.
-- Refusal behavior remains deterministic and aligned with `schema/workspace-root.md`.
+- Refusal behavior remains deterministic and aligned with
+  `schema/workspace-root.md`.
 
 ## Non-goals
 
