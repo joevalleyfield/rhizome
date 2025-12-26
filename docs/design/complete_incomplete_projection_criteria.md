@@ -11,12 +11,14 @@ exists to align the DPR framing with existing semantic assumptions.
 ## Anchor statements
 
 From `docs/design/positions/workspace_identity_projections_fidelity.md`:
+
 - "Complete projections provide a full snapshot representation of the workspace
   content."
 - "Normally n = 1 at any given time (contingent, not axiomatic)."
 - "Incomplete projections are expected to evolve frequently."
 
 From `docs/design/semantic_assumptions.md`:
+
 - "The source-tree projection (Pₛ) is globally complete."
 - "Any other projection that achieves the same completeness is equally
   authoritative by construction."
@@ -42,6 +44,8 @@ Workspace capability note:
 
 - "Each projection's role is declared (complete vs incomplete), with at least
   one complete projection required for full workspace capability."
+- See `docs/design/workspace_synchrony_invariant.md` for the synchrony contract
+  applied to complete projections (Sᶜ).
 
 ## Open questions
 

@@ -8,6 +8,10 @@ constraints from them.
 Unless explicitly scoped otherwise, these assumptions apply to the **source-tree
 projection**.
 
+Note: the synchrony invariant for complete projections (Sᶜ) is recorded in
+`docs/design/workspace_synchrony_invariant.md`; it applies regardless of which
+projection occupies the complete role.
+
 ---
 
 ## A1 — Global completeness
