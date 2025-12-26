@@ -13,6 +13,7 @@ from rhizome.workspace import (
     WorkspaceRefusal,
     WorkspaceResolutionReason,
     require_complete_projection,
+    require_projection_choice,
     require_projection_scope,
     require_workspace_context,
 )
@@ -32,8 +33,9 @@ def apply_source_tree_events(
 ) -> dict:
     try:
         context = require_workspace_context(log_path)
+        projection = require_projection_choice(context, "source-tree", allow_default=True)
         require_complete_projection(context)
-        require_projection_scope(context, "source-tree")
+        require_projection_scope(context, projection)
     except WorkspaceRefusal as exc:
         if exc.reason == WorkspaceResolutionReason.NO_RHIZOME_ROOT:
             anchor = (log_path if log_path.is_dir() else log_path.parent).resolve()
@@ -80,5 +82,5 @@ def apply_source_tree_events(
     if result.get("status") != "ok":  # pragma: no cover - guardrail
         raise SystemExit(f"failed to append event(s): {result}")
     if context.root_path:
-        refresh_projection_frontier(context.root_path, "source-tree", log_path)
+        refresh_projection_frontier(context.root_path, projection, log_path)
     return result

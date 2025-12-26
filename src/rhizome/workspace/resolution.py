@@ -17,6 +17,7 @@ from .configuration import (
     has_complete_projection,
     load_workspace_configuration,
     projection_by_name,
+    projection_names,
 )
 
 RHIZOME_ROOT_MARKER = ".rhizome"
@@ -34,6 +35,7 @@ class WorkspaceResolutionReason(str, Enum):
     PROJECTION_UNDECLARED = "projection_undeclared"
     PROJECTION_SCOPE_MISSING = "projection_scope_missing"
     PROJECTION_SCOPE_MISMATCH = "projection_scope_mismatch"
+    PROJECTION_AMBIGUOUS = "projection_ambiguous"
 
 
 class WorkspaceRefusal(RuntimeError):
@@ -161,6 +163,42 @@ def require_projection_scope(context: WorkspaceContext, projection_name: str) ->
             )
         )
     return context
+
+
+def require_projection_choice(
+    context: WorkspaceContext, requested: Optional[str], *, allow_default: bool = True
+) -> str:
+    if context.configuration is None:
+        raise WorkspaceRefusal(
+            WorkspaceContext(
+                root_path=context.root_path,
+                in_jurisdiction=False,
+                reason=WorkspaceResolutionReason.NO_WORKSPACE_DECLARATION,
+                configuration=None,
+            )
+        )
+    names = projection_names(context.configuration)
+    if requested:
+        if requested not in names:
+            raise WorkspaceRefusal(
+                WorkspaceContext(
+                    root_path=context.root_path,
+                    in_jurisdiction=False,
+                    reason=WorkspaceResolutionReason.PROJECTION_UNDECLARED,
+                    configuration=context.configuration,
+                )
+            )
+        return requested
+    if len(names) == 1 and allow_default:
+        return names[0]
+    raise WorkspaceRefusal(
+        WorkspaceContext(
+            root_path=context.root_path,
+            in_jurisdiction=False,
+            reason=WorkspaceResolutionReason.PROJECTION_AMBIGUOUS,
+            configuration=context.configuration,
+        )
+    )
 
 
 def _find_workspace_root(start: Path) -> Optional[Path]:

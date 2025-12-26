@@ -392,6 +392,43 @@ def test_source_tree_refuses_when_frontier_mismatch(tmp_path: Path) -> None:
     assert payload["reason"] == "projection_frontier_mismatch"
 
 
+def test_source_tree_refuses_when_multiple_projections_declared(tmp_path: Path) -> None:
+    workspace = tmp_path
+    nodes_dir = workspace / "nodes"
+    _write_node(workspace, "nodes/alpha.meta.yaml", "Alpha")
+    write_workspace_configuration(
+        workspace,
+        WorkspaceConfiguration(
+            projections=(
+                ProjectionDeclaration(name="source-tree", role=ProjectionRole.COMPLETE, scope="."),
+                ProjectionDeclaration(name="scratch", role=ProjectionRole.INCOMPLETE, scope="."),
+            )
+        ),
+    )
+
+    log_path = workspace / "events.jsonl"
+    proc = subprocess.run(  # nosec: B603
+        [
+            "python",
+            "-m",
+            "rhizome.tools.source_tree",
+            "--nodes-dir",
+            str(nodes_dir),
+            "--log",
+            str(log_path),
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+        text=True,
+        cwd=workspace,
+    )
+    assert proc.returncode == 1
+    payload = json.loads(proc.stdout.strip())
+    assert payload["status"] == "refused"
+    assert payload["reason"] == "projection_ambiguous"
+
+
 def test_porcelain_source_tree_refuses_cross_root(tmp_path: Path) -> None:
     workspace = tmp_path
     nodes_dir = workspace / "nodes"

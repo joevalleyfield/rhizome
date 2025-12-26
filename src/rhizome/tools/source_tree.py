@@ -19,6 +19,7 @@ from rhizome.projection.source_tree_apply import apply_source_tree_events
 from rhizome.workspace import (
     WorkspaceRefusal,
     require_complete_projection,
+    require_projection_choice,
     require_projection_scope,
     require_workspace_context,
 )
@@ -62,6 +63,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Plan/apply source-tree projection changes")
     parser.add_argument("--nodes-dir", type=Path, default=Path("nodes"), help="Path to node directory (default: nodes/)")
     parser.add_argument("--log", type=Path, default=Path("events.jsonl"), help="Event log path (default: events.jsonl)")
+    parser.add_argument("--projection", help="Projection name (required when multiple projections are declared)")
     parser.add_argument("--snapshot", type=Path, help="Optional snapshot output after apply")
     parser.add_argument(
         "--rewrite-manifest",
@@ -92,14 +94,18 @@ def main(argv: list[str] | None = None) -> int:
     if nodes_context.root_path != log_context.root_path:
         return _refuse("workspace_boundary")
     try:
+        projection = require_projection_choice(nodes_context, args.projection, allow_default=True)
+    except WorkspaceRefusal as exc:
+        return _refuse(exc.reason.value)
+    try:
         require_complete_projection(nodes_context)
     except WorkspaceRefusal as exc:
         return _refuse(exc.reason.value)
     try:
-        require_projection_scope(nodes_context, "source-tree")
+        require_projection_scope(nodes_context, projection)
     except WorkspaceRefusal as exc:
         return _refuse(exc.reason.value)
-    if not projection_frontier_matches(nodes_context.root_path, "source-tree", args.log):
+    if not projection_frontier_matches(nodes_context.root_path, projection, args.log):
         return _refuse("projection_frontier_mismatch")
 
     canonical = _load_canonical(args.log)

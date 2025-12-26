@@ -43,6 +43,10 @@ def projection_by_name(config: WorkspaceConfiguration, name: str) -> Optional[Pr
     return None
 
 
+def projection_names(config: WorkspaceConfiguration) -> tuple[str, ...]:
+    return tuple(projection.name for projection in config.projections)
+
+
 def has_complete_projection(config: WorkspaceConfiguration) -> bool:
     return any(projection.role == ProjectionRole.COMPLETE for projection in config.projections)
 
