@@ -12,9 +12,10 @@ that clarifies how this framing aligns with existing operations and workspace
 root policies.
 
 Quoted anchors:
-- `docs/design/workspace_configuration_projection_declaration.md`: "Configuration
-  can change without implying a semantic change. Conversely, events can occur
-  without changing configuration."
+
+- `docs/design/workspace_configuration_projection_declaration.md`:
+  "Configuration can change without implying a semantic change. Conversely,
+  events can occur without changing configuration."
 - `docs/design/positions/workspace_identity_projections_fidelity.md`: "Workspace
   configuration is environmental fact, not semantic fact."
 - `schema/operations.md`: events are the canonical record of operations; events
@@ -27,7 +28,8 @@ where clarifications or follow-ups are needed.
 
 ## Deliverables
 
-- Crosswalk document referencing `schema/operations.md` and `schema/workspace-root.md`.
+- Crosswalk document referencing `schema/operations.md` and
+  `schema/workspace-root.md`.
 - List of tensions or gaps to address in later design work.
 
 ## Acceptance criteria

@@ -11,6 +11,7 @@ outside a workspace context. Current boundary rules treat the workspace root as
 jurisdiction for canonical meaning.
 
 Quoted anchors:
+
 - `docs/design/positions/workspace_identity_projections_fidelity.md`: "Whether
   event-only substrates should ever exist outside a workspace context."
 - `schema/workspace-root.md`: canonical meaning and provenance enforcement apply

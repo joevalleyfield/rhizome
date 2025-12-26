@@ -12,6 +12,7 @@ inventory of where identity depends on paths and whether those paths are
 workspace-relative, absolute, or host-specific.
 
 Quoted anchors:
+
 - `docs/design/positions/workspace_identity_projections_fidelity.md`: "Path-
   stable or host-stable identity." (listed under non-guarantees)
 - `schema/source-tree-projection.md`: identity anchor uses workspace-relative

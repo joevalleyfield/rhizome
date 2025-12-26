@@ -12,6 +12,7 @@ conceptual note on how refusal messaging might acknowledge configuration context
 without changing enforcement semantics.
 
 Quoted anchors:
+
 - `docs/design/workspace_configuration_projection_declaration.md`: "Workspace
   configuration is the set of environmental facts" and "Projection declaration
   is the act (or fact) of naming which projection surfaces are in scope."

@@ -12,9 +12,10 @@ already define global completeness for the source-tree projection, and we need a
 conceptual criteria note that stays non-normative.
 
 Quoted anchors:
+
 - `docs/design/positions/workspace_identity_projections_fidelity.md`: "Complete
-  projections provide a full snapshot representation" and "Normally n = 1 at
-  any given time (contingent, not axiomatic)."
+  projections provide a full snapshot representation" and "Normally n = 1 at any
+  given time (contingent, not axiomatic)."
 - `docs/design/semantic_assumptions.md`: "The source-tree projection (Pₛ) is
   globally complete" and "Any other projection that achieves the same
   completeness is equally authoritative by construction."

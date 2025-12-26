@@ -1,7 +1,8 @@
 # Workspace Existence vs Boundary Semantics Crosswalk
 
 - Category: Design / Workspace
-- Depends on: `docs/tasks/open/workspace_projection_declaration_registry_concept.md`
+- Depends on:
+  `docs/tasks/open/workspace_projection_declaration_registry_concept.md`
 - Enables: (none)
 
 ## Motivation
@@ -11,6 +12,7 @@ The DPR asserts workspace existence depends on declared projections, while
 an explicit crosswalk to reconcile these positions and identify gaps.
 
 Quoted anchors:
+
 - `docs/design/positions/workspace_identity_projections_fidelity.md`: "A
   workspace exists only if at least one projection is declared."
 - `schema/workspace-root.md`: "A Rhizome workspace root is an explicit marker
