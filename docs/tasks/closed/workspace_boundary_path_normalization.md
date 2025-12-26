@@ -19,6 +19,14 @@ without anchoring to host-specific absolute paths.
 Define and implement a boundary-relative path normalization strategy that keeps
 workspace comparisons stable, portable, and consistent across entrypoints.
 
+## Status
+
+Reframed as a consequence of higher-level affordances rather than a standalone
+task. The underlying behavior now falls under:
+
+- `docs/tasks/open/workspace_existence_gate_affordance.md`
+- `docs/tasks/open/projection_scope_jurisdiction_affordance.md`
+
 ## Deliverables
 
 - Documented boundary-relative normalization rules for workspace roots.

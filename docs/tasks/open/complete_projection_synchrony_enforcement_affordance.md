@@ -1,0 +1,44 @@
+# Complete Projection Synchrony Enforcement Affordance
+
+- Category: Projections / Synchrony
+- Depends on: docs/tasks/open/workspace_projection_role_capability_affordance.md
+- Enables: (none)
+
+## Motivation
+
+Design decision operationalized: "The complete projection S^c is always a pure
+interpretation of the event log" and "Surface-local changes (delta) are either
+liftable into events or refused."
+(`docs/design/workspace_synchrony_invariant.md`)
+
+The system must make it impossible for a complete projection to drift ahead of
+or diverge from the event log.
+
+## Goal
+
+Enforce one-directional synchrony (events -> complete projection) and refuse
+surface changes that cannot be expressed as events.
+
+## Deliverables
+
+- A synchrony check that verifies S^c is derived from the event log frontier
+  before completing projection updates.
+- A refusal path for surface-local edits that cannot be lifted into events.
+- A frontier record (event position + interpreter + projection) used to gate
+  advancing the complete projection.
+
+## Acceptance criteria
+
+- No "dirty" or "staged" complete projection state exists after any operation.
+- Projection advancement happens only via event replay.
+- Refusals do not mutate S^c or the synchrony frontier.
+
+## Non-goals
+
+- No bidirectional reconciliation or snapshot-first workflows.
+- No changes to event schema or projection formats.
+
+## Open questions
+
+- Should the synchrony frontier be stored with configuration or alongside
+  projection metadata?
