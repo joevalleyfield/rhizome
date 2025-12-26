@@ -3,7 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from rhizome.porcelain.cli import main
-from rhizome.workspace import RHIZOME_ROOT_MARKER
+from rhizome.workspace import RHIZOME_ROOT_MARKER, workspace_configuration_path
 
 
 def test_init_creates_marker_and_artifacts(tmp_path: Path, monkeypatch) -> None:
@@ -15,5 +15,6 @@ def test_init_creates_marker_and_artifacts(tmp_path: Path, monkeypatch) -> None:
     assert marker.is_dir()
     assert (marker / "README.md").is_file()
     assert (marker / "manifest.json").is_file()
+    assert workspace_configuration_path(tmp_path).is_file()
     assert (marker / "events").is_dir()
     assert not (marker / "events" / "events.jsonl").exists()

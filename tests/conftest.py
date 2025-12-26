@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from rhizome.workspace import LEGACY_ROOT_MARKER, RHIZOME_ROOT_MARKER
+from rhizome.workspace import LEGACY_ROOT_MARKER, RHIZOME_ROOT_MARKER, write_default_workspace_configuration
 
 @pytest.fixture
 def sample_task_doc_text() -> str:
@@ -26,6 +26,7 @@ def _touch_marker(path: Path) -> None:
         '{"format": "rhizome-workspace", "version": 1}\n',
         encoding="utf-8",
     )
+    write_default_workspace_configuration(path)
 
 
 def _clear_temp_markers(path: Path) -> None:

@@ -2,13 +2,14 @@ from pathlib import Path
 import shutil
 
 from rhizome.porcelain import api
-from rhizome.workspace import RHIZOME_ROOT_MARKER
+from rhizome.workspace import RHIZOME_ROOT_MARKER, write_default_workspace_configuration
 from rhizome.tools.chunker import Chunk
 
 
 def test_emit_edit_preview(tmp_path: Path):
     (tmp_path / RHIZOME_ROOT_MARKER).mkdir(exist_ok=True)
     ((tmp_path / RHIZOME_ROOT_MARKER) / "manifest.json").write_text('{"format": "rhizome-workspace", "version": 1}\n', encoding="utf-8")
+    write_default_workspace_configuration(tmp_path)
     result = api.emit_edit(
         log_path=tmp_path / "events.jsonl",
         doc_identity="sample.md",
@@ -30,6 +31,7 @@ def test_emit_edit_preview(tmp_path: Path):
 def test_emit_relabel_preview(tmp_path: Path):
     (tmp_path / RHIZOME_ROOT_MARKER).mkdir(exist_ok=True)
     ((tmp_path / RHIZOME_ROOT_MARKER) / "manifest.json").write_text('{"format": "rhizome-workspace", "version": 1}\n', encoding="utf-8")
+    write_default_workspace_configuration(tmp_path)
     chunk = Chunk(
         chunk_id="c1",
         start=0,

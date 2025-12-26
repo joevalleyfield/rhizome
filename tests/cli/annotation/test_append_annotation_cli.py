@@ -8,7 +8,7 @@ import pytest
 from rhizome.ids import random_uuid
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection, dump_node
 from rhizome.porcelain.cli import main
-from rhizome.workspace import RHIZOME_ROOT_MARKER, default_event_log_path
+from rhizome.workspace import RHIZOME_ROOT_MARKER, default_event_log_path, write_default_workspace_configuration
 
 
 def _write_target(tmp_path: Path, *, node_type: str = "definition", name: str = "target") -> Node:
@@ -34,6 +34,7 @@ def test_append_annotation_happy_path(tmp_path: Path, monkeypatch) -> None:
         '{"format": "rhizome-workspace", "version": 1}\n',
         encoding="utf-8",
     )
+    write_default_workspace_configuration(tmp_path)
     monkeypatch.chdir(tmp_path)
 
     rc = main(

@@ -1,8 +1,8 @@
 """Resolve Rhizome jurisdiction for filesystem paths.
 
 Presence of a `.rhizome/` marker asserts Rhizome ownership over a directory
-subtree (legacy `.rhizome-root` remains recognized during migration). All
-canonical meaning and event emission must occur within such a subtree.
+subtree (legacy `.rhizome-root` remains recognized during migration). Workspace
+existence additionally requires a declared configuration.
 """
 
 from __future__ import annotations
@@ -11,6 +11,8 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 from typing import Optional, Union
+
+from .configuration import WorkspaceConfiguration, load_workspace_configuration
 
 RHIZOME_ROOT_MARKER = ".rhizome"
 LEGACY_ROOT_MARKER = ".rhizome-root"
@@ -21,6 +23,8 @@ RHIZOME_EVENT_LOG_NAME = "events.jsonl"
 class WorkspaceResolutionReason(str, Enum):
     RHIZOME_OWNED = "rhizome_owned"
     NO_RHIZOME_ROOT = "no_rhizome_root"
+    NO_WORKSPACE_DECLARATION = "no_workspace_declaration"
+    INVALID_WORKSPACE_DECLARATION = "invalid_workspace_declaration"
 
 
 @dataclass(frozen=True)
@@ -28,6 +32,7 @@ class WorkspaceContext:
     root_path: Optional[Path]
     in_jurisdiction: bool
     reason: WorkspaceResolutionReason
+    configuration: Optional[WorkspaceConfiguration] = None
 
 
 def default_event_log_path(root: Path) -> Path:
@@ -44,11 +49,29 @@ def resolve_workspace_context(path: Union[str, Path]) -> WorkspaceContext:
             root_path=None,
             in_jurisdiction=False,
             reason=WorkspaceResolutionReason.NO_RHIZOME_ROOT,
+            configuration=None,
+        )
+    try:
+        configuration = load_workspace_configuration(root)
+    except ValueError:
+        return WorkspaceContext(
+            root_path=root,
+            in_jurisdiction=False,
+            reason=WorkspaceResolutionReason.INVALID_WORKSPACE_DECLARATION,
+            configuration=None,
+        )
+    if configuration is None:
+        return WorkspaceContext(
+            root_path=root,
+            in_jurisdiction=False,
+            reason=WorkspaceResolutionReason.NO_WORKSPACE_DECLARATION,
+            configuration=None,
         )
     return WorkspaceContext(
         root_path=root,
         in_jurisdiction=True,
         reason=WorkspaceResolutionReason.RHIZOME_OWNED,
+        configuration=configuration,
     )
 
 

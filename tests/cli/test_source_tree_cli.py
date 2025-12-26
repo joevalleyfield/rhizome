@@ -9,7 +9,7 @@ from rhizome.event_log import replay_events
 from rhizome.graph import BackboneGraph, deterministic_edges, deterministic_nodes, reduce_events
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection, dump_node, load_node
 from rhizome.projection.identity import anchor_uuid
-from rhizome.workspace import RHIZOME_ROOT_MARKER
+from rhizome.workspace import RHIZOME_ROOT_MARKER, write_default_workspace_configuration
 
 
 def _write_node(workspace: Path, rel_path: str, body: str) -> None:
@@ -218,6 +218,7 @@ def test_source_tree_refuses_cross_root(tmp_path: Path) -> None:
     external.mkdir(exist_ok=True)
     (external / RHIZOME_ROOT_MARKER).mkdir(exist_ok=True)
     ((external / RHIZOME_ROOT_MARKER) / "manifest.json").write_text('{"format": "rhizome-workspace", "version": 1}\n', encoding="utf-8")
+    write_default_workspace_configuration(external)
     external_nodes = external / "nodes"
     external_nodes.mkdir(parents=True, exist_ok=True)
 
@@ -255,6 +256,7 @@ def test_porcelain_source_tree_refuses_cross_root(tmp_path: Path) -> None:
     ((external / RHIZOME_ROOT_MARKER) / "manifest.json").write_text(
         '{"format": "rhizome-workspace", "version": 1}\n', encoding="utf-8"
     )
+    write_default_workspace_configuration(external)
     external_nodes = external / "nodes"
     external_nodes.mkdir(parents=True, exist_ok=True)
 

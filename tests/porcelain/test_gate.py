@@ -4,7 +4,7 @@ from typing import Dict, List
 import time
 
 from rhizome.porcelain.gate import RecomputeGate
-from rhizome.workspace import RHIZOME_ROOT_MARKER
+from rhizome.workspace import RHIZOME_ROOT_MARKER, write_default_workspace_configuration
 from rhizome.event_log import replay_events
 
 
@@ -40,6 +40,7 @@ def _chunk_event(chunk_id: str, start: int, end: int) -> Dict[str, object]:
 def _touch_root(path: Path) -> None:
     (path / RHIZOME_ROOT_MARKER).mkdir(exist_ok=True)
     ((path / RHIZOME_ROOT_MARKER) / "manifest.json").write_text('{"format": "rhizome-workspace", "version": 1}\n', encoding="utf-8")
+    write_default_workspace_configuration(path)
 
 
 def test_preview_then_apply_single_recompute(tmp_path: Path) -> None:

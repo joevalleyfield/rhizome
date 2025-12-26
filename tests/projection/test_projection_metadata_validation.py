@@ -7,7 +7,7 @@ from rhizome.flows.simple_flow import build_flow
 from rhizome.markdown import parse_markdown_bundle
 from rhizome.notebook.bridge import NotebookCell, NotebookSession, session_to_events
 from rhizome.projection.metadata import validate_projection_hints, validate_projection_metadata
-from rhizome.workspace import RHIZOME_ROOT_MARKER
+from rhizome.workspace import RHIZOME_ROOT_MARKER, write_default_workspace_configuration
 
 
 def test_projection_hints_rejects_unknown_fields() -> None:
@@ -60,6 +60,7 @@ def test_notebook_projection_metadata_validates() -> None:
 def test_flow_projection_metadata_validates(tmp_path: Path) -> None:
     (tmp_path / RHIZOME_ROOT_MARKER).mkdir(exist_ok=True)
     ((tmp_path / RHIZOME_ROOT_MARKER) / "manifest.json").write_text('{"format": "rhizome-workspace", "version": 1}\n', encoding="utf-8")
+    write_default_workspace_configuration(tmp_path)
     spec_path = Path("tests/data/flows/simple_flow_spec.yaml")
     output_dir = tmp_path / "flow"
     events = build_flow(spec_path, output_dir)

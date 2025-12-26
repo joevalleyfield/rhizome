@@ -12,7 +12,7 @@ from rhizome.snapshot import save_snapshot
 from rhizome.graph import BackboneGraph
 from rhizome.event_log import append_events
 from rhizome.projection.source_tree import META_SUFFIX, CONTENT_MARKER
-from rhizome.workspace import RHIZOME_ROOT_MARKER
+from rhizome.workspace import RHIZOME_ROOT_MARKER, write_default_workspace_configuration
 
 
 def _write_sample_node(nodes_dir: Path) -> None:
@@ -34,6 +34,7 @@ def _write_sample_node(nodes_dir: Path) -> None:
 def test_source_tree_snapshot_outputs_ids(tmp_path: Path) -> None:
     (tmp_path / RHIZOME_ROOT_MARKER).mkdir(exist_ok=True)
     ((tmp_path / RHIZOME_ROOT_MARKER) / "manifest.json").write_text('{"format": "rhizome-workspace", "version": 1}\n', encoding="utf-8")
+    write_default_workspace_configuration(tmp_path)
     nodes_dir = tmp_path / "nodes"
     log_path = tmp_path / "events.jsonl"
     snapshot_path = tmp_path / "snapshot.json"

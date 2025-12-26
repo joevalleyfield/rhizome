@@ -4,12 +4,13 @@ from pathlib import Path
 import shutil
 
 from rhizome.tools import notebook_bridge
-from rhizome.workspace import RHIZOME_ROOT_MARKER
+from rhizome.workspace import RHIZOME_ROOT_MARKER, write_default_workspace_configuration
 
 
 def test_notebook_bridge_applies_with_provenance(monkeypatch, tmp_path: Path) -> None:
     (tmp_path / RHIZOME_ROOT_MARKER).mkdir(exist_ok=True)
     ((tmp_path / RHIZOME_ROOT_MARKER) / "manifest.json").write_text('{"format": "rhizome-workspace", "version": 1}\n', encoding="utf-8")
+    write_default_workspace_configuration(tmp_path)
     log_path = tmp_path / "events.jsonl"
     events_seen: list[dict] = []
 

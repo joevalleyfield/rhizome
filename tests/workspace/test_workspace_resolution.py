@@ -13,6 +13,7 @@ from rhizome.workspace import (
         ("no_root", "scratch/notes.md", None, WorkspaceResolutionReason.NO_RHIZOME_ROOT),
         ("workspace_like", "workspace_like/docs/notes.md", None, WorkspaceResolutionReason.NO_RHIZOME_ROOT),
         ("single_root", "project/docs/notes.md", "project", WorkspaceResolutionReason.RHIZOME_OWNED),
+        ("root_without_configuration", "project/docs/notes.md", "project", WorkspaceResolutionReason.NO_WORKSPACE_DECLARATION),
         ("nested_root_parent", "workspace/docs/notes.md", "workspace", WorkspaceResolutionReason.RHIZOME_OWNED),
         ("nested_root_child", "workspace/subspace/data/input.csv", "workspace/subspace", WorkspaceResolutionReason.RHIZOME_OWNED),
         ("external", "external/dataset.csv", None, WorkspaceResolutionReason.NO_RHIZOME_ROOT),
@@ -32,6 +33,12 @@ def test_workspace_resolution_examples(
         temp_marker_cleaner(tmp_path)
     if setup == "single_root":
         workspace_marker(tmp_path / "project")
+    elif setup == "root_without_configuration":
+        marker_root = tmp_path / "project"
+        marker_root.mkdir(parents=True, exist_ok=True)
+        marker = marker_root / ".rhizome"
+        marker.mkdir(exist_ok=True)
+        (marker / "manifest.json").write_text('{"format": "rhizome-workspace", "version": 1}\n', encoding="utf-8")
     elif setup == "nested_root_parent":
         workspace_marker(tmp_path / "workspace")
         workspace_marker(tmp_path / "workspace" / "subspace")

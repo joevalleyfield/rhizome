@@ -59,6 +59,8 @@ from rhizome.workspace import (
     RHIZOME_ROOT_MARKER,
     default_event_log_path,
     resolve_workspace_context,
+    workspace_configuration_path,
+    write_default_workspace_configuration,
 )
 from rhizome.tools.recompute import apply_batch
 
@@ -1809,6 +1811,9 @@ def _handle_init(args: argparse.Namespace) -> int:
             json.dumps({"format": "rhizome-workspace", "version": 1}, indent=2) + "\n",
             encoding="utf-8",
         )
+    config_path = workspace_configuration_path(root)
+    if not config_path.exists():
+        write_default_workspace_configuration(root)
     (marker / RHIZOME_EVENTS_DIR).mkdir(parents=True, exist_ok=True)
     print(f"initialized Rhizome workspace at {root}")
     return 0
@@ -1878,6 +1883,9 @@ def _handle_init(args: argparse.Namespace) -> int:
             json.dumps({"format": "rhizome-workspace", "version": 1}, indent=2) + "\n",
             encoding="utf-8",
         )
+    config_path = workspace_configuration_path(root)
+    if not config_path.exists():
+        write_default_workspace_configuration(root)
     (marker / RHIZOME_EVENTS_DIR).mkdir(parents=True, exist_ok=True)
     print(f"initialized Rhizome workspace at {root}")
     return 0

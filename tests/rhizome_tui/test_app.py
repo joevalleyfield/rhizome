@@ -13,7 +13,7 @@ from rhizome_tui.projection import IdentityProjection, ProjectionRegistry, proje
 from rhizome_tui.substrate import DetailSection, FilterDefinition, FilterState, SnapshotSource
 from rhizome.tools.chunker import Chunk, ChunkReason
 from rhizome.porcelain import events
-from rhizome.workspace import LEGACY_ROOT_MARKER, RHIZOME_ROOT_MARKER
+from rhizome.workspace import LEGACY_ROOT_MARKER, RHIZOME_ROOT_MARKER, write_default_workspace_configuration
 
 
 def _read_jsonl(path: Path):
@@ -27,6 +27,7 @@ def fixture_log_path(tmp_path: Path) -> Path:
     workspace.mkdir()
     (workspace / RHIZOME_ROOT_MARKER).mkdir(exist_ok=True)
     ((workspace / RHIZOME_ROOT_MARKER) / "manifest.json").write_text('{"format": "rhizome-workspace", "version": 1}\n', encoding="utf-8")
+    write_default_workspace_configuration(workspace)
     dest = workspace / "events.jsonl"
     dest.write_text(source.read_text(encoding="utf-8"), encoding="utf-8")
     return dest

@@ -6,6 +6,16 @@ that emit events or claim canonical meaning must resolve jurisdiction before
 acting. Bypassing this gate is a bug.
 """
 
+from .configuration import (
+    ProjectionDeclaration,
+    ProjectionRole,
+    WorkspaceConfiguration,
+    default_workspace_configuration,
+    load_workspace_configuration,
+    write_default_workspace_configuration,
+    write_workspace_configuration,
+    workspace_configuration_path,
+)
 from .resolution import (
     LEGACY_ROOT_MARKER,
     RHIZOME_EVENT_LOG_NAME,
@@ -22,8 +32,16 @@ __all__ = [
     "RHIZOME_EVENTS_DIR",
     "LEGACY_ROOT_MARKER",
     "RHIZOME_ROOT_MARKER",
+    "ProjectionDeclaration",
+    "ProjectionRole",
+    "WorkspaceConfiguration",
     "WorkspaceContext",
     "WorkspaceResolutionReason",
     "default_event_log_path",
+    "default_workspace_configuration",
+    "load_workspace_configuration",
     "resolve_workspace_context",
+    "write_default_workspace_configuration",
+    "write_workspace_configuration",
+    "workspace_configuration_path",
 ]
