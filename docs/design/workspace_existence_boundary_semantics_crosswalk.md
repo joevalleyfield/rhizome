@@ -12,11 +12,13 @@ questions.
 ## Anchor statements
 
 From `docs/design/positions/workspace_identity_projections_fidelity.md`:
+
 - "A workspace exists only if at least one projection is declared."
 - "A workspace is defined by the agreement between an event substrate and a
   declared set of projections that interpret it."
 
 From `schema/workspace-root.md`:
+
 - "A Rhizome workspace root is an explicit marker that declares jurisdiction
   over a filesystem tree."
 - "The workspace root is not a projection and does not create canonical state by
@@ -38,6 +40,15 @@ From `schema/workspace-root.md`:
   environmental fact, not a semantic one.
 - Tools should not act as a workspace without at least one declared projection;
   boundary-only contexts are not workspaces.
+- Workspace existence is defined by a minimal declaration that is necessary and
+  sufficient:
+  - At least one projection is explicitly declared.
+  - The declared projection asserts scope over the boundary's jurisdiction.
+  - Each projection's role is declared (complete vs incomplete), with at least
+    one complete projection required for full workspace capability.
+  - The declaration is environmental metadata, not an event and not replayed.
+- No additional requirements are implied (working tree, DVCS checkout, identity
+  normalization, or similar mechanics).
 
 ## Non-goals
 

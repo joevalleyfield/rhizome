@@ -13,8 +13,8 @@ extensibility against existing invariants without constraining mechanics.
 
 Workspace configuration is the set of environmental facts that describe how a
 workspace instance is situated and which projections are declared to interpret
-its event substrate. It is not itself a projection and does not create
-canonical state.
+its event substrate. It is not itself a projection and does not create canonical
+state.
 
 Workspace configuration defines the contextual frame in which projections may
 operate and in which events are interpreted, without being part of those events
@@ -50,8 +50,19 @@ substrate is interpreted through at least one declared projection.
 
 Boundary markers establish jurisdiction only; they do not imply a workspace
 exists, interpretation legitimacy, or synchrony. Workspace existence remains an
-environmental fact and is the minimum condition for tools to act as a
-workspace.
+environmental fact and is the minimum condition for tools to act as a workspace.
+
+Workspace existence is defined by a minimal declaration that is necessary and
+sufficient:
+
+- At least one projection is explicitly declared.
+- The declared projection asserts scope over the boundary's jurisdiction.
+- Each projection's role is declared (complete vs incomplete), with at least one
+  complete projection required for full workspace capability.
+- The declaration is environmental metadata, not an event and not replayed.
+
+No additional requirements are implied (working tree state, DVCS checkout,
+identity normalization, or similar mechanics).
 
 This framing allows multiple workspace instances to steward the same identity
 while differing in projection coverage or completeness, without treating those

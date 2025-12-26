@@ -38,6 +38,11 @@ Incomplete projection surfaces typically:
 These criteria describe surface characteristics, not authority. A projection's
 completeness does not, by itself, confer exclusive authority.
 
+Workspace capability note:
+
+- "Each projection's role is declared (complete vs incomplete), with at least
+  one complete projection required for full workspace capability."
+
 ## Open questions
 
 - What indicators should signal completeness in documentation (conceptual

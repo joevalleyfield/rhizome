@@ -5,19 +5,21 @@ Status: draft design note (informative, non-normative)
 ## Purpose
 
 Describe a conceptual registry for projection declarations as environmental
-metadata, separate from events and projections themselves. This document
-anchors future design work without constraining mechanics.
+metadata, separate from events and projections themselves. This document anchors
+future design work without constraining mechanics.
 
 ## Anchor statements
 
 From `docs/design/workspace_configuration_projection_declaration.md`:
+
 - "Projection declaration is the act (or fact) of naming which projection
   surfaces are in scope for a workspace instance."
-- "Workspace configuration is the set of environmental facts that describe how
-  a workspace instance is situated and which projections are declared to
-  interpret its event substrate."
+- "Workspace configuration is the set of environmental facts that describe how a
+  workspace instance is situated and which projections are declared to interpret
+  its event substrate."
 
 From `docs/design/positions/workspace_identity_projections_fidelity.md`:
+
 - "A workspace exists only if at least one projection is declared."
 
 ## Conceptual model
@@ -48,14 +50,26 @@ These are descriptors of the workspace context, not semantic state transitions.
 ## Relationship to workspace existence
 
 If a workspace instance is defined by the agreement between an event substrate
-and declared projections, the registry is how that declaration is conceptualized.
-It allows multiple workspace instances to steward the same identity while
-differing in declared projections without treating those differences as
-semantic divergence.
+and declared projections, the registry is how that declaration is
+conceptualized. It allows multiple workspace instances to steward the same
+identity while differing in declared projections without treating those
+differences as semantic divergence.
 
 Boundary markers establish jurisdiction only; they do not imply a workspace
 exists. A workspace exists only when at least one projection is declared, and
 that existence remains an environmental fact rather than a semantic one.
+
+Workspace existence is defined by a minimal declaration that is necessary and
+sufficient:
+
+- At least one projection is explicitly declared.
+- The declared projection asserts scope over the boundary's jurisdiction.
+- Each projection's role is declared (complete vs incomplete), with at least one
+  complete projection required for full workspace capability.
+- The declaration is environmental metadata, not an event and not replayed.
+
+No additional requirements are implied (working tree state, DVCS checkout,
+identity normalization, or similar mechanics).
 
 ## Relationship to boundary semantics
 
