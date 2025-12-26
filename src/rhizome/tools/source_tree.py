@@ -15,7 +15,7 @@ from rhizome.projection.source_tree import plan_source_tree_changes
 from rhizome.snapshot import save_snapshot, snapshot_dict
 from rhizome.snapshot_resolver import apply_manifest, resolve_snapshot_id
 from rhizome.projection.source_tree_apply import apply_source_tree_events
-from rhizome.workspace import WorkspaceRefusal, require_workspace_context
+from rhizome.workspace import WorkspaceRefusal, require_complete_projection, require_workspace_context
 
 TOOL_NAME = "source_tree"
 TOOL_VERSION = "0.1.0"
@@ -85,6 +85,10 @@ def main(argv: list[str] | None = None) -> int:
         return _refuse(exc.reason.value)
     if nodes_context.root_path != log_context.root_path:
         return _refuse("workspace_boundary")
+    try:
+        require_complete_projection(nodes_context)
+    except WorkspaceRefusal as exc:
+        return _refuse(exc.reason.value)
 
     canonical = _load_canonical(args.log)
     try:

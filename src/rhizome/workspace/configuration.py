@@ -36,6 +36,10 @@ class WorkspaceConfiguration:
     projections: tuple[ProjectionDeclaration, ...]
 
 
+def has_complete_projection(config: WorkspaceConfiguration) -> bool:
+    return any(projection.role == ProjectionRole.COMPLETE for projection in config.projections)
+
+
 def workspace_configuration_path(root: Path) -> Path:
     return root / RHIZOME_ROOT_MARKER / WORKSPACE_CONFIGURATION_NAME
 

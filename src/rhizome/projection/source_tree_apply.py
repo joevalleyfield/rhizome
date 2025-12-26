@@ -11,6 +11,7 @@ from rhizome.workspace import (
     RHIZOME_ROOT_MARKER,
     WorkspaceRefusal,
     WorkspaceResolutionReason,
+    require_complete_projection,
     require_workspace_context,
 )
 
@@ -28,7 +29,8 @@ def apply_source_tree_events(
     allowed_tools: Optional[List[str]] = None,
 ) -> dict:
     try:
-        require_workspace_context(log_path)
+        context = require_workspace_context(log_path)
+        require_complete_projection(context)
     except WorkspaceRefusal as exc:
         if exc.reason == WorkspaceResolutionReason.NO_RHIZOME_ROOT:
             anchor = (log_path if log_path.is_dir() else log_path.parent).resolve()

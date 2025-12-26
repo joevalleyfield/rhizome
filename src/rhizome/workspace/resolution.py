@@ -12,7 +12,7 @@ from enum import Enum
 from pathlib import Path
 from typing import Optional, Union
 
-from .configuration import WorkspaceConfiguration, load_workspace_configuration
+from .configuration import WorkspaceConfiguration, has_complete_projection, load_workspace_configuration
 
 RHIZOME_ROOT_MARKER = ".rhizome"
 LEGACY_ROOT_MARKER = ".rhizome-root"
@@ -25,6 +25,7 @@ class WorkspaceResolutionReason(str, Enum):
     NO_RHIZOME_ROOT = "no_rhizome_root"
     NO_WORKSPACE_DECLARATION = "no_workspace_declaration"
     INVALID_WORKSPACE_DECLARATION = "invalid_workspace_declaration"
+    NO_COMPLETE_PROJECTION = "no_complete_projection"
 
 
 class WorkspaceRefusal(RuntimeError):
@@ -86,6 +87,28 @@ def require_workspace_context(path: Union[str, Path]) -> WorkspaceContext:
     context = resolve_workspace_context(path)
     if not context.in_jurisdiction:
         raise WorkspaceRefusal(context)
+    return context
+
+
+def require_complete_projection(context: WorkspaceContext) -> WorkspaceContext:
+    if context.configuration is None:
+        raise WorkspaceRefusal(
+            WorkspaceContext(
+                root_path=context.root_path,
+                in_jurisdiction=False,
+                reason=WorkspaceResolutionReason.NO_WORKSPACE_DECLARATION,
+                configuration=None,
+            )
+        )
+    if not has_complete_projection(context.configuration):
+        raise WorkspaceRefusal(
+            WorkspaceContext(
+                root_path=context.root_path,
+                in_jurisdiction=False,
+                reason=WorkspaceResolutionReason.NO_COMPLETE_PROJECTION,
+                configuration=context.configuration,
+            )
+        )
     return context
 
 

@@ -9,7 +9,15 @@ from rhizome.event_log import replay_events
 from rhizome.graph import BackboneGraph, deterministic_edges, deterministic_nodes, reduce_events
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection, dump_node, load_node
 from rhizome.projection.identity import anchor_uuid
-from rhizome.workspace import RHIZOME_ROOT_MARKER, write_default_workspace_configuration, workspace_configuration_path
+from rhizome.workspace import (
+    ProjectionDeclaration,
+    ProjectionRole,
+    RHIZOME_ROOT_MARKER,
+    WorkspaceConfiguration,
+    write_default_workspace_configuration,
+    write_workspace_configuration,
+    workspace_configuration_path,
+)
 
 
 def _write_node(workspace: Path, rel_path: str, body: str) -> None:
@@ -280,6 +288,40 @@ def test_source_tree_refuses_without_workspace_declaration(tmp_path: Path) -> No
     payload = json.loads(proc.stdout.strip())
     assert payload["status"] == "refused"
     assert payload["reason"] == "no_workspace_declaration"
+
+
+def test_source_tree_refuses_without_complete_projection(tmp_path: Path) -> None:
+    workspace = tmp_path
+    nodes_dir = workspace / "nodes"
+    _write_node(workspace, "nodes/alpha.meta.yaml", "Alpha")
+    write_workspace_configuration(
+        workspace,
+        WorkspaceConfiguration(
+            projections=(ProjectionDeclaration(name="scratch", role=ProjectionRole.INCOMPLETE, scope="."),)
+        ),
+    )
+
+    log_path = workspace / "events.jsonl"
+    proc = subprocess.run(  # nosec: B603
+        [
+            "python",
+            "-m",
+            "rhizome.tools.source_tree",
+            "--nodes-dir",
+            str(nodes_dir),
+            "--log",
+            str(log_path),
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        check=False,
+        text=True,
+        cwd=workspace,
+    )
+    assert proc.returncode == 1
+    payload = json.loads(proc.stdout.strip())
+    assert payload["status"] == "refused"
+    assert payload["reason"] == "no_complete_projection"
 
 
 def test_porcelain_source_tree_refuses_cross_root(tmp_path: Path) -> None:
