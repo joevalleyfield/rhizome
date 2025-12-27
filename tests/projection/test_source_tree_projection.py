@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import shutil
 from typing import Iterable, List
 
 import pytest
@@ -12,6 +13,7 @@ from rhizome.graph import BackboneGraph, GraphEdge, reduce_events
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection, dump_node, load_node
 from rhizome.projection.identity import anchor_uuid
 from rhizome.projection.source_tree import ORIGIN, classify_source_tree_path, plan_source_tree_changes
+from rhizome.projection.source_tree_carrier import materialize_source_tree_carrier
 
 
 TS = "2024-01-01T00:00:00Z"
@@ -330,3 +332,27 @@ def test_moves_preserve_uuid_and_emit_updates(tmp_path: Path) -> None:
     parent_id = anchor_uuid("source_tree", "nodes/archive", "archive")
     assert parent_id in graph.nodes
     assert any(edge.role == "section" and edge.from_id == parent_id and edge.to_id == uuid for edge in graph.edges.values())
+
+
+def test_carrier_materialization_preserves_node_kind(tmp_path: Path) -> None:
+    if shutil.which("git") is None:
+        pytest.skip("git required for carrier materialization")
+
+    node = Node(
+        type="message",
+        id="msg-1234567890",
+        name="Hello World",
+        semantic=SemanticSection(inputs=[], outputs=[], edges=[]),
+        body=BodySection(format="text", content="hello"),
+        meta=MetaSection(tags=[]),
+    )
+    graph = BackboneGraph()
+    graph.nodes[node.id] = node
+
+    materialize_source_tree_carrier(graph, tmp_path)
+    carrier_root = tmp_path / ".rhizome" / "projections" / ORIGIN / "worktree"
+    expected = carrier_root / "nodes" / "fallback" / "message" / "hello-world-msg-12345678.meta.yaml"
+
+    assert expected.exists()
+    materialized = load_node(expected)
+    assert materialized.type == "message"

@@ -21,8 +21,8 @@ annotations for materialization or fallback representation.
 
 - Audit materialization and planning paths for any conversion of non-annotation
   nodes into annotation nodes.
-- Add explicit refusals or diagnostics where a payload cannot be materialized
-  in a native form, without retyping the node.
+- Add explicit refusals or diagnostics where a payload cannot be materialized in
+  a native form, without retyping the node.
 - Document node-kind stability expectations in source-tree projection docs if
   absent.
 
