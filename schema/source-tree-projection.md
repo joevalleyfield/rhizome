@@ -1,9 +1,11 @@
-# Source-Tree Projection (Authoritative Surface)
+# Source-Tree Projection (Universal Carrier Surface)
 
 The source-tree projection treats a workspace directory of node files as the
-authoritative editing surface. "Authoritative" here means globally complete and
-intent-bearing (see `docs/design/semantic_assumptions.md`, A1-A5). Each node is
-represented by paired files—metadata plus content—with stable projection
+universal carrier surface for the workspace. "Universal" means every node type
+must be representable in the source-tree materialization (see
+`docs/design/completeness_model.md` and `docs/design/semantic_assumptions.md`,
+A1-A5). "Authoritative" here means globally complete and intent-bearing. Each
+node is represented by paired files—metadata plus content—with stable projection
 identity so changes on disk translate into deterministic events and replayable
 graph state.
 
@@ -16,12 +18,18 @@ graph state.
   `nodes/research/hypothesis.meta.yaml` →
   `(source_tree, nodes/research/hypothesis.meta.yaml, hypothesis)`. Content
   files share the anchor but do not carry projection hints.
+- **Naming:** paths and anchors should be human-meaningful and deterministic;
+  UUIDs are a last resort when no stable human label exists. This naming
+  expectation applies across all node types represented in the source-tree
+  surface.
 - **UUIDs:** `id` and `meta.projection_hints.uuid` default to
   `anchor_uuid("source_tree", path, anchor)`; when a UUID is already present
   (e.g., porcelain rename/move), the planner preserves it while refreshing
   `path`/`anchor`/`slug` so identity stays stable across reprojection.
-- **Tags:** nodes MUST include `projection:source_tree` (in addition to type or
-  domain tags) so porcelain and viewers can filter by origin.
+- **Tags:** nodes MAY include `projection:source_tree` (in addition to type or
+  domain tags) to signal source-tree-native editing semantics and origin. This
+  tag does not scope representation; the source-tree must represent all node
+  types regardless of tag.
 - **Ordering:** default deterministic ordering is lexical by `(path, anchor)`;
   `meta.order.position` / `meta.order.key` MAY override per-node ordering for
   projections that need stable sibling sequences.
@@ -30,7 +38,9 @@ graph state.
 
 - Each node owns one machine-written metadata file `*.meta.yaml` plus one or
   more human-editable content files (`*.content.md`, `.py`, `.ipynb`, etc.), all
-  under the configured nodes directory.
+  under the configured nodes directory. This pairing applies to all represented
+  nodes, not only those tagged `projection:source_tree`.
+  Metadata decorates payloads; it does not obscure them.
 - Legacy single-file `*.yaml` nodes are unsupported; the projection refuses when
   such files are present.
 - Projection hints live **only** in the metadata file:
@@ -48,6 +58,9 @@ graph state.
   envelope timestamps but are not used for identity.
 - Content files carry no projection hints and no schema requirements; body
   formats persist as written.
+- When a payload has a natural native form (text, image, binary, etc.), it is
+  materialized in that form so opening the file in a native tool works without
+  Rhizome-specific extraction.
 
 ## Structural Edges
 
@@ -81,6 +94,8 @@ graph state.
 - Round-trip: `filesystem → events → reducer → snapshot → exporter` rebuilds the
   same paired files (metadata with projection hints, content as written) modulo
   whitespace formatting; re-running the projection after replay MUST be a no-op.
+  This applies to the universal source-tree surface, not a projection-scoped
+  subset.
 
 ## Jurisdiction Boundaries
 

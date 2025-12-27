@@ -8,17 +8,20 @@ round-trip expectations in terms of existing behavior.
 
 ## 1. Source-Tree as a Conveyance Surface
 
-The source-tree is a projection surface with conveyance guarantees. It is not
-epistemically privileged over other globally complete projections for
+The source-tree is a universal carrier surface with conveyance guarantees. It
+is not epistemically privileged over other globally complete projections for
 interpretation.
 
-- It is structurally special because it can represent information emitted by
-  multiple projections within a single retained surface.
+- It is structurally special because it must represent information emitted by
+  all projections within a single retained surface.
 - It is not epistemically privileged for meaning; it is a persistence and
   conveyance surface.
 
 Its authority derives from global completeness and intent-bearing diffs, not
 from special status.
+
+High intelligibility implies native accessibility: when a payload has a natural
+form, the source-tree should materialize it in that form.
 
 ---
 
@@ -28,8 +31,10 @@ The source-tree is expected to be a superset projection in the following sense:
 
 - For any projection P, properties representable in both P and the source-tree
   must remain representable after round-trip through the source-tree.
-- The source-tree should be able to carry projection-derived structure without
-  discarding it.
+- The source-tree must be able to carry projection-derived structure without
+  discarding it, as part of its universal representation role.
+ - Metadata must remain adjacent to payloads so native tools can consume
+   materialized files without Rhizome-specific extraction.
 
 This is a conveyance guarantee, not an interpretation guarantee.
 
@@ -52,9 +57,10 @@ information can be retained and re-expressed.
 
 Round-trip guarantees are expressed as a projection contract:
 
-- P → source-tree → P' must not lose representable semantic information.
+- P → source-tree → P' must not lose representable semantic information for any
+  node type that the source-tree can carry.
 - P' may differ in presentation or ordering but must preserve identities and
-  representable structure.
+  representable structure across the universal surface.
 
 This aligns with existing projection round-trip expectations.
 
@@ -71,7 +77,8 @@ This aligns with existing projection round-trip expectations.
 
 ## 6. Non-Goals and Explicit Exclusions
 
-- No “authoritative editing surface” claim.
+- No “authoritative editing surface” claim beyond completeness and intent
+  assumptions.
 - No persistence policy changes.
 - No projection equivalence escalation beyond A1/A2.
 - No new APIs, schemas, commands, or code changes.
