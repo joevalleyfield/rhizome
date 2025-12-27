@@ -59,26 +59,38 @@ def _clear_worktree(dest: Path) -> None:
             child.unlink()
 
 
-def _is_source_tree_node(node: Node) -> bool:
+def _slugify(text: str) -> str:
+    slug = "".join(ch if ch.isalnum() or ch == "-" else "-" for ch in text.strip().lower())
+    return "-".join(part for part in slug.split("-") if part)
+
+
+def _fallback_anchor(node: Node) -> str:
+    base = _slugify(node.name or "")
+    if not base:
+        base = "node"
+    if node.id:
+        return f"{base}-{node.id[:8]}"
+    return base
+
+
+def _materialization_path(node: Node) -> Path:
     hints = node.meta.projection_hints or {}
-    if hints.get("source") == ORIGIN:
-        return True
-    return f"projection:{ORIGIN}" in node.meta.tags
+    rel_path = hints.get("path")
+    if isinstance(rel_path, str) and rel_path:
+        path = Path(rel_path)
+        if not path.name.endswith(META_SUFFIX):
+            path = path.with_suffix(META_SUFFIX)
+        return path
+    anchor = _fallback_anchor(node)
+    return Path("nodes") / "fallback" / node.type / f"{anchor}{META_SUFFIX}"
 
 
 def _materialize_nodes(graph: BackboneGraph, dest: Path) -> None:
     dest.mkdir(parents=True, exist_ok=True)
     _clear_worktree(dest)
     for node in graph.nodes.values():
-        if not _is_source_tree_node(node):
-            continue
-        hints = node.meta.projection_hints or {}
-        rel_path = hints.get("path")
-        if not rel_path:
-            continue
+        rel_path = _materialization_path(node)
         path = dest / rel_path
-        if not path.name.endswith(META_SUFFIX):
-            path = path.with_suffix(META_SUFFIX)
         path.parent.mkdir(parents=True, exist_ok=True)
         dump_node(node, path)
 
