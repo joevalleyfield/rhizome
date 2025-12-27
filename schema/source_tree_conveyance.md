@@ -8,8 +8,8 @@ round-trip expectations in terms of existing behavior.
 
 ## 1. Source-Tree as a Conveyance Surface
 
-The source-tree is a universal carrier surface with conveyance guarantees. It
-is not epistemically privileged over other globally complete projections for
+The source-tree is a universal carrier surface with conveyance guarantees. It is
+not epistemically privileged over other globally complete projections for
 interpretation.
 
 - It is structurally special because it must represent information emitted by
@@ -23,6 +23,8 @@ from special status.
 High intelligibility implies native accessibility: when a payload has a natural
 form, the source-tree should materialize it in that form.
 
+Explicitly forbidden: no node may exist only in a non-persistent projection.
+
 ---
 
 ## 2. Superset Representation
@@ -33,8 +35,8 @@ The source-tree is expected to be a superset projection in the following sense:
   must remain representable after round-trip through the source-tree.
 - The source-tree must be able to carry projection-derived structure without
   discarding it, as part of its universal representation role.
- - Metadata must remain adjacent to payloads so native tools can consume
-   materialized files without Rhizome-specific extraction.
+- Metadata must remain adjacent to payloads so native tools can consume
+  materialized files without Rhizome-specific extraction.
 
 This is a conveyance guarantee, not an interpretation guarantee.
 

@@ -9,6 +9,8 @@ node is represented by paired files—metadata plus content—with stable projec
 identity so changes on disk translate into deterministic events and replayable
 graph state.
 
+Explicitly forbidden: no node may exist only in a non-persistent projection.
+
 ## Identity and Anchors
 
 - **Origin:** `source_tree`
