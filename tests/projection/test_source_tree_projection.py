@@ -351,8 +351,13 @@ def test_carrier_materialization_preserves_node_kind(tmp_path: Path) -> None:
 
     materialize_source_tree_carrier(graph, tmp_path)
     carrier_root = tmp_path / ".rhizome" / "projections" / ORIGIN / "worktree"
-    expected = carrier_root / "nodes" / "fallback" / "message" / "hello-world-msg-12345678.meta.yaml"
+    expected = carrier_root / "nodes" / "fallback" / "message" / "hello-world-msg-1234.meta.yaml"
 
     assert expected.exists()
     materialized = load_node(expected)
     assert materialized.type == "message"
+
+    diagnostics = tmp_path / ".rhizome" / "projections" / ORIGIN / "diagnostics.jsonl"
+    assert diagnostics.exists()
+    payload = diagnostics.read_text(encoding="utf-8").strip().splitlines()
+    assert payload, "expected fallback diagnostics when projection hints are absent"

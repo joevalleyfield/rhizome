@@ -19,8 +19,8 @@ kind or suppressing membership.
 
 ## Deliverables
 
-- Define a diagnostic signal for nodes whose payloads cannot yet be
-  materialized natively.
+- Define a diagnostic signal for nodes whose payloads cannot yet be materialized
+  natively.
 - Ensure diagnostics do not replace or retype the node.
 - Surface diagnostics in source-tree planning/materialization output.
 
