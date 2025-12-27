@@ -481,7 +481,7 @@ def plan_source_tree_changes(
         events.append(_event("edge_created", {"edge": _edge_to_mapping(edge, use_provenance=True)}, ts, actor, context))
 
     # Deletions
-    delete_nodes = sorted(node_id for node_id, node in canonical.nodes.items() if _is_source_tree_node(node) and node_id not in planned_nodes)
+    delete_nodes = sorted(node_id for node_id in canonical.nodes if node_id not in planned_nodes)
     for node_id in delete_nodes:
         events.append(_event("node_deleted", {"id": node_id}, ts, actor, context))
 
