@@ -1811,9 +1811,10 @@ def _handle_init(args: argparse.Namespace) -> int:
             json.dumps({"format": "rhizome-workspace", "version": 1}, indent=2) + "\n",
             encoding="utf-8",
         )
-    config_path = workspace_configuration_path(root)
-    if not config_path.exists():
-        write_default_workspace_configuration(root)
+    if not args.bare:
+        config_path = workspace_configuration_path(root)
+        if not config_path.exists():
+            write_default_workspace_configuration(root)
     (marker / RHIZOME_EVENTS_DIR).mkdir(parents=True, exist_ok=True)
     print(f"initialized Rhizome workspace at {root}")
     return 0
@@ -1883,9 +1884,10 @@ def _handle_init(args: argparse.Namespace) -> int:
             json.dumps({"format": "rhizome-workspace", "version": 1}, indent=2) + "\n",
             encoding="utf-8",
         )
-    config_path = workspace_configuration_path(root)
-    if not config_path.exists():
-        write_default_workspace_configuration(root)
+    if not args.bare:
+        config_path = workspace_configuration_path(root)
+        if not config_path.exists():
+            write_default_workspace_configuration(root)
     (marker / RHIZOME_EVENTS_DIR).mkdir(parents=True, exist_ok=True)
     print(f"initialized Rhizome workspace at {root}")
     return 0
@@ -1995,6 +1997,11 @@ def _add_ingest(subparsers: argparse._SubParsersAction[argparse.ArgumentParser])
 def _add_init(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     init = subparsers.add_parser("init", help="initialize a Rhizome workspace")
     init.add_argument("path", nargs="?", default=Path("."), type=Path, help="workspace root path")
+    init.add_argument(
+        "--bare",
+        action="store_true",
+        help="create boundary marker only (no workspace declaration)",
+    )
 
 
 def _add_help(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:

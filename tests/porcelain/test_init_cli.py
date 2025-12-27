@@ -18,3 +18,14 @@ def test_init_creates_marker_and_artifacts(tmp_path: Path, monkeypatch) -> None:
     assert workspace_configuration_path(tmp_path).is_file()
     assert (marker / "events").is_dir()
     assert not (marker / "events" / "events.jsonl").exists()
+
+
+def test_init_bare_skips_workspace_declaration(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.chdir(tmp_path)
+
+    assert main(["init", "--bare"]) == 0
+
+    marker = tmp_path / RHIZOME_ROOT_MARKER
+    assert marker.is_dir()
+    assert (marker / "manifest.json").is_file()
+    assert not workspace_configuration_path(tmp_path).exists()

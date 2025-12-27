@@ -16,8 +16,8 @@ workspace).
 
 ## Goal
 
-Define and implement `rhizome init` behavior that defaults to a minimal workspace
-configuration but supports an explicit marker-only mode.
+Define and implement `rhizome init` behavior that defaults to a minimal
+workspace configuration but supports an explicit marker-only mode.
 
 ## Deliverables
 
