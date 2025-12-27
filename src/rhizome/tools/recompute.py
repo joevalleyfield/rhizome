@@ -16,6 +16,7 @@ from rhizome.event_log import EventLogEntry, append_events, replay_events
 from rhizome.graph import BackboneGraph, apply_event, reduce_events
 from rhizome.snapshot import snapshot_dict
 from rhizome.canonical_snapshot import snapshot_identity
+from rhizome.projection.auto_advance import auto_advance_complete_projection
 from rhizome.workspace import WorkspaceRefusal, require_workspace_context
 
 
@@ -77,13 +78,21 @@ def apply_batch(
         }
 
     append_events(log_path, batch_events)
-    return {
+    auto_result = auto_advance_complete_projection(log_path)
+    result = {
         "status": "ok",
         "preview": False,
         "applied": len(entries),
         "snapshot_id": ident["snapshot_id"],
         "canonical_version": ident["canonical_version"],
     }
+    if auto_result.status != "ok":
+        result["projection_sync"] = {
+            "status": auto_result.status,
+            "projection": auto_result.projection,
+            "error": auto_result.error,
+        }
+    return result
 
 
 def _load_batch(path: Optional[Path]) -> List[Dict[str, object]]:

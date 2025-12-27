@@ -21,8 +21,8 @@ def _run_snapshot_view(log_path: Path) -> str:
 def _prepare_combined_log(context) -> Path:
     log_path = getattr(context, "combined_log", None)
     if log_path is None:
-        with tempfile.NamedTemporaryFile(suffix=".jsonl", delete=False) as tmp:
-            log_path = Path(tmp.name)
+        temp_dir = Path(tempfile.mkdtemp(prefix="rhizome-combined-log-"))
+        log_path = temp_dir / "events.jsonl"
         context.combined_log = log_path
     ensure_workspace_root(log_path.parent)
     return log_path

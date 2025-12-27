@@ -22,6 +22,9 @@ def test_init_creates_marker_and_artifacts(tmp_path: Path, monkeypatch) -> None:
 
 def test_init_bare_skips_workspace_declaration(tmp_path: Path, monkeypatch) -> None:
     monkeypatch.chdir(tmp_path)
+    config_path = workspace_configuration_path(tmp_path)
+    if config_path.exists():
+        config_path.unlink()
 
     assert main(["init", "--bare"]) == 0
 

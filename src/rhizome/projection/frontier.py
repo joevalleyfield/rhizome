@@ -18,6 +18,8 @@ class ProjectionFrontier:
     projection: str
     log_hash: Optional[str]
     log_length: int
+    synced: bool = True
+    error: Optional[str] = None
 
 
 def projection_frontier_path(root: Path, projection: str) -> Path:
@@ -52,10 +54,22 @@ def load_projection_frontier(root: Path, projection: str) -> Optional[Projection
     log_length = data.get("log_length")
     if not isinstance(log_length, int):
         raise ValueError("projection frontier log_length must be an integer")
+    synced = data.get("synced", True)
+    if not isinstance(synced, bool):
+        raise ValueError("projection frontier synced must be a boolean")
+    error = data.get("error")
+    if error is not None and not isinstance(error, str):
+        raise ValueError("projection frontier error must be a string")
     name = data.get("projection") or projection
     if not isinstance(name, str):
         raise ValueError("projection frontier projection must be a string")
-    return ProjectionFrontier(projection=name, log_hash=log_hash, log_length=log_length)
+    return ProjectionFrontier(
+        projection=name,
+        log_hash=log_hash,
+        log_length=log_length,
+        synced=synced,
+        error=error,
+    )
 
 
 def write_projection_frontier(root: Path, frontier: ProjectionFrontier) -> Path:
@@ -67,6 +81,8 @@ def write_projection_frontier(root: Path, frontier: ProjectionFrontier) -> Path:
         "projection": frontier.projection,
         "log_hash": frontier.log_hash,
         "log_length": frontier.log_length,
+        "synced": frontier.synced,
+        "error": frontier.error,
     }
     path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     return path
@@ -74,7 +90,7 @@ def write_projection_frontier(root: Path, frontier: ProjectionFrontier) -> Path:
 
 def refresh_projection_frontier(root: Path, projection: str, log_path: Path) -> ProjectionFrontier:
     log_hash, log_length = _log_head(log_path)
-    frontier = ProjectionFrontier(projection=projection, log_hash=log_hash, log_length=log_length)
+    frontier = ProjectionFrontier(projection=projection, log_hash=log_hash, log_length=log_length, synced=True)
     write_projection_frontier(root, frontier)
     return frontier
 
@@ -83,5 +99,20 @@ def projection_frontier_matches(root: Path, projection: str, log_path: Path) -> 
     frontier = load_projection_frontier(root, projection)
     if frontier is None:
         return True
+    if not frontier.synced:
+        return False
     log_hash, _ = _log_head(log_path)
     return frontier.log_hash == log_hash
+
+
+def mark_projection_desynchronized(root: Path, projection: str, log_path: Path, *, reason: str) -> ProjectionFrontier:
+    log_hash, log_length = _log_head(log_path)
+    frontier = ProjectionFrontier(
+        projection=projection,
+        log_hash=log_hash,
+        log_length=log_length,
+        synced=False,
+        error=reason,
+    )
+    write_projection_frontier(root, frontier)
+    return frontier

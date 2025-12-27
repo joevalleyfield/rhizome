@@ -1,6 +1,7 @@
 import json
 from pathlib import Path
 
+from rhizome.projection.frontier import projection_frontier_path
 from rhizome.tools import recompute
 from rhizome.event_log import replay_events
 
@@ -76,6 +77,7 @@ def test_recompute_persists_on_success(tmp_path: Path, workspace_marker):
 
     assert result["status"] == "ok"
     assert result["preview"] is False
+    assert projection_frontier_path(tmp_path, "source-tree").is_file()
     # log should now contain the applied events with hashes
     events = list(replay_events(log_path))
     assert len(events) == 2
