@@ -12,6 +12,7 @@ without overpromising usability.
 - Awkward is acceptable; omission is forbidden.
 - Fallback representation preserves membership and identity, not necessarily
   usability.
+- Fallback representation must not retype nodes into annotations.
 
 ## Acceptable Fallback Forms (Non-Exhaustive)
 

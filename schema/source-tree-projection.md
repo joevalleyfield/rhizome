@@ -41,8 +41,10 @@ Explicitly forbidden: no node may exist only in a non-persistent projection.
 - Each node owns one machine-written metadata file `*.meta.yaml` plus one or
   more human-editable content files (`*.content.md`, `.py`, `.ipynb`, etc.), all
   under the configured nodes directory. This pairing applies to all represented
-  nodes, not only those tagged `projection:source_tree`.
-  Metadata decorates payloads; it does not obscure them.
+  nodes, not only those tagged `projection:source_tree`. Metadata decorates
+  payloads; it does not obscure them.
+- Node kind is preserved: non-annotation nodes MUST NOT be retyped as
+  annotations for fallback or materialization.
 - Legacy single-file `*.yaml` nodes are unsupported; the projection refuses when
   such files are present.
 - Projection hints live **only** in the metadata file:
