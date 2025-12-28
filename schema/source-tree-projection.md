@@ -65,6 +65,9 @@ Explicitly forbidden: no node may exist only in a non-persistent projection.
 - When a payload has a natural native form (text, image, binary, etc.), it is
   materialized in that form so opening the file in a native tool works without
   Rhizome-specific extraction.
+- External artifacts referenced by Definitions are semantic dependencies; if a
+  referenced resource is missing, replay fails even if execution could have
+  proceeded with runtime state.
 
 ## Structural Edges
 

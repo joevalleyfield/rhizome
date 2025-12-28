@@ -19,6 +19,10 @@ node-type proliferation with a stable, tool-agnostic mechanism.
 This contract underpins notebook semantics, viewer surfaces, and federated
 execution domains.
 
+Annotations are non-authoritative metadata. They may record provenance,
+observations, metrics, and narrative, but they may not be the sole carrier of
+information required for replay.
+
 ---
 
 ## 2. Annotation Envelope

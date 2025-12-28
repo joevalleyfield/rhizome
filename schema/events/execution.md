@@ -78,6 +78,13 @@ Required invariants:
 - Artifacts MUST be addressable independently of projections.
 - Inline display of artifacts in a document or UI is a projection only.
 
+### Execution Metrics
+
+- Metrics describe realization, not meaning.
+- Metrics attach to execution-to-materialization edges as metadata.
+- Metrics enable cost-aware caching and recomputation policy; they do not alter
+  canonical semantics.
+
 ### Acceptance / Apply Boundary
 
 Execution MAY produce proposals or diffs, but these are not applied to canonical

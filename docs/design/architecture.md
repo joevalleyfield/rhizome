@@ -16,15 +16,17 @@ These invariants constrain the system design to prevent semantic drift.
    Definition nodes. There is no special "message" node type.
 4. **Annotations Are Metadata Only.** Annotations label or describe; they do not
    carry primary content.
-5. **Context Is Assembled.** Context (order, grouping, flow) is derived from
+5. **Derived Results Are Materializations.** Derived outputs may be persisted
+   for economic reasons but are non-authoritative and invalidatable.
+6. **Context Is Assembled.** Context (order, grouping, flow) is derived from
    edges by projections. It is not a stored primitive.
-6. **Projections May Be Biased.** Projections can impose structure (e.g.,
+7. **Projections May Be Biased.** Projections can impose structure (e.g.,
    specific sorting) for usability. The ontology itself must remain neutral.
-7. **Filesystem Structure Is an Affordance.** Paths and filenames help humans
+8. **Filesystem Structure Is an Affordance.** Paths and filenames help humans
    navigate but do not define identity or semantic meaning.
-8. **Identity Is Independent of Presentation.** Unique IDs allow nodes to
+9. **Identity Is Independent of Presentation.** Unique IDs allow nodes to
    persist across renames, moves, and recontextualization.
-9. **No Silent Semantic Promotion.** Concepts (like directory depth) do not
+10. **No Silent Semantic Promotion.** Concepts (like directory depth) do not
    become semantic truth without explicit events.
 
 ## 2. Data Model
@@ -37,6 +39,7 @@ Nodes represent entities that exist independently of context.
 
 - **Definitions:** Carrier nodes for content (text, media, data). A chat message
   is simply a Definition node containing an utterance.
+- **Instances:** Non-authoritative realizations that do not carry payload.
 - **Identity:** Stable, opaque identifiers hidden from the user but essential
   for the system.
 

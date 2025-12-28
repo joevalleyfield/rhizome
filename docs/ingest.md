@@ -45,6 +45,12 @@ Notes:
   supported yet.
 - Refusals should describe what was inferred and why import stopped.
 
+## Semantic Resources vs Runtime Context
+
+- External artifacts referenced by Definitions are semantic dependencies.
+- Runtime state (environment, cache, transient files) is not canonical input.
+- Replay failure due to missing resources is distinct from execution failure.
+
 ## Shell completion
 
 Source the completion script to expose import commands:
