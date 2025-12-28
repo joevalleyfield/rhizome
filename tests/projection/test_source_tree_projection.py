@@ -339,8 +339,8 @@ def test_carrier_materialization_preserves_node_kind(tmp_path: Path) -> None:
         pytest.skip("git required for carrier materialization")
 
     node = Node(
-        type="message",
-        id="msg-1234567890",
+        type="definition",
+        id="def-1234567890",
         name="Hello World",
         semantic=SemanticSection(inputs=[], outputs=[], edges=[]),
         body=BodySection(format="text", content="hello"),
@@ -351,11 +351,11 @@ def test_carrier_materialization_preserves_node_kind(tmp_path: Path) -> None:
 
     materialize_source_tree_carrier(graph, tmp_path)
     carrier_root = tmp_path / ".rhizome" / "projections" / ORIGIN / "worktree"
-    expected = carrier_root / "nodes" / "fallback" / "message" / "hello-world-msg-1234.meta.yaml"
+    expected = carrier_root / "nodes" / "fallback" / "definition" / "hello-world-def-1234.meta.yaml"
 
     assert expected.exists()
     materialized = load_node(expected)
-    assert materialized.type == "message"
+    assert materialized.type == "definition"
 
     diagnostics = tmp_path / ".rhizome" / "projections" / ORIGIN / "diagnostics.jsonl"
     assert diagnostics.exists()

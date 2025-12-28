@@ -1,0 +1,23 @@
+type: annotation
+id: f9a7ba5c-3177-528b-a848-c674826b7236
+name: Section B
+semantic:
+  inputs: []
+  outputs: []
+  edges: []
+body:
+  format: markdown
+  content: Content B
+meta:
+  tags:
+  - heading
+  - h2
+  - projection:markdown
+  projection_hints:
+    source: markdown
+    path: /Users/tim/Documents/Projects/rhizome/tests/data/markdown/simple.md
+    anchor: section-b
+    slug: section-b
+    uuid: f9a7ba5c-3177-528b-a848-c674826b7236
+  order:
+    position: 3
