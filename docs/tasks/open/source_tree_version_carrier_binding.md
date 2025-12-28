@@ -41,6 +41,8 @@ not only to metadata stating that interpretation occurred.
 - Projection advancement that claims success MUST leave behind a concrete,
   inspectable artifact.
 - Frontier metadata alone is insufficient to represent a complete projection.
+- Materialization must preserve node kind; Definitions carry payloads and must
+  not be retyped as annotations.
 
 ## Deliverables
 
@@ -50,6 +52,8 @@ not only to metadata stating that interpretation occurred.
   - materializes the projected tree into the carrier,
   - produces a new version identifier (e.g. commit or equivalent),
   - and records that identifier as part of the projection frontier.
+- Bind carrier revisions to the base snapshot used for reconciliation so the
+  carrier corresponds to a concrete surface state, not the full canonical graph.
 - Support both:
   - working-tree-backed carriers (for interactive use),
   - and bare carriers (for non-interactive or headless workflows).

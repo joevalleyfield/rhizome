@@ -26,6 +26,9 @@ surface changes that cannot be expressed as events.
 - A refusal path for surface-local edits that cannot be lifted into events.
 - A frontier record (event position + interpreter + projection) used to gate
   advancing the complete projection.
+- Synchrony checks operate against the projection's base snapshot (or refuse if
+  missing), not against an unrelated canonical graph state.
+- Synchrony mismatches refuse; no automatic repair.
 
 ## Acceptance criteria
 
@@ -38,7 +41,7 @@ surface changes that cannot be expressed as events.
 - No bidirectional reconciliation or snapshot-first workflows.
 - No changes to event schema or projection formats.
 
-## Open questions
+## Decisions (Locked)
 
-- Should the synchrony frontier be stored with configuration or alongside
-  projection metadata?
+- Synchrony frontier is projection metadata, not configuration.
+- Synchrony frontier explicitly records base snapshot identity.
