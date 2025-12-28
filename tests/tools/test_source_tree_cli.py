@@ -62,6 +62,7 @@ def test_source_tree_snapshot_outputs_ids(tmp_path: Path) -> None:
             "--rewrite-manifest",
             str(manifest_path),
             "--apply",
+            "--import",
         ],
         check=True,
         capture_output=True,
