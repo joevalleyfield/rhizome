@@ -8,6 +8,8 @@ from pathlib import Path
 from typing import Optional, Tuple
 
 from rhizome.event_log import replay_events
+from rhizome.snapshot import load_snapshot, snapshot_dict
+from rhizome.canonical_snapshot import snapshot_identity
 
 FRONTIER_FORMAT = "rhizome-projection-frontier"
 FRONTIER_VERSION = 1
@@ -22,6 +24,7 @@ class ProjectionFrontier:
     error: Optional[str] = None
     carrier_kind: Optional[str] = None
     carrier_revision: Optional[str] = None
+    base_snapshot_id: Optional[str] = None
 
 
 def projection_frontier_path(root: Path, projection: str) -> Path:
@@ -68,6 +71,9 @@ def load_projection_frontier(root: Path, projection: str) -> Optional[Projection
     carrier_revision = data.get("carrier_revision")
     if carrier_revision is not None and not isinstance(carrier_revision, str):
         raise ValueError("projection frontier carrier_revision must be a string")
+    base_snapshot_id = data.get("base_snapshot_id")
+    if base_snapshot_id is not None and not isinstance(base_snapshot_id, str):
+        raise ValueError("projection frontier base_snapshot_id must be a string")
     name = data.get("projection") or projection
     if not isinstance(name, str):
         raise ValueError("projection frontier projection must be a string")
@@ -79,6 +85,7 @@ def load_projection_frontier(root: Path, projection: str) -> Optional[Projection
         error=error,
         carrier_kind=carrier_kind,
         carrier_revision=carrier_revision,
+        base_snapshot_id=base_snapshot_id,
     )
 
 
@@ -95,13 +102,20 @@ def write_projection_frontier(root: Path, frontier: ProjectionFrontier) -> Path:
         "error": frontier.error,
         "carrier_kind": frontier.carrier_kind,
         "carrier_revision": frontier.carrier_revision,
+        "base_snapshot_id": frontier.base_snapshot_id,
     }
     path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
     return path
 
 
 def refresh_projection_frontier(
-    root: Path, projection: str, log_path: Path, *, carrier_kind: Optional[str] = None, carrier_revision: Optional[str] = None
+    root: Path,
+    projection: str,
+    log_path: Path,
+    *,
+    carrier_kind: Optional[str] = None,
+    carrier_revision: Optional[str] = None,
+    base_snapshot_id: Optional[str] = None,
 ) -> ProjectionFrontier:
     log_hash, log_length = _log_head(log_path)
     frontier = ProjectionFrontier(
@@ -111,19 +125,34 @@ def refresh_projection_frontier(
         synced=True,
         carrier_kind=carrier_kind,
         carrier_revision=carrier_revision,
+        base_snapshot_id=base_snapshot_id,
     )
     write_projection_frontier(root, frontier)
     return frontier
 
 
-def projection_frontier_matches(root: Path, projection: str, log_path: Path) -> bool:
+def projection_frontier_matches(
+    root: Path,
+    projection: str,
+    log_path: Path,
+    *,
+    base_snapshot_path: Optional[Path] = None,
+) -> bool:
     frontier = load_projection_frontier(root, projection)
     if frontier is None:
         return True
     if not frontier.synced:
         return False
     log_hash, _ = _log_head(log_path)
-    return frontier.log_hash == log_hash
+    if frontier.log_hash != log_hash:
+        return False
+    if frontier.base_snapshot_id and base_snapshot_path:
+        if not base_snapshot_path.exists():
+            return False
+        graph = load_snapshot(base_snapshot_path)
+        ident = snapshot_identity(snapshot_dict(graph))
+        return ident.get("snapshot_id") == frontier.base_snapshot_id
+    return True
 
 
 def mark_projection_desynchronized(
@@ -134,6 +163,7 @@ def mark_projection_desynchronized(
     reason: str,
     carrier_kind: Optional[str] = None,
     carrier_revision: Optional[str] = None,
+    base_snapshot_id: Optional[str] = None,
 ) -> ProjectionFrontier:
     log_hash, log_length = _log_head(log_path)
     frontier = ProjectionFrontier(
@@ -144,6 +174,7 @@ def mark_projection_desynchronized(
         error=reason,
         carrier_kind=carrier_kind,
         carrier_revision=carrier_revision,
+        base_snapshot_id=base_snapshot_id,
     )
     write_projection_frontier(root, frontier)
     return frontier

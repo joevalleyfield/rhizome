@@ -14,7 +14,11 @@ from rhizome.graph import BackboneGraph, reduce_events
 from rhizome.projection.source_tree import plan_source_tree_changes
 from rhizome.snapshot import load_snapshot, save_snapshot, snapshot_dict
 from rhizome.snapshot_resolver import apply_manifest, resolve_snapshot_id
-from rhizome.projection.frontier import projection_frontier_matches
+from rhizome.projection.frontier import (
+    load_projection_frontier,
+    projection_frontier_matches,
+    refresh_projection_frontier,
+)
 from rhizome.projection.source_tree_apply import apply_source_tree_events
 from rhizome.workspace import (
     WorkspaceRefusal,
@@ -123,7 +127,13 @@ def main(argv: list[str] | None = None) -> int:
         require_projection_scope(nodes_context, projection)
     except WorkspaceRefusal as exc:
         return _refuse(exc.reason.value)
-    if not projection_frontier_matches(nodes_context.root_path, projection, args.log):
+    base_snapshot = _base_snapshot_path(nodes_context.root_path, projection)
+    if not projection_frontier_matches(
+        nodes_context.root_path,
+        projection,
+        args.log,
+        base_snapshot_path=base_snapshot,
+    ):
         return _refuse("projection_frontier_mismatch")
 
     if args.import_mode:
@@ -172,7 +182,6 @@ def main(argv: list[str] | None = None) -> int:
 
     canonical = _load_canonical(args.log)
 
-    base_snapshot = _base_snapshot_path(nodes_context.root_path, projection)
     base_snapshot.parent.mkdir(parents=True, exist_ok=True)
     surface_graph = _build_surface_graph(
         args.nodes_dir,
@@ -181,6 +190,16 @@ def main(argv: list[str] | None = None) -> int:
         context=args.context,
     )
     save_snapshot(surface_graph, base_snapshot)
+    base_ident = snapshot_identity(snapshot_dict(surface_graph))
+    current = load_projection_frontier(nodes_context.root_path, projection)
+    refresh_projection_frontier(
+        nodes_context.root_path,
+        projection,
+        args.log,
+        carrier_kind=current.carrier_kind if current else None,
+        carrier_revision=current.carrier_revision if current else None,
+        base_snapshot_id=base_ident["snapshot_id"],
+    )
 
     if args.snapshot:
         args.snapshot.parent.mkdir(parents=True, exist_ok=True)
