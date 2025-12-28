@@ -17,13 +17,15 @@ base snapshot is missing.
 
 ## Deliverables
 
-- Decide whether to refuse, require privileged mode, or treat the operation as
-  create-only when no base snapshot exists.
+- Adopt a bootstrap policy when no base snapshot exists:
+  - Require an explicit privileged mode (`--import`) to proceed.
+  - Default behavior is refusal without a base snapshot.
 - Document and implement the chosen policy.
 
 ## Acceptance Criteria
 
-- Base snapshot absence results in a deterministic, explicit behavior.
+- Base snapshot absence results in a deterministic refusal unless `--import`
+  is explicitly requested.
 - The behavior is documented and consistent with completeness semantics.
 
 ## Non-Goals
