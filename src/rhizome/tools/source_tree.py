@@ -12,7 +12,7 @@ from rhizome.canonical_snapshot import snapshot_identity
 from rhizome.event_log import EventLogEntry, replay_events
 from rhizome.graph import BackboneGraph, reduce_events
 from rhizome.projection.source_tree import plan_source_tree_changes
-from rhizome.snapshot import save_snapshot, snapshot_dict
+from rhizome.snapshot import load_snapshot, save_snapshot, snapshot_dict
 from rhizome.snapshot_resolver import apply_manifest, resolve_snapshot_id
 from rhizome.projection.frontier import projection_frontier_matches
 from rhizome.projection.source_tree_apply import apply_source_tree_events
@@ -32,6 +32,24 @@ def _load_canonical(log_path: Path) -> BackboneGraph:
     graph = BackboneGraph()
     if log_path.exists():
         reduce_events(graph, replay_events(log_path))
+    return graph
+
+
+def _base_snapshot_path(root: Path, projection: str) -> Path:
+    return root / ".rhizome" / "projections" / projection / "base_snapshot.json"
+
+
+def _load_base_snapshot(root: Path, projection: str) -> BackboneGraph:
+    path = _base_snapshot_path(root, projection)
+    if not path.exists():
+        raise FileNotFoundError(path)
+    return load_snapshot(path)
+
+
+def _build_surface_graph(nodes_dir: Path, *, timestamp: str | None, actor: str | None, context: str | None) -> BackboneGraph:
+    events = plan_source_tree_changes(nodes_dir, BackboneGraph(), timestamp=timestamp, actor=actor, context=context)
+    graph = BackboneGraph()
+    reduce_events(graph, _as_log_entries(events))
     return graph
 
 
@@ -108,7 +126,13 @@ def main(argv: list[str] | None = None) -> int:
     if not projection_frontier_matches(nodes_context.root_path, projection, args.log):
         return _refuse("projection_frontier_mismatch")
 
-    canonical = _load_canonical(args.log)
+    if args.import_mode:
+        canonical = BackboneGraph()
+    else:
+        try:
+            canonical = _load_base_snapshot(nodes_context.root_path, projection)
+        except FileNotFoundError:
+            return _refuse("projection_base_snapshot_missing")
     try:
         events = plan_source_tree_changes(
             args.nodes_dir, canonical, timestamp=args.timestamp, actor=args.actor, context=args.context
@@ -147,6 +171,16 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     canonical = _load_canonical(args.log)
+
+    base_snapshot = _base_snapshot_path(nodes_context.root_path, projection)
+    base_snapshot.parent.mkdir(parents=True, exist_ok=True)
+    surface_graph = _build_surface_graph(
+        args.nodes_dir,
+        timestamp=args.timestamp,
+        actor=args.actor,
+        context=args.context,
+    )
+    save_snapshot(surface_graph, base_snapshot)
 
     if args.snapshot:
         args.snapshot.parent.mkdir(parents=True, exist_ok=True)

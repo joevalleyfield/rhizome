@@ -24,8 +24,8 @@ base snapshot is missing.
 
 ## Acceptance Criteria
 
-- Base snapshot absence results in a deterministic refusal unless `--import`
-  is explicitly requested.
+- Base snapshot absence results in a deterministic refusal unless `--import` is
+  explicitly requested.
 - The behavior is documented and consistent with completeness semantics.
 
 ## Non-Goals
