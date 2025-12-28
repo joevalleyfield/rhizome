@@ -31,6 +31,10 @@ def projection_frontier_path(root: Path, projection: str) -> Path:
     return root / ".rhizome" / "projections" / projection / "frontier.json"
 
 
+def projection_base_snapshot_path(root: Path, projection: str) -> Path:
+    return root / ".rhizome" / "projections" / projection / "base_snapshot.json"
+
+
 def _log_head(log_path: Path) -> Tuple[Optional[str], int]:
     last_hash: Optional[str] = None
     count = 0

@@ -16,6 +16,7 @@ from rhizome.snapshot import load_snapshot, save_snapshot, snapshot_dict
 from rhizome.snapshot_resolver import apply_manifest, resolve_snapshot_id
 from rhizome.projection.frontier import (
     load_projection_frontier,
+    projection_base_snapshot_path,
     projection_frontier_matches,
     refresh_projection_frontier,
 )
@@ -39,12 +40,8 @@ def _load_canonical(log_path: Path) -> BackboneGraph:
     return graph
 
 
-def _base_snapshot_path(root: Path, projection: str) -> Path:
-    return root / ".rhizome" / "projections" / projection / "base_snapshot.json"
-
-
 def _load_base_snapshot(root: Path, projection: str) -> BackboneGraph:
-    path = _base_snapshot_path(root, projection)
+    path = projection_base_snapshot_path(root, projection)
     if not path.exists():
         raise FileNotFoundError(path)
     return load_snapshot(path)
@@ -127,7 +124,7 @@ def main(argv: list[str] | None = None) -> int:
         require_projection_scope(nodes_context, projection)
     except WorkspaceRefusal as exc:
         return _refuse(exc.reason.value)
-    base_snapshot = _base_snapshot_path(nodes_context.root_path, projection)
+    base_snapshot = projection_base_snapshot_path(nodes_context.root_path, projection)
     if not projection_frontier_matches(
         nodes_context.root_path,
         projection,
