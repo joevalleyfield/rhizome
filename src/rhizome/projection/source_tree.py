@@ -398,7 +398,7 @@ def _derive_structural_edges(planned: Dict[str, _PlannedNode], path_for_id: Dict
             )
 
     # Next edges within each sibling set.
-    for parent_path, child_paths in children.items():
+    for _parent_path, child_paths in children.items():
         sorted_children = sorted(child_paths, key=lambda p: _order_key(planned[id_for_path[p]].node, p))
         for idx in range(len(sorted_children) - 1):
             current_path = sorted_children[idx]

@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from typing import Dict, Iterable, List, Optional, Tuple
 
 from .event_log import EventLogEntry
-from .nodes import BodySection, MetaSection, Node, NodeValidationError, SemanticSection, load_node
+from .nodes import BodySection, MetaSection, Node, NodeValidationError, SemanticSection
 from rhizome.projection.identity import anchor_uuid, tag_for_origin
 from rhizome.projection.metadata import validate_projection_metadata
 from rhizome.tools.chunker import Chunk, ChunkReason, validate_chunks

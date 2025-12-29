@@ -5,10 +5,8 @@ import subprocess
 from pathlib import Path
 
 from rhizome.event_log import append_events
-from rhizome.graph import BackboneGraph
 from rhizome.nodes import Node, BodySection, MetaSection, SemanticSection
 from dataclasses import asdict
-from rhizome.snapshot import snapshot_dict
 
 
 def _write_log(log_path: Path) -> None:

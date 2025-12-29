@@ -14,7 +14,7 @@ import threading
 import time
 from pathlib import Path
 from queue import Empty, Queue
-from typing import Any, Callable, Dict, List, Optional, Tuple, Union
+from typing import Any, Callable, Dict, List, Optional, Union
 
 READ_POLL_SECONDS = 0.01
 INIT_TIMEOUT_SECONDS = 1.0

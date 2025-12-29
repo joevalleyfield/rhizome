@@ -96,7 +96,7 @@ def test_projection_uuid_round_trip(tmp_path: Path) -> None:
     assert rc == 0
 
     re_graph = reduce_events(BackboneGraph(), replay_events(log2))
-    for node_id, hints in anchors.items():
+    for _node_id, hints in anchors.items():
         if not hints:
             continue
         anchor = hints.get("anchor")

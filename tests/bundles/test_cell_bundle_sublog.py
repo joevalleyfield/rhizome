@@ -4,7 +4,7 @@ from pathlib import Path
 from typing import Dict, List
 
 from rhizome.bundles import bundle_from_graph, bundle_to_event_sublog
-from rhizome.event_log import EventLogEntry, append_events, replay_events
+from rhizome.event_log import append_events, replay_events
 from rhizome.graph import BackboneGraph, reduce_events
 from rhizome.view import view_graph_dot
 

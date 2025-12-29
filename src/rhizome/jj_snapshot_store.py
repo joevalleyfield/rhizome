@@ -7,7 +7,6 @@ object store layout but operate on plain files so unit tests remain hermetic.
 
 from __future__ import annotations
 
-import hashlib
 from pathlib import Path
 from typing import Optional
 

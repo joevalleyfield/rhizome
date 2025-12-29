@@ -107,7 +107,7 @@ def _collect_annotations_by_target(graph: BackboneGraph) -> Dict[str, List[Annot
                 state["role"] = edge.role
 
     grouped: Dict[str, List[AnnotationView]] = {}
-    for key, state in sorted(attachment_state.items()):
+    for _key, state in sorted(attachment_state.items()):
         annotation = cast(Node, state["annotation"])
         target = cast(str, state["target"])
         role = state.get("role") if isinstance(state.get("role"), str) else None
@@ -230,7 +230,7 @@ def view_graph_dot(graph: BackboneGraph, show_projection: bool = False) -> str:
     for node_id, node in node_items:
         attrs = _dot_attrs_for_node(node_id, node)
         lines.append(f'  "{node_id}" [{attrs}];')
-    for edge_id, edge in edge_items:
+    for _edge_id, edge in edge_items:
         annotation_view = annotation_lookup.get((edge.from_id, edge.to_id))
         label_parts = [edge.role or edge.type]
         if annotation_view and annotation_view.path:

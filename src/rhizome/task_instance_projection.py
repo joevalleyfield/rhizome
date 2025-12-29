@@ -107,11 +107,11 @@ def _summary_meta_to_mapping(meta: TemplateSummaryMeta) -> Dict[str, str]:
 
 def _section_to_mapping(section: object) -> Dict[str, object]:
     return {
-        "name": getattr(section, "name"),
-        "canonical_name": getattr(section, "canonical_name"),
-        "content": getattr(section, "content"),
-        "required": getattr(section, "required"),
-        "order": getattr(section, "order"),
+        "name": section.name,
+        "canonical_name": section.canonical_name,
+        "content": section.content,
+        "required": section.required,
+        "order": section.order,
     }
 
 

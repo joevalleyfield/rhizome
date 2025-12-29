@@ -7,7 +7,6 @@ from pathlib import Path
 import pytest
 
 from rhizome.porcelain.cli import main
-from rhizome.workspace import RHIZOME_ROOT_MARKER
 
 
 def test_log_shows_recent_events(tmp_path: Path, monkeypatch, capsys) -> None:

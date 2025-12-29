@@ -1,5 +1,4 @@
 from pathlib import Path
-import shutil
 
 from rhizome.tools import recompute
 from rhizome.event_log import replay_events

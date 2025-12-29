@@ -262,7 +262,7 @@ def test_classify_source_tree_paths() -> None:
 def test_source_tree_delete_emits_edge_and_node_deletes(tmp_path: Path) -> None:
     workspace = tmp_path
     nodes_dir = workspace / "nodes"
-    alpha_path = _write_node(workspace, "nodes/alpha.meta.yaml", body="Alpha")
+    _write_node(workspace, "nodes/alpha.meta.yaml", body="Alpha")
     beta_path = _write_node(workspace, "nodes/beta.meta.yaml", body="Beta")
 
     initial_events = plan_source_tree_changes(nodes_dir, canonical=BackboneGraph(), timestamp=TS)

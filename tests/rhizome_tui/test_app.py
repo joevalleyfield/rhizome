@@ -10,7 +10,7 @@ from textual.widgets import Static, TextArea
 
 from rhizome_tui.app import LobbyDocument, RhizomeTuiApp
 from rhizome_tui.projection import IdentityProjection, ProjectionRegistry, projection_registry, TreeEntry, TreeModel
-from rhizome_tui.substrate import DetailSection, FilterDefinition, FilterState, SnapshotSource
+from rhizome_tui.substrate import DetailSection, FilterDefinition, FilterState
 from rhizome.tools.chunker import Chunk, ChunkReason
 from rhizome.porcelain import events
 from rhizome.workspace import LEGACY_ROOT_MARKER, RHIZOME_ROOT_MARKER, write_default_workspace_configuration
@@ -1299,8 +1299,6 @@ def test_title_and_heading_caret_alignment_is_exact() -> None:
         async with app.run_test() as pilot:
             await pilot.pause(None)
             await pilot.press("enter")
-            tree = app.tree_widget
-
             # Title activation should place the caret on the first line.
             app.activate_title_detail()
             detail = app.query_one("#detail", TextArea)
@@ -1548,7 +1546,7 @@ def test_return_to_lobby_via_palette_preserves_edits() -> None:
             tree = app.tree_widget
             assert str(tree.root.label) == "Workspace lobby"
             await pilot.press("enter")
-            labels = [str(child.data.label) for child in _heading_nodes(tree) if getattr(child, "data", None)]
+            _labels = [str(child.data.label) for child in _heading_nodes(tree) if getattr(child, "data", None)]
             current_arch = next(
                 child
                 for child in _heading_nodes(tree)

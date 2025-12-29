@@ -41,8 +41,8 @@ def apply_source_tree_events(
             anchor = (log_path if log_path.is_dir() else log_path.parent).resolve()
             raise SystemExit(
                 f"refused: missing {RHIZOME_ROOT_MARKER} (or {LEGACY_ROOT_MARKER}) under {anchor}"
-            )
-        raise SystemExit(f"refused: {exc.reason.value}")
+            ) from exc
+        raise SystemExit(f"refused: {exc.reason.value}") from exc
 
     stamped: List[dict] = []
     for raw in events:

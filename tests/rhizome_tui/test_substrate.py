@@ -2,7 +2,6 @@ import json
 from typing import Iterable
 from pathlib import Path
 
-import pytest
 
 from rhizome.event_log import replay_events
 from rhizome.event_log import EventLogEntry

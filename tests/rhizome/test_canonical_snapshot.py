@@ -5,7 +5,6 @@ import pathlib
 import pytest
 
 from rhizome.canonical_snapshot import (
-    CANONICAL_VERSION,
     CanonicalSerializationError,
     canonicalize_epoch_header,
     canonicalize_snapshot,

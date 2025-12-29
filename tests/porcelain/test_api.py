@@ -1,5 +1,4 @@
 from pathlib import Path
-import shutil
 
 from rhizome.porcelain import api
 from rhizome.workspace import RHIZOME_ROOT_MARKER, write_default_workspace_configuration

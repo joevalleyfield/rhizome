@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import shutil
 import subprocess
 from pathlib import Path
 
@@ -224,7 +223,6 @@ def test_porcelain_rename_refreshes_projection_hints(tmp_path: Path) -> None:
 
 def test_source_tree_refuses_cross_root(tmp_path: Path) -> None:
     workspace = tmp_path
-    nodes_dir = workspace / "nodes"
     _write_node(workspace, "nodes/alpha.meta.yaml", "Alpha")
 
     external = tmp_path.parent / "external_nodes"
@@ -435,7 +433,6 @@ def test_source_tree_refuses_when_multiple_projections_declared(tmp_path: Path) 
 
 def test_porcelain_source_tree_refuses_cross_root(tmp_path: Path) -> None:
     workspace = tmp_path
-    nodes_dir = workspace / "nodes"
     _write_node(workspace, "nodes/alpha.meta.yaml", "Alpha")
 
     external = tmp_path.parent / "external_nodes"

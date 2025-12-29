@@ -5,9 +5,8 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
-from typing import Dict, List
+from typing import List
 
-from rhizome.porcelain import reload
 from rhizome.porcelain.gate import RecomputeGate
 from rhizome.porcelain.events import chunk_edit_event
 

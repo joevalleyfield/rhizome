@@ -416,8 +416,8 @@ class DetailSection:
 
     def render_lines(self) -> List[str]:
         lines: List[str] = [self.title + ":"]
-        for field in self.fields:
-            lines.append(f"- {field.label}: {field.value}")
+        for field_entry in self.fields:
+            lines.append(f"- {field_entry.label}: {field_entry.value}")
         if self.body:
             if self.fields:
                 lines.append("")

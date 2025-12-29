@@ -10,7 +10,7 @@ import sys
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, List, Sequence, Tuple, Optional, Dict
+from typing import List, Sequence, Tuple, Optional, Dict
 
 
 @dataclass(frozen=True)

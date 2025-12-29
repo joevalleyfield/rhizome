@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Dict, List
 
-import pytest
 
 from rhizome.bundles import bundle_from_graph
 from rhizome.event_log import EventLogEntry

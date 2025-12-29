@@ -1,7 +1,6 @@
 """Shared projection metadata validator coverage."""
 
 from pathlib import Path
-import shutil
 
 from rhizome.flows.simple_flow import build_flow
 from rhizome.markdown import parse_markdown_bundle

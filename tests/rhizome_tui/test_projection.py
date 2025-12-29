@@ -11,7 +11,6 @@ from rhizome_tui.projection import (
     NodeListProjection,
     NotebookProjection,
     ProjectionRegistry,
-    TaskTemplateProjection,
     TreeModel,
     projection_registry,
     render_detail,

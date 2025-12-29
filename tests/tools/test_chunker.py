@@ -45,7 +45,7 @@ def test_chunker_matches_fixture(tmp_path: Path, sample_task_doc_text: str):
     fixture = json.loads(Path("tests/data/chunks/sample_task_doc.json").read_text(encoding="utf-8"))
     expected = fixture[0]["chunks"]
     assert len(chunks) == len(expected)
-    for chunk, expect in zip(chunks, expected):
+    for chunk, expect in zip(chunks, expected, strict=False):
         assert chunk.chunk_id == expect["chunk_id"]
         assert chunk.start == expect["start"]
         assert chunk.end == expect["end"]
@@ -68,7 +68,7 @@ def test_chunker_matches_symbol_fixture(tmp_path: Path, sample_task_doc_text: st
     fixture = json.loads(Path("tests/data/chunks/sample_task_doc_symbols.json").read_text(encoding="utf-8"))
     expected = fixture[0]["chunks"]
     assert len(chunks) == len(expected)
-    for chunk, expect in zip(chunks, expected):
+    for chunk, expect in zip(chunks, expected, strict=False):
         assert chunk.chunk_id == expect["chunk_id"]
         assert chunk.start == expect["start"]
         assert chunk.end == expect["end"]
@@ -108,7 +108,7 @@ def test_chunker_overlapping_semantic_roles():
     assert all_chunks[1].start == 7 and all_chunks[1].end == 20
     assert all_chunks[0].start < all_chunks[1].start < all_chunks[0].end
 
-    for chunk, expect in zip(all_chunks, fixture):
+    for chunk, expect in zip(all_chunks, fixture, strict=False):
         assert chunk.chunk_id == expect["chunk_id"]
         assert chunk.semantic_role == expect["semantic_role"]
         assert chunk.reasons[0].reason_kind == expect["reasons"][0]["reason_kind"]

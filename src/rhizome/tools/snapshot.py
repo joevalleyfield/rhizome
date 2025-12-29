@@ -12,7 +12,7 @@ from rhizome.graph import BackboneGraph, reduce_events
 from rhizome.snapshot import diff_snapshots, load_snapshot, save_snapshot, snapshot_to_json, snapshot_dict
 from rhizome.canonical_snapshot import snapshot_identity
 from rhizome.snapshot_resolver import apply_manifest, resolve_snapshot_id
-from rhizome.view import graph_to_json, view_graph, view_graph_dot
+from rhizome.view import view_graph, view_graph_dot
 
 
 def _build_graph_from_log(log_path: Path) -> BackboneGraph:

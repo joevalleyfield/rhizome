@@ -33,7 +33,7 @@ def test_overlapping_semantic_roles_with_provided_spans():
     # spans intentionally overlap; ensure they are preserved with distinct roles
     assert all_chunks[0].start < all_chunks[1].start < all_chunks[0].end
 
-    for chunk, expect in zip(all_chunks, fixture):
+    for chunk, expect in zip(all_chunks, fixture, strict=False):
         assert chunk.chunk_id == expect["chunk_id"]
         assert chunk.semantic_role == expect["semantic_role"]
         assert chunk.reasons[0].reason_kind == expect["reasons"][0]["reason_kind"]
@@ -59,6 +59,6 @@ def test_python_folding_with_semantic_roles():
     assert chunks
     assert len(chunks) == len(fixture)
     assert all(chunk.semantic_role and chunk.semantic_role.get("kind") == "block" for chunk in chunks)
-    for chunk, expect in zip(chunks, fixture):
+    for chunk, expect in zip(chunks, fixture, strict=False):
         assert chunk.chunk_id == expect["chunk_id"]
         assert chunk.reasons[0].reason_kind == expect["reasons"][0]["reason_kind"]

@@ -4,7 +4,6 @@ from pathlib import Path
 
 from rhizome.bundles import bundle_to_event_sublog, load_bundle
 from rhizome.graph import BackboneGraph, reduce_events
-from rhizome.event_log import replay_events
 from rhizome.view import view_graph, view_graph_dot
 
 
@@ -18,7 +17,7 @@ def test_bundle_sublog_replay_and_view() -> None:
     # Hash chain should be recomputed and contiguous.
     assert sublog
     assert sublog[0].prev is None
-    for prev, curr in zip(sublog, sublog[1:]):
+    for prev, curr in zip(sublog, sublog[1:], strict=False):
         assert curr.prev == prev.hash
 
     # Replay sublog and ensure it contains only the bundle nodes/edges.

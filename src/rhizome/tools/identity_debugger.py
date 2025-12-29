@@ -7,7 +7,7 @@ import json
 import sys
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Dict, Iterable, List, Sequence
+from typing import Dict, Iterable, List, Sequence
 
 from rhizome.task_instances import TaskInstance, discover_task_instances
 from rhizome.task_identity import validate_template_uuid

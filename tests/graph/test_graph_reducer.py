@@ -1,10 +1,9 @@
 from pathlib import Path
-from typing import List
 
 import pytest
 
 from rhizome.event_log import EventLogEntry
-from rhizome.graph import BackboneGraph, GraphEdge, apply_event, reduce_events
+from rhizome.graph import BackboneGraph, apply_event, reduce_events
 from rhizome.nodes import load_node
 
 

@@ -6,14 +6,13 @@ import argparse
 import yaml
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Iterable, List, Optional
+from typing import List, Optional
 
 from rhizome.task_instance_projection import instance_to_mapping
 from rhizome.task_instances import (
     TaskInstance,
     TaskInstanceMeta,
     TaskInstanceStatus,
-    TemplateSummary,
     template_summary_from_mapping,
 )
 from rhizome.task_templates import TaskTemplate, discover_task_templates

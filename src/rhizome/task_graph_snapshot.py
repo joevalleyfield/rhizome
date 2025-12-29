@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Dict, Iterable
+from typing import Dict
 
 from rhizome.graph import BackboneGraph, GraphEdge
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection

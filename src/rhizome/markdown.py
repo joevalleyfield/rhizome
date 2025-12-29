@@ -116,7 +116,7 @@ def parse_markdown_bundle(path: Path) -> BundleProposal:
     prev_id_at_level: Dict[int, str] = {}
     last_sibling_at_level: Dict[int, str] = {}
 
-    for idx, heading, node_id, anchor_uuid_hint in heading_infos:
+    for _idx, heading, node_id, anchor_uuid_hint in heading_infos:
 
         level = heading.level
         parent_level = level - 1

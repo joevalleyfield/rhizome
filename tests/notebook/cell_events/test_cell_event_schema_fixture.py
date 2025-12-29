@@ -1,7 +1,6 @@
 import json
 from pathlib import Path
 
-import yaml
 
 from rhizome.event_log import EventLogEntry
 from rhizome.graph import BackboneGraph, reduce_events

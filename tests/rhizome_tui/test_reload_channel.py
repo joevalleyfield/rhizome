@@ -4,7 +4,6 @@ from pathlib import Path
 import pytest
 
 from rhizome_tui.app import RhizomeTuiApp
-from rhizome.tools.chunker import Chunk
 
 
 def _make_event(chunk_id: str, start: int, end: int) -> dict[str, object]:

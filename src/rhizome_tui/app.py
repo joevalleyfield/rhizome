@@ -36,7 +36,6 @@ from rhizome_tui.substrate import (
     GraphSource,
     FilterState,
     LogSource,
-    ReducerSource,
     SnapshotSource,
 )
 

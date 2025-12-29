@@ -1,15 +1,12 @@
 from __future__ import annotations
 
 import json
-import shutil
 import subprocess
 from pathlib import Path
 
 from dataclasses import asdict
 
-from rhizome.nodes import Node, MetaSection, BodySection, SemanticSection, SemanticEdge
-from rhizome.snapshot import save_snapshot
-from rhizome.graph import BackboneGraph
+from rhizome.nodes import Node, MetaSection, BodySection, SemanticSection
 from rhizome.event_log import append_events
 from rhizome.projection.source_tree import META_SUFFIX, CONTENT_MARKER
 from rhizome.workspace import RHIZOME_ROOT_MARKER, write_default_workspace_configuration
@@ -43,7 +40,6 @@ def test_source_tree_snapshot_outputs_ids(tmp_path: Path) -> None:
     _write_sample_node(nodes_dir)
 
     # Pre-seed a log so apply can append.
-    graph = BackboneGraph()
     append_events(log_path, [])
     manifest = {"entries": [{"old_snapshot_id": "rh:snap:500416b0ae17bd99b8001c2a7f8715c809bc3c9a04a9978740d9fa11f89e2fdb", "new_snapshot_id": "rh:snap:rewritten"}]}
     manifest_path.write_text(json.dumps(manifest), encoding="utf-8")

@@ -109,7 +109,7 @@ def parse_transcript(path: Path) -> List[Message]:
         )
         turn_index += 1
 
-    for line_number, line in enumerate(lines, start=1):
+    for _line_number, line in enumerate(lines, start=1):
         match = _ROLE_PATTERN.match(line)
         if match:
             label = match.group("label")
@@ -392,7 +392,10 @@ def project_transcript(
         return [_append_message_event(msg, path_str, ts, ns) for msg in messages]
 
     nodes = [_structural_node(msg, path_str) for msg in messages]
-    edges = [_structural_edge(prev, curr, path_str) for prev, curr in zip(messages, messages[1:])]
+    edges = [
+        _structural_edge(prev, curr, path_str)
+        for prev, curr in zip(messages, messages[1:], strict=False)
+    ]
     return {
         "nodes": nodes,
         "edges": edges,
@@ -422,7 +425,7 @@ def project_openai_json(
         nodes.extend(_structural_node(msg, conversation_path) for msg in messages)
         edges.extend(
             _structural_edge(prev, curr, conversation_path)
-            for prev, curr in zip(messages, messages[1:])
+            for prev, curr in zip(messages, messages[1:], strict=False)
         )
     return {
         "nodes": nodes,

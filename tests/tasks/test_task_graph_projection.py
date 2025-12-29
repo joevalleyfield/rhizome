@@ -1,7 +1,5 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import List
 
 from rhizome.canonical_snapshot import canonicalize_epoch_header, canonicalize_snapshot, epoch_id_from_header, snapshot_id_from_snapshot
 from rhizome.task_graph_projection import project_task_graph

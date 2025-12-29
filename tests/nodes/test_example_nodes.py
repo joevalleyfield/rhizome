@@ -49,7 +49,7 @@ def test_example_nodes_are_valid_schema(tmp_path: Path) -> None:
         try:
             load_node(node_path)
         except NodeValidationError as exc:  # pragma: no cover - should not happen
-            raise AssertionError(f"example node {node_path} failed validation: {exc}")
+            raise AssertionError(f"example node {node_path} failed validation: {exc}") from exc
 
 
 @pytest.mark.parametrize("node_path", EXAMPLE_NODE_PATHS)

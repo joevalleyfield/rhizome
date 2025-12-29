@@ -33,7 +33,7 @@ from rhizome.cli.annotation import (
 from rhizome.event_log import EventLogEntry, replay_events
 from rhizome.graph import BackboneGraph, reduce_events, GraphEdge
 from rhizome.ids import random_uuid
-from rhizome.nodes import BodySection, MetaSection, Node, SemanticEdge, SemanticSection, dump_node, load_node, node_from_dict
+from rhizome.nodes import BodySection, Node, dump_node, load_node, node_from_dict
 from rhizome.projection.resolve import resolve_node_any
 from rhizome.projection.source_tree import CONTENT_MARKER, META_SUFFIX, ORIGIN, plan_source_tree_changes
 from rhizome.projection.source_tree_apply import apply_source_tree_events
@@ -51,7 +51,6 @@ from rhizome.snapshot import load_snapshot, save_snapshot, snapshot_dict
 from rhizome.canonical_snapshot import snapshot_identity
 from rhizome.snapshot_resolver import apply_manifest, resolve_snapshot_id
 from rhizome.view import view_graph, view_graph_dot
-from rhizome.porcelain.gate import RecomputeGate
 from rhizome.workspace import (
     LEGACY_ROOT_MARKER,
     RHIZOME_EVENT_LOG_NAME,
@@ -538,7 +537,9 @@ def _handle_link(args: argparse.Namespace) -> int:
         if new_edge.type == "semantic":
             _ensure_no_semantic_cycle(graph, new_edge.from_id, new_edge.to_id)
     except ValueError as e:
-        raise SystemExit(f"linking {source.name or source.id} to {target.name or target.id} would create a cycle or is otherwise invalid: {e}")
+        raise SystemExit(
+            f"linking {source.name or source.id} to {target.name or target.id} would create a cycle or is otherwise invalid: {e}"
+        ) from e
 
     if edge_type == "annotation" and role in PROVENANCE_EDGE_ROLES:
         edge = build_provenance_edge_mapping(
@@ -644,7 +645,7 @@ def _handle_bundle_export(args: argparse.Namespace) -> int:
         return ("", node_id)
 
     # Helper to get children
-    def get_children(parent_id: str) -> List[str]:
+    def get_children(parent_id: str) -> list[str]:
         # Find edges from parent to children with role='section'
         children = []
         for edge in bundle_edges:
@@ -1976,9 +1977,9 @@ def _add_log(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) ->
     log.add_argument("--log", type=Path, default=None, help="event log file")
     log_sub = log.add_subparsers(dest="log_command", required=False)
 
-    append = log_sub.add_parser("append", help="append a JSON event from stdin")
+    log_sub.add_parser("append", help="append a JSON event from stdin")
 
-    replay = log_sub.add_parser("replay", help="replay log to stdout")
+    log_sub.add_parser("replay", help="replay log to stdout")
 
 
 def _add_ingest(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:

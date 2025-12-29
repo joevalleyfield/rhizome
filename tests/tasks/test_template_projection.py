@@ -3,7 +3,6 @@ from __future__ import annotations
 from pathlib import Path
 from textwrap import dedent
 
-import pytest
 
 from rhizome.task_templates import (
     discover_task_templates,

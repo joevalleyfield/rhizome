@@ -11,14 +11,14 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from typing import Dict, Iterable, List, Literal, Optional, Tuple
+from typing import Dict, List, Literal, Optional
 
 from rhizome.bundles import Bundle
 from rhizome.event_log import EventDict
 from rhizome.graph import BackboneGraph
 from rhizome.ids import random_uuid
 from rhizome.nodes import Node, NodeValidationError, node_from_dict
-from rhizome.projection.resolve import index_by_projection_uuid, resolve_node_any
+from rhizome.projection.resolve import index_by_projection_uuid
 from rhizome.provenance import PROVENANCE_EDGE_ROLES, ProvenanceEdgeInput, build_provenance_edge_mapping
 
 
@@ -182,11 +182,11 @@ def coerce_proposal(proposal: object) -> ProposalView:
     if isinstance(proposal, ProposalView):
         return proposal
     if hasattr(proposal, "bundle") and hasattr(proposal, "nodes") and hasattr(proposal, "edges"):
-        bundle_obj = getattr(proposal, "bundle")
+        bundle_obj = proposal.bundle
         if not isinstance(bundle_obj, Bundle):
             raise ValueError("proposal.bundle must be a Bundle")
-        nodes_list = getattr(proposal, "nodes")
-        edges_list = getattr(proposal, "edges")
+        nodes_list = proposal.nodes
+        edges_list = proposal.edges
         if not isinstance(nodes_list, list):
             raise ValueError("proposal.nodes must be a list")
         if not isinstance(edges_list, list):
@@ -352,8 +352,6 @@ def validate_bundle(proposal: ProposalView, canonical: BackboneGraph) -> List[Va
             )
             continue
 
-        from_node = proposal.nodes.get(from_resolved) or canonical.nodes.get(from_resolved)
-        to_node = proposal.nodes.get(to_resolved) or canonical.nodes.get(to_resolved)
         if edge.type == "semantic":
             if _would_cycle(edge.from_id, edge.to_id):
                 messages.append(

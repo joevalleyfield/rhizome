@@ -26,7 +26,7 @@ def test_split_and_join_lineage():
     split_spans = [(c["start"], c["end"]) for c in fixture["split"]]
     split_roles = [c["semantic_role"] for c in fixture["split"]]
     split_chunks = []
-    for span, role, expect in zip(split_spans, split_roles, fixture["split"]):
+    for span, role, expect in zip(split_spans, split_roles, fixture["split"], strict=False):
         produced = chunker.segment_text(
             text,
             doc_identity=fixture["doc"],

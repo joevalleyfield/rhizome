@@ -1,5 +1,4 @@
 from pathlib import Path
-import shutil
 
 from rhizome.porcelain import tui_bridge
 from rhizome.porcelain.gate import RecomputeGate

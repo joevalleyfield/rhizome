@@ -1,8 +1,6 @@
-from pathlib import Path
 
 from rhizome.event_log import EventLogEntry
 from rhizome.graph import BackboneGraph, reduce_events
-from rhizome.reducer.notebook_cells import apply_cell_event
 
 
 def _event(etype: str, payload: dict) -> EventLogEntry:

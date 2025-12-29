@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Dict
 
-from rhizome.graph import BackboneGraph, apply_event
+from rhizome.graph import BackboneGraph
 from rhizome.nodes import Node
 
 
