@@ -139,6 +139,13 @@ body:
   content: <verbatim message text>
 ```
 
+Notes:
+
+- Annotation content here is non-authoritative context or preview only.
+- Canonical message payload must be provided via event mode or accompanying
+  Definition nodes; annotations may not be the sole carrier of replay-critical
+  content.
+
 ### Edges
 
 For each adjacent pair `(i → i+1)`:
@@ -221,8 +228,8 @@ Tests validate:
 ## Reducer Expectations
 
 - Event mode: appends message events but does not modify semantic graph.
-- Structural mode: imports annotation nodes and `next` edges. No definition or
-  instance nodes appear in conversation projection.
+- Structural mode: imports annotation nodes and `next` edges for context. No
+  definition or instance nodes appear in structural bundles.
 - Projection metadata must be preserved and validated; replay rejects malformed
   metadata.
 

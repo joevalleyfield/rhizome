@@ -204,6 +204,10 @@ outputs:
 
 Notes:
 
+- Annotation content and outputs here are non-authoritative context or preview
+  only.
+- Canonical cell content and outputs are recorded via event mode; structural
+  annotations may not be the sole carrier of replay-critical content.
 - `outputs` may be omitted if not present.
 - `metadata.metadata` holds notebook-native metadata; the name is preserved for
   compatibility with markdown/source-tree projection conventions (`metadata` as

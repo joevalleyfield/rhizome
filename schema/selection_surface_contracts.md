@@ -78,10 +78,13 @@ or schema beyond documenting current contracts.
   - annotation node: conversation_message
   - semantic edge: next
 - Properties:
-  - annotation: role, body.content (verbatim), projection metadata
+  - annotation: role, body.content (verbatim preview), projection metadata
   - edge: projection metadata
 - Traversals:
   - linear next-edge chain in transcript order
+- Notes:
+- annotation body content is non-authoritative preview; canonical payload lives
+  in Definition nodes or event mode.
 
 ## Notebook projection surface
 
@@ -92,10 +95,14 @@ or schema beyond documenting current contracts.
   - annotation node: notebook_cell
   - semantic edge: next
 - Properties:
-  - annotation: cell_type, metadata, body.content, outputs, projection metadata
+  - annotation: cell_type, metadata, body.content (preview), outputs (preview),
+    projection metadata
   - edge: projection metadata
 - Traversals:
   - linear next-edge chain by cell order
+- Notes:
+- annotation content/outputs are non-authoritative preview; canonical payload
+  lives in event mode.
 
 ## Source-tree projection surface
 
