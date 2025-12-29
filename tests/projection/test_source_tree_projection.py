@@ -352,8 +352,10 @@ def test_carrier_materialization_preserves_node_kind(tmp_path: Path) -> None:
     materialize_source_tree_carrier(graph, tmp_path)
     carrier_root = tmp_path / ".rhizome" / "projections" / ORIGIN / "worktree"
     expected = carrier_root / "nodes" / "fallback" / "definition" / "hello-world-def-1234.meta.yaml"
+    content_path = carrier_root / "nodes" / "fallback" / "definition" / "hello-world-def-1234.content.txt"
 
     assert expected.exists()
+    assert content_path.read_text(encoding="utf-8") == "hello"
     materialized = load_node(expected)
     assert materialized.type == "definition"
 

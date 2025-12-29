@@ -19,14 +19,14 @@ consistent with the source-tree planner’s paired content conventions.
 
 - Carrier serialization writes paired content files for text-like payloads
   (e.g., `anchor.content.md`, `anchor.content.txt`, etc.).
-- Metadata YAML preserves identity/kind/edges and references the content
-  without reinterpreting it.
+- Metadata YAML preserves identity/kind/edges and references the content without
+  reinterpreting it.
 - Diagnostics when a body format cannot be emitted natively.
 
 ## Acceptance criteria
 
-- Source-tree serialization produces human-openable content files for
-  supported formats without losing canonical fields.
+- Source-tree serialization produces human-openable content files for supported
+  formats without losing canonical fields.
 - Round-trip through `filesystem → events → snapshot → exporter` preserves the
   body content and format.
 - No payload content is forced into annotation bodies.
@@ -35,3 +35,8 @@ consistent with the source-tree planner’s paired content conventions.
 
 - No changes to node kinds or canonical serialization formats.
 - No new CLI flags or projection types.
+
+## Closure
+
+- Status: closed
+- Closed on: 2025-01-14

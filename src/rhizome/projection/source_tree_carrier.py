@@ -15,6 +15,7 @@ from rhizome.nodes import dump_node, Node
 
 ORIGIN = "source_tree"
 META_SUFFIX = ".meta.yaml"
+CONTENT_MARKER = ".content."
 
 CARRIER_KIND = "git"
 CARRIER_DIRNAME = "worktree"
@@ -106,6 +107,20 @@ def _fallback_diagnostic(node: Node, rel_path: Path) -> dict:
     }
 
 
+def _content_diagnostic(node: Node, rel_path: Path, reason: str) -> dict:
+    return {
+        "projection_origin": ORIGIN,
+        "finding": {
+            "rule_id": "SOURCE_TREE_NATIVE_PAYLOAD_MISSING",
+            "message": reason,
+            "severity": "warning",
+            "node_id": node.id,
+            "node_type": node.type,
+            "path": rel_path.as_posix(),
+        },
+    }
+
+
 def _write_diagnostics(path: Path, diagnostics: List[dict]) -> None:
     if not diagnostics:
         if path.exists():
@@ -114,6 +129,62 @@ def _write_diagnostics(path: Path, diagnostics: List[dict]) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = "\n".join(json.dumps(entry) for entry in diagnostics) + "\n"
     path.write_text(payload, encoding="utf-8")
+
+
+def _extension_for_format(fmt: Optional[str]) -> str:
+    mapping = {
+        "markdown": ".md",
+        "text": ".txt",
+        "python": ".py",
+        "notebook": ".ipynb",
+    }
+    if not fmt:
+        return ".txt"
+    if fmt in mapping:
+        return mapping[fmt]
+    if fmt.startswith("."):
+        return fmt
+    return f".{fmt}"
+
+
+def _write_native_payload(node: Node, rel_meta_path: Path, dest: Path) -> List[dict]:
+    diagnostics: List[dict] = []
+    anchor = rel_meta_path.name[: -len(META_SUFFIX)]
+    content = node.body.content
+
+    if isinstance(content, str):
+        ext = _extension_for_format(node.body.format)
+        filename = f"{anchor}{CONTENT_MARKER}{ext.lstrip('.')}"
+        path = dest / rel_meta_path.parent / filename
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(content, encoding="utf-8")
+        return diagnostics
+
+    if isinstance(content, dict):
+        for name, payload in content.items():
+            if not isinstance(name, str) or not isinstance(payload, str):
+                diagnostics.append(
+                    _content_diagnostic(
+                        node,
+                        rel_meta_path,
+                        "non-string content map entries cannot be serialized natively",
+                    )
+                )
+                continue
+            path = dest / rel_meta_path.parent / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(payload, encoding="utf-8")
+        return diagnostics
+
+    if content is not None:
+        diagnostics.append(
+            _content_diagnostic(
+                node,
+                rel_meta_path,
+                "payload format cannot be serialized natively",
+            )
+        )
+    return diagnostics
 
 
 def _materialize_nodes(graph: BackboneGraph, dest: Path) -> List[dict]:
@@ -128,6 +199,7 @@ def _materialize_nodes(graph: BackboneGraph, dest: Path) -> List[dict]:
         path = dest / rel_path
         path.parent.mkdir(parents=True, exist_ok=True)
         dump_node(node, path)
+        diagnostics.extend(_write_native_payload(node, rel_path, dest))
     return diagnostics
 
 
