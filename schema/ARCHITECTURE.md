@@ -7,6 +7,10 @@ It describes what is authoritative, how external artifacts enter canonical
 state, how events are produced and consumed, and how the Backbone Graph is
 maintained.
 
+Purpose: define schema-level architectural layers and canonicalization
+boundaries. This document focuses on how external artifacts become events and
+how the reducer maintains authoritative state.
+
 ---
 
 ## 1. System Overview
@@ -18,7 +22,7 @@ Input Modality (prompt • gesture • programmatic)
    ↓
 Local Model / Parser (suggestions only)
    ↓
-Projection Surfaces (canonicalization)
+Intake Pipelines (canonicalization)
    ↓
 Event Log (append-only, validated, hash-chained)
    ↓
@@ -30,7 +34,7 @@ Storage / Policy Layer
 ```
 
 **Flow:**  
-Intent → heuristic suggestion → **projection** → event → replay → graph →
+Intent → heuristic suggestion → **intake pipeline** → event → replay → graph →
 snapshot/log.
 
 Rhizome merges three properties:
@@ -60,10 +64,11 @@ They never modify canonical state.
 
 ---
 
-### 2.2 Projection Surfaces (Authoritative)
+### 2.2 Intake Pipelines (Canonicalization)
 
-Projection surfaces convert _external artifacts_ into **canonical Rhizome
-events** or **structural bundles**.
+Intake pipelines convert _external artifacts_ into **canonical Rhizome events**
+or **structural bundles**. Render projections are downstream views and do not
+produce canonical events.
 
 They define:
 
@@ -74,8 +79,8 @@ They define:
 - **structural or event shapes** for each surface
 - **reducer-safe semantics**
 
-Projection surfaces are fully specified in `schema/*-projection.md`. Chunk-
-producing projections MUST attach reasons per `schema/chunk_reason.md` (symbols
+Intake pipeline rules are fully specified in `schema/*-projection.md`. Chunk-
+producing pipelines MUST attach reasons per `schema/chunk_reason.md` (symbols
 first, folding optional, heuristics otherwise) so segmentation stays auditable;
 see fixtures under `tests/data/chunks/`.
 
@@ -83,7 +88,7 @@ Projection authority is scoped by workspace jurisdiction: canonical projections
 operate only within a workspace root boundary, and external material requires
 explicit import with provenance. See `schema/workspace-root.md`.
 
-Authoritative surfaces:
+Authoritative intake pipelines:
 
 | Surface      | Schema Document                     | Modes               |
 | ------------ | ----------------------------------- | ------------------- |
@@ -91,12 +96,12 @@ Authoritative surfaces:
 | Notebook     | `schema/notebook-projection.md`     | events / structural |
 | Conversation | `schema/conversation-projection.md` | events / structural |
 
-All surfaces share the **universal projection identity** and use the **shared
+All pipelines share the **universal projection identity** and use the **shared
 projection-metadata validator**.
 
-Projections sit **between** parsing heuristics and the event log.  
+Intake pipelines sit **between** parsing heuristics and the event log.  
 They are the _only_ producers of canonical state derived from external
-artifacts.
+artifacts. Render projections are downstream views only.
 
 ---
 
@@ -178,9 +183,11 @@ The authoritative semantic state produced by reducer replay.
 
 Three first-class node kinds:
 
-- **Definition Node** – canonical unit of knowledge, structural or executable
-- **Instance Node** – application of definitions or combinators
-- **Annotation Node** – commentary, narrative, layout, provenance
+- **Definition Node** – canonical unit of knowledge and the sole payload
+  carrier
+- **Instance Node** – non-authoritative realizations that do not carry payload
+- **Annotation Node** – non-authoritative metadata (commentary, provenance,
+  layout hints)
 
 Edge kinds:
 

@@ -1,5 +1,9 @@
 # Rhizome Architecture
 
+Purpose: record the invariant semantic model and the separation between
+canonical graph truth and projection-derived surfaces. This is the normative
+design anchor for architecture-level invariants.
+
 Rhizome is a graph-based knowledge management system. It separates the
 **canonical graph** (truth) from **projections** (human interfaces).
 
@@ -74,6 +78,8 @@ Instead, these structures are composed.
 ## 4. Projections and Surfaces
 
 A **Projection** interprets the graph into a human-usable form (Surface).
+Intake pipelines (external artifacts → events) are distinct and documented in
+`schema/ARCHITECTURE.md`.
 
 - **Responsibility:** Querying the graph, filtering nodes, resolving
   relationships, and rendering the view.
@@ -102,7 +108,8 @@ Data flows through a loop of ingestion, projection, and reconciliation.
 
 Data enters via events.
 
-- Example: A chat importer emits `CreateNode` events for utterances and
+- Example: A chat importer (intake pipeline) emits `CreateNode` events for
+  utterances and
   `CreateEdge` events for their sequence.
 
 ### 6.2 Projection

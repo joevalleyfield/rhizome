@@ -7,6 +7,10 @@ semantic graph system. This document orients new engineers to the architecture
 as it stands **after** the reprioritization of identity, projection surfaces,
 and reducer safety rails.
 
+Purpose: provide onboarding context and rationale for the current architecture.
+This is explanatory, not normative; canonical invariants live in
+`docs/design/architecture.md` and `schema/ARCHITECTURE.md`.
+
 It explains:
 
 - what problem Rhizome solves,
@@ -71,7 +75,7 @@ This reduces the system to a small set of principles:
 - structure is produced by **projection**,
 - meaning is carried by **events**,
 - truth is defined by **replay**,
-- context resides in **annotations**,
+- context is **projection-derived**,
 - and identity derives from **projection anchors**.
 
 Everything in Rhizome flows from these.
@@ -91,7 +95,7 @@ Real-world usage showed:
 
 This forced an inversion:
 
-**Projection surfaces became the front door of the system**,  
+**Intake pipelines became the front door of the system**,  
 not the parser or notebook semantics.
 
 Identity stability and projection metadata now form the foundation under all
@@ -100,7 +104,6 @@ higher layers.
 As a result, Rhizome is:
 
 - **projection-centric**,
-- **annotation-first**,
 - **event-rich**,
 - and capable of hosting multiple execution domains coherently.
 
@@ -138,6 +141,8 @@ Annotations provide:
 They are the universal mechanism for extending the graph without modifying
 definition/instance semantics.
 
+Annotations are non-authoritative metadata and do not carry primary payload.
+
 ---
 
 ### **Layer 2 — Event Metadata**
@@ -155,9 +160,10 @@ deterministically.
 
 ---
 
-### **Layer 3 — Projection Surfaces**
+### **Layer 3 — Intake Pipelines (Canonicalization)**
 
-Projection is the universal transformation mechanism:
+Intake pipelines are the universal transformation mechanism for external
+artifacts:
 
 - Source Tree → structural nodes + section edges
 - Notebook → cell events or annotation nodes + next edges
@@ -165,7 +171,7 @@ Projection is the universal transformation mechanism:
 - Markdown → outline trees and link edges
 - Tool Outputs → events and annotations
 
-Projection surfaces:
+Intake pipelines:
 
 - assign **stable UUIDs**,
 - attach required **projection metadata**,
@@ -174,6 +180,8 @@ Projection surfaces:
 - and guarantee **replay safety**.
 
 This is now the **front door** of Rhizome.
+
+Render projections are downstream views that do not emit canonical events.
 
 ---
 
