@@ -3,8 +3,8 @@
 - Category: projections / serialization
 - Outcome: explicit serialization limits for source-tree as a constrained
   carrier of canonical graph state
-- In scope: source-tree projection docs, canonical serialization docs, architecture
-  docs
+- In scope: source-tree projection docs, canonical serialization docs,
+  architecture docs
 - Out of scope: new node kinds, new projections, schema versioning, storage
   backends
 - Success signal: the source-tree contract states what must be lossless, what
@@ -34,8 +34,8 @@ with additional affordance constraints.
 - What portions may be lossy but must be explicitly declared as such?
 - What is the required representation for non-representability (explicit
   refusal, sentinel files, structured diagnostics), and where does it live?
-- What guarantees prohibit semantic tunneling via filenames, directory structure,
-  or annotation bodies?
+- What guarantees prohibit semantic tunneling via filenames, directory
+  structure, or annotation bodies?
 - How should the contract describe cases where source-tree and canonical
   serialization happen to align byte-for-byte (accidental vs guaranteed)?
 

@@ -31,7 +31,9 @@ These invariants constrain the system design to prevent semantic drift.
 9. **Identity Is Independent of Presentation.** Unique IDs allow nodes to
    persist across renames, moves, and recontextualization.
 10. **No Silent Semantic Promotion.** Concepts (like directory depth) do not
-   become semantic truth without explicit events.
+    become semantic truth without explicit events.
+11. **No Semantic Tunneling.** Filenames, directory structure, and annotation
+    bodies are affordances only; they never carry payload semantics.
 
 ## 2. Data Model
 
@@ -77,8 +79,8 @@ Instead, these structures are composed.
 
 ## 4. Projections and Surfaces
 
-A **Projection** interprets the graph into a human-usable form (Surface).
-Intake pipelines (external artifacts → events) are distinct and documented in
+A **Projection** interprets the graph into a human-usable form (Surface). Intake
+pipelines (external artifacts → events) are distinct and documented in
 `schema/ARCHITECTURE.md`.
 
 - **Responsibility:** Querying the graph, filtering nodes, resolving
@@ -98,8 +100,8 @@ The filesystem is a specific type of projection designed for human editing.
 - **Editing:** Users edit files, rename them, and move them. These filesystem
   operations are captured as diffs.
 - **Reconciliation:** Tools interpret filesystem diffs into semantic events
-  (e.g., `mv file` -> `Link(new_parent) + Unlink(old_parent)`).
-  The source-tree serialization limits are recorded in
+  (e.g., `mv file` -> `Link(new_parent) + Unlink(old_parent)`). The source-tree
+  serialization limits are recorded in
   `docs/design/source_tree_serialization_contract.md`.
 
 ## 6. State Lifecycle
@@ -111,8 +113,7 @@ Data flows through a loop of ingestion, projection, and reconciliation.
 Data enters via events.
 
 - Example: A chat importer (intake pipeline) emits `CreateNode` events for
-  utterances and
-  `CreateEdge` events for their sequence.
+  utterances and `CreateEdge` events for their sequence.
 
 ### 6.2 Projection
 

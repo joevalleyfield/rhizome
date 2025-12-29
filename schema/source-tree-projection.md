@@ -71,6 +71,39 @@ limits and explicit non-representability expectations.
   referenced resource is missing, replay fails even if execution could have
   proceeded with runtime state.
 
+## Lossless Responsibilities by Node Kind
+
+The source-tree must serialize the following losslessly for each node kind. The
+lists below enumerate the mandatory fields; any additional metadata may be
+present but cannot override these requirements.
+
+### Definition Nodes
+
+- `id`, `type`, and `name` (if present).
+- `semantic` ports and `semantic.edges` (relationships remain explicit).
+- `body.format` and `body.content` when represented natively.
+- `meta.tags` and `meta.projection_hints` (identity and origin stability).
+
+### Instance Nodes
+
+- `id`, `type`, and `name` (if present).
+- `semantic` ports and `semantic.edges` (call-site structure).
+- `meta.tags` and `meta.projection_hints`.
+
+### Annotation Nodes
+
+- `id`, `type`, and `name` (if present).
+- `semantic.edges` for annotation linkage where applicable.
+- `meta.tags`, `meta.role`, and `meta.thread` (annotation context).
+- `meta.projection_hints`.
+
+## Explicit Prohibitions
+
+- Filenames and directory structure are navigational affordances only.
+- Annotation bodies do not carry payload semantics.
+- The source-tree must not tunnel meaning through file paths or annotations to
+  compensate for missing representation.
+
 ## Structural Edges
 
 - The projection reconstructs deterministic **annotation** edges to mirror the
