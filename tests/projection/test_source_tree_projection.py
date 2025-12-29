@@ -135,6 +135,28 @@ def test_sentinel_emits_diagnostic(tmp_path: Path) -> None:
     assert "SOURCE_TREE_NONREPRESENTABLE" in finding_ids
 
 
+def test_metadata_payload_tunneling_emits_diagnostic(tmp_path: Path) -> None:
+    workspace = tmp_path
+    nodes_dir = workspace / "nodes"
+    nodes_dir.mkdir(parents=True, exist_ok=True)
+    meta_path = nodes_dir / "alpha.meta.yaml"
+    node = Node(
+        type="definition",
+        id="def-alpha",
+        name="alpha",
+        semantic=SemanticSection(inputs=[], outputs=[], edges=[]),
+        body=BodySection(format="markdown", content="Payload via metadata"),
+        meta=MetaSection(tags=["projection:source_tree"]),
+    )
+    dump_node(node, meta_path)
+
+    events = plan_source_tree_changes(nodes_dir, canonical=BackboneGraph(), timestamp=TS)
+    diagnostics = [evt["payload"]["finding"]["rule_id"] for evt in events if evt["type"] == "diagnostic_created"]
+    assert "SOURCE_TREE_TUNNELING_METADATA" in diagnostics
+    created = [evt for evt in events if evt["type"] == "node_created" and evt["payload"]["node"]["id"] == "def-alpha"]
+    assert not created
+
+
 def test_source_tree_creation_emits_nodes_and_structural_edges(tmp_path: Path) -> None:
     workspace = tmp_path
     nodes_dir = workspace / "nodes"

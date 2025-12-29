@@ -168,7 +168,10 @@ def _load_sentinel(meta_path: Path, anchor: str) -> Optional[dict]:
         return {"reason": "sentinel payload is not valid JSON"}
 
 
-def _load_node_files(file_path: Path, workspace: Path) -> Tuple[_PlannedNode, str, Optional[dict]]:
+def _load_node_files(
+    file_path: Path,
+    workspace: Path,
+) -> Tuple[_PlannedNode, str, Optional[dict], bool]:
     """Load a node from either metadata+content pairing or legacy single-file."""
 
     anchor, is_meta = _anchor_for_path(file_path)
@@ -176,12 +179,16 @@ def _load_node_files(file_path: Path, workspace: Path) -> Tuple[_PlannedNode, st
 
     sentinel = _load_sentinel(file_path, anchor) if is_meta else None
 
+    tunneling = False
+
     if is_meta:
         loaded = load_node(file_path)
         content = None
         inferred_format = None
         if sentinel is None:
             content, inferred_format = _load_content_files(file_path, anchor)
+        if sentinel is None and content is None and loaded.type != "annotation" and loaded.body.content:
+            tunneling = True
         body_format = loaded.body.format or inferred_format or "markdown"
         body_content = content if content is not None else loaded.body.content
         normalized = _normalize_node(
@@ -201,16 +208,19 @@ def _load_node_files(file_path: Path, workspace: Path) -> Tuple[_PlannedNode, st
         normalized = _normalize_node(loaded, rel_path=rel_path, anchor=anchor)
 
     planned_node = _PlannedNode(node=normalized, path=rel_path)
-    return planned_node, rel_path, sentinel
+    return planned_node, rel_path, sentinel, tunneling
 
 
-def _load_workspace(nodes_dir: Path) -> Tuple[Dict[str, _PlannedNode], Dict[str, str], List[dict]]:
+def _load_workspace(
+    nodes_dir: Path,
+) -> Tuple[Dict[str, _PlannedNode], Dict[str, str], List[dict], List[dict]]:
     """Load all node files and synthetic containers keyed by node id."""
 
     workspace = nodes_dir.parent
     planned: Dict[str, _PlannedNode] = {}
     path_for_id: Dict[str, str] = {}
     sentinels: List[dict] = []
+    tunneling: List[dict] = []
 
     meta_files = sorted(nodes_dir.rglob(f"*{META_SUFFIX}"))
     legacy_files = sorted(
@@ -226,7 +236,7 @@ def _load_workspace(nodes_dir: Path) -> Tuple[Dict[str, _PlannedNode], Dict[str,
 
     # Gather real node files.
     for file_path in file_iterable:
-        planned_node, rel_path, sentinel = _load_node_files(file_path, workspace)
+        planned_node, rel_path, sentinel, tunneled = _load_node_files(file_path, workspace)
         planned[planned_node.node.id] = planned_node
         path_for_id[planned_node.node.id] = rel_path
         if sentinel is not None:
@@ -237,6 +247,15 @@ def _load_workspace(nodes_dir: Path) -> Tuple[Dict[str, _PlannedNode], Dict[str,
                     "node_id": planned_node.node.id,
                     "node_type": planned_node.node.type,
                     "sentinel": sentinel,
+                }
+            )
+        if tunneled:
+            tunneling.append(
+                {
+                    "path": rel_path,
+                    "anchor": planned_node.node.name or "",
+                    "node_id": planned_node.node.id,
+                    "node_type": planned_node.node.type,
                 }
             )
 
@@ -259,7 +278,7 @@ def _load_workspace(nodes_dir: Path) -> Tuple[Dict[str, _PlannedNode], Dict[str,
         planned.setdefault(container.id, _PlannedNode(node=container, path=path_str))
         path_for_id.setdefault(container.id, path_str)
 
-    return planned, path_for_id, sentinels
+    return planned, path_for_id, sentinels, tunneling
 
 
 def _find_orphan_content(nodes_dir: Path) -> List[str]:
@@ -300,6 +319,21 @@ def _sentinel_diagnostic_payload(entry: dict, workspace: Path) -> Dict[str, obje
             "rule_id": "SOURCE_TREE_NONREPRESENTABLE",
             "message": reason,
             "severity": "warning",
+            "node_id": entry.get("node_id"),
+            "node_type": entry.get("node_type"),
+            "path": entry.get("path"),
+        },
+        "location": {"workspace": _posix(workspace), "container": _posix(Path(entry.get("path", ".")).parent)},
+    }
+
+
+def _tunneling_diagnostic_payload(entry: dict, workspace: Path) -> Dict[str, object]:
+    return {
+        "projection_origin": ORIGIN,
+        "finding": {
+            "rule_id": "SOURCE_TREE_TUNNELING_METADATA",
+            "message": "non-annotation payload must be in content files",
+            "severity": "error",
             "node_id": entry.get("node_id"),
             "node_type": entry.get("node_type"),
             "path": entry.get("path"),
@@ -493,7 +527,7 @@ def plan_source_tree_changes(
 ) -> List[EventDict]:
     """Plan deterministic events to reconcile nodes_dir with canonical graph."""
 
-    planned_nodes, path_for_id, sentinels = _load_workspace(nodes_dir)
+    planned_nodes, path_for_id, sentinels, tunneling = _load_workspace(nodes_dir)
     desired_edges = _derive_structural_edges(planned_nodes, path_for_id)
     ts = timestamp or _now_iso()
     workspace = nodes_dir.parent
@@ -508,11 +542,27 @@ def plan_source_tree_changes(
         payload = _sentinel_diagnostic_payload(entry, workspace)
         events.append(_event("diagnostic_created", payload, ts, actor, context))
 
+    tunneling_ids = {entry.get("node_id") for entry in tunneling}
+    if tunneling:
+        for entry in tunneling:
+            payload = _tunneling_diagnostic_payload(entry, workspace)
+            events.append(_event("diagnostic_created", payload, ts, actor, context))
+
+        for entry in tunneling:
+            node_id = entry.get("node_id")
+            if node_id in canonical.nodes:
+                continue
+            planned_nodes.pop(node_id, None)
+            path_for_id.pop(node_id, None)
+        desired_edges = _derive_structural_edges(planned_nodes, path_for_id)
+
     # Creates/updates
     for node_id in _sorted_node_ids(planned_nodes):
         node = planned_nodes[node_id].node
         payload = {"node": _node_to_mapping(node)}
         if node_id in canonical.nodes:
+            if node_id in tunneling_ids:
+                continue
             current = _node_to_mapping(canonical.nodes[node_id])
             if current == payload["node"]:
                 continue

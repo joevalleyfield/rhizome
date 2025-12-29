@@ -33,3 +33,8 @@ semantic tunneling and to surface violations as refusals or diagnostics.
 ## Non-goals
 
 - No new projection types or lift rules beyond guardrails.
+
+## Closure
+
+- Status: closed
+- Closed on: 2025-01-14
