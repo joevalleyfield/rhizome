@@ -15,7 +15,7 @@ meta:
   - projection:markdown
   projection_hints:
     source: markdown
-    path: /Users/tim/Documents/Projects/rhizome/tests/data/markdown/simple.md
+    path: tests/data/markdown/simple.md
     anchor: section-b
     slug: section-b
     uuid: f9a7ba5c-3177-528b-a848-c674826b7236
