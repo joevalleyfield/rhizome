@@ -30,3 +30,8 @@ linting step.
 
 - No formatting changes unless required for the minimal rule set.
 - No migration to new linters beyond Ruff.
+
+## Closure
+
+- Status: closed
+- Closed on: 2025-01-14

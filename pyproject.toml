@@ -21,3 +21,17 @@ markers = [
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+extend-exclude = [
+    "artifacts",
+    "tmp",
+    "docs/tasks/closed",
+    "docs/tasks/follow-on",
+    "docs/tasks/aspirational",
+]
+
+[tool.ruff.lint]
+select = ["F", "B"]
