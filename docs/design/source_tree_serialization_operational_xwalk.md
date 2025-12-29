@@ -101,3 +101,18 @@ Status: working crosswalk (non-normative; informs follow-up tasks)
   sentinel node vs projection diagnostics registry).
 - Any enforcement must preserve: definitions as payload carriers, annotations as
   metadata only, and filesystem structure as an affordance.
+
+## Ordered Implementation Plan
+
+1. **Native payload materialization**
+   - Task: `docs/tasks/open/source_tree_native_payload_materialization.md`
+   - Rationale: closes the most visible contract breach and unlocks better
+     round-trips for text-native content.
+2. **Non-representability sentinel**
+   - Task: `docs/tasks/open/source_tree_nonrepresentability_sentinel.md`
+   - Rationale: establishes explicit loss handling needed before tightening
+     guardrails.
+3. **No-tunneling enforcement**
+   - Task: `docs/tasks/open/source_tree_no_tunneling_enforcement.md`
+   - Rationale: add refusals/diagnostics once representation and sentinel
+     behavior are defined.

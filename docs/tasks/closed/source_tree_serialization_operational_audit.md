@@ -30,6 +30,19 @@ identifies gaps, and outputs a short, ordered implementation plan.
 - The resulting plan is ordered and immediately executable without reopening
   design questions.
 
+## Progress
+
+- Crosswalk drafted: `docs/design/source_tree_serialization_operational_xwalk.md`
+- Follow-up tasks filed:
+  - `docs/tasks/open/source_tree_native_payload_materialization.md`
+  - `docs/tasks/open/source_tree_nonrepresentability_sentinel.md`
+  - `docs/tasks/open/source_tree_no_tunneling_enforcement.md`
+
+## Closure
+
+- Status: closed
+- Closed on: 2025-01-14
+
 ## Non-goals
 
 - No code changes or schema edits in this task.
