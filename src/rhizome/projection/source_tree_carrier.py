@@ -16,6 +16,7 @@ from rhizome.nodes import dump_node, Node
 ORIGIN = "source_tree"
 META_SUFFIX = ".meta.yaml"
 CONTENT_MARKER = ".content."
+SENTINEL_SUFFIX = ".sentinel.json"
 
 CARRIER_KIND = "git"
 CARRIER_DIRNAME = "worktree"
@@ -121,6 +122,24 @@ def _content_diagnostic(node: Node, rel_path: Path, reason: str) -> dict:
     }
 
 
+def _sentinel_path(rel_meta_path: Path) -> Path:
+    anchor = rel_meta_path.name[: -len(META_SUFFIX)]
+    return rel_meta_path.with_name(f"{anchor}{SENTINEL_SUFFIX}")
+
+
+def _write_nonrepresentable_sentinel(node: Node, rel_meta_path: Path, dest: Path, reason: str) -> dict:
+    payload = {
+        "projection_origin": ORIGIN,
+        "node_id": node.id,
+        "node_type": node.type,
+        "reason": reason,
+    }
+    path = dest / _sentinel_path(rel_meta_path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(payload, sort_keys=True) + "\n", encoding="utf-8")
+    return _content_diagnostic(node, rel_meta_path, reason)
+
+
 def _write_diagnostics(path: Path, diagnostics: List[dict]) -> None:
     if not diagnostics:
         if path.exists():
@@ -164,13 +183,15 @@ def _write_native_payload(node: Node, rel_meta_path: Path, dest: Path) -> List[d
         for name, payload in content.items():
             if not isinstance(name, str) or not isinstance(payload, str):
                 diagnostics.append(
-                    _content_diagnostic(
+                    _write_nonrepresentable_sentinel(
                         node,
                         rel_meta_path,
+                        dest,
                         "non-string content map entries cannot be serialized natively",
                     )
                 )
-                continue
+                return diagnostics
+        for name, payload in content.items():
             path = dest / rel_meta_path.parent / name
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(payload, encoding="utf-8")
@@ -178,9 +199,10 @@ def _write_native_payload(node: Node, rel_meta_path: Path, dest: Path) -> List[d
 
     if content is not None:
         diagnostics.append(
-            _content_diagnostic(
+            _write_nonrepresentable_sentinel(
                 node,
                 rel_meta_path,
+                dest,
                 "payload format cannot be serialized natively",
             )
         )

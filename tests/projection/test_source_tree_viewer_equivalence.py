@@ -44,7 +44,7 @@ def _flatten_graph_edges(graph: BackboneGraph):
 
 
 def _structural_workspace(nodes_dir: Path):
-    planned, path_for_id = _load_workspace(nodes_dir)
+    planned, path_for_id, _ = _load_workspace(nodes_dir)
     edges = _derive_structural_edges(planned, path_for_id)
     nodes = []
     for node in planned.values():
@@ -77,7 +77,7 @@ def _structural_workspace(nodes_dir: Path):
 
 def test_source_tree_structural_matches_event_graph():
     nodes_dir = Path("tests/data/source_tree/simple/nodes")
-    planned_nodes, _ = _load_workspace(nodes_dir)
+    planned_nodes, _, _ = _load_workspace(nodes_dir)
     structural_nodes, structural_edges = _structural_workspace(nodes_dir)
 
     events = plan_source_tree_changes(

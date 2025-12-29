@@ -10,6 +10,7 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import datetime, timezone
+import json
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -24,17 +25,20 @@ from rhizome.provenance import build_provenance_edge_mapping, is_provenance_edge
 ORIGIN = "source_tree"
 META_SUFFIX = ".meta.yaml"
 CONTENT_MARKER = ".content."
+SENTINEL_SUFFIX = ".sentinel.json"
 
 def classify_source_tree_path(path: Path) -> str:
     """Classify a path for watcher routing.
 
-    Returns "metadata" for *.meta.yaml files, "content" for files containing
-    the content marker, else "other".
+    Returns "metadata" for *.meta.yaml files, "sentinel" for sentinel files,
+    "content" for files containing the content marker, else "other".
     """
 
     name = path.name
     if name.endswith(META_SUFFIX):
         return "metadata"
+    if name.endswith(SENTINEL_SUFFIX):
+        return "sentinel"
     if CONTENT_MARKER in name:
         return "content"
     return "other"
@@ -150,15 +154,34 @@ def _load_content_files(meta_path: Path, anchor: str) -> Tuple[Optional[object],
     return aggregated, "multi_content"
 
 
-def _load_node_files(file_path: Path, workspace: Path) -> Tuple[_PlannedNode, str]:
+def _sentinel_path(meta_path: Path, anchor: str) -> Path:
+    return meta_path.with_name(f"{anchor}{SENTINEL_SUFFIX}")
+
+
+def _load_sentinel(meta_path: Path, anchor: str) -> Optional[dict]:
+    path = _sentinel_path(meta_path, anchor)
+    if not path.exists():
+        return None
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except json.JSONDecodeError:
+        return {"reason": "sentinel payload is not valid JSON"}
+
+
+def _load_node_files(file_path: Path, workspace: Path) -> Tuple[_PlannedNode, str, Optional[dict]]:
     """Load a node from either metadata+content pairing or legacy single-file."""
 
     anchor, is_meta = _anchor_for_path(file_path)
     rel_path = _posix(file_path.relative_to(workspace))
 
+    sentinel = _load_sentinel(file_path, anchor) if is_meta else None
+
     if is_meta:
         loaded = load_node(file_path)
-        content, inferred_format = _load_content_files(file_path, anchor)
+        content = None
+        inferred_format = None
+        if sentinel is None:
+            content, inferred_format = _load_content_files(file_path, anchor)
         body_format = loaded.body.format or inferred_format or "markdown"
         body_content = content if content is not None else loaded.body.content
         normalized = _normalize_node(
@@ -178,15 +201,16 @@ def _load_node_files(file_path: Path, workspace: Path) -> Tuple[_PlannedNode, st
         normalized = _normalize_node(loaded, rel_path=rel_path, anchor=anchor)
 
     planned_node = _PlannedNode(node=normalized, path=rel_path)
-    return planned_node, rel_path
+    return planned_node, rel_path, sentinel
 
 
-def _load_workspace(nodes_dir: Path) -> Tuple[Dict[str, _PlannedNode], Dict[str, str]]:
+def _load_workspace(nodes_dir: Path) -> Tuple[Dict[str, _PlannedNode], Dict[str, str], List[dict]]:
     """Load all node files and synthetic containers keyed by node id."""
 
     workspace = nodes_dir.parent
     planned: Dict[str, _PlannedNode] = {}
     path_for_id: Dict[str, str] = {}
+    sentinels: List[dict] = []
 
     meta_files = sorted(nodes_dir.rglob(f"*{META_SUFFIX}"))
     legacy_files = sorted(
@@ -202,9 +226,19 @@ def _load_workspace(nodes_dir: Path) -> Tuple[Dict[str, _PlannedNode], Dict[str,
 
     # Gather real node files.
     for file_path in file_iterable:
-        planned_node, rel_path = _load_node_files(file_path, workspace)
+        planned_node, rel_path, sentinel = _load_node_files(file_path, workspace)
         planned[planned_node.node.id] = planned_node
         path_for_id[planned_node.node.id] = rel_path
+        if sentinel is not None:
+            sentinels.append(
+                {
+                    "path": rel_path,
+                    "anchor": planned_node.node.name or "",
+                    "node_id": planned_node.node.id,
+                    "node_type": planned_node.node.type,
+                    "sentinel": sentinel,
+                }
+            )
 
     # Containers: every directory in the tree plus root "."
     directories = set()
@@ -225,7 +259,7 @@ def _load_workspace(nodes_dir: Path) -> Tuple[Dict[str, _PlannedNode], Dict[str,
         planned.setdefault(container.id, _PlannedNode(node=container, path=path_str))
         path_for_id.setdefault(container.id, path_str)
 
-    return planned, path_for_id
+    return planned, path_for_id, sentinels
 
 
 def _find_orphan_content(nodes_dir: Path) -> List[str]:
@@ -254,6 +288,23 @@ def _orphan_diagnostic_payload(path: str, workspace: Path) -> Dict[str, object]:
             "path": path,
         },
         "location": {"workspace": _posix(workspace), "container": _posix(Path(path).parent)},
+    }
+
+
+def _sentinel_diagnostic_payload(entry: dict, workspace: Path) -> Dict[str, object]:
+    sentinel = entry.get("sentinel") or {}
+    reason = sentinel.get("reason") or "node payload marked non-representable"
+    return {
+        "projection_origin": ORIGIN,
+        "finding": {
+            "rule_id": "SOURCE_TREE_NONREPRESENTABLE",
+            "message": reason,
+            "severity": "warning",
+            "node_id": entry.get("node_id"),
+            "node_type": entry.get("node_type"),
+            "path": entry.get("path"),
+        },
+        "location": {"workspace": _posix(workspace), "container": _posix(Path(entry.get("path", ".")).parent)},
     }
 
 
@@ -442,7 +493,7 @@ def plan_source_tree_changes(
 ) -> List[EventDict]:
     """Plan deterministic events to reconcile nodes_dir with canonical graph."""
 
-    planned_nodes, path_for_id = _load_workspace(nodes_dir)
+    planned_nodes, path_for_id, sentinels = _load_workspace(nodes_dir)
     desired_edges = _derive_structural_edges(planned_nodes, path_for_id)
     ts = timestamp or _now_iso()
     workspace = nodes_dir.parent
@@ -451,6 +502,10 @@ def plan_source_tree_changes(
 
     for orphan_path in _find_orphan_content(nodes_dir):
         payload = _orphan_diagnostic_payload(orphan_path, workspace)
+        events.append(_event("diagnostic_created", payload, ts, actor, context))
+
+    for entry in sentinels:
+        payload = _sentinel_diagnostic_payload(entry, workspace)
         events.append(_event("diagnostic_created", payload, ts, actor, context))
 
     # Creates/updates

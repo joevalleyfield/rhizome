@@ -8,6 +8,7 @@ from typing import Iterable, List
 
 import pytest
 
+import json
 from rhizome.event_log import EventLogEntry
 from rhizome.graph import BackboneGraph, GraphEdge, reduce_events
 from rhizome.nodes import BodySection, MetaSection, Node, SemanticSection, dump_node, load_node
@@ -120,6 +121,18 @@ def test_orphan_content_emits_diagnostic(tmp_path: Path) -> None:
 
     orphan_id = anchor_uuid("source_tree", "nodes/orphan.meta.yaml", "orphan")
     assert orphan_id not in graph.nodes
+
+
+def test_sentinel_emits_diagnostic(tmp_path: Path) -> None:
+    workspace = tmp_path
+    nodes_dir = workspace / "nodes"
+    meta_path = _write_meta_node(workspace, "gamma", body="Gamma")
+    sentinel_path = meta_path.with_name("gamma.sentinel.json")
+    sentinel_path.write_text(json.dumps({"reason": "payload cannot be serialized"}), encoding="utf-8")
+
+    events = plan_source_tree_changes(nodes_dir, canonical=BackboneGraph(), timestamp=TS)
+    finding_ids = [evt["payload"]["finding"]["rule_id"] for evt in events if evt["type"] == "diagnostic_created"]
+    assert "SOURCE_TREE_NONREPRESENTABLE" in finding_ids
 
 
 def test_source_tree_creation_emits_nodes_and_structural_edges(tmp_path: Path) -> None:
@@ -363,3 +376,28 @@ def test_carrier_materialization_preserves_node_kind(tmp_path: Path) -> None:
     assert diagnostics.exists()
     payload = diagnostics.read_text(encoding="utf-8").strip().splitlines()
     assert payload, "expected fallback diagnostics when projection hints are absent"
+
+
+def test_carrier_writes_sentinel_for_nonrepresentable_payload(tmp_path: Path) -> None:
+    if shutil.which("git") is None:
+        pytest.skip("git required for carrier materialization")
+
+    node = Node(
+        type="definition",
+        id="def-9999999999",
+        name="Binary Blob",
+        semantic=SemanticSection(inputs=[], outputs=[], edges=[]),
+        body=BodySection(format="binary", content={"blob": 123}),
+        meta=MetaSection(tags=[]),
+    )
+    graph = BackboneGraph()
+    graph.nodes[node.id] = node
+
+    materialize_source_tree_carrier(graph, tmp_path)
+    carrier_root = tmp_path / ".rhizome" / "projections" / ORIGIN / "worktree"
+    sentinel = carrier_root / "nodes" / "fallback" / "definition" / "binary-blob-def-9999.sentinel.json"
+
+    assert sentinel.exists()
+    payload = json.loads(sentinel.read_text(encoding="utf-8"))
+    assert payload["node_id"] == node.id
+    assert payload["projection_origin"] == ORIGIN

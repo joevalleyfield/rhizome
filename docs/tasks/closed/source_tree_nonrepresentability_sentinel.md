@@ -34,3 +34,8 @@ annotations or filenames.
 
 - No new node kinds or projection types.
 - No changes to canonical serialization bytes.
+
+## Closure
+
+- Status: closed
+- Closed on: 2025-01-14
