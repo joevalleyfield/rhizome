@@ -1,7 +1,8 @@
 # Source-Tree Serialization Contract Operational Crosswalk
 
-Purpose: map each obligation in `docs/design/source_tree_serialization_contract.md`
-to current enforcement points, then enumerate gaps without proposing fixes.
+Purpose: map each obligation in
+`docs/design/source_tree_serialization_contract.md` to current enforcement
+points, then enumerate gaps without proposing fixes.
 
 Status: working crosswalk (non-normative; informs follow-up tasks)
 
@@ -16,7 +17,7 @@ Status: working crosswalk (non-normative; informs follow-up tasks)
   - `schema/node.md` (canonical serialization framing)
   - `schema/ARCHITECTURE.md` (canonical bytes vs filesystem authority)
 - **Implementation surfaces**:
-  - `src/rhizome/projection/source_tree_carrier.py` (materialization only)
+  - `src/rhizome/projection/source_tree_carrier.py` (carrier serialization path)
   - `src/rhizome/projection/source_tree.py` (projection planner; no authority)
 - **Status**: **Satisfied** (documented; no code path claims authority).
 
@@ -33,7 +34,7 @@ Status: working crosswalk (non-normative; informs follow-up tasks)
   - `src/rhizome/projection/source_tree_carrier.py:_materialize_nodes`
 - **Status**: **Partial**.
   - Deterministic YAML preserves identity/kind/edges/metadata.
-  - Native payload materialization (paired content files) is not implemented in
+  - Native payload serialization (paired content files) is not implemented in
     the carrier path; content currently lives in metadata YAML only.
 
 ### 3. Lossy-but-Declared Boundaries
@@ -44,12 +45,12 @@ Status: working crosswalk (non-normative; informs follow-up tasks)
   - `docs/design/source_tree_serialization_contract.md` (explicit rule)
   - `schema/source-tree-projection.md` (explicit prohibitions)
 - **Implementation surfaces**:
-  - `src/rhizome/projection/source_tree_carrier.py:diagnostics.jsonl`
-    (fallback diagnostics)
+  - `src/rhizome/projection/source_tree_carrier.py:diagnostics.jsonl` (fallback
+    diagnostics)
 - **Status**: **Partial**.
-  - Diagnostics exist for fallback paths, but the materialization path does not
-    force explicit non-representability; unsupported payloads still serialize as
-    YAML without surfacing loss.
+  - Diagnostics exist for fallback paths, but the carrier path does not force
+    explicit non-representability; unsupported payloads still serialize as YAML
+    without surfacing loss.
 
 ### 4. Non-Representability (Form)
 
@@ -85,15 +86,16 @@ Status: working crosswalk (non-normative; informs follow-up tasks)
   - `docs/design/source_tree_serialization_contract.md`
   - `schema/canonical_snapshot_serialization.md`
   - `schema/source-tree-projection.md` (authority boundary)
-- **Status**: **Satisfied** (documented; no code assumption relies on alignment).
+- **Status**: **Satisfied** (documented; no code assumption relies on
+  alignment).
 
 ## Gap List (for Follow-up Tasks)
 
-1. **Native payload materialization** for text-like bodies in the carrier path
-   is missing; content is only serialized into YAML metadata.
+1. **Native payload serialization** for text-like bodies in the carrier path is
+   missing; content is only serialized into YAML metadata.
 2. **Non-representability sentinel** form is undecided and not implemented.
-3. **No-tunneling enforcement** is documented but lacks mechanical guardrails
-   in planner/materialization paths.
+3. **No-tunneling enforcement** is documented but lacks mechanical guardrails in
+   planner/carrier paths.
 
 ## Notes / Open Choices
 
@@ -104,8 +106,8 @@ Status: working crosswalk (non-normative; informs follow-up tasks)
 
 ## Ordered Implementation Plan
 
-1. **Native payload materialization**
-   - Task: `docs/tasks/open/source_tree_native_payload_materialization.md`
+1. **Native payload serialization**
+   - Task: `docs/tasks/open/source_tree_native_payload_serialization.md`
    - Rationale: closes the most visible contract breach and unlocks better
      round-trips for text-native content.
 2. **Non-representability sentinel**

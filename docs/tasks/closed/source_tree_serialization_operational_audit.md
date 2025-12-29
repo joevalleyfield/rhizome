@@ -32,9 +32,10 @@ identifies gaps, and outputs a short, ordered implementation plan.
 
 ## Progress
 
-- Crosswalk drafted: `docs/design/source_tree_serialization_operational_xwalk.md`
+- Crosswalk drafted:
+  `docs/design/source_tree_serialization_operational_xwalk.md`
 - Follow-up tasks filed:
-  - `docs/tasks/open/source_tree_native_payload_materialization.md`
+  - `docs/tasks/open/source_tree_native_payload_serialization.md`
   - `docs/tasks/open/source_tree_nonrepresentability_sentinel.md`
   - `docs/tasks/open/source_tree_no_tunneling_enforcement.md`
 

@@ -1,23 +1,23 @@
-# Source-Tree Native Payload Materialization
+# Source-Tree Native Payload Serialization
 
-- Category: Projections / Source-tree / Materialization
+- Category: Projections / Source-tree / Serialization
 - Depends on: docs/tasks/open/source_tree_serialization_operational_audit.md
 - Enables: trustworthy native editing workflows
 
 ## Motivation
 
-The serialization contract requires native payloads to be materialized when a
+The serialization contract requires native payloads to be serialized when a
 node’s content has a natural file form. The carrier currently writes only
-metadata YAML, leaving native payload materialization unimplemented.
+metadata YAML, leaving native payload serialization unimplemented.
 
 ## Goal
 
-Materialize native payload files alongside metadata for supported body formats,
+Serialize native payload files alongside metadata for supported body formats,
 consistent with the source-tree planner’s paired content conventions.
 
 ## Deliverables
 
-- Carrier materialization writes paired content files for text-like payloads
+- Carrier serialization writes paired content files for text-like payloads
   (e.g., `anchor.content.md`, `anchor.content.txt`, etc.).
 - Metadata YAML preserves identity/kind/edges and references the content
   without reinterpreting it.
@@ -25,7 +25,7 @@ consistent with the source-tree planner’s paired content conventions.
 
 ## Acceptance criteria
 
-- Source-tree materialization produces human-openable content files for
+- Source-tree serialization produces human-openable content files for
   supported formats without losing canonical fields.
 - Round-trip through `filesystem → events → snapshot → exporter` preserves the
   body content and format.
