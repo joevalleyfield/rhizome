@@ -9,9 +9,11 @@ node is represented by paired files—metadata plus content—with stable projec
 identity so changes on disk translate into deterministic events and replayable
 graph state.
 
-Explicitly forbidden: no node may exist only in a non-persistent projection.
-See `docs/design/source_tree_serialization_contract.md` for the serialization
-limits and explicit non-representability expectations.
+Explicitly forbidden: no node may exist only in a non-persistent projection. See
+`docs/design/source_tree_serialization_contract.md` for the serialization limits
+and explicit non-representability expectations. The source-tree may materialize
+canonical node files, but it does not define identity; canonical bytes remain
+authoritative.
 
 ## Identity and Anchors
 

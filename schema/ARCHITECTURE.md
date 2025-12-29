@@ -183,8 +183,7 @@ The authoritative semantic state produced by reducer replay.
 
 Three first-class node kinds:
 
-- **Definition Node** – canonical unit of knowledge and the sole payload
-  carrier
+- **Definition Node** – canonical unit of knowledge and the sole payload carrier
 - **Instance Node** – non-authoritative realizations that do not carry payload
 - **Annotation Node** – non-authoritative metadata (commentary, provenance,
   layout hints)
@@ -197,7 +196,9 @@ Edge kinds:
 - `meta` — provenance edges, cycles permitted
 
 Nodes are persisted as **canonical YAML files**, deterministically serialized.
-`body.content` is free-form; semantics are represented structurally.
+These files are a storage serialization of canonical graph state; they are not
+the source-tree surface, even if colocated in a workspace. `body.content` is
+free-form; semantics are represented structurally.
 
 Backbone Graph state is **purely derived** via reducer replay.
 
@@ -208,7 +209,7 @@ Backbone Graph state is **purely derived** via reducer replay.
 Backend abstraction for:
 
 - event logs
-- canonical node files
+- canonical node files (storage serialization, not filesystem authority)
 - snapshots
 - metadata indices and caches
 

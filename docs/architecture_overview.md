@@ -205,7 +205,7 @@ The unified event layer provides:
 
 - event type definitions,
 - stable payload schemas,
-- canonical JSON serialization,
+- canonical JSON serialization (identity bytes, not filesystem authority),
 - ordered, hash-chained append operations,
 - replay semantics,
 - and a consistent meaning model for mutations.

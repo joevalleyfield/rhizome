@@ -2,7 +2,10 @@
 
 This document specifies the canonical on-disk representation of a Rhizome
 **Node** for Schema v0. Node files are deterministic, stable across round-trips,
-and serve as the atomic units of the Backbone Graph.
+and serve as the atomic units of the Backbone Graph. This canonical
+serialization is a storage artifact and does not grant filesystem authority; a
+projection surface (including source-tree) may materialize these files, but it
+does not define identity.
 
 The intent is to be precise enough that:
 
