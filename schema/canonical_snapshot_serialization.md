@@ -5,7 +5,9 @@
 Define a platform-independent, deterministic serialization contract for semantic
 snapshot and epoch state so SnapshotId/EpochId are derived from identical bytes
 regardless of runtime or storage concerns. This document is the authority for
-canonicalization rules and versioning.
+canonicalization rules and versioning. Source-tree materialization may align
+with these bytes incidentally, but never defines identity; see
+`docs/design/source_tree_serialization_contract.md`.
 
 ## Canonical Version
 

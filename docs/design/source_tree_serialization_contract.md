@@ -11,7 +11,7 @@ Status: active design position (non-normative; intended to guide alignment)
 Canonical serialization defines identity. The source-tree defines how much of
 that identity a human can safely edit and carry through real workflows. The
 source-tree is a constrained serialization with affordance guarantees; it never
-redefines what the object is.
+redefines what the object is, nor acts as a semantic fallback.
 
 Accidental byte-for-byte alignment between source-tree materialization and
 canonical serialization confers no authority and may disappear without notice.
@@ -23,7 +23,8 @@ The source-tree must serialize the following losslessly:
 - Node identity (stable node IDs).
 - Node kind (definition / instance / annotation).
 - Explicit edges (typed relationships).
-- Human-authored text payloads when represented natively (no reinterpretation).
+- Human-authored text payloads when represented natively by the source-tree (no
+  reinterpretation).
 - Metadata required to round-trip through projections without semantic
   invention.
 
@@ -32,8 +33,9 @@ a universal carrier, not a reducer.
 
 ## 3. Lossy-but-Declared Boundaries (Settled)
 
-Loss is acceptable only when explicitly declared as loss. The source-tree must
-not reinterpret or invent structure to conceal loss.
+Loss is acceptable only when explicitly declared as loss. Implicit loss is
+always a contract violation. The source-tree must not reinterpret or invent
+structure to conceal loss.
 
 Permitted loss always requires:
 
@@ -49,6 +51,7 @@ Examples (conceptual, not prescriptive):
 ## 4. Non-Representability (Open: Form Only)
 
 Non-representability must be explicit and must refuse semantic tunneling.
+Non-representability is a first-class outcome, not an error condition.
 Annotations are never payload carriers.
 
 The remaining open choice is mechanical form, not semantic rule:
@@ -77,7 +80,7 @@ If something is semantic, it must have a node kind and/or edge in the graph.
 - Colocation of canonical bytes inside a workspace does not confer filesystem
   authority.
 
-## 7. Documentation Gaps to Close
+## 7. Documentation Follow-Through
 
 - Enumerate lossless fields per node kind in source-tree docs.
 - Centralize the no-tunneling prohibitions in source-tree and architecture docs.

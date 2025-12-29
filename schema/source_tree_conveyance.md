@@ -10,7 +10,9 @@ round-trip expectations in terms of existing behavior.
 
 The source-tree is a universal carrier surface with conveyance guarantees. It is
 not epistemically privileged over other globally complete projections for
-interpretation.
+interpretation. See `docs/design/source_tree_serialization_contract.md` for the
+serialization limits and non-representability expectations that constrain this
+surface.
 
 - It is structurally special because it must represent information emitted by
   all projections within a single retained surface.

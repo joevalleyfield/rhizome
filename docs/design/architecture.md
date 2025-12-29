@@ -99,6 +99,8 @@ The filesystem is a specific type of projection designed for human editing.
   operations are captured as diffs.
 - **Reconciliation:** Tools interpret filesystem diffs into semantic events
   (e.g., `mv file` -> `Link(new_parent) + Unlink(old_parent)`).
+  The source-tree serialization limits are recorded in
+  `docs/design/source_tree_serialization_contract.md`.
 
 ## 6. State Lifecycle
 

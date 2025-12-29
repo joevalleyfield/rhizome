@@ -10,6 +10,8 @@ identity so changes on disk translate into deterministic events and replayable
 graph state.
 
 Explicitly forbidden: no node may exist only in a non-persistent projection.
+See `docs/design/source_tree_serialization_contract.md` for the serialization
+limits and explicit non-representability expectations.
 
 ## Identity and Anchors
 
