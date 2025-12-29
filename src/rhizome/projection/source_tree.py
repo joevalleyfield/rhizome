@@ -50,6 +50,14 @@ class _PlannedNode:
     path: str  # workspace-relative POSIX path
 
 
+@dataclass(frozen=True)
+class _WorkspaceLoadResult:
+    planned: Dict[str, _PlannedNode]
+    path_for_id: Dict[str, str]
+    sentinels: List[dict]
+    tunneling: List[dict]
+
+
 def _now_iso() -> str:
     return datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace("+00:00", "Z")
 
@@ -211,9 +219,7 @@ def _load_node_files(
     return planned_node, rel_path, sentinel, tunneling
 
 
-def _load_workspace(
-    nodes_dir: Path,
-) -> Tuple[Dict[str, _PlannedNode], Dict[str, str], List[dict], List[dict]]:
+def _load_workspace(nodes_dir: Path) -> _WorkspaceLoadResult:
     """Load all node files and synthetic containers keyed by node id."""
 
     workspace = nodes_dir.parent
@@ -278,7 +284,12 @@ def _load_workspace(
         planned.setdefault(container.id, _PlannedNode(node=container, path=path_str))
         path_for_id.setdefault(container.id, path_str)
 
-    return planned, path_for_id, sentinels, tunneling
+    return _WorkspaceLoadResult(
+        planned=planned,
+        path_for_id=path_for_id,
+        sentinels=sentinels,
+        tunneling=tunneling,
+    )
 
 
 def _find_orphan_content(nodes_dir: Path) -> List[str]:
@@ -527,7 +538,11 @@ def plan_source_tree_changes(
 ) -> List[EventDict]:
     """Plan deterministic events to reconcile nodes_dir with canonical graph."""
 
-    planned_nodes, path_for_id, sentinels, tunneling = _load_workspace(nodes_dir)
+    workspace_result = _load_workspace(nodes_dir)
+    planned_nodes = workspace_result.planned
+    path_for_id = workspace_result.path_for_id
+    sentinels = workspace_result.sentinels
+    tunneling = workspace_result.tunneling
     desired_edges = _derive_structural_edges(planned_nodes, path_for_id)
     ts = timestamp or _now_iso()
     workspace = nodes_dir.parent

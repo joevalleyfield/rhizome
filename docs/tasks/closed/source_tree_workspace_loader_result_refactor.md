@@ -29,3 +29,8 @@ workspace loader outputs explicit and stable.
 ## Non-goals
 
 - No functional changes to projection logic.
+
+## Closure
+
+- Status: closed
+- Closed on: 2025-01-14
