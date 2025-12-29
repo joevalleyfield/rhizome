@@ -165,7 +165,7 @@ deterministically.
 Intake pipelines are the universal transformation mechanism for external
 artifacts:
 
-- Source Tree → structural nodes + section edges
+- source-tree → structural nodes + section edges
 - Notebook → cell events or annotation nodes + next edges
 - Conversation/Transcript → message events or annotation nodes
 - Markdown → outline trees and link edges

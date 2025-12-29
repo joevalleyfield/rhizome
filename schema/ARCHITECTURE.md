@@ -92,7 +92,7 @@ Authoritative intake pipelines:
 
 | Surface      | Schema Document                     | Modes               |
 | ------------ | ----------------------------------- | ------------------- |
-| Source Tree  | `schema/source-tree-projection.md`  | structural          |
+| source-tree  | `schema/source-tree-projection.md`  | structural          |
 | Notebook     | `schema/notebook-projection.md`     | events / structural |
 | Conversation | `schema/conversation-projection.md` | events / structural |
 

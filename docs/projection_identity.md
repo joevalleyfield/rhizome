@@ -12,6 +12,9 @@ computes identifiers via the shared helper in
 `rhizome.projection.identity.anchor_uuid`. The canonical tuple is
 `(origin, path, anchor)`:
 
+Terminology note: use `source_tree` for machine identifiers (origin, tags,
+anchors) and "source-tree" in prose.
+
 - `origin` is the projection namespace (e.g. `conversation`, `notebook`).
 - `path` is the normalized workspace or transcript path.
 - `anchor` is a local key (cell id, turn index, heading slug, etc.).
