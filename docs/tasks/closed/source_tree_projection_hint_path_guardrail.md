@@ -32,3 +32,8 @@ materialization locations.
 
 - No changes to canonical serialization bytes.
 - No new projection types or node kinds.
+
+## Closure
+
+- Status: closed
+- Closed on: 2025-01-14

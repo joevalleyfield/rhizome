@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
-from pathlib import Path
+from pathlib import Path, PurePath
 from typing import List, Optional
 
 import json
@@ -82,11 +82,13 @@ def _fallback_anchor(node: Node) -> str:
     return base
 
 
-def _materialization_path(node: Node) -> Path:
+def _materialization_path(node: Node) -> Optional[Path]:
     hints = node.meta.projection_hints or {}
     rel_path = hints.get("path")
     if isinstance(rel_path, str) and rel_path:
         path = Path(rel_path)
+        if path.is_absolute() or ".." in PurePath(rel_path).parts:
+            return None
         if not path.name.endswith(META_SUFFIX):
             path = path.with_suffix(META_SUFFIX)
         return path
@@ -94,7 +96,8 @@ def _materialization_path(node: Node) -> Path:
     return Path("nodes") / "fallback" / node.type / f"{anchor}{META_SUFFIX}"
 
 
-def _fallback_diagnostic(node: Node, rel_path: Path) -> dict:
+def _fallback_diagnostic(node: Node, rel_path: Optional[Path]) -> dict:
+    path_str = rel_path.as_posix() if rel_path else ""
     return {
         "projection_origin": ORIGIN,
         "finding": {
@@ -103,7 +106,7 @@ def _fallback_diagnostic(node: Node, rel_path: Path) -> dict:
             "severity": "warning",
             "node_id": node.id,
             "node_type": node.type,
-            "path": rel_path.as_posix(),
+            "path": path_str,
         },
     }
 
@@ -216,7 +219,10 @@ def _materialize_nodes(graph: BackboneGraph, dest: Path) -> List[dict]:
     for node in graph.nodes.values():
         hints = node.meta.projection_hints or {}
         rel_path = _materialization_path(node)
-        if not hints.get("path"):
+        if not rel_path:
+            rel_path = Path("nodes") / "fallback" / node.type / f"{_fallback_anchor(node)}{META_SUFFIX}"
+            diagnostics.append(_fallback_diagnostic(node, rel_path))
+        elif not hints.get("path"):
             diagnostics.append(_fallback_diagnostic(node, rel_path))
         path = dest / rel_path
         path.parent.mkdir(parents=True, exist_ok=True)

@@ -401,3 +401,25 @@ def test_carrier_writes_sentinel_for_nonrepresentable_payload(tmp_path: Path) ->
     payload = json.loads(sentinel.read_text(encoding="utf-8"))
     assert payload["node_id"] == node.id
     assert payload["projection_origin"] == ORIGIN
+
+
+def test_carrier_rejects_absolute_projection_hint_paths(tmp_path: Path) -> None:
+    if shutil.which("git") is None:
+        pytest.skip("git required for carrier materialization")
+
+    node = Node(
+        type="definition",
+        id="def-0000000001",
+        name="Absolute Path",
+        semantic=SemanticSection(inputs=[], outputs=[], edges=[]),
+        body=BodySection(format="text", content="hello"),
+        meta=MetaSection(tags=[], projection_hints={"path": "/tmp/abs.meta.yaml"}),
+    )
+    graph = BackboneGraph()
+    graph.nodes[node.id] = node
+
+    materialize_source_tree_carrier(graph, tmp_path)
+    carrier_root = tmp_path / ".rhizome" / "projections" / ORIGIN / "worktree"
+    fallback = carrier_root / "nodes" / "fallback" / "definition" / "absolute-path-def-0000.meta.yaml"
+
+    assert fallback.exists()
