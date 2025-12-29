@@ -1,42 +1,43 @@
-# Source-Tree Materialization vs Canonical Storage Boundary
+# Source-Tree Authority Boundary vs Canonical Serialization
 
 - Category: docs / architecture
-- Outcome: explicit boundary between source-tree projection materialization and
-  any canonical storage representation of nodes/graph state
+- Outcome: explicit boundary between canonical serialization authority and
+  source-tree affordance guarantees
 - In scope: `docs/design/architecture.md`, `schema/ARCHITECTURE.md`,
   `schema/node.md`, `schema/source-tree-projection.md`
-- Out of scope: storage backend changes or projection behavior changes
-- Success signal: docs no longer imply that the source-tree filesystem layout is
-  the canonical storage format unless explicitly intended
+- Out of scope: storage backend changes, projection behavior changes
+- Success signal: docs state which artifacts define identity vs affordance
 
 ## Goal
 
-Resolve ambiguity about whether the source-tree surface is itself the canonical
-node file store or a projection-derived affordance layered over canonical
-storage.
+Clarify that canonical serialization defines identity, while source-tree defines
+human-editable affordances. Source-tree may serialize canonical state, but it
+never becomes the authority for semantic identity.
 
 ## Context
 
-- Architecture docs state filesystem structure is an affordance, not authority.
-- `schema/ARCHITECTURE.md` and `schema/node.md` describe "canonical YAML node
-  files" as a storage layer artifact.
+- Architecture docs treat filesystem structure as affordance, not authority.
+- `schema/ARCHITECTURE.md` and `schema/node.md` describe canonical node files.
 - Source-tree docs describe materialized node files with paired metadata and
   content.
 
+The boundary to clarify is not “projection vs storage,” but “identity authority
+vs affordance serialization.”
+
 ## Open questions
 
-- Are canonical node files required to live inside the source-tree projection
-  materialization, or can they be stored elsewhere?
-- If canonical node files are distinct from source-tree materialization, what
-  is the authoritative mapping between them?
-- Does the source-tree projection emit canonical node files verbatim, or a
-  human-friendly representation that merely preserves identity and payload?
-- Should architecture docs explicitly state that source-tree materialization is
-  derived from canonical storage, even if colocated in a workspace?
+- Where does canonical identity live (canonical bytes, node files, or both), and
+  how is that stated in architecture docs?
+- Are canonical node files an internal storage artifact distinct from
+  source-tree materialization, or are they identical representations with
+  different semantics?
+- If the source-tree materializes canonical node files, what does it mean for
+  working-history edits that do not yet reconcile to events?
+- How should docs describe colocated storage (canonical bytes stored inside a
+  workspace) without implying filesystem authority?
 
 ## Deliverables
 
-- A clarified statement of the boundary between canonical storage and
-  projection materialization.
-- Updates to the affected docs to remove implied authority from filesystem
-  layout while preserving canonical serialization guarantees.
+- A clarified boundary statement (architecture + schema docs) naming the
+  authority of canonical serialization and the affordance role of source-tree.
+- Updates to wording that currently implies filesystem authority.

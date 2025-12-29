@@ -1,55 +1,57 @@
-# Canonical Graph Serialization Disambiguation
+# Source-Tree Serialization Contract
 
-- Category: docs / terminology
-- Outcome: explicit distinction between canonical graph truth, snapshot
-  serialization, and any on-disk canonical node representation
-- In scope: architecture/design docs and schema docs that define canonical
-  serialization or persistence
-- Out of scope: changing canonicalization rules, schema versions, or storage
-  implementations
-- Success signal: readers can identify which artifact is authoritative and
-  which are derived without inference
+- Category: projections / serialization
+- Outcome: explicit serialization limits for source-tree as a constrained
+  carrier of canonical graph state
+- In scope: source-tree projection docs, canonical serialization docs, architecture
+  docs
+- Out of scope: new node kinds, new projections, schema versioning, storage
+  backends
+- Success signal: the source-tree contract states what must be lossless, what
+  may be lossy-but-declared, and how non-representability is surfaced
 
 ## Goal
 
-Clarify what "canonical serialization" means in Rhizome and how it relates to
-snapshots, node files, and source-tree materialization.
+Define the serialization limits of the source-tree surface as a constrained
+serialization of canonical graph state. This clarifies the overlap with
+canonical serialization without pretending the layers are orthogonal.
 
 ## Context
 
-Multiple documents refer to "canonical" serialization in ways that appear to
-overlap or conflict:
+Source-tree is both:
 
-- `schema/ARCHITECTURE.md` describes "canonical YAML node files" as part of
-  storage.
-- `schema/canonical_snapshot_serialization.md` defines canonical bytes used for
-  SnapshotId/EpochId.
-- `schema/snapshot.md` defines a JSON snapshot shape aligned with viewer output.
-- `docs/architecture_overview.md` mentions "canonical JSON serialization" and
-  "deterministic serialization" for the canonical graph.
-- `docs/design/architecture.md` frames filesystem artifacts as affordances, not
-  authorities.
+- a universal carrier surface (human-affordant, editable), and
+- a serialization of canonical graph state (projection-derived).
+
+Canonical serialization defines byte-level identity for the graph. The
+source-tree must not redefine identity, but it does serialize canonical state
+with additional affordance constraints.
 
 ## Open questions
 
-- What is the authoritative canonical serialization of the graph state:
-  reducer snapshot bytes (`rh.canon.v1`), canonical node files, or something
-  else?
-- Are "canonical node files" a storage-internal format, or are they the same
-  artifacts as the source-tree projection materialization?
-- How should "canonical JSON serialization" in `docs/architecture_overview.md`
-  be reconciled with `schema/canonical_snapshot_serialization.md` and
-  `schema/snapshot.md`?
-- Should snapshot JSON (viewer-aligned) be framed as derived, with canonical
-  bytes reserved for hashing/identity only?
-- Where should the canonical graph serialization live: `schema/` only, or also
-  in architecture docs for visibility?
+- What portions of canonical graph state must the source-tree serialize
+  losslessly (byte- or value-exact)?
+- What portions may be lossy but must be explicitly declared as such?
+- What is the required representation for non-representability (explicit
+  refusal, sentinel files, structured diagnostics), and where does it live?
+- What guarantees prohibit semantic tunneling via filenames, directory structure,
+  or annotation bodies?
+- How should the contract describe cases where source-tree and canonical
+  serialization happen to align byte-for-byte (accidental vs guaranteed)?
 
 ## Deliverables
 
-- A short disambiguation section (or new note) mapping:
-  - canonical graph truth
-  - canonical snapshot serialization (hashing bytes)
-  - snapshot JSON for viewing
-  - canonical node file persistence (if distinct)
-- Updates to the affected docs so the terms are used consistently.
+- A short “Source-Tree Serialization Contract” section defining:
+  - lossless vs lossy-but-declared boundaries,
+  - explicit non-representability handling,
+  - and prohibitions on semantic tunneling.
+- References and terminology alignment with:
+  - `schema/source-tree-projection.md`
+  - `schema/source_tree_conveyance.md`
+  - `schema/canonical_snapshot_serialization.md`
+  - `docs/design/architecture.md`
+
+## Notes
+
+This task re-scopes earlier “disambiguation” work: source-tree is a constrained
+serialization with affordance guarantees, not an orthogonal layer.
