@@ -1,4 +1,4 @@
-# Conversation Projection (Authoritative Surface)
+# Conversation Projection (Projection Surface)
 
 Conversation transcripts form an additional _projection surface_ in Rhizome.  
 They convert raw conversational data (LLM chat logs, Tampermonkey/cliptools
@@ -7,7 +7,7 @@ scrapes, exported transcripts, etc.) into either:
 1. **Event-level message sequences** (append-only, ordered), or
 2. **Structural annotation nodes** forming a semantic conversation graph.
 
-This document defines the authoritative mapping, invariants, and CLI boundary.
+This document defines the normative mapping, invariants, and CLI boundary.
 
 ---
 

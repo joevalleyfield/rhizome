@@ -31,8 +31,8 @@ guide.
 
 - **Open notebook:** Load event log (or snapshot) → reducer reconstructs cell
   nodes and their outputs → viewer materializes graph/bundle views for UI.
-- **Snapshots:** Treated as authoritative state for fast open; viewer supports
-  `--snapshot` JSON/DOT/text rendering for notebook adapters.
+- **Snapshots:** Treated as canonical reducer state for fast open; viewer
+  supports `--snapshot` JSON/DOT/text rendering for notebook adapters.
 - **Determinism:** Reducer + viewer deterministic ordering ensures a notebook
   replays to the same cell map and outputs when given the same log/snapshot.
 

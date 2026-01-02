@@ -1,9 +1,9 @@
 # Viewer Surface (v0.8)
 
-The Viewer is the authoritative read-only interface to Rhizome state. It
-materializes deterministic representations of nodes, edges, events, bundles, and
-snapshots. All higher-level tooling (UI, notebooks, multi-agent editors) builds
-on this surface.
+The Viewer is the primary read-only interface to reducer-derived Rhizome state.
+It materializes deterministic representations of nodes, edges, events, bundles,
+and snapshots. All higher-level tooling (UI, notebooks, multi-agent editors)
+builds on this surface.
 
 ## Role and guarantees
 
@@ -40,7 +40,7 @@ time-sliced graphs, bundle provenance, annotation lenses.
 ## Inputs and materialization
 
 - `--log`: Event log JSONL; reducer guarantees deterministic graph state.
-- `--snapshot`: Frozen snapshot JSON; treated as authoritative state.
+- `--snapshot`: Frozen snapshot JSON; treated as canonical reducer state.
 - `--bundle`: Bundle definition; maps to nodes/edges/events and can be rendered
   as a subgraph when paired with log or snapshot.
 

@@ -151,8 +151,8 @@ Annotation mutations flow through the event log (see `schema/event.md`):
 - `annotation_reordered` — optional lightweight event to update `meta.order`
   without touching content.
 
-Reducers MUST treat these as the authoritative source of annotation state and
-ordering.
+Reducers MUST treat these as the canonical source of annotation state and
+ordering, derived from events.
 
 ### 4.1 Projection metadata on attachment edges
 

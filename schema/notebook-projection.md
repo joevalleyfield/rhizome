@@ -1,4 +1,4 @@
-# Notebook Projection Schema (Authoritative Surface)
+# Notebook Projection Schema (Projection Surface)
 
 The notebook projection defines how executable notebook files (`.ipynb`) are
 converted into Rhizome events or structural nodes. It is a canonical projection
@@ -290,7 +290,7 @@ Notebook projection peers with:
 
 Shared rules across all surfaces:
 
-- projection identity is authoritative,
+- projection identity is binding for determinism,
 - `projection_order` drives deterministic sequencing,
 - projection metadata must survive all reducers,
 - no mutation of canonical YAML except through events.

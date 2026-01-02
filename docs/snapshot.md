@@ -2,7 +2,7 @@
 
 Snapshots are immutable, deterministic captures of reducer state. They serve as
 the time-machine surface for Rhizome: porcelain can emit them, tools can consume
-them, and the viewer treats them as an authoritative read-only source.
+them, and the viewer treats them as a canonical read-only source.
 
 ## Definition
 
@@ -18,7 +18,7 @@ them, and the viewer treats them as an authoritative read-only source.
 - **Emission:** Porcelain and CLIs may write snapshots when directed (e.g.
   `snapshot save --log .rhizome/events/events.jsonl --out snapshot.json`).
   Snapshots are never emitted implicitly.
-- **Consumption:** Viewer and tools may load snapshots as an authoritative graph
+- **Consumption:** Viewer and tools may load snapshots as a canonical graph
   source (`--snapshot snapshot.json`). They must not mutate snapshots.
 - **Immutability:** Once written, a snapshot is read-only; updates require a new
   file.
@@ -29,7 +29,7 @@ them, and the viewer treats them as an authoritative read-only source.
   time; independent of bundle scope.
 - **Bundle:** Scoped view or proposal describing a subset of nodes/edges/events.
 - **Interaction:** A bundle may be rendered against a snapshot to materialize a
-  subgraph, but the snapshot remains the authoritative state source.
+  subgraph, but the snapshot remains the canonical state source.
 
 ## Stability guarantees
 

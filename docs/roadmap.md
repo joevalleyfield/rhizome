@@ -84,7 +84,7 @@ Reducers enforce the safety rails needed before flows, bundles, or porcelain.
   - `link` enforces DAG constraints before event emission
   - `bundle apply` folded into acceptance semantics
 - Export path reconstructs Markdown deterministically
-- Round‑trip becomes stable and authoritative
+- Round‑trip becomes stable and binding
 
 ## v0.9 — System Consolidation: Identity + Annotation + Projection Foundations
 
@@ -97,7 +97,7 @@ surfaces.
 - Projection contract (reversible, deterministic, branch-aware)
 - Reducer merge semantics (branch merges, lineage, node evolution)
 
-This becomes the authoritative contract for all authoring surfaces.
+This becomes the canonical contract for all authoring surfaces.
 
 ## v0.95 — Chunked Porcelain Editing (in progress)
 
@@ -112,14 +112,13 @@ This becomes the authoritative contract for all authoring surfaces.
   are closed; recompute gate is landed with reload-channel broadcasts and
   functional coverage across TUI/CLI.
 
-## v1.0 — First Full‑Featured Projection (Authoritative Surface)
+## v1.0 — First Full‑Featured Projection (Primary Surface)
 
 Rather than prioritizing notebook compatibility, v1.0 delivers the **first
 complete, durable, user-facing projection** built on the unified
 identity/annotation/projection foundation.
 
-This projection becomes the authoritative authoring surface for Rhizome. It
-must:
+This projection becomes the primary authoring surface for Rhizome. It must:
 
 - be fully reversible (no semantic loss)
 - expose all node/edge/event structures cleanly
@@ -144,7 +143,7 @@ This projection provides:
 
 If an alternative projection proves superior during implementation, the
 milestone still centers on **one projection becoming truly feature‑complete and
-authoritative**.
+primary**.
 
 ### Notebook Bridge
 

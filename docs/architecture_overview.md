@@ -238,9 +238,10 @@ Authoritative semantic state, consisting of:
 - annotation nodes,
 - typed edges,
 - stable IDs,
-- and deterministic serialization.
+- and deterministic serialization (a storage strategy, not an editing surface).
 
-All canonical representation lives here.
+Canonical state lives here, while serialization may be partial or lagging
+without changing authority.
 
 ---
 

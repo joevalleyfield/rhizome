@@ -20,8 +20,8 @@ together, and which MVPs are next.
   - `schema/reducer.md` – reducer invariants (event handling, semantic DAG).
   - `docs/node_format.md` – earlier sketch of node structure.
 - **Source-Tree Projection**
-  - `schema/source-tree-projection.md` – node-per-file authoritative surface
-    with anchor UUIDs, structural section/next edges, and deterministic event
+  - `schema/source-tree-projection.md` – node-per-file complete surface with
+    anchor UUIDs, structural section/next edges, and deterministic event
     emission.
 - **Workspace Jurisdiction**
   - `schema/workspace-root.md` – workspace root boundary, jurisdiction

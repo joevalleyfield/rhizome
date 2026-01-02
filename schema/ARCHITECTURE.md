@@ -195,10 +195,11 @@ Edge kinds:
 - `layout` — view-only, arbitrary shape
 - `meta` — provenance edges, cycles permitted
 
-Nodes are persisted as **canonical YAML files**, deterministically serialized.
-These files are a storage serialization of canonical graph state; they are not
-the source-tree surface, even if colocated in a workspace. `body.content` is
-free-form; semantics are represented structurally.
+Nodes are persisted as **canonical YAML files**, deterministically serialized,
+as a storage serialization of canonical graph state. These files may be partial,
+compacted, regenerated, or lazily updated, and they are not the source-tree
+surface, even if colocated in a workspace. `body.content` is free-form;
+semantics are represented structurally.
 
 Backbone Graph state is **purely derived** via reducer replay.
 
