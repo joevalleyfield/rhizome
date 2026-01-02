@@ -97,6 +97,10 @@ The filesystem is a specific type of projection designed for human editing.
 - **Role:** An interface for reading and writing, not a semantic authority.
 - **Structure:** Directory depth maps to containment edges. Filenames are
   generated summaries, not IDs.
+- **Placement:** The source-tree surface is user-visible by default under
+  `nodes/` at the workspace root. Internal carrier mode under `.rhizome/` is
+  exceptional (debug/transport) and must be explicitly configured; canonical
+  serialization artifacts remain internal regardless of surface placement.
 - **Editing:** Users edit files, rename them, and move them. These filesystem
   operations are captured as diffs.
 - **Reconciliation:** Tools interpret filesystem diffs into semantic events

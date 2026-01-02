@@ -13,6 +13,12 @@ The source-tree is the editing authority for the complete projection; canonical
 serialization is internal storage and may lag behind the surface. Drift is
 allowed only when bounded and observable.
 
+Placement policy: this document concerns the source-tree surface only. Canonical
+serialization artifacts remain internal and non-authoritative for editing
+affordances. The default source-tree surface is user-visible under `nodes/` at
+the workspace root; an internal carrier mode under `.rhizome/` is exceptional
+(debug/transport) and must be explicitly configured.
+
 Explicitly forbidden: no node may exist only in a non-persistent projection. See
 `docs/design/source_tree_serialization_contract.md` for the serialization limits
 and explicit non-representability expectations. The source-tree may materialize
