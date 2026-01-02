@@ -9,6 +9,10 @@ canonicalization rules and versioning. Source-tree materialization may align
 with these bytes incidentally, but never defines identity; see
 `docs/design/source_tree_serialization_contract.md`.
 
+Canonical serialization artifacts are expected to live under `.rhizome/` as
+internal storage, not as a user-facing surface. Residency may be partial,
+compacted, regenerated, or lazily updated without changing canonical authority.
+
 ## Canonical Version
 
 - Current canonical version: `rh.canon.v1`

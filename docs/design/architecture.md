@@ -176,6 +176,13 @@ Rhizome stratifies history to separate rigid truth from messy human process.
 - **No Filesystem Authority.** The path on disk is never the source of truth for
   identity.
 
+## 9.5 Canonical Serialization Residency
+
+Canonical serialization artifacts (node files, snapshot bytes) are expected to
+live under `.rhizome/` as internal storage. They exist to bound reconstruction
+cost and may be partial, compacted, regenerated, or lazily updated; they are not
+editing surfaces and do not grant filesystem authority.
+
 ## 10. Future Directions
 
 - **Concurrent Layouts:** Allowing multiple filesystem projections to map the

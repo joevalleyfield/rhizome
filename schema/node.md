@@ -6,7 +6,8 @@ and serve as the atomic units of the Backbone Graph when serialized. This
 canonical serialization is a storage artifact and does not grant filesystem
 authority; it may be partial, compacted, regenerated, or lazily updated. A
 projection surface (including source-tree) may materialize these files, but it
-does not define identity.
+does not define identity. Canonical node files are expected to reside under
+`.rhizome/` as internal storage, not as a user-facing surface.
 
 The intent is to be precise enough that:
 
