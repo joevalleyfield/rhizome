@@ -5,7 +5,11 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Iterable, List, Optional
 
-from rhizome.projection.frontier import refresh_projection_frontier
+from rhizome.projection.frontier import (
+    projection_base_snapshot_path,
+    projection_frontier_matches,
+    refresh_projection_frontier,
+)
 from rhizome.tools.recompute import apply_batch
 from rhizome.workspace import (
     LEGACY_ROOT_MARKER,
@@ -43,6 +47,18 @@ def apply_source_tree_events(
                 f"refused: missing {RHIZOME_ROOT_MARKER} (or {LEGACY_ROOT_MARKER}) under {anchor}"
             ) from exc
         raise SystemExit(f"refused: {exc.reason.value}") from exc
+
+    if context.root_path and not privileged_mode:
+        base_snapshot = projection_base_snapshot_path(context.root_path, projection)
+        if not base_snapshot.exists():
+            raise SystemExit("refused: projection_base_snapshot_missing")
+        if not projection_frontier_matches(
+            context.root_path,
+            projection,
+            log_path,
+            base_snapshot_path=base_snapshot,
+        ):
+            raise SystemExit("refused: projection_frontier_mismatch")
 
     stamped: List[dict] = []
     for raw in events:

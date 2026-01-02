@@ -17,7 +17,8 @@ or diverge from the event log.
 ## Goal
 
 Enforce one-directional synchrony (events -> complete projection) and refuse
-surface changes that cannot be expressed as events.
+surface changes that cannot be expressed as events, while requiring any related
+serialization drift to remain bounded, observable, and affordable to repair.
 
 ## Deliverables
 
@@ -29,12 +30,15 @@ surface changes that cannot be expressed as events.
 - Synchrony checks operate against the projection's base snapshot (or refuse if
   missing), not against an unrelated canonical graph state.
 - Synchrony mismatches refuse; no automatic repair.
+- Serialization drift is explicitly bounded and observable, with a defined
+  affordance for repair or advancement.
 
 ## Acceptance criteria
 
 - No "dirty" or "staged" complete projection state exists after any operation.
 - Projection advancement happens only via event replay.
 - Refusals do not mutate S^c or the synchrony frontier.
+- Serialization is not required to be current, but drift cannot be unbounded.
 
 ## Non-goals
 

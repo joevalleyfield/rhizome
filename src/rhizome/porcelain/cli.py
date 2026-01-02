@@ -37,6 +37,11 @@ from rhizome.nodes import BodySection, Node, dump_node, load_node, node_from_dic
 from rhizome.projection.resolve import resolve_node_any
 from rhizome.projection.source_tree import CONTENT_MARKER, META_SUFFIX, ORIGIN, plan_source_tree_changes
 from rhizome.projection.source_tree_apply import apply_source_tree_events
+from rhizome.projection.frontier import (
+    load_projection_frontier,
+    projection_base_snapshot_path,
+    refresh_projection_frontier,
+)
 from rhizome.projection.response_outline import (
     OutlineFrameNode,
     OutlineNode,
@@ -1102,6 +1107,29 @@ def _handle_projection_source_tree(args: argparse.Namespace) -> int:
         version=TOOL_VERSION,
     )
     canonical = _load_canonical(log_path)
+    if nodes_context.root_path:
+        base_snapshot = projection_base_snapshot_path(nodes_context.root_path, "source-tree")
+        surface_events = plan_source_tree_changes(
+            nodes_dir,
+            BackboneGraph(),
+            timestamp=args.timestamp,
+            actor=args.actor,
+            context=args.context,
+        )
+        surface_graph = BackboneGraph()
+        reduce_events(surface_graph, [EventLogEntry.from_dict(evt) for evt in surface_events])
+        base_snapshot.parent.mkdir(parents=True, exist_ok=True)
+        save_snapshot(surface_graph, base_snapshot)
+        base_ident = snapshot_identity(snapshot_dict(surface_graph))
+        current = load_projection_frontier(nodes_context.root_path, "source-tree")
+        refresh_projection_frontier(
+            nodes_context.root_path,
+            "source-tree",
+            log_path,
+            carrier_kind=current.carrier_kind if current else None,
+            carrier_revision=current.carrier_revision if current else None,
+            base_snapshot_id=base_ident["snapshot_id"],
+        )
     if args.snapshot:
         save_snapshot(canonical, args.snapshot)
         print(args.snapshot)
