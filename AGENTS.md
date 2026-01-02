@@ -54,13 +54,15 @@ When creating or updating a commit description:
 - Write the full commit message to a workspace file:
   `tmp/codex-jj-describe.msg` (create or overwrite).
 - Do **not** inline commit messages in any `jj describe` invocation.
-- Apply the message using **only** this command shape:
+- Apply the message using **only** this command shape (optionally with an
+  explicit revision argument at the end, e.g. `@-`):
 
   cat tmp/codex-jj-describe.msg | jj describe --stdin
 
 - The command invocation must remain invariant across runs; only the file contents
   may change.
-- Do not use any other `jj describe` form.
+- Do not use any other `jj describe` form beyond adding the optional revision
+  argument.
 
 ---
 
