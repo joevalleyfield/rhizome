@@ -13,6 +13,10 @@ that identity a human can safely edit and carry through real workflows. The
 source-tree is a constrained serialization with affordance guarantees; it never
 redefines what the object is, nor acts as a semantic fallback.
 
+The source-tree is the editing authority for the complete surface; canonical
+serialization is internal storage that may lag and must not be treated as a peer
+surface. Desync is allowed as long as drift is bounded and observable.
+
 Accidental byte-for-byte alignment between source-tree materialization and
 canonical serialization confers no authority and may disappear without notice.
 

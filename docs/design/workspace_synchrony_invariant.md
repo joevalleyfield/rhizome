@@ -6,7 +6,9 @@ Status: locked invariant (design position; non-mechanical)
 
 This invariant applies to any workspace that declares at least one complete
 projection (Sᶜ). It applies regardless of which projection occupies the complete
-role (today: source-tree).
+role (today: source-tree). Canonical serialization is an internal storage
+strategy that may lag the complete projection; it is not a surface and does not
+participate in Sᶜ authoring authority.
 
 ## Invariant
 
@@ -28,13 +30,18 @@ role (today: source-tree).
    - Bidirectional reconciliation or snapshot-first workflows are explicitly
      disallowed.
 
-4. The synchrony frontier is authoritative.
+3.1. Canonical serialization may lag Sᶜ.
+
+- Serialization drift is permitted but must be bounded and observable.
+- Drift repair/advancement must be affordable relative to replay.
+
+1. The synchrony frontier is authoritative.
    - Synchrony is defined by a frontier mapping (event position + interpreter +
      projection).
    - The frontier advances only when events are successfully interpreted into
      Sᶜ.
 
-5. Refusal is immediate and semantic.
+2. Refusal is immediate and semantic.
    - If a proposed surface change cannot be expressed as events, it is refused
      and does not alter Sᶜ or the frontier.
 
